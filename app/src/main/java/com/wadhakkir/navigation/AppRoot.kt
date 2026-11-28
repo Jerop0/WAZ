@@ -145,6 +145,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     MyTimeScreen(
                         viewModel = vm,
                         onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
+                        onNewTaskAt = { day, minute -> navController.navigate(Routes.taskEdit(day = day, start = minute)) },
                         onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
                         onOpenArchive = { navController.navigate(Routes.ARCHIVED_TASKS) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },

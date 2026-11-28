@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.wadhakkir.feature.mytime
 
 import androidx.compose.foundation.BorderStroke
@@ -26,6 +28,8 @@ import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +66,7 @@ import com.wadhakkir.feature.tasks.ui.TaskRow
 fun MyTimeScreen(
     viewModel: MyTimeViewModel,
     onNewTask: (day: Long?) -> Unit,
+    onNewTaskAt: (day: Long, startMinute: Int) -> Unit,
     onOpenTask: (Long) -> Unit,
     onOpenArchive: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -68,6 +76,7 @@ fun MyTimeScreen(
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
     val use24h = state.settings.use24hTime
+    var timelineMode by rememberSaveable { mutableStateOf(true) }
 
     WaScreen(
         title = "وقتي",
@@ -121,8 +130,43 @@ fun MyTimeScreen(
                     Text(WaDates.relativeEpochDayLabel(state.selectedDay, state.today), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }
             }
+            item(key = "viewMode") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = timelineMode, onClick = { timelineMode = true }, label = { Text("الخط الزمني") })
+                    FilterChip(selected = !timelineMode, onClick = { timelineMode = false }, label = { Text("القائمة") })
+                }
+            }
             item(key = "agenda") {
-                if (state.agenda.isEmpty()) {
+                val untimed = state.agenda.filter { !it.isTimed }
+                if (timelineMode) {
+                    Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+                        if (untimed.isNotEmpty()) {
+                            WaCard {
+                                Text("بدون وقت / طوال اليوم", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
+                                untimed.forEachIndexed { i, occ ->
+                                    if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
+                                    TaskRow(
+                                        task = occ.task, done = occ.done, use24h = use24h,
+                                        onToggle = { viewModel.toggle(occ) }, onOpen = { onOpenTask(occ.task.id) },
+                                        servesText = occ.task.purposeId?.let { state.goalText[it] },
+                                    )
+                                }
+                            }
+                        }
+                        if (state.conflicts.isNotEmpty()) {
+                            Text("بعض الأنشطة تتداخل في الوقت — تظهر متجاورة.", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.warning)
+                        }
+                        Text("اضغط على أي وقت فارغ لإضافة نشاط يبدأ فيه.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                        DayTimeline(
+                            agenda = state.agenda,
+                            isToday = state.selectedDay == state.today,
+                            use24h = use24h,
+                            onCreateAt = { minute -> onNewTaskAt(state.selectedDay, minute) },
+                            onOpenTask = onOpenTask,
+                            onToggle = { viewModel.toggle(it) },
+                        )
+                    }
+                } else if (state.agenda.isEmpty()) {
                     WaEmptyState(
                         icon = Icons.Outlined.EventAvailable,
                         title = "لا شيء مجدول في هذا اليوم",
