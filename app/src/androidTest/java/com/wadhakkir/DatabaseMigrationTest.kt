@@ -1,0 +1,93 @@
+package com.wadhakkir
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.wadhakkir.core.data.db.ALL_MIGRATIONS
+import com.wadhakkir.core.data.db.WaDhakkirDatabase
+import com.wadhakkir.feature.purpose.data.GoalPriority
+import com.wadhakkir.feature.purpose.data.PurposeLevel
+import com.wadhakkir.feature.tasks.data.TaskEntity
+import com.wadhakkir.feature.tasks.data.TaskSkipEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Real-SQLite migration test. Builds a genuine schema-v1 database with data (exactly the
+ * table the first release created), then opens it with the app's Room configuration.
+ * Room runs every migration and VALIDATES the resulting schema against the entities —
+ * any mistake in the migration SQL makes it throw — and the data must all survive.
+ */
+@RunWith(AndroidJUnit4::class)
+class DatabaseMigrationTest {
+    private val ctx = ApplicationProvider.getApplicationContext<Context>()
+    private val name = "migration-test.db"
+
+    @Before fun clean() { ctx.deleteDatabase(name) }
+    @After fun tearDown() { ctx.deleteDatabase(name) }
+
+    private fun createV1WithData() {
+        val raw = ctx.openOrCreateDatabase(name, Context.MODE_PRIVATE, null)
+        raw.execSQL(
+            "CREATE TABLE IF NOT EXISTS `purpose` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`level` TEXT NOT NULL, `text` TEXT NOT NULL, `parentId` INTEGER, `isPrimaryDaily` INTEGER NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        )
+        raw.execSQL("INSERT INTO purpose VALUES (1, 'LIFE', 'sample life purpose', NULL, 0, 100, 100)")
+        raw.execSQL("INSERT INTO purpose VALUES (2, 'WEEKLY', 'sample weekly goal', 1, 0, 200, 200)")
+        raw.execSQL("INSERT INTO purpose VALUES (3, 'DAILY', 'sample daily goal', 2, 1, 300, 300)")
+        raw.version = 1
+        raw.close()
+    }
+
+    @Test
+    fun v1Database_migratesThroughEveryVersion_andKeepsAllData() = runTest {
+        createV1WithData()
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS) // no destructive fallback, same as the app
+            .build()
+        try {
+            val rows = db.purposeDao().getAllActive().sortedBy { it.id }
+            assertEquals(listOf(1L, 2L, 3L), rows.map { it.id })
+            assertEquals("sample life purpose", rows[0].text)
+            assertEquals(PurposeLevel.WEEKLY, rows[1].level)
+            assertEquals(1L, rows[1].parentId)
+            assertTrue(rows[2].isPrimaryDaily)
+            assertEquals(300L, rows[2].createdAtMs)
+            // Columns added by later versions got their safe defaults.
+            rows.forEach {
+                assertFalse(it.isArchived); assertFalse(it.isCompleted)
+                assertEquals(GoalPriority.NORMAL, it.priority); assertNull(it.targetDateMs)
+            }
+            // Tables added by later versions exist and work.
+            val taskId = db.taskDao().insert(TaskEntity(title = "t", purposeId = 3, createdAtMs = 1, updatedAtMs = 1))
+            db.taskDao().insertSkip(TaskSkipEntity(taskId, 10))
+            assertEquals(1, db.taskDao().observeSkips().first().size)
+            db.reflectionDao().saveAnswers(mapOf("why_here" to "sample answer"), now = 5)
+            assertEquals(1, db.reflectionDao().observeAll().first().size)
+            assertEquals(5, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun freshInstall_createsLatestSchema() = runTest {
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            assertTrue(db.purposeDao().getAllActive().isEmpty())
+            assertEquals(5, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+}
