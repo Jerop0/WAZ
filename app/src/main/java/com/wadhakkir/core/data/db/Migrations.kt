@@ -44,5 +44,31 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/**
+ * v3 -> v4: new `task` and `task_completion` tables (timed, schedulable tasks linked to
+ * goals by id). Purely additive — no existing table or row is touched.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `task` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `notes` TEXT, `category` TEXT NOT NULL, " +
+                "`purposeId` INTEGER, `priority` TEXT NOT NULL, `dateEpochDay` INTEGER, " +
+                "`startMinute` INTEGER, `endMinute` INTEGER, `allDay` INTEGER NOT NULL, " +
+                "`recurrence` TEXT NOT NULL, `recurrenceDays` INTEGER NOT NULL, " +
+                "`isCompleted` INTEGER NOT NULL, `completedAtMs` INTEGER, `isArchived` INTEGER NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_task_purposeId` ON `task` (`purposeId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_task_dateEpochDay` ON `task` (`dateEpochDay`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `task_completion` (" +
+                "`taskId` INTEGER NOT NULL, `epochDay` INTEGER NOT NULL, `completedAtMs` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`taskId`, `epochDay`))",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

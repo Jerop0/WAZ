@@ -1,5 +1,7 @@
 # Workflow — how tasks move through this repo
 
+> **Note:** task status now lives in `docs/PROGRESS.md` (backlog IDs `WAZ-xxx`). The folders below hold the earlier task records for history.
+
 ## Branch & push model (canonical `main`)
 `main` is the one canonical branch. Commit ordinary changes **directly to `main`** and
 push to `origin main`; CI runs there. Do **not** create temporary feature branches

@@ -7,6 +7,9 @@ import com.wadhakkir.feature.purpose.data.PurposeDao
 import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.purpose.data.ReflectionDao
 import com.wadhakkir.feature.purpose.data.ReflectionEntity
+import com.wadhakkir.feature.tasks.data.TaskCompletionEntity
+import com.wadhakkir.feature.tasks.data.TaskDao
+import com.wadhakkir.feature.tasks.data.TaskEntity
 
 /**
  * App Room database.
@@ -15,20 +18,23 @@ import com.wadhakkir.feature.purpose.data.ReflectionEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table.
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion.
  */
 @Database(
     entities = [
         PurposeEntity::class,
         ReflectionEntity::class,
+        TaskEntity::class,
+        TaskCompletionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
 abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun purposeDao(): PurposeDao
     abstract fun reflectionDao(): ReflectionDao
+    abstract fun taskDao(): TaskDao
 
     companion object {
         const val NAME = "wadhakkir.db"

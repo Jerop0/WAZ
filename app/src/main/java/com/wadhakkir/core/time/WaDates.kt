@@ -1,6 +1,7 @@
 package com.wadhakkir.core.time
 
 import java.text.NumberFormat
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -63,6 +64,59 @@ object WaDates {
     /** Neutral relative label for a target date: اليوم / غدًا / أمس / بعد … / منذ … */
     fun relativeDayLabel(targetMs: Long, nowMs: Long, zone: ZoneId = systemZone()): String {
         val d = daysBetween(nowMs, targetMs, zone)
+        return when {
+            d == 0L -> "اليوم"
+            d == 1L -> "غدًا"
+            d == -1L -> "أمس"
+            d > 1L -> "بعد ${daysPhrase(d)}"
+            else -> "منذ ${daysPhrase(-d)}"
+        }
+    }
+
+    // --- Calendar days (LocalDate.toEpochDay) used by tasks and the schedule ---
+
+    fun todayEpochDay(zone: ZoneId = systemZone()): Long = LocalDate.now(zone).toEpochDay()
+
+    fun epochDayOf(ms: Long, zone: ZoneId = systemZone()): Long = localDate(ms, zone).toEpochDay()
+
+    /** DatePicker (UTC-midnight millis) <-> calendar day, with no time-zone drift. */
+    fun epochDayToPickerUtcMs(day: Long): Long =
+        LocalDate.ofEpochDay(day).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+    fun pickerUtcMsToEpochDay(utcMs: Long): Long =
+        Instant.ofEpochMilli(utcMs).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+
+    fun formatDayFull(day: Long): String =
+        DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", arabic).format(LocalDate.ofEpochDay(day))
+
+    fun formatDayShort(day: Long): String =
+        DateTimeFormatter.ofPattern("d MMMM", arabic).format(LocalDate.ofEpochDay(day))
+
+    fun dayOfMonth(day: Long): String = formatNumber(LocalDate.ofEpochDay(day).dayOfMonth.toLong())
+
+    fun weekdayShortAr(d: DayOfWeek): String = when (d) {
+        DayOfWeek.SATURDAY -> "سبت"
+        DayOfWeek.SUNDAY -> "أحد"
+        DayOfWeek.MONDAY -> "اثنين"
+        DayOfWeek.TUESDAY -> "ثلاثاء"
+        DayOfWeek.WEDNESDAY -> "أربعاء"
+        DayOfWeek.THURSDAY -> "خميس"
+        DayOfWeek.FRIDAY -> "جمعة"
+    }
+
+    fun weekdayFullAr(d: DayOfWeek): String = when (d) {
+        DayOfWeek.SATURDAY -> "السبت"
+        DayOfWeek.SUNDAY -> "الأحد"
+        DayOfWeek.MONDAY -> "الاثنين"
+        DayOfWeek.TUESDAY -> "الثلاثاء"
+        DayOfWeek.WEDNESDAY -> "الأربعاء"
+        DayOfWeek.THURSDAY -> "الخميس"
+        DayOfWeek.FRIDAY -> "الجمعة"
+    }
+
+    /** اليوم / غدًا / أمس / بعد … / منذ … for a calendar day relative to [today]. */
+    fun relativeEpochDayLabel(day: Long, today: Long): String {
+        val d = day - today
         return when {
             d == 0L -> "اليوم"
             d == 1L -> "غدًا"

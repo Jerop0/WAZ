@@ -29,6 +29,8 @@ import com.wadhakkir.core.designsystem.component.ComingSoonScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.feature.more.MoreScreen
+import com.wadhakkir.feature.mytime.MyTimeScreen
+import com.wadhakkir.feature.mytime.MyTimeViewModel
 import com.wadhakkir.feature.onboarding.OnboardingScreen
 import com.wadhakkir.feature.onboarding.OnboardingViewModel
 import com.wadhakkir.feature.purpose.data.PurposeLevel
@@ -44,6 +46,10 @@ import com.wadhakkir.feature.purpose.ui.ReflectionScreen
 import com.wadhakkir.feature.purpose.ui.ReflectionViewModel
 import com.wadhakkir.feature.settings.SettingsScreen
 import com.wadhakkir.feature.settings.SettingsViewModel
+import com.wadhakkir.feature.tasks.ui.ArchivedTasksScreen
+import com.wadhakkir.feature.tasks.ui.ArchivedTasksViewModel
+import com.wadhakkir.feature.tasks.ui.TaskEditorScreen
+import com.wadhakkir.feature.tasks.ui.TaskEditorViewModel
 import com.wadhakkir.feature.today.TODAY_STEP_LEVEL
 import com.wadhakkir.feature.today.TodayScreen
 import com.wadhakkir.feature.today.TodayViewModel
@@ -61,6 +67,8 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
     // Captured once: changing NavHost's start destination later would reset navigation.
     val start = remember { if (startOnboarding) Routes.ONBOARDING else TopDestination.TODAY.route }
     val repo = container.purposeRepository
+    val tasks = container.taskRepository
+    val settingsFlow = container.appPrefs.settings
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -104,7 +112,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.TODAY.route) {
-                    val vm = rememberVm { TodayViewModel(repo) }
+                    val vm = rememberVm { TodayViewModel(repo, tasks, settingsFlow) }
                     TodayScreen(
                         viewModel = vm,
                         onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
@@ -113,6 +121,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         onAddStep = { navController.navigate(Routes.goalEdit(level = TODAY_STEP_LEVEL)) },
                         onOpenPurpose = { navController.openTab(TopDestination.PURPOSE) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
+                        onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
+                        onOpenMyTime = { navController.openTab(TopDestination.MY_TIME) },
                     )
                 }
 
@@ -130,10 +141,12 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.MY_TIME.route) {
-                    ComingSoonScreen(
-                        title = "وقتي",
-                        description = "الجدول الأسبوعي، والخط الزمني لليوم، واختيار التاريخ والوقت للأنشطة لم تُبنَ بعد. هذا هو القسم التالي في خطة التنفيذ.",
-                        plannedTask = "WAZ-011 / WAZ-012 / WAZ-014 / WAZ-015",
+                    val vm = rememberVm { MyTimeViewModel(tasks, repo, settingsFlow) }
+                    MyTimeScreen(
+                        viewModel = vm,
+                        onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
+                        onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
+                        onOpenArchive = { navController.navigate(Routes.ARCHIVED_TASKS) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     )
                 }
@@ -165,13 +178,15 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     arguments = listOf(navArgument("goalId") { type = NavType.LongType }),
                 ) { entry ->
                     val goalId = entry.arguments?.getLong("goalId") ?: 0L
-                    val vm = rememberVm { GoalDetailViewModel(repo, goalId) }
+                    val vm = rememberVm { GoalDetailViewModel(repo, tasks, settingsFlow, goalId) }
                     GoalDetailScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
                         onEdit = { navController.navigate(Routes.goalEdit(goalId = it)) },
                         onAddStep = { parent, level -> navController.navigate(Routes.goalEdit(parentId = parent, level = level)) },
+                        onNewTask = { purposeId -> navController.navigate(Routes.taskEdit(purposeId = purposeId)) },
+                        onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
                     )
                 }
 
@@ -191,6 +206,29 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     val today = args?.getBoolean("today") ?: false
                     val vm = rememberVm { GoalEditorViewModel(repo, goalId, parentId, level, today) }
                     GoalEditorScreen(viewModel = vm, onDone = { navController.popBackStack() })
+                }
+
+                composable(
+                    Routes.TASK_EDIT,
+                    arguments = listOf(
+                        navArgument("taskId") { type = NavType.LongType; defaultValue = 0L },
+                        navArgument("day") { type = NavType.LongType; defaultValue = -1L },
+                        navArgument("start") { type = NavType.IntType; defaultValue = -1 },
+                        navArgument("purposeId") { type = NavType.LongType; defaultValue = -1L },
+                    ),
+                ) { entry ->
+                    val args = entry.arguments
+                    val taskId = args?.getLong("taskId") ?: 0L
+                    val day = args?.getLong("day")?.takeIf { it >= 0L }
+                    val start = args?.getInt("start")?.takeIf { it >= 0 }
+                    val purposeId = args?.getLong("purposeId")?.takeIf { it > 0L }
+                    val vm = rememberVm { TaskEditorViewModel(tasks, repo, settingsFlow, taskId, day, start, purposeId) }
+                    TaskEditorScreen(viewModel = vm, onDone = { navController.popBackStack() })
+                }
+
+                composable(Routes.ARCHIVED_TASKS) {
+                    val vm = rememberVm { ArchivedTasksViewModel(tasks) }
+                    ArchivedTasksScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.REFLECTIONS) {

@@ -1,5 +1,7 @@
 # Roadmap & task index
 
+> **Superseded.** The live plan is `docs/PRODUCT_BACKLOG.md`, `docs/SPRINT_PLAN.md` and `docs/PROGRESS.md`. Kept for history.
+
 Phases follow the brief's own priority order. Status reflects the folder each task
 file lives in. Keep this table in sync when you move tasks.
 

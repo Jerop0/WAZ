@@ -45,6 +45,7 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.ui.LevelBadge
+import com.wadhakkir.feature.tasks.ui.TaskRow
 
 /**
  * اليوم — built only from the user's real, persisted goals. A new user sees what to do
@@ -59,6 +60,9 @@ fun TodayScreen(
     onAddStep: () -> Unit,
     onOpenPurpose: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNewTask: (day: Long) -> Unit,
+    onOpenTask: (Long) -> Unit,
+    onOpenMyTime: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -132,6 +136,33 @@ fun TodayScreen(
                         Spacer(Modifier.height(WaTheme.spacing.sm))
                         WaStepsProgress(state.todayDone, state.todayTotal, Modifier.fillMaxWidth())
                     }
+                }
+            }
+
+            item(key = "schedule") {
+                WaCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionHeader("جدول اليوم", Modifier.weight(1f))
+                        TextButton(onClick = onOpenMyTime) { Text("الأسبوع") }
+                    }
+                    if (state.schedule.isEmpty()) {
+                        Text(
+                            "لا شيء مجدول اليوم. أضف مهمة بوقت محدد أو بدون وقت.",
+                            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                        )
+                    } else {
+                        state.schedule.forEachIndexed { i, occ ->
+                            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
+                            TaskRow(
+                                task = occ.task, done = occ.done, use24h = state.use24h,
+                                onToggle = { viewModel.toggleTask(occ) },
+                                onOpen = { onOpenTask(occ.task.id) },
+                                servesText = occ.task.purposeId?.let { state.goalText[it] },
+                                conflict = occ.task.id in state.conflicts,
+                            )
+                        }
+                    }
+                    TextButton(onClick = { onNewTask(state.today) }) { Icon(Icons.Outlined.Add, contentDescription = null); Text(" مهمة جديدة") }
                 }
             }
 

@@ -59,4 +59,19 @@ class WaDatesTest {
         assertEquals("بعد ${WaDates.formatNumber(5)} أيام", WaDates.relativeDayLabel(ms(2026, 5, 15, 8, cairo), now, cairo))
         assertEquals("منذ ${WaDates.formatNumber(12)} يومًا", WaDates.relativeDayLabel(ms(2026, 4, 28, 8, cairo), now, cairo))
     }
+
+    @Test
+    fun epochDay_pickerBridge_roundTrips() {
+        val day = LocalDate.of(2026, 3, 8).toEpochDay() // a US DST-change day
+        assertEquals(day, WaDates.pickerUtcMsToEpochDay(WaDates.epochDayToPickerUtcMs(day)))
+    }
+
+    @Test
+    fun relativeEpochDayLabels() {
+        assertEquals("اليوم", WaDates.relativeEpochDayLabel(100, 100))
+        assertEquals("غدًا", WaDates.relativeEpochDayLabel(101, 100))
+        assertEquals("بعد يومين", WaDates.relativeEpochDayLabel(102, 100))
+        assertEquals("أمس", WaDates.relativeEpochDayLabel(99, 100))
+        assertEquals("منذ يومين", WaDates.relativeEpochDayLabel(98, 100))
+    }
 }

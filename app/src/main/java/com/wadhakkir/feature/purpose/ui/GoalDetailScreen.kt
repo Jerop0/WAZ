@@ -52,6 +52,7 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.domain.PurposeTree
+import com.wadhakkir.feature.tasks.ui.TaskRow
 
 @Composable
 fun GoalDetailScreen(
@@ -60,6 +61,8 @@ fun GoalDetailScreen(
     onOpenGoal: (Long) -> Unit,
     onEdit: (Long) -> Unit,
     onAddStep: (parentId: Long, level: PurposeLevel?) -> Unit,
+    onNewTask: (purposeId: Long) -> Unit,
+    onOpenTask: (Long) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -196,6 +199,30 @@ fun GoalDetailScreen(
                                 Icon(Icons.Outlined.Add, contentDescription = null)
                                 Text(" إضافة خطوة")
                             }
+                        }
+                    }
+
+                    // Linked tasks (scheduled work that serves this goal)
+                    WaCard {
+                        SectionHeader("المهام المرتبطة")
+                        if (state.linkedTasks.isEmpty()) {
+                            Text(
+                                "لا توجد مهام مرتبطة بعد. أضف مهمة بموعد ووقت تخدم هذا الهدف.",
+                                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                            )
+                        }
+                        state.linkedTasks.forEachIndexed { i, (task, done) ->
+                            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
+                            TaskRow(
+                                task = task, done = done, use24h = state.use24h,
+                                onToggle = { viewModel.toggleTask(task, done) },
+                                onOpen = { onOpenTask(task.id) },
+                                extraMeta = task.dateEpochDay?.let { WaDates.relativeEpochDayLabel(it, state.today) } ?: "غير مجدولة",
+                            )
+                        }
+                        TextButton(onClick = { onNewTask(g.id) }) {
+                            Icon(Icons.Outlined.Add, contentDescription = null)
+                            Text(" مهمة مرتبطة جديدة")
                         }
                     }
 

@@ -2,6 +2,7 @@ package com.wadhakkir.feature.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.purpose.data.PurposeLevel
@@ -9,62 +10,86 @@ import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.purpose.domain.PurposeLogic
 import com.wadhakkir.feature.purpose.domain.PurposeTree
 import com.wadhakkir.feature.purpose.ui.purposeErrorAr
+import com.wadhakkir.feature.tasks.data.TaskRepository
+import com.wadhakkir.feature.tasks.domain.TaskOccurrence
+import com.wadhakkir.feature.tasks.domain.TaskSchedule
+import com.wadhakkir.feature.tasks.ui.taskErrorAr
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** An open, concrete step with the bigger goal it serves (the "why"). */
+/** An open, concrete goal step with the bigger goal it serves (the "why"). */
 data class NextStep(val goal: PurposeEntity, val servesText: String?)
 
 data class TodayState(
     val loading: Boolean = true,
     val nowMs: Long = System.currentTimeMillis(),
+    val today: Long = WaDates.todayEpochDay(),
     val life: PurposeEntity? = null,
     val mainGoal: PurposeEntity? = null,
     /** Ancestors of today's main goal, closest first. */
     val mainGoalWhy: List<PurposeEntity> = emptyList(),
+    /** Today's scheduled tasks (timed first, then untimed). */
+    val schedule: List<TaskOccurrence> = emptyList(),
+    val conflicts: Set<Long> = emptySet(),
     val nextSteps: List<NextStep> = emptyList(),
-    /** Today's concrete steps: main goal, steps dated today, and steps finished today. */
+    /** Today's tasks + today's goal steps: done / total. */
     val todayDone: Int = 0,
     val todayTotal: Int = 0,
     val needsNextStepCount: Int = 0,
     val hasAnyGoal: Boolean = false,
+    val goalText: Map<Long, String> = emptyMap(),
+    val use24h: Boolean = false,
 )
 
-class TodayViewModel(private val repo: PurposeRepository) : ViewModel() {
+class TodayViewModel(
+    private val repo: PurposeRepository,
+    private val tasks: TaskRepository,
+    settings: Flow<AppSettings>,
+) : ViewModel() {
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
 
-    val state: StateFlow<TodayState> = repo.observeAll().map { active ->
+    val state: StateFlow<TodayState> = combine(
+        repo.observeAll(), tasks.observeActive(), tasks.observeCompletedDays(), settings,
+    ) { active, allTasks, done, s ->
         val now = System.currentTimeMillis()
+        val today = WaDates.todayEpochDay()
         val byId = active.associateBy { it.id }
         val life = active.filter { it.level == PurposeLevel.LIFE }.minWithOrNull(compareBy({ it.createdAtMs }, { it.id }))
         val main = active.filter { it.isPrimaryDaily }.minWithOrNull(compareBy({ it.createdAtMs }, { it.id }))
         val actionable = active.filter { it.level == PurposeLevel.DAILY || it.level == PurposeLevel.ACTIVITY }
-        val today = actionable.filter { g ->
+        val todaySteps = actionable.filter { g ->
             g.isPrimaryDaily ||
                 (g.targetDateMs != null && WaDates.isSameDay(g.targetDateMs, now)) ||
                 (g.completedAtMs != null && WaDates.isSameDay(g.completedAtMs, now))
         }
+        val schedule = TaskSchedule.dayAgenda(allTasks, today, done)
         val forest = PurposeTree.buildForest(active)
         TodayState(
             loading = false,
             nowMs = now,
+            today = today,
             life = life,
             mainGoal = main,
             mainGoalWhy = main?.let { PurposeLogic.chainToRoot(it.id, byId).drop(1) } ?: emptyList(),
+            schedule = schedule,
+            conflicts = TaskSchedule.conflicts(schedule),
             nextSteps = PurposeTree.suggestNextActions(active.filter { it.id != main?.id }, limit = 4)
                 .map { g -> NextStep(g, g.parentId?.let { byId[it]?.text }) },
-            todayDone = today.count { it.isCompleted },
-            todayTotal = today.size,
+            todayDone = todaySteps.count { it.isCompleted } + schedule.count { it.done },
+            todayTotal = todaySteps.size + schedule.size,
             needsNextStepCount = PurposeTree.flatten(forest).count { it.needsNextStep && it.goal.level != PurposeLevel.LIFE },
             hasAnyGoal = active.isNotEmpty(),
+            goalText = byId.mapValues { it.value.text },
+            use24h = s.use24hTime,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
@@ -73,9 +98,16 @@ class TodayViewModel(private val repo: PurposeRepository) : ViewModel() {
             try {
                 repo.setCompleted(id, done)
                 if (done) _message.value = "أحسنت، تم تسجيل الإنجاز"
-            } catch (e: Exception) {
-                _message.value = purposeErrorAr(e)
-            }
+            } catch (e: Exception) { _message.value = purposeErrorAr(e) }
+        }
+    }
+
+    fun toggleTask(occ: TaskOccurrence) {
+        viewModelScope.launch {
+            try {
+                tasks.setDone(occ.task.id, occ.epochDay, !occ.done)
+                if (!occ.done) _message.value = "أحسنت، تم تسجيل الإنجاز"
+            } catch (e: Exception) { _message.value = taskErrorAr(e) }
         }
     }
 }

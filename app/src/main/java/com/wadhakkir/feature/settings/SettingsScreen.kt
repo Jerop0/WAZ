@@ -33,16 +33,21 @@ import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 
 class SettingsViewModel(private val prefs: AppPrefs) : ViewModel() {
     val settings: StateFlow<AppSettings> =
         prefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { prefs.setThemeMode(mode) } }
+    fun setFirstDay(day: DayOfWeek) { viewModelScope.launch { prefs.setFirstDayOfWeek(day) } }
+    fun setUse24h(v: Boolean) { viewModelScope.launch { prefs.setUse24hTime(v) } }
 }
 
 private fun ThemeMode.labelAr() = when (this) {
@@ -53,9 +58,20 @@ private fun ThemeMode.labelAr() = when (this) {
 
 /**
  * الإعدادات. Every control here changes something real and persists (DataStore).
- * Groups for notifications, scheduling, focus and alarms are added together with those
- * features — never as placeholder switches.
+ * Groups for notifications, focus and alarms are added together with those features —
+ * never as placeholder switches.
  */
+@Composable
+private fun RadioLine(label: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = WaTheme.spacing.sm))
+    }
+}
+
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReplayIntro: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -86,6 +102,19 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReplayInt
                 }
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text("اللغة: العربية (اللغة المتاحة حاليًا).", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            }
+
+            WaCard {
+                SectionHeader("الجدول والوقت")
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Text("أول يوم في الأسبوع", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY, DayOfWeek.MONDAY).forEach { d ->
+                    RadioLine(WaDates.weekdayFullAr(d), settings.firstDayOfWeek == d) { viewModel.setFirstDay(d) }
+                }
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Text("تنسيق الوقت", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                RadioLine("١٢ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = false)})", !settings.use24hTime) { viewModel.setUse24h(false) }
+                RadioLine("٢٤ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = true)})", settings.use24hTime) { viewModel.setUse24h(true) }
             }
 
             WaCard {

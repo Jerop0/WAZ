@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -16,6 +17,10 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class AppSettings(
     val onboardingCompleted: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** First column of the weekly schedule. Default Saturday. */
+    val firstDayOfWeek: DayOfWeek = DayOfWeek.SATURDAY,
+    /** Show times as 24-hour (true) or 12-hour with ص/م (false). */
+    val use24hTime: Boolean = false,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -26,20 +31,21 @@ class AppPrefs(context: Context) {
     private object Keys {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_completed")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val FIRST_DAY = stringPreferencesKey("first_day_of_week")
+        val USE_24H = booleanPreferencesKey("use_24h_time")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
         AppSettings(
             onboardingCompleted = p[Keys.ONBOARDING_DONE] ?: false,
             themeMode = ThemeMode.entries.firstOrNull { it.name == p[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
+            firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == p[Keys.FIRST_DAY] } ?: DayOfWeek.SATURDAY,
+            use24hTime = p[Keys.USE_24H] ?: false,
         )
     }
 
-    suspend fun setOnboardingCompleted(done: Boolean) {
-        store.edit { it[Keys.ONBOARDING_DONE] = done }
-    }
-
-    suspend fun setThemeMode(mode: ThemeMode) {
-        store.edit { it[Keys.THEME_MODE] = mode.name }
-    }
+    suspend fun setOnboardingCompleted(done: Boolean) { store.edit { it[Keys.ONBOARDING_DONE] = done } }
+    suspend fun setThemeMode(mode: ThemeMode) { store.edit { it[Keys.THEME_MODE] = mode.name } }
+    suspend fun setFirstDayOfWeek(day: DayOfWeek) { store.edit { it[Keys.FIRST_DAY] = day.name } }
+    suspend fun setUse24hTime(use24h: Boolean) { store.edit { it[Keys.USE_24H] = use24h } }
 }

@@ -2,7 +2,15 @@ package com.wadhakkir.feature.purpose.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.purpose.data.PurposeEntity
+import com.wadhakkir.feature.tasks.data.Recurrence
+import com.wadhakkir.feature.tasks.data.TaskEntity
+import com.wadhakkir.feature.tasks.data.TaskRepository
+import com.wadhakkir.feature.tasks.domain.TaskSchedule
+import com.wadhakkir.feature.tasks.ui.taskErrorAr
+import kotlinx.coroutines.flow.Flow
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.purpose.domain.GoalNode
 import com.wadhakkir.feature.purpose.domain.PurposeLogic
@@ -27,10 +35,16 @@ data class GoalDetailState(
     val canMoveDown: Boolean = false,
     /** Valid new parents for "move" (strictly higher level, not itself or a descendant). */
     val parentCandidates: List<GoalNode> = emptyList(),
+    /** Tasks linked to this goal, with whether each is done (today's occurrence for recurring). */
+    val linkedTasks: List<Pair<TaskEntity, Boolean>> = emptyList(),
+    val use24h: Boolean = false,
+    val today: Long = WaDates.todayEpochDay(),
 )
 
 class GoalDetailViewModel(
     private val repo: PurposeRepository,
+    private val tasks: TaskRepository,
+    settings: Flow<AppSettings>,
     private val goalId: Long,
 ) : ViewModel() {
 
@@ -44,7 +58,14 @@ class GoalDetailViewModel(
     val state: StateFlow<GoalDetailState> = combine(
         repo.observeAll(),
         repo.observeById(goalId),
-    ) { active, entity ->
+        tasks.observeForPurpose(goalId),
+        tasks.observeCompletedDays(),
+        settings,
+    ) { active, entity, linked, done, s ->
+        val today = WaDates.todayEpochDay()
+        val linkedWithDone = linked
+            .sortedWith(compareBy<TaskEntity>({ it.dateEpochDay ?: Long.MAX_VALUE }, { it.startMinute ?: Int.MAX_VALUE }, { it.id }))
+            .map { t -> t to TaskSchedule.isDone(t, today, done) }
         when {
             entity == null -> GoalDetailState(loading = false, notFound = true)
             entity.isArchived -> GoalDetailState(loading = false, archivedGoal = entity)
@@ -68,6 +89,9 @@ class GoalDetailViewModel(
                         it.goal.id != goalId && it.goal.id !in descendants &&
                             PurposeLogic.isValidParentLevel(entity.level, it.goal.level)
                     },
+                    linkedTasks = linkedWithDone,
+                    use24h = s.use24hTime,
+                    today = today,
                 )
             }
         }
@@ -81,6 +105,17 @@ class GoalDetailViewModel(
     /** Complete / reopen one of this goal's steps directly from the step list. */
     fun setGoalCompleted(id: Long, done: Boolean) =
         act(if (done) "أحسنت، تم تسجيل الإنجاز" else null) { repo.setCompleted(id, done) }
+
+    /** One-time task: toggle it. Recurring task: toggle today's occurrence (if it occurs today). */
+    fun toggleTask(task: TaskEntity, done: Boolean) {
+        viewModelScope.launch {
+            try {
+                if (task.recurrence == Recurrence.NONE) tasks.setDone(task.id, task.dateEpochDay, !done)
+                else if (TaskSchedule.occursOn(task, state.value.today)) tasks.setDone(task.id, state.value.today, !done)
+                else _message.value = "هذه المهمة لا تتكرر اليوم"
+            } catch (e: Exception) { _message.value = taskErrorAr(e) }
+        }
+    }
 
     fun makeTodaysGoal() = act("أصبح هذا هدف اليوم الرئيسي") { repo.setPrimaryDaily(goalId) }
 

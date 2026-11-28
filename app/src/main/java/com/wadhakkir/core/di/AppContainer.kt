@@ -6,6 +6,7 @@ import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.purpose.data.PurposeRepository
+import com.wadhakkir.feature.tasks.data.TaskRepository
 
 /**
  * Manual dependency container (ADR-004). One instance per process, created in
@@ -27,4 +28,6 @@ class AppContainer(context: Context) {
 
     val purposeRepository: PurposeRepository =
         PurposeRepository(database.purposeDao(), database.reflectionDao())
+
+    val taskRepository: TaskRepository = TaskRepository(database.taskDao())
 }
