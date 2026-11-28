@@ -1,16 +1,11 @@
 pluginManagement {
     repositories {
-        // NOTE: do NOT claim com.google.* here. KSP's plugin id is
-        // com.google.devtools.ksp; if Google's Maven is allowed to serve that group,
-        // the KSP plugin-marker lookup is diverted to dl.google.com (which does not
-        // host it) and does not fall through to Maven Central in CI. Keeping only
-        // com.android.* and androidx.* for Google lets KSP resolve from Central/Portal.
-        google {
-            content {
-                includeGroupByRegex("com\\.android.*")
-                includeGroupByRegex("androidx.*")
-            }
-        }
+        // Plain repositories, no content filters. Google serves what only it hosts
+        // (AGP + its com.google.testing.platform deps, com.android.*, androidx.*); the
+        // KSP plugin marker (com.google.devtools.ksp) 404s on Google and falls through
+        // to Maven Central / the Gradle Plugin Portal. Content filters on Google were
+        // interfering with that fall-through in CI, so they are intentionally omitted.
+        google()
         mavenCentral()
         gradlePluginPortal()
     }
