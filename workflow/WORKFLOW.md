@@ -1,5 +1,15 @@
 # Workflow — how tasks move through this repo
 
+## Branch & push model (canonical `main`)
+`main` is the one canonical branch. Commit ordinary changes **directly to `main`** and
+push to `origin main`; CI runs there. Do **not** create temporary/Claude-named branches
+and do **not** open pull requests for routine owner-directed changes (PRs remain
+available for optional external contributions only). Then verify GitHub Actions and
+report the real result.
+
+---
+
+
 This repo is built **incrementally by one task at a time**. Work is tracked as
 Markdown files that physically move between four folders. The folder a file is in
 IS its status. Never track status any other way.

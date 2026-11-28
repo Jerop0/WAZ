@@ -21,6 +21,12 @@ domain math + unit tests, and a GitHub Actions workflow that builds a debug APK)
 three engines (Focus platform layer, High Alarm, Notifications), the scheduler, content,
 Quran/adhkar, PDF library and the rest are specified as tasks/epics in `tasks/`.
 
+## Development workflow
+`main` is the canonical branch. Commit ordinary changes **directly to `main`** and push
+to `origin main` — no temporary/Claude branches, and no pull requests for routine
+owner-directed changes (PRs remain available for optional external contributions).
+Then verify GitHub Actions.
+
 ## Build
 Local Android builds need an Android SDK (not present in the original dev container).
 The real build runs in **GitHub Actions** (`.github/workflows/android-ci.yml`) and

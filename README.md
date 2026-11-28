@@ -32,6 +32,10 @@ Read **`START_HERE.md`**. Work flows through `tasks/ → progress/ → review/ �
 (see `workflow/WORKFLOW.md`). Instructions written for a lower-capability model are in
 `workflow/LOWER_LLM_INSTRUCTIONS.md`.
 
+**Branch model:** `main` is the canonical branch — commit ordinary changes directly to
+`main` and push; CI runs there. No temporary branches, and no pull requests for routine
+owner-directed changes (PRs stay available for optional external contributions).
+
 ## Tech
 Kotlin · Jetpack Compose · Material 3 · Room · DataStore · Coroutines · Navigation
 Compose · AGP 8.7.3 / Kotlin 2.0.21 / minSdk 26 / target 35. Versions are centralized in

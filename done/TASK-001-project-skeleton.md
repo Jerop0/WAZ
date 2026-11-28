@@ -23,7 +23,7 @@ brief requires a GitHub Actions build producing a downloadable debug APK.
 - [ ] CI builds `assembleDebug` green and uploads the APK artifact. ← verify in Actions.
 
 ## How to verify
-Push branch → open GitHub Actions → job "Lint, test, build debug APK" green → download
+Push to main → open GitHub Actions → job "Lint, test, build debug APK" green → download
 `wadhakkir-debug-apk`. Local Android build NOT possible in the dev container (no SDK;
 `dl.google.com` blocked) — CI is the source of truth.
 

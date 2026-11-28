@@ -30,6 +30,17 @@ not to redesign anything.** Follow these rules literally.
 
 ---
 
+## 0.5 Branch & push workflow (canonical `main`)
+
+- **`main` is the canonical development branch.** All ordinary development changes are
+  committed **directly to `main`**.
+- **Do not** create temporary/Claude-named working branches.
+- **Do not** open pull requests for routine, owner-directed changes. (PRs stay
+  available for optional external contributions only.)
+- Workflow: work on `main` → implement the task → run tests → commit → push
+  `origin main` → verify GitHub Actions → report the real result.
+- Preserve commits and history; follow the task lifecycle in `WORKFLOW.md`.
+
 ## 1. What already exists (so you don't rebuild it)
 
 See `done/` for the detailed record of each completed task. In short, these WORK:
