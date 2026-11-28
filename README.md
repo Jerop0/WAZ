@@ -27,10 +27,9 @@ Everything else (alarms, notifications, 168h scheduler, activity engine, unlock 
 rescue-my-day, Quran, adhkar, ZAD, PDF library, goals, settings) is specified in
 `tasks/` and `docs/ROADMAP.md`. Nothing unbuilt is faked or claimed complete.
 
-## For contributors / the next AI model
-Read **`START_HERE.md`**. Work flows through `tasks/ → progress/ → review/ → done/`
-(see `workflow/WORKFLOW.md`). Instructions written for a lower-capability model are in
-`workflow/LOWER_LLM_INSTRUCTIONS.md`.
+## For contributors
+Read **`START_HERE.md`**, then **`CONTRIBUTING.md`**. Work flows through
+`tasks/ → progress/ → review/ → done/` (see `workflow/WORKFLOW.md`).
 
 **Branch model:** `main` is the canonical branch — commit ordinary changes directly to
 `main` and push; CI runs there. No temporary branches, and no pull requests for routine

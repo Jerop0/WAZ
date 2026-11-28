@@ -1,17 +1,17 @@
 # START HERE — وَذَكِّر (Wa-Dhakkir)
 
-If you are an AI model or a developer picking up this project, read in this order:
+If you are picking up this project, read in this order:
 
-1. **`workflow/LOWER_LLM_INSTRUCTIONS.md`** — how to work here (read fully first).
+1. **`CONTRIBUTING.md`** — how to work here (read fully first).
 2. **`workflow/WORKFLOW.md`** — the task lifecycle: `tasks/ → progress/ → review/ → done/`.
 3. **`docs/DECISIONS.md`** — what is already decided (don't re-litigate).
 4. **`docs/ARCHITECTURE.md`** + **`docs/DESIGN_SYSTEM.md`** — structure + the look.
 5. **`docs/CONTENT_ACCURACY.md`** — religious-content rules (mandatory).
 6. **`docs/ROADMAP.md`** — every task/epic and its status.
-7. **`review/`** — detailed records of what's already built (so you don't redo it).
+7. **`done/`** and **`review/`** — records of what's already built (so you don't redo it).
 
 Then pick ONE task from `tasks/` whose dependencies are met and follow the loop in
-`LOWER_LLM_INSTRUCTIONS.md`.
+`CONTRIBUTING.md`.
 
 ## One-paragraph status
 Greenfield Android app (Kotlin + Jetpack Compose, Material 3). The Phase-1 foundation
@@ -23,7 +23,7 @@ Quran/adhkar, PDF library and the rest are specified as tasks/epics in `tasks/`.
 
 ## Development workflow
 `main` is the canonical branch. Commit ordinary changes **directly to `main`** and push
-to `origin main` — no temporary/Claude branches, and no pull requests for routine
+to `origin main` — no temporary feature branches, and no pull requests for routine
 owner-directed changes (PRs remain available for optional external contributions).
 Then verify GitHub Actions.
 

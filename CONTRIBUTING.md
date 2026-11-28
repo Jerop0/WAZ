@@ -1,9 +1,8 @@
-# Instructions for the next AI model (READ THIS FIRST, FULLY)
+# Contributing to وَذَكِّر (Wa-Dhakkir) — read this first
 
-You are continuing the **وَذَكِّر (Wa-Dhakkir)** Android app. A previous, more
-capable model set up the project, the design system, the first features, the CI,
-and this whole task system. **Your job is to pick up ONE task and finish it well —
-not to redesign anything.** Follow these rules literally.
+This guide applies to every contributor working on the **وَذَكِّر (Wa-Dhakkir)**
+Android app. The project, design system, CI and task workflow are already in place.
+**Pick up ONE task and finish it well — do not redesign what exists.**
 
 ---
 
@@ -34,7 +33,7 @@ not to redesign anything.** Follow these rules literally.
 
 - **`main` is the canonical development branch.** All ordinary development changes are
   committed **directly to `main`**.
-- **Do not** create temporary/Claude-named working branches.
+- **Do not** create temporary feature branches for routine work.
 - **Do not** open pull requests for routine, owner-directed changes. (PRs stay
   available for optional external contributions only.)
 - Workflow: work on `main` → implement the task → run tests → commit → push
@@ -82,7 +81,7 @@ library, settings. These are tasks/epics in `tasks/`.
 ```
 
 If you cannot build locally (no Android SDK in your environment — common), rely on
-CI as the previous model did. Read the CI logs via the GitHub tools.
+CI: push to `main` and read the GitHub Actions logs.
 
 ---
 
