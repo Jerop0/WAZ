@@ -12,6 +12,17 @@ data class StepProgress(val done: Int, val total: Int) {
     val isComplete: Boolean get() = total > 0 && done == total
 }
 
+/**
+ * Tasks linked directly to one goal (archived tasks excluded). One-time tasks count as
+ * steps; recurring tasks are habits — they never "finish", so they are not counted in
+ * progress, but they do count as an open next step.
+ */
+data class LinkedWork(val oneTimeTotal: Int = 0, val oneTimeDone: Int = 0, val recurring: Int = 0) {
+    val hasOpenWork: Boolean get() = oneTimeDone < oneTimeTotal || recurring > 0
+
+    companion object { val NONE = LinkedWork() }
+}
+
 /** One goal in the rendered hierarchy, with its computed children and signals. */
 data class GoalNode(
     val goal: PurposeEntity,
@@ -20,7 +31,12 @@ data class GoalNode(
     /** True when this goal has no open, actionable step beneath it. */
     val needsNextStep: Boolean,
     val depth: Int,
-)
+    /** Tasks linked directly to this goal. */
+    val work: LinkedWork = LinkedWork.NONE,
+) {
+    /** Progress is measured by sub-goals / linked tasks (otherwise the goal is one step). */
+    val isMeasured: Boolean get() = children.isNotEmpty() || work.oneTimeTotal > 0
+}
 
 /**
  * Pure hierarchy logic for MY PURPOSE (no Android imports; JVM-tested). The Room layer
@@ -40,7 +56,10 @@ object PurposeTree {
      * becomes a root, and goals caught in a corrupt cycle are still emitted — so no
      * user goal is ever hidden by a broken link.
      */
-    fun buildForest(active: List<PurposeEntity>): List<GoalNode> {
+    fun buildForest(
+        active: List<PurposeEntity>,
+        linked: Map<Long, LinkedWork> = emptyMap(),
+    ): List<GoalNode> {
         val byId = active.associateBy { it.id }
         val childrenOf: Map<Long?, List<PurposeEntity>> = active.groupBy { e ->
             val p = e.parentId
@@ -54,12 +73,14 @@ object PurposeTree {
                 .sortedWith(siblingOrder)
                 .filter { it.id !in visited }
                 .map { build(it, depth + 1) }
+            val work = linked[e.id] ?: LinkedWork.NONE
             return GoalNode(
                 goal = e,
                 children = kids,
-                progress = progressOf(e, kids),
-                needsNextStep = needsNextStep(e, kids),
+                progress = progressOf(e, kids, work),
+                needsNextStep = needsNextStep(e, kids, work),
                 depth = depth,
+                work = work,
             )
         }
 
@@ -72,17 +93,26 @@ object PurposeTree {
         return result
     }
 
-    fun progressOf(goal: PurposeEntity, children: List<GoalNode>): StepProgress {
-        if (children.isEmpty()) return StepProgress(done = if (goal.isCompleted) 1 else 0, total = 1)
-        val total = children.sumOf { it.progress.total }
+    /**
+     * Counting rule (WAZ-032): a goal's work = its sub-goals' work + the one-time tasks
+     * linked directly to it. Each task is counted once, at its own goal, and rolls up by
+     * summation, so nothing is double-counted. A goal with neither is one step itself. A
+     * goal the user completed counts its whole subtree as done.
+     */
+    fun progressOf(goal: PurposeEntity, children: List<GoalNode>, work: LinkedWork = LinkedWork.NONE): StepProgress {
+        if (children.isEmpty() && work.oneTimeTotal == 0) {
+            return StepProgress(done = if (goal.isCompleted) 1 else 0, total = 1)
+        }
+        val total = children.sumOf { it.progress.total } + work.oneTimeTotal
         if (goal.isCompleted) return StepProgress(done = total, total = total)
-        return StepProgress(done = children.sumOf { it.progress.done }, total = total)
+        return StepProgress(done = children.sumOf { it.progress.done } + work.oneTimeDone, total = total)
     }
 
-    fun needsNextStep(goal: PurposeEntity, children: List<GoalNode>): Boolean =
+    fun needsNextStep(goal: PurposeEntity, children: List<GoalNode>, work: LinkedWork = LinkedWork.NONE): Boolean =
         !goal.isCompleted &&
             goal.level !in actionableLevels &&
-            children.none { !it.goal.isCompleted }
+            children.none { !it.goal.isCompleted } &&
+            !work.hasOpenWork
 
     /** Depth-first flattening (parent before children), preserving sibling order. */
     fun flatten(forest: List<GoalNode>): List<GoalNode> {

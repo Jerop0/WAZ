@@ -190,7 +190,7 @@ private fun LifeCard(life: GoalNode?, onWrite: () -> Unit, onEdit: () -> Unit) {
                 Text(life.goal.text, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
                 IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, contentDescription = "تعديل الغاية", tint = MaterialTheme.colorScheme.primary) }
             }
-            if (life.children.isNotEmpty()) {
+            if (life.isMeasured) {
                 Spacer(Modifier.height(WaTheme.spacing.sm))
                 WaStepsProgress(done = life.progress.done, total = life.progress.total, modifier = Modifier.fillMaxWidth())
             }

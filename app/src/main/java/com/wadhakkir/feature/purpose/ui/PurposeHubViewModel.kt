@@ -7,6 +7,8 @@ import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.purpose.data.ReflectionQuestion
 import com.wadhakkir.feature.purpose.domain.GoalNode
 import com.wadhakkir.feature.purpose.domain.PurposeTree
+import com.wadhakkir.feature.tasks.data.TaskRepository
+import com.wadhakkir.feature.tasks.domain.TaskProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +32,7 @@ data class PurposeHubState(
     val expanded: Set<Long> = emptySet(),
 )
 
-class PurposeHubViewModel(private val repo: PurposeRepository) : ViewModel() {
+class PurposeHubViewModel(private val repo: PurposeRepository, tasks: TaskRepository) : ViewModel() {
 
     private val expanded = MutableStateFlow<Set<Long>>(emptySet())
     private val _message = MutableStateFlow<String?>(null)
@@ -41,8 +43,9 @@ class PurposeHubViewModel(private val repo: PurposeRepository) : ViewModel() {
         repo.observeReflections(),
         repo.observeArchived(),
         expanded,
-    ) { active, reflections, archived, open ->
-        val forest = PurposeTree.buildForest(active)
+        tasks.observeActive(),
+    ) { active, reflections, archived, open, allTasks ->
+        val forest = PurposeTree.buildForest(active, TaskProgress.linkedWork(allTasks))
         val life = forest.filter { it.goal.level == PurposeLevel.LIFE }
             .minWithOrNull(compareBy({ it.goal.createdAtMs }, { it.goal.id }))
         val branches = (life?.children ?: emptyList()) + forest.filter { it !== life }

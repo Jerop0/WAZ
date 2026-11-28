@@ -136,7 +136,7 @@ fun GoalDetailScreen(
                                 style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.accent,
                             )
                         }
-                        if (node.children.isNotEmpty()) {
+                        if (node.isMeasured) {
                             Spacer(Modifier.height(WaTheme.spacing.sm))
                             WaStepsProgress(node.progress.done, node.progress.total, Modifier.fillMaxWidth())
                         }

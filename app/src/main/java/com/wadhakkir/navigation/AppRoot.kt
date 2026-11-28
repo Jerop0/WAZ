@@ -128,7 +128,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.PURPOSE.route) {
-                    val vm = rememberVm { PurposeHubViewModel(repo) }
+                    val vm = rememberVm { PurposeHubViewModel(repo, tasks) }
                     PurposeHubScreen(
                         viewModel = vm,
                         onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },

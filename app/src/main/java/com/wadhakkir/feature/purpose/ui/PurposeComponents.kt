@@ -80,7 +80,7 @@ fun GoalRow(
                 g.targetDateMs?.let {
                     Text(WaDates.relativeDayLabel(it, nowMs), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
                 }
-                if (node.children.isNotEmpty()) {
+                if (node.isMeasured) {
                     Text(
                         "أُنجز ${WaDates.formatNumber(node.progress.done.toLong())} من ${WaDates.formatNumber(node.progress.total.toLong())}",
                         style = MaterialTheme.typography.labelSmall,

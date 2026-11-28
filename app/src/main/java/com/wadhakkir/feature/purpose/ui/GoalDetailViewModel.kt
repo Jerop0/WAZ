@@ -8,6 +8,7 @@ import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.tasks.data.Recurrence
 import com.wadhakkir.feature.tasks.data.TaskEntity
 import com.wadhakkir.feature.tasks.data.TaskRepository
+import com.wadhakkir.feature.tasks.domain.TaskProgress
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.tasks.ui.taskErrorAr
 import kotlinx.coroutines.flow.Flow
@@ -58,10 +59,11 @@ class GoalDetailViewModel(
     val state: StateFlow<GoalDetailState> = combine(
         repo.observeAll(),
         repo.observeById(goalId),
-        tasks.observeForPurpose(goalId),
+        tasks.observeActive(),
         tasks.observeCompletedDays(),
         settings,
-    ) { active, entity, linked, done, s ->
+    ) { active, entity, allTasks, done, s ->
+        val linked = allTasks.filter { it.purposeId == goalId }
         val today = WaDates.todayEpochDay()
         val linkedWithDone = linked
             .sortedWith(compareBy<TaskEntity>({ it.dateEpochDay ?: Long.MAX_VALUE }, { it.startMinute ?: Int.MAX_VALUE }, { it.id }))
@@ -70,7 +72,7 @@ class GoalDetailViewModel(
             entity == null -> GoalDetailState(loading = false, notFound = true)
             entity.isArchived -> GoalDetailState(loading = false, archivedGoal = entity)
             else -> {
-                val forest = PurposeTree.buildForest(active)
+                val forest = PurposeTree.buildForest(active, TaskProgress.linkedWork(allTasks))
                 val all = PurposeTree.flatten(forest)
                 val node = all.firstOrNull { it.goal.id == goalId }
                 val byId = active.associateBy { it.id }

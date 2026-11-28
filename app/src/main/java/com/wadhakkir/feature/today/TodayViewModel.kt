@@ -12,6 +12,7 @@ import com.wadhakkir.feature.purpose.domain.PurposeTree
 import com.wadhakkir.feature.purpose.ui.purposeErrorAr
 import com.wadhakkir.feature.tasks.data.TaskRepository
 import com.wadhakkir.feature.tasks.domain.TaskOccurrence
+import com.wadhakkir.feature.tasks.domain.TaskProgress
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.tasks.ui.taskErrorAr
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +73,7 @@ class TodayViewModel(
                 (g.completedAtMs != null && WaDates.isSameDay(g.completedAtMs, now))
         }
         val schedule = TaskSchedule.dayAgenda(allTasks, today, done)
-        val forest = PurposeTree.buildForest(active)
+        val forest = PurposeTree.buildForest(active, TaskProgress.linkedWork(allTasks))
         TodayState(
             loading = false,
             nowMs = now,
