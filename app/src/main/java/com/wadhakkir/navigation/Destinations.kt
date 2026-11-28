@@ -47,8 +47,8 @@ object Routes {
 
     const val ARCHIVED_TASKS = "archived_tasks"
 
-    const val TASK_EDIT = "task_edit?taskId={taskId}&day={day}&start={start}&purposeId={purposeId}"
+    const val TASK_EDIT = "task_edit?taskId={taskId}&day={day}&start={start}&purposeId={purposeId}&occ={occ}"
     /** Only values the user actually chose are passed; -1 means "not set". */
-    fun taskEdit(taskId: Long = 0L, day: Long? = null, start: Int? = null, purposeId: Long? = null): String =
-        "task_edit?taskId=$taskId&day=${day ?: -1L}&start=${start ?: -1}&purposeId=${purposeId ?: -1L}"
+    fun taskEdit(taskId: Long = 0L, day: Long? = null, start: Int? = null, purposeId: Long? = null, occurrence: Long? = null): String =
+        "task_edit?taskId=$taskId&day=${day ?: -1L}&start=${start ?: -1}&purposeId=${purposeId ?: -1L}&occ=${occurrence ?: -1L}"
 }

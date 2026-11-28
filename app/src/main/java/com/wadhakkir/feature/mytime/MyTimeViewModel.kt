@@ -54,17 +54,19 @@ class MyTimeViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
 
+    private val perDay = combine(tasks.observeCompletedDays(), tasks.observeSkippedDays()) { done, skips -> done to skips }
+
     val state: StateFlow<MyTimeState> = combine(
-        tasks.observeActive(), tasks.observeCompletedDays(), purposes.observeAll(), settings, selected,
-    ) { all, done, goals, s, day ->
+        tasks.observeActive(), perDay, purposes.observeAll(), settings, selected,
+    ) { all, (done, skips), goals, s, day ->
         val today = WaDates.todayEpochDay()
-        val agenda = TaskSchedule.dayAgenda(all, day, done)
+        val agenda = TaskSchedule.dayAgenda(all, day, done, skips)
         MyTimeState(
             loading = false,
             today = today,
             selectedDay = day,
             week = TaskSchedule.weekOf(day, s.firstDayOfWeek).map { d ->
-                val items = TaskSchedule.dayAgenda(all, d, done)
+                val items = TaskSchedule.dayAgenda(all, d, done, skips)
                 DayCell(d, LocalDate.ofEpochDay(d).dayOfWeek, items.size, items.count { it.done }, d == today, d == day)
             },
             agenda = agenda,

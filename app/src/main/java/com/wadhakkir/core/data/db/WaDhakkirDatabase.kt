@@ -10,6 +10,7 @@ import com.wadhakkir.feature.purpose.data.ReflectionEntity
 import com.wadhakkir.feature.tasks.data.TaskCompletionEntity
 import com.wadhakkir.feature.tasks.data.TaskDao
 import com.wadhakkir.feature.tasks.data.TaskEntity
+import com.wadhakkir.feature.tasks.data.TaskSkipEntity
 
 /**
  * App Room database.
@@ -18,7 +19,7 @@ import com.wadhakkir.feature.tasks.data.TaskEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion.
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip.
  */
 @Database(
     entities = [
@@ -26,8 +27,9 @@ import com.wadhakkir.feature.tasks.data.TaskEntity
         ReflectionEntity::class,
         TaskEntity::class,
         TaskCompletionEntity::class,
+        TaskSkipEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

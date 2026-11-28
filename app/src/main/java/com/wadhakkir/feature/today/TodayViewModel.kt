@@ -59,8 +59,8 @@ class TodayViewModel(
     fun consumeMessage() { _message.value = null }
 
     val state: StateFlow<TodayState> = combine(
-        repo.observeAll(), tasks.observeActive(), tasks.observeCompletedDays(), settings,
-    ) { active, allTasks, done, s ->
+        repo.observeAll(), tasks.observeActive(), tasks.observeCompletedDays(), tasks.observeSkippedDays(), settings,
+    ) { active, allTasks, done, skips, s ->
         val now = System.currentTimeMillis()
         val today = WaDates.todayEpochDay()
         val byId = active.associateBy { it.id }
@@ -72,7 +72,7 @@ class TodayViewModel(
                 (g.targetDateMs != null && WaDates.isSameDay(g.targetDateMs, now)) ||
                 (g.completedAtMs != null && WaDates.isSameDay(g.completedAtMs, now))
         }
-        val schedule = TaskSchedule.dayAgenda(allTasks, today, done)
+        val schedule = TaskSchedule.dayAgenda(allTasks, today, done, skips)
         val forest = PurposeTree.buildForest(active, TaskProgress.linkedWork(allTasks))
         TodayState(
             loading = false,

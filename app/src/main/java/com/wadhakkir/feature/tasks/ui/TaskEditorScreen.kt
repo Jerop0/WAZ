@@ -40,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaChoice
+import com.wadhakkir.core.designsystem.component.WaChoiceDialog
 import com.wadhakkir.core.designsystem.component.WaConfirmDialog
 import com.wadhakkir.core.designsystem.component.WaDatePickerDialog
 import com.wadhakkir.core.designsystem.component.WaEmptyState
@@ -57,6 +60,7 @@ import com.wadhakkir.feature.purpose.ui.PurposePickerDialog
 import com.wadhakkir.feature.purpose.ui.labelAr
 import com.wadhakkir.feature.tasks.data.Recurrence
 import com.wadhakkir.feature.tasks.data.TaskCategory
+import com.wadhakkir.feature.tasks.domain.EditScope
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.tasks.domain.Weekdays
 
@@ -70,6 +74,7 @@ fun TaskEditorScreen(viewModel: TaskEditorViewModel, onDone: () -> Unit) {
     var showTime by remember { mutableStateOf<TimeField?>(null) }
     var showPurpose by remember { mutableStateOf(false) }
     var confirmArchive by remember { mutableStateOf(false) }
+    var confirmSkip by remember { mutableStateOf(false) }
     val saving = state.saveState is SaveState.Saving
     val use24h = state.settings.use24hTime
 
@@ -105,6 +110,40 @@ fun TaskEditorScreen(viewModel: TaskEditorViewModel, onDone: () -> Unit) {
                     value = state.notes, onValueChange = viewModel::setNotes, modifier = Modifier.fillMaxWidth(),
                     label = { Text("ملاحظات (اختياري)") }, minLines = 2, enabled = !saving, shape = MaterialTheme.shapes.medium,
                 )
+
+                // --- Recurring series context ---
+                if (state.isSeriesEdit) {
+                    WaCard {
+                        Text("مهمة متكررة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
+                        val day = state.occurrenceDay
+                        if (day != null) {
+                            Text(
+                                "تعرض الآن موعد ${WaDates.formatDayFull(day)}. عند الحفظ ستختار: هذا الموعد فقط، أو هذا الموعد وما بعده، أو كل المواعيد.",
+                                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = viewModel::toggleOccurrenceDone, enabled = !saving) {
+                                    Text(if (state.occurrenceDone) "إعادة فتح هذا الموعد" else "تم إنجاز هذا الموعد")
+                                }
+                                TextButton(onClick = { confirmSkip = true }, enabled = !saving) { Text("تخطّي هذا الموعد", color = WaTheme.colors.error) }
+                            }
+                        } else {
+                            Text(
+                                "التعديل هنا يشمل كل مواعيد السلسلة. لتعديل موعد واحد افتحه من يومه في «وقتي».",
+                                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+                            )
+                        }
+                        if (state.skippedDays.isNotEmpty()) {
+                            Text("مواعيد متخطاة", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
+                            state.skippedDays.forEach { d ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(WaDates.formatDayFull(d), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { viewModel.restoreSkipped(d) }, enabled = !saving) { Text("استعادة") }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 // --- Date ---
                 Column {
@@ -211,7 +250,7 @@ fun TaskEditorScreen(viewModel: TaskEditorViewModel, onDone: () -> Unit) {
                     }
                 } else {
                     WaPrimaryButton(text = "حفظ", onClick = viewModel::save, modifier = Modifier.fillMaxWidth())
-                    if (!state.isNew && state.recurrence == Recurrence.NONE) {
+                    if (!state.isNew && !state.isSeriesEdit && state.recurrence == Recurrence.NONE) {
                         WaSecondaryButton(
                             text = if (state.isCompleted) "إعادة فتح المهمة" else "تم الإنجاز",
                             onClick = viewModel::toggleCompleted, modifier = Modifier.fillMaxWidth(),
@@ -256,6 +295,28 @@ fun TaskEditorScreen(viewModel: TaskEditorViewModel, onDone: () -> Unit) {
             onDismiss = { showPurpose = false },
             noneLabel = "غير مرتبطة بهدف",
             emptyText = "لا توجد أهداف بعد. أضفها من «غايتي».",
+        )
+    }
+    if (state.askScope) {
+        WaChoiceDialog(
+            title = "تطبيق التعديل على…",
+            body = null,
+            choices = listOf(
+                WaChoice("هذا الموعد فقط", "باقي المواعيد تبقى كما هي.") { viewModel.confirmScope(EditScope.THIS) },
+                WaChoice("هذا الموعد وما بعده", "المواعيد السابقة تبقى كما هي.") { viewModel.confirmScope(EditScope.THIS_AND_FOLLOWING) },
+                WaChoice("كل مواعيد السلسلة") { viewModel.confirmScope(EditScope.ALL) },
+            ),
+            onDismiss = viewModel::dismissScope,
+        )
+    }
+    if (confirmSkip) {
+        WaConfirmDialog(
+            title = "تخطّي هذا الموعد؟",
+            body = "يُخفى هذا اليوم فقط من السلسلة، ويمكنك استعادته من «مواعيد متخطاة».",
+            confirmLabel = "تخطّي",
+            onConfirm = { confirmSkip = false; viewModel.skipOccurrence() },
+            onDismiss = { confirmSkip = false },
+            destructive = true,
         )
     }
     if (confirmArchive) {

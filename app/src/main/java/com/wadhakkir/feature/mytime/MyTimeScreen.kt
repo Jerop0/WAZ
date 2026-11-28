@@ -67,7 +67,7 @@ fun MyTimeScreen(
     viewModel: MyTimeViewModel,
     onNewTask: (day: Long?) -> Unit,
     onNewTaskAt: (day: Long, startMinute: Int) -> Unit,
-    onOpenTask: (Long) -> Unit,
+    onOpenTask: (taskId: Long, occurrenceDay: Long?) -> Unit,
     onOpenArchive: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -147,7 +147,7 @@ fun MyTimeScreen(
                                     if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
                                     TaskRow(
                                         task = occ.task, done = occ.done, use24h = use24h,
-                                        onToggle = { viewModel.toggle(occ) }, onOpen = { onOpenTask(occ.task.id) },
+                                        onToggle = { viewModel.toggle(occ) }, onOpen = { onOpenTask(occ.task.id, occ.epochDay) },
                                         servesText = occ.task.purposeId?.let { state.goalText[it] },
                                     )
                                 }
@@ -162,7 +162,7 @@ fun MyTimeScreen(
                             isToday = state.selectedDay == state.today,
                             use24h = use24h,
                             onCreateAt = { minute -> onNewTaskAt(state.selectedDay, minute) },
-                            onOpenTask = onOpenTask,
+                            onOpenTask = { id -> onOpenTask(id, state.selectedDay) },
                             onToggle = { viewModel.toggle(it) },
                         )
                     }
@@ -181,7 +181,7 @@ fun MyTimeScreen(
                             TaskRow(
                                 task = occ.task, done = occ.done, use24h = use24h,
                                 onToggle = { viewModel.toggle(occ) },
-                                onOpen = { onOpenTask(occ.task.id) },
+                                onOpen = { onOpenTask(occ.task.id, occ.epochDay) },
                                 servesText = occ.task.purposeId?.let { state.goalText[it] },
                                 conflict = occ.task.id in state.conflicts,
                             )
@@ -201,7 +201,7 @@ fun MyTimeScreen(
                                 TaskRow(
                                     task = t, done = t.isCompleted, use24h = use24h, showTime = false,
                                     onToggle = { viewModel.toggleUnscheduled(t) },
-                                    onOpen = { onOpenTask(t.id) },
+                                    onOpen = { onOpenTask(t.id, null) },
                                     servesText = t.purposeId?.let { state.goalText[it] },
                                     extraMeta = "اضغط لتحديد موعد",
                                 )

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -45,4 +46,50 @@ abstract class TaskDao {
 
     @Query("DELETE FROM task_completion WHERE taskId = :taskId AND epochDay = :epochDay")
     abstract suspend fun deleteCompletion(taskId: Long, epochDay: Long)
+
+    // --- Recurring-series editing (v5) ---
+
+    @Query("SELECT * FROM task_skip")
+    abstract fun observeSkips(): Flow<List<TaskSkipEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertSkip(skip: TaskSkipEntity)
+
+    @Query("DELETE FROM task_skip WHERE taskId = :taskId AND epochDay = :epochDay")
+    abstract suspend fun deleteSkip(taskId: Long, epochDay: Long)
+
+    @Query("UPDATE task SET untilEpochDay = :until, updatedAtMs = :now WHERE id = :id")
+    abstract suspend fun setUntil(id: Long, until: Long?, now: Long)
+
+    /** Re-home per-day completions to a brand-new task id (no key collisions possible). */
+    @Query("UPDATE task_completion SET taskId = :toId WHERE taskId = :fromId AND epochDay >= :fromDay")
+    abstract suspend fun moveCompletions(fromId: Long, toId: Long, fromDay: Long)
+
+    @Query("UPDATE task_skip SET taskId = :toId WHERE taskId = :fromId AND epochDay >= :fromDay")
+    abstract suspend fun moveSkips(fromId: Long, toId: Long, fromDay: Long)
+
+    /** Skip one occurrence (and drop its completion, if any) atomically. */
+    @Transaction
+    open suspend fun skipOccurrence(taskId: Long, epochDay: Long) {
+        insertSkip(TaskSkipEntity(taskId, epochDay))
+        deleteCompletion(taskId, epochDay)
+    }
+
+    /** "This occurrence only": skip the day on the series and insert the edited copy. */
+    @Transaction
+    open suspend fun applyDetach(seriesId: Long, skipDay: Long, detached: TaskEntity): Long {
+        insertSkip(TaskSkipEntity(seriesId, skipDay))
+        deleteCompletion(seriesId, skipDay)
+        return insert(detached)
+    }
+
+    /** "This and following": end the series, start the new one, move per-day records over. */
+    @Transaction
+    open suspend fun applySplit(seriesId: Long, originalUntil: Long, newSeries: TaskEntity, fromDay: Long, now: Long): Long {
+        setUntil(seriesId, originalUntil, now)
+        val newId = insert(newSeries)
+        moveCompletions(seriesId, newId, fromDay)
+        moveSkips(seriesId, newId, fromDay)
+        return newId
+    }
 }

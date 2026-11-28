@@ -70,5 +70,20 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/**
+ * v4 -> v5: recurring-series editing. `task.untilEpochDay` (series end), `task.seriesParentId`
+ * (origin of a split/detached task) and a new `task_skip` table. Purely additive.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `task` ADD COLUMN `untilEpochDay` INTEGER")
+        db.execSQL("ALTER TABLE `task` ADD COLUMN `seriesParentId` INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `task_skip` (" +
+                "`taskId` INTEGER NOT NULL, `epochDay` INTEGER NOT NULL, PRIMARY KEY(`taskId`, `epochDay`))",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

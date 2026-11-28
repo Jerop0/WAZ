@@ -1,6 +1,9 @@
 package com.wadhakkir.feature.tasks.data
 
 import com.wadhakkir.feature.purpose.data.GoalPriority
+import com.wadhakkir.feature.tasks.domain.EditScope
+import com.wadhakkir.feature.tasks.domain.SeriesEdit
+import com.wadhakkir.feature.tasks.domain.SeriesEditPlan
 import com.wadhakkir.feature.tasks.domain.TaskProblem
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import kotlinx.coroutines.flow.Flow
@@ -45,8 +48,20 @@ class TaskRepository(
 
     suspend fun getById(id: Long): TaskEntity? = dao.getById(id)
 
-    /** Normalize, validate and upsert. Returns the task id. */
-    suspend fun save(input: TaskInput): Long {
+    /** taskId → set of skipped epoch days for recurring tasks. */
+    fun observeSkippedDays(): Flow<Map<Long, Set<Long>>> = dao.observeSkips().map { rows ->
+        rows.groupBy({ it.taskId }, { it.epochDay }).mapValues { it.value.toSet() }
+    }
+
+    /** Normalize, validate and upsert (a whole-series edit for recurring tasks). Returns the id. */
+    suspend fun save(input: TaskInput): Long = saveEdit(input, occurrenceDay = null, scope = EditScope.ALL, occurrenceDone = false)
+
+    /**
+     * Save from the editor. For a recurring task opened on [occurrenceDay], [scope] decides
+     * whether the edit applies to that occurrence only, to it and the following ones, or to
+     * the entire series (see SeriesEdit). Returns the id of the task now holding the edit.
+     */
+    suspend fun saveEdit(input: TaskInput, occurrenceDay: Long?, scope: EditScope, occurrenceDone: Boolean): Long {
         val allDay = input.allDay
         val start = if (allDay) null else input.startMinute
         val end = if (allDay) null else input.endMinute
@@ -55,31 +70,31 @@ class TaskRepository(
         if (problems.isNotEmpty()) throw TaskValidationException(problems)
 
         val now = clock()
-        val notes = input.notes?.trim()?.takeIf { it.isNotEmpty() }
-        if (input.id == 0L) {
-            return dao.insert(
-                TaskEntity(
-                    title = input.title.trim(), notes = notes, category = input.category,
-                    purposeId = input.purposeId, priority = input.priority,
-                    dateEpochDay = input.dateEpochDay, startMinute = start, endMinute = end, allDay = allDay,
-                    recurrence = input.recurrence, recurrenceDays = days,
-                    createdAtMs = now, updatedAtMs = now,
-                ),
-            )
-        }
-        val existing = dao.getById(input.id) ?: throw TaskNotFoundException()
-        dao.update(
-            existing.copy(
-                title = input.title.trim(), notes = notes, category = input.category,
-                purposeId = input.purposeId, priority = input.priority,
-                dateEpochDay = input.dateEpochDay, startMinute = start, endMinute = end, allDay = allDay,
-                recurrence = input.recurrence, recurrenceDays = days,
-                updatedAtMs = now,
-                // id, createdAt, completion and archive state preserved.
-            ),
+        val edited = TaskEntity(
+            title = input.title.trim(), notes = input.notes?.trim()?.takeIf { it.isNotEmpty() },
+            category = input.category, purposeId = input.purposeId, priority = input.priority,
+            dateEpochDay = input.dateEpochDay, startMinute = start, endMinute = end, allDay = allDay,
+            recurrence = input.recurrence, recurrenceDays = days,
+            createdAtMs = now, updatedAtMs = now,
         )
-        return existing.id
+        if (input.id == 0L) return dao.insert(edited)
+
+        val original = dao.getById(input.id) ?: throw TaskNotFoundException()
+        return when (val plan = SeriesEdit.plan(original, edited, occurrenceDay, scope, occurrenceDone, now)) {
+            is SeriesEditPlan.Update -> { dao.update(plan.updated); plan.updated.id }
+            is SeriesEditPlan.Detach -> dao.applyDetach(plan.seriesId, plan.skipDay, plan.detached)
+            is SeriesEditPlan.Split -> dao.applySplit(plan.seriesId, plan.originalUntil, plan.newSeries, plan.fromDay, now)
+        }
     }
+
+    /** Skip one occurrence of a recurring task (reversible with [restoreOccurrence]). */
+    suspend fun skipOccurrence(taskId: Long, epochDay: Long) {
+        val t = dao.getById(taskId) ?: throw TaskNotFoundException()
+        require(t.recurrence != Recurrence.NONE) { "only recurring tasks have occurrences to skip" }
+        dao.skipOccurrence(taskId, epochDay)
+    }
+
+    suspend fun restoreOccurrence(taskId: Long, epochDay: Long) = dao.deleteSkip(taskId, epochDay)
 
     /**
      * Mark done / not done. One-time tasks use their own flag; a recurring task completes

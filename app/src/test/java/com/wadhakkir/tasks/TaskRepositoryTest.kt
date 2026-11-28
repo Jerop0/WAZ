@@ -7,6 +7,9 @@ import com.wadhakkir.feature.tasks.data.TaskDao
 import com.wadhakkir.feature.tasks.data.TaskEntity
 import com.wadhakkir.feature.tasks.data.TaskInput
 import com.wadhakkir.feature.tasks.data.TaskRepository
+import com.wadhakkir.feature.tasks.data.TaskSkipEntity
+import com.wadhakkir.feature.tasks.domain.EditScope
+import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.tasks.domain.TaskProblem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +50,18 @@ class FakeTaskDao : TaskDao() {
     }
     override suspend fun deleteCompletion(taskId: Long, epochDay: Long) {
         completions.value = completions.value.filterNot { it.taskId == taskId && it.epochDay == epochDay }
+    }
+
+    val skips = MutableStateFlow<List<TaskSkipEntity>>(emptyList())
+    override fun observeSkips(): Flow<List<TaskSkipEntity>> = skips
+    override suspend fun insertSkip(skip: TaskSkipEntity) { skips.value = skips.value.filterNot { it == skip } + skip }
+    override suspend fun deleteSkip(taskId: Long, epochDay: Long) { skips.value = skips.value.filterNot { it.taskId == taskId && it.epochDay == epochDay } }
+    override suspend fun setUntil(id: Long, until: Long?, now: Long) = mutate(id) { it.copy(untilEpochDay = until, updatedAtMs = now) }
+    override suspend fun moveCompletions(fromId: Long, toId: Long, fromDay: Long) {
+        completions.value = completions.value.map { if (it.taskId == fromId && it.epochDay >= fromDay) it.copy(taskId = toId) else it }
+    }
+    override suspend fun moveSkips(fromId: Long, toId: Long, fromDay: Long) {
+        skips.value = skips.value.map { if (it.taskId == fromId && it.epochDay >= fromDay) it.copy(taskId = toId) else it }
     }
 }
 
@@ -143,5 +158,68 @@ class TaskRepositoryTest {
         repo.save(TaskInput(title = "a", purposeId = 7L))
         repo.save(TaskInput(title = "b", purposeId = 8L))
         assertEquals(listOf("a"), repo.observeForPurpose(7L).first().map { it.title })
+    }
+
+    // --- WAZ-016: recurring-series editing ---
+
+    private suspend fun agenda(d: Long) = TaskSchedule.dayAgenda(
+        repo.observeActive().first(), d, repo.observeCompletedDays().first(), repo.observeSkippedDays().first(),
+    )
+
+    @Test
+    fun editThisOccurrenceOnly_changesOneDay_seriesIntact() = runTest {
+        val id = repo.save(TaskInput(title = "ward", dateEpochDay = day, startMinute = 480, endMinute = 510, recurrence = Recurrence.DAILY))
+        val newId = repo.saveEdit(
+            TaskInput(id = id, title = "ward (late)", dateEpochDay = day + 2, startMinute = 1200, endMinute = 1230, recurrence = Recurrence.DAILY),
+            occurrenceDay = day + 2, scope = EditScope.THIS, occurrenceDone = false,
+        )
+        assertTrue(newId != id)
+        assertEquals(listOf("ward (late)"), agenda(day + 2).map { it.task.title }) // no duplicate
+        assertEquals(listOf("ward"), agenda(day + 1).map { it.task.title })
+        assertEquals(listOf("ward"), agenda(day + 3).map { it.task.title })
+        assertEquals(480, dao.getById(id)!!.startMinute) // series untouched
+    }
+
+    @Test
+    fun editThisAndFollowing_splits_andMovesLaterCompletions() = runTest {
+        val id = repo.save(TaskInput(title = "ward", dateEpochDay = day, startMinute = 480, endMinute = 510, recurrence = Recurrence.DAILY))
+        repo.setDone(id, day + 1, true) // before the split: stays with the old series
+        repo.setDone(id, day + 5, true) // after the split: moves to the new series
+        val newId = repo.saveEdit(
+            TaskInput(id = id, title = "ward v2", dateEpochDay = day + 3, startMinute = 600, endMinute = 630, recurrence = Recurrence.DAILY),
+            occurrenceDay = day + 3, scope = EditScope.THIS_AND_FOLLOWING, occurrenceDone = false,
+        )
+        assertEquals(day + 2, dao.getById(id)!!.untilEpochDay)
+        assertEquals(listOf("ward"), agenda(day + 2).map { it.task.title })
+        assertEquals(listOf("ward v2"), agenda(day + 3).map { it.task.title })
+        val done = repo.observeCompletedDays().first()
+        assertEquals(setOf(day + 1), done[id]); assertEquals(setOf(day + 5), done[newId])
+        assertTrue(agenda(day + 5).single().done)
+    }
+
+    @Test
+    fun editEntireSeries_updatesInPlace_keepsCompletions() = runTest {
+        val id = repo.save(TaskInput(title = "ward", dateEpochDay = day, startMinute = 480, endMinute = 510, recurrence = Recurrence.DAILY))
+        repo.setDone(id, day + 1, true)
+        val same = repo.saveEdit(
+            TaskInput(id = id, title = "ward all", dateEpochDay = day + 1, startMinute = 500, endMinute = 530, recurrence = Recurrence.DAILY),
+            occurrenceDay = day + 1, scope = EditScope.ALL, occurrenceDone = true,
+        )
+        assertEquals(id, same)
+        assertEquals(day, dao.getById(id)!!.dateEpochDay) // start unchanged (occurrence day not moved)
+        assertEquals("ward all", agenda(day + 4).single().task.title)
+        assertTrue(agenda(day + 1).single().done)
+        assertEquals(1, dao.tasks.value.size)
+    }
+
+    @Test
+    fun skipOneOccurrence_isReversible() = runTest {
+        val id = repo.save(TaskInput(title = "ward", dateEpochDay = day, recurrence = Recurrence.DAILY))
+        repo.setDone(id, day + 1, true)
+        repo.skipOccurrence(id, day + 1)
+        assertTrue(agenda(day + 1).isEmpty())
+        assertTrue(repo.observeCompletedDays().first()[id].isNullOrEmpty()) // skipping drops that day's completion
+        repo.restoreOccurrence(id, day + 1)
+        assertEquals(1, agenda(day + 1).size)
     }
 }

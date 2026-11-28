@@ -122,7 +122,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         onOpenPurpose = { navController.openTab(TopDestination.PURPOSE) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
-                        onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
+                        onOpenTask = { id, occ -> navController.navigate(Routes.taskEdit(taskId = id, occurrence = occ)) },
                         onOpenMyTime = { navController.openTab(TopDestination.MY_TIME) },
                     )
                 }
@@ -146,7 +146,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         viewModel = vm,
                         onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
                         onNewTaskAt = { day, minute -> navController.navigate(Routes.taskEdit(day = day, start = minute)) },
-                        onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
+                        onOpenTask = { id, occ -> navController.navigate(Routes.taskEdit(taskId = id, occurrence = occ)) },
                         onOpenArchive = { navController.navigate(Routes.ARCHIVED_TASKS) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     )
@@ -216,6 +216,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         navArgument("day") { type = NavType.LongType; defaultValue = -1L },
                         navArgument("start") { type = NavType.IntType; defaultValue = -1 },
                         navArgument("purposeId") { type = NavType.LongType; defaultValue = -1L },
+                        navArgument("occ") { type = NavType.LongType; defaultValue = -1L },
                     ),
                 ) { entry ->
                     val args = entry.arguments
@@ -223,7 +224,8 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     val day = args?.getLong("day")?.takeIf { it >= 0L }
                     val start = args?.getInt("start")?.takeIf { it >= 0 }
                     val purposeId = args?.getLong("purposeId")?.takeIf { it > 0L }
-                    val vm = rememberVm { TaskEditorViewModel(tasks, repo, settingsFlow, taskId, day, start, purposeId) }
+                    val occurrence = args?.getLong("occ")?.takeIf { it >= 0L }
+                    val vm = rememberVm { TaskEditorViewModel(tasks, repo, settingsFlow, taskId, day, start, purposeId, occurrence) }
                     TaskEditorScreen(viewModel = vm, onDone = { navController.popBackStack() })
                 }
 

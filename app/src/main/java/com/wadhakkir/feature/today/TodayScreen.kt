@@ -61,7 +61,7 @@ fun TodayScreen(
     onOpenPurpose: () -> Unit,
     onOpenSettings: () -> Unit,
     onNewTask: (day: Long) -> Unit,
-    onOpenTask: (Long) -> Unit,
+    onOpenTask: (taskId: Long, occurrenceDay: Long?) -> Unit,
     onOpenMyTime: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -156,7 +156,7 @@ fun TodayScreen(
                             TaskRow(
                                 task = occ.task, done = occ.done, use24h = state.use24h,
                                 onToggle = { viewModel.toggleTask(occ) },
-                                onOpen = { onOpenTask(occ.task.id) },
+                                onOpen = { onOpenTask(occ.task.id, occ.epochDay) },
                                 servesText = occ.task.purposeId?.let { state.goalText[it] },
                                 conflict = occ.task.id in state.conflicts,
                             )

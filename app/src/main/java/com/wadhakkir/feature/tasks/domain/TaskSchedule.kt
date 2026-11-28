@@ -71,11 +71,18 @@ object TaskSchedule {
     /** End minute for a start plus a duration, capped at midnight. */
     fun endForDuration(startMinute: Int, minutes: Int): Int = (startMinute + minutes).coerceAtMost(MINUTES_PER_DAY)
 
-    /** Does [task] fall on [epochDay]? Archived tasks never do. */
-    fun occursOn(task: TaskEntity, epochDay: Long): Boolean {
+    /**
+     * Does [task] fall on [epochDay]? Archived tasks never do; a series never runs past
+     * its [TaskEntity.untilEpochDay]; [skippedDays] removes individual occurrences.
+     */
+    fun occursOn(task: TaskEntity, epochDay: Long, skippedDays: Set<Long> = emptySet()): Boolean {
         if (task.isArchived) return false
         val first = task.dateEpochDay ?: return false
         if (epochDay < first) return false
+        if (task.recurrence != Recurrence.NONE) {
+            if (task.untilEpochDay != null && epochDay > task.untilEpochDay) return false
+            if (epochDay in skippedDays) return false
+        }
         return when (task.recurrence) {
             Recurrence.NONE -> epochDay == first
             Recurrence.DAILY -> true
@@ -89,8 +96,13 @@ object TaskSchedule {
         else completedDays[task.id]?.contains(epochDay) == true
 
     /** All tasks on [epochDay]: timed ones by start time, then whole-day ones. */
-    fun dayAgenda(tasks: List<TaskEntity>, epochDay: Long, completedDays: Map<Long, Set<Long>>): List<TaskOccurrence> =
-        tasks.filter { occursOn(it, epochDay) }
+    fun dayAgenda(
+        tasks: List<TaskEntity>,
+        epochDay: Long,
+        completedDays: Map<Long, Set<Long>>,
+        skippedDays: Map<Long, Set<Long>> = emptyMap(),
+    ): List<TaskOccurrence> =
+        tasks.filter { occursOn(it, epochDay, skippedDays[it.id].orEmpty()) }
             .map { TaskOccurrence(it, epochDay, isDone(it, epochDay, completedDays)) }
             .sortedWith(
                 compareBy<TaskOccurrence>({ !it.isTimed }, { it.task.startMinute ?: Int.MAX_VALUE })

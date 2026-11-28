@@ -40,8 +40,19 @@ data class TaskEntity(
     val isCompleted: Boolean = false,
     val completedAtMs: Long? = null,
     val isArchived: Boolean = false,
+    /** Last day (inclusive) a recurring series runs; null = no end. Set by "this and following" edits. (v5) */
+    val untilEpochDay: Long? = null,
+    /** For a task split or detached from a series: the original series' id. (v5) */
+    val seriesParentId: Long? = null,
     val createdAtMs: Long,
     val updatedAtMs: Long,
+)
+
+/** One skipped occurrence of a recurring task (reversible). (v5) */
+@Entity(tableName = "task_skip", primaryKeys = ["taskId", "epochDay"])
+data class TaskSkipEntity(
+    val taskId: Long,
+    val epochDay: Long,
 )
 
 /** One completed occurrence of a recurring task. */
