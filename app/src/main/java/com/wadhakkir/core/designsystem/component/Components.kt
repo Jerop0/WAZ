@@ -11,6 +11,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.outlined.Construction
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -85,25 +87,33 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Honest placeholder for features not built yet. Uses the design system, does not fake function. */
+/**
+ * Honest placeholder for a section that is not built yet: says plainly what is missing
+ * and which backlog task builds it. Never pretends to work.
+ */
 @Composable
-fun ComingSoonScreen(featureName: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(WaTheme.spacing.lg),
-    ) {
-        Text(
-            text = featureName,
-            style = MaterialTheme.typography.headlineMedium,
-            color = WaTheme.colors.textPrimary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = "قيد الإنشاء — Coming soon",
-            style = MaterialTheme.typography.bodyMedium,
-            color = WaTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = WaTheme.spacing.sm),
+fun ComingSoonScreen(
+    title: String,
+    description: String,
+    plannedTask: String,
+    onOpenSettings: () -> Unit,
+) {
+    WaScreen(
+        title = title,
+        actions = {
+            androidx.compose.material3.IconButton(onClick = onOpenSettings) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Outlined.Settings,
+                    contentDescription = "الإعدادات",
+                )
+            }
+        },
+    ) { padding ->
+        WaEmptyState(
+            icon = androidx.compose.material.icons.Icons.Outlined.Construction,
+            title = "هذا القسم لم يُبنَ بعد",
+            body = "$description\n\nمخطط له في المهمة $plannedTask.",
+            modifier = Modifier.padding(padding),
         )
     }
 }

@@ -1,118 +1,211 @@
 package com.wadhakkir.feature.today
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaStepsProgress
 import com.wadhakkir.core.designsystem.theme.WaTheme
-import com.wadhakkir.feature.purpose.ui.PurposeViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.purpose.data.PurposeLevel
+import com.wadhakkir.feature.purpose.ui.LevelBadge
 
 /**
- * TODAY dashboard (Phase 1 slice). Shows the daily purpose card driven by real
- * persisted data. Worship checklist, next-activity, and focus status cards are
- * stubbed as follow-on tasks (TASK-008 extensions) and intentionally not faked.
+ * اليوم — built only from the user's real, persisted goals. A new user sees what to do
+ * first, never invented statistics.
  */
 @Composable
 fun TodayScreen(
-    viewModel: PurposeViewModel,
-    onEditPurpose: () -> Unit,
+    viewModel: TodayViewModel,
+    onOpenGoal: (Long) -> Unit,
+    onWriteLifePurpose: () -> Unit,
+    onAddTodaysGoal: () -> Unit,
+    onAddStep: () -> Unit,
+    onOpenPurpose: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dateLabel = remember_dateLabel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(WaTheme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-    ) {
-        Text(
-            text = "السلام عليكم",
-            style = MaterialTheme.typography.headlineMedium,
-            color = WaTheme.colors.textPrimary,
-        )
-        Text(
-            text = dateLabel,
-            style = MaterialTheme.typography.bodyMedium,
-            color = WaTheme.colors.textSecondary,
-        )
+    WaScreen(
+        title = "اليوم",
+        snackbarHostState = snackbar,
+        actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = "الإعدادات") } },
+    ) { padding ->
+        if (state.loading) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+        ) {
+            item(key = "date") {
+                Column {
+                    Text("السلام عليكم", style = MaterialTheme.typography.headlineMedium, color = WaTheme.colors.textPrimary)
+                    Text(WaDates.formatFullDate(state.nowMs), style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                }
+            }
 
-        Spacer(Modifier.height(WaTheme.spacing.xs))
+            item(key = "life") {
+                WaCard {
+                    Text("تذكّر لماذا بدأت", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    if (state.life == null) {
+                        Text("لم تكتب غايتك بعد.", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                        Text("ابدأ بسؤال: لماذا أنا هنا؟ تُحفظ على جهازك فقط.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                        Spacer(Modifier.height(WaTheme.spacing.sm))
+                        WaPrimaryButton(text = "اكتب غايتي", onClick = onWriteLifePurpose)
+                    } else {
+                        Text(state.life!!.text, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
+                        TextButton(onClick = onOpenPurpose) { Text("عرض غايتي وأهدافي") }
+                    }
+                }
+            }
 
-        // Daily purpose card — the heart of the Today screen.
-        WaCard {
-            Text(
-                text = "تذكّر لماذا بدأت",
-                style = MaterialTheme.typography.titleMedium,
-                color = WaTheme.colors.accent,
-            )
-            Spacer(Modifier.height(WaTheme.spacing.sm))
-            val daily = state.dailyPurpose?.text
-            val life = state.lifePurpose?.text
-            if (daily == null && life == null) {
-                Text(
-                    text = "لم تحدّد هدفك بعد. ابدأ بتحديد سبب رحلتك.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = WaTheme.colors.textSecondary,
-                )
-                Spacer(Modifier.height(WaTheme.spacing.md))
-                WaPrimaryButton(text = "حدّد هدفي", onClick = onEditPurpose)
+            item(key = "main") {
+                WaCard {
+                    SectionHeader("هدف اليوم")
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    val main = state.mainGoal
+                    if (main == null) {
+                        Text("ما أهم شيء تريد إنجازه اليوم؟", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textSecondary)
+                        Spacer(Modifier.height(WaTheme.spacing.sm))
+                        WaPrimaryButton(text = "حدّد هدف اليوم", onClick = onAddTodaysGoal)
+                    } else {
+                        StepLine(
+                            text = main.text,
+                            done = main.isCompleted,
+                            onToggle = { viewModel.setCompleted(main.id, !main.isCompleted) },
+                            onOpen = { onOpenGoal(main.id) },
+                        )
+                        if (state.mainGoalWhy.isNotEmpty()) {
+                            Spacer(Modifier.height(WaTheme.spacing.xs))
+                            Text("لماذا يهم:", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
+                            state.mainGoalWhy.forEach { a ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.padding(vertical = 2.dp)) {
+                                    Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(16.dp))
+                                    LevelBadge(a.level)
+                                    Text(a.text, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textPrimary)
+                                }
+                            }
+                        }
+                    }
+                    if (state.todayTotal > 0) {
+                        Spacer(Modifier.height(WaTheme.spacing.sm))
+                        WaStepsProgress(state.todayDone, state.todayTotal, Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
+            item(key = "nextHeader") { SectionHeader("الخطوات التالية") }
+            if (state.nextSteps.isEmpty()) {
+                item(key = "nextEmpty") {
+                    WaCard {
+                        Text(
+                            if (state.hasAnyGoal) "لا توجد خطوات مفتوحة الآن. أضف هدفًا يوميًا أو نشاطًا مرتبطًا بأهدافك."
+                            else "حين تضيف أهدافًا وتقسّمها إلى خطوات، ستظهر هنا خطوتك التالية.",
+                            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                        )
+                        TextButton(onClick = onAddStep) { Icon(Icons.Outlined.Add, contentDescription = null); Text(" إضافة خطوة") }
+                    }
+                }
             } else {
-                if (life != null) {
-                    Text("هدفي في الحياة", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
-                    Text(life, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
+                item(key = "nextList") {
+                    WaCard {
+                        state.nextSteps.forEachIndexed { i, s ->
+                            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
+                            StepLine(
+                                text = s.goal.text,
+                                done = s.goal.isCompleted,
+                                serves = s.servesText,
+                                dateLabel = s.goal.targetDateMs?.let { WaDates.relativeDayLabel(it, state.nowMs) },
+                                onToggle = { viewModel.setCompleted(s.goal.id, !s.goal.isCompleted) },
+                                onOpen = { onOpenGoal(s.goal.id) },
+                            )
+                        }
+                        TextButton(onClick = onAddStep) { Icon(Icons.Outlined.Add, contentDescription = null); Text(" إضافة خطوة") }
+                    }
                 }
-                if (daily != null) {
-                    Text("هدف اليوم", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
-                    Text(daily, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
-                    Spacer(Modifier.height(WaTheme.spacing.md))
+            }
+
+            if (state.needsNextStepCount > 0) {
+                item(key = "needs") {
+                    WaCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = WaTheme.colors.warning)
+                            Spacer(Modifier.size(WaTheme.spacing.sm))
+                            Text(
+                                "${WaDates.formatNumber(state.needsNextStepCount.toLong())} من أهدافك تحتاج خطوة تالية",
+                                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = onOpenPurpose) { Text("مراجعة") }
+                        }
+                    }
                 }
-                WaPrimaryButton(text = "تعديل الهدف", onClick = onEditPurpose)
             }
         }
-
-        // Honest placeholder cards for Phase-1-adjacent content not yet built.
-        StubCard(title = "النشاط التالي", body = "سيظهر هنا نشاطك القادم بعد بناء محرّك الأنشطة (EPIC-E07).")
-        StubCard(title = "عباداتي اليوم", body = "قائمة العبادات اليومية قيد الإنشاء (EPIC-E13/E14).")
-        StubCard(title = "التركيز", body = "حالة جلسة التركيز ستظهر هنا (TASK-010..014).")
     }
 }
 
 @Composable
-private fun StubCard(title: String, body: String) {
-    WaCard {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        Text(
-            body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = WaTheme.colors.textSecondary,
-            textAlign = TextAlign.Start,
-        )
+private fun StepLine(
+    text: String,
+    done: Boolean,
+    onToggle: () -> Unit,
+    onOpen: () -> Unit,
+    serves: String? = null,
+    dateLabel: String? = null,
+) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onToggle) {
+            if (done) Icon(Icons.Outlined.CheckCircle, contentDescription = "تم — اضغط لإعادة الفتح", tint = WaTheme.colors.accent)
+            else Icon(Icons.Outlined.RadioButtonUnchecked, contentDescription = "اضغط عند الإنجاز", tint = WaTheme.colors.textSecondary)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = if (done) WaTheme.colors.textSecondary else WaTheme.colors.textPrimary)
+            val meta = listOfNotNull(serves?.let { "يخدم: $it" }, dateLabel).joinToString(" · ")
+            if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, maxLines = 1)
+        }
     }
 }
 
-@Composable
-private fun remember_dateLabel(): String {
-    val fmt = SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar"))
-    return fmt.format(Date())
-}
+/** Level used when "add a step" is tapped from Today. */
+val TODAY_STEP_LEVEL = PurposeLevel.DAILY

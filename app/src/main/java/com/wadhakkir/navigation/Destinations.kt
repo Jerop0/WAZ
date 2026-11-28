@@ -1,26 +1,47 @@
 package com.wadhakkir.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.wadhakkir.feature.purpose.data.PurposeLevel
 
-/** The five primary sections from the brief. */
-enum class TopDestination(
-    val route: String,
-    val labelAr: String,
-    val icon: ImageVector,
-) {
+/**
+ * Bottom navigation. MY PURPOSE is a permanent tab (it never disappears after
+ * onboarding); Settings is reachable from the gear on every tab and from المزيد.
+ */
+enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", Icons.Outlined.Home),
+    PURPOSE("purpose", "غايتي", Icons.Outlined.Explore),
+    MY_TIME("mytime", "وقتي", Icons.Outlined.CalendarMonth),
     WORSHIP("worship", "عبادتي", Icons.Outlined.LightMode),
-    MY_TIME("mytime", "وقتي", Icons.Outlined.AccessTime),
-    ZAD("zad", "زاد", Icons.Outlined.AutoStories),
-    LIBRARY("library", "مكتبتي", Icons.Outlined.MenuBook),
+    MORE("more", "المزيد", Icons.Outlined.GridView),
 }
 
 object Routes {
-    const val PURPOSE_SETUP = "purpose_setup"
+    const val ONBOARDING = "onboarding?replay={replay}"
+    fun onboarding(replay: Boolean) = "onboarding?replay=$replay"
+
+    const val SETTINGS = "settings"
+    const val REFLECTIONS = "reflections"
+    const val ARCHIVED = "archived_goals"
+
+    const val GOAL_DETAIL = "goal/{goalId}"
+    fun goalDetail(id: Long) = "goal/$id"
+
+    const val GOAL_EDIT = "goal_edit?goalId={goalId}&parentId={parentId}&level={level}&today={today}"
+    fun goalEdit(
+        goalId: Long = 0L,
+        parentId: Long? = null,
+        level: PurposeLevel? = null,
+        today: Boolean = false,
+    ): String = buildString {
+        append("goal_edit?goalId=").append(goalId)
+        append("&parentId=").append(parentId ?: -1L)
+        if (level != null) append("&level=").append(level.name)
+        append("&today=").append(today)
+    }
 }

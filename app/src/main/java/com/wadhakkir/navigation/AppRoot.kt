@@ -4,83 +4,214 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.component.ComingSoonScreen
-import com.wadhakkir.feature.purpose.data.PurposeRepository
-import com.wadhakkir.feature.purpose.ui.PurposeSetupScreen
-import com.wadhakkir.feature.purpose.ui.PurposeViewModel
+import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.feature.more.MoreScreen
+import com.wadhakkir.feature.onboarding.OnboardingScreen
+import com.wadhakkir.feature.onboarding.OnboardingViewModel
+import com.wadhakkir.feature.purpose.data.PurposeLevel
+import com.wadhakkir.feature.purpose.ui.ArchivedGoalsScreen
+import com.wadhakkir.feature.purpose.ui.ArchivedGoalsViewModel
+import com.wadhakkir.feature.purpose.ui.GoalDetailScreen
+import com.wadhakkir.feature.purpose.ui.GoalDetailViewModel
+import com.wadhakkir.feature.purpose.ui.GoalEditorScreen
+import com.wadhakkir.feature.purpose.ui.GoalEditorViewModel
+import com.wadhakkir.feature.purpose.ui.PurposeHubScreen
+import com.wadhakkir.feature.purpose.ui.PurposeHubViewModel
+import com.wadhakkir.feature.purpose.ui.ReflectionScreen
+import com.wadhakkir.feature.purpose.ui.ReflectionViewModel
+import com.wadhakkir.feature.settings.SettingsScreen
+import com.wadhakkir.feature.settings.SettingsViewModel
+import com.wadhakkir.feature.today.TODAY_STEP_LEVEL
 import com.wadhakkir.feature.today.TodayScreen
+import com.wadhakkir.feature.today.TodayViewModel
+
+/** Creates a ViewModel scoped to the current destination from a plain constructor call. */
+@Composable
+private inline fun <reified VM : ViewModel> rememberVm(crossinline create: () -> VM): VM =
+    viewModel(factory = viewModelFactory { initializer { create() } })
+
+private val tabRoutes = TopDestination.entries.map { it.route }.toSet()
 
 @Composable
-fun AppRoot(purposeRepository: PurposeRepository) {
+fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
     val navController = rememberNavController()
-    val purposeViewModel: PurposeViewModel = viewModel(
-        factory = PurposeViewModel.Factory(purposeRepository),
-    )
-
+    // Captured once: changing NavHost's start destination later would reset navigation.
+    val start = remember { if (startOnboarding) Routes.ONBOARDING else TopDestination.TODAY.route }
+    val repo = container.purposeRepository
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.hierarchy?.firstOrNull()?.route
+    val currentRoute = backStackEntry?.destination?.route
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            // Hide bottom bar on the full-screen purpose setup route.
-            if (currentRoute != Routes.PURPOSE_SETUP) {
-                NavigationBar {
-                    val current = backStackEntry?.destination
+            if (currentRoute in tabRoutes) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     TopDestination.entries.forEach { dest ->
-                        val selected = current?.hierarchy?.any { it.route == dest.route } == true
                         NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(dest.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(dest.icon, contentDescription = dest.labelAr) },
+                            selected = currentRoute == dest.route,
+                            onClick = { navController.openTab(dest) },
+                            icon = { Icon(dest.icon, contentDescription = null) },
                             label = { Text(dest.labelAr) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = WaTheme.colors.surfaceSecondary,
+                            ),
                         )
                     }
                 }
             }
         },
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            NavHost(
-                navController = navController,
-                startDestination = TopDestination.TODAY.route,
-            ) {
+        // Screens draw their own top bar (status-bar inset); only the bottom is padded here.
+        Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+            NavHost(navController = navController, startDestination = start) {
+
+                composable(
+                    Routes.ONBOARDING,
+                    arguments = listOf(navArgument("replay") { type = NavType.BoolType; defaultValue = false }),
+                ) { entry ->
+                    val replay = entry.arguments?.getBoolean("replay") ?: false
+                    val vm = rememberVm { OnboardingViewModel(repo, container.appPrefs, replay) }
+                    OnboardingScreen(vm, onFinished = {
+                        navController.navigate(TopDestination.TODAY.route) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    })
+                }
+
                 composable(TopDestination.TODAY.route) {
+                    val vm = rememberVm { TodayViewModel(repo) }
                     TodayScreen(
-                        viewModel = purposeViewModel,
-                        onEditPurpose = { navController.navigate(Routes.PURPOSE_SETUP) },
+                        viewModel = vm,
+                        onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
+                        onWriteLifePurpose = { navController.navigate(Routes.goalEdit(level = PurposeLevel.LIFE)) },
+                        onAddTodaysGoal = { navController.navigate(Routes.goalEdit(level = PurposeLevel.DAILY, today = true)) },
+                        onAddStep = { navController.navigate(Routes.goalEdit(level = TODAY_STEP_LEVEL)) },
+                        onOpenPurpose = { navController.openTab(TopDestination.PURPOSE) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     )
                 }
-                composable(TopDestination.WORSHIP.route) { ComingSoonScreen("عبادتي") }
-                composable(TopDestination.MY_TIME.route) { ComingSoonScreen("وقتي") }
-                composable(TopDestination.ZAD.route) { ComingSoonScreen("زاد") }
-                composable(TopDestination.LIBRARY.route) { ComingSoonScreen("مكتبتي") }
-                composable(Routes.PURPOSE_SETUP) {
-                    PurposeSetupScreen(
-                        viewModel = purposeViewModel,
-                        onDone = { navController.popBackStack() },
+
+                composable(TopDestination.PURPOSE.route) {
+                    val vm = rememberVm { PurposeHubViewModel(repo) }
+                    PurposeHubScreen(
+                        viewModel = vm,
+                        onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
+                        onAddGoal = { parent, level -> navController.navigate(Routes.goalEdit(parentId = parent, level = level)) },
+                        onEditGoal = { navController.navigate(Routes.goalEdit(goalId = it)) },
+                        onOpenReflections = { navController.navigate(Routes.REFLECTIONS) },
+                        onOpenArchive = { navController.navigate(Routes.ARCHIVED) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     )
+                }
+
+                composable(TopDestination.MY_TIME.route) {
+                    ComingSoonScreen(
+                        title = "وقتي",
+                        description = "الجدول الأسبوعي، والخط الزمني لليوم، واختيار التاريخ والوقت للأنشطة لم تُبنَ بعد. هذا هو القسم التالي في خطة التنفيذ.",
+                        plannedTask = "WAZ-011 / WAZ-012 / WAZ-014 / WAZ-015",
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    )
+                }
+
+                composable(TopDestination.WORSHIP.route) {
+                    ComingSoonScreen(
+                        title = "عبادتي",
+                        description = "متابعة الصلاة وخطط القرآن والأذكار لم تُبنَ بعد.",
+                        plannedTask = "WAZ-017",
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    )
+                }
+
+                composable(TopDestination.MORE.route) {
+                    MoreScreen(onOpenSettings = { navController.navigate(Routes.SETTINGS) })
+                }
+
+                composable(Routes.SETTINGS) {
+                    val vm = rememberVm { SettingsViewModel(container.appPrefs) }
+                    SettingsScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onReplayIntro = { navController.navigate(Routes.onboarding(replay = true)) },
+                    )
+                }
+
+                composable(
+                    Routes.GOAL_DETAIL,
+                    arguments = listOf(navArgument("goalId") { type = NavType.LongType }),
+                ) { entry ->
+                    val goalId = entry.arguments?.getLong("goalId") ?: 0L
+                    val vm = rememberVm { GoalDetailViewModel(repo, goalId) }
+                    GoalDetailScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
+                        onEdit = { navController.navigate(Routes.goalEdit(goalId = it)) },
+                        onAddStep = { parent, level -> navController.navigate(Routes.goalEdit(parentId = parent, level = level)) },
+                    )
+                }
+
+                composable(
+                    Routes.GOAL_EDIT,
+                    arguments = listOf(
+                        navArgument("goalId") { type = NavType.LongType; defaultValue = 0L },
+                        navArgument("parentId") { type = NavType.LongType; defaultValue = -1L },
+                        navArgument("level") { type = NavType.StringType; nullable = true; defaultValue = null },
+                        navArgument("today") { type = NavType.BoolType; defaultValue = false },
+                    ),
+                ) { entry ->
+                    val args = entry.arguments
+                    val goalId = args?.getLong("goalId") ?: 0L
+                    val parentId = args?.getLong("parentId")?.takeIf { it > 0L }
+                    val level = args?.getString("level")?.let { name -> PurposeLevel.entries.firstOrNull { it.name == name } }
+                    val today = args?.getBoolean("today") ?: false
+                    val vm = rememberVm { GoalEditorViewModel(repo, goalId, parentId, level, today) }
+                    GoalEditorScreen(viewModel = vm, onDone = { navController.popBackStack() })
+                }
+
+                composable(Routes.REFLECTIONS) {
+                    val vm = rememberVm { ReflectionViewModel(repo) }
+                    ReflectionScreen(viewModel = vm, onDone = { navController.popBackStack() })
+                }
+
+                composable(Routes.ARCHIVED) {
+                    val vm = rememberVm { ArchivedGoalsViewModel(repo) }
+                    ArchivedGoalsScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
             }
         }
+    }
+}
+
+/** Switch tabs, keeping one copy of each tab and restoring its state. */
+private fun NavHostController.openTab(dest: TopDestination) {
+    navigate(dest.route) {
+        popUpTo(TopDestination.TODAY.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
