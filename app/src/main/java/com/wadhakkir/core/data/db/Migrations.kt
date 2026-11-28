@@ -5,24 +5,44 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Non-destructive migrations. These preserve ALL existing user data — never a
- * destructive fallback, never a table drop (see GitHub issue #1).
+ * destructive fallback, never a table drop.
  */
 
 /**
  * v1 -> v2: add `isArchived` (soft-delete / legacy-dedup) and `sortOrder` (manual
- * sibling ordering) to the `purpose` table, with safe defaults. Existing rows keep
- * their text, ids, timestamps, parent links and primary-daily flags.
+ * sibling ordering) to `purpose`, with safe defaults. Existing rows keep their text,
+ * ids, timestamps, parent links and primary-daily flags.
  */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE purpose ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE purpose ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
-        // Helpful indices matching the entity (@Index). IF NOT EXISTS keeps it idempotent.
         db.execSQL("CREATE INDEX IF NOT EXISTS index_purpose_parentId ON purpose(parentId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_purpose_level ON purpose(level)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_purpose_isPrimaryDaily ON purpose(isPrimaryDaily)")
     }
 }
 
+/**
+ * v2 -> v3: goal priority, target date and completion on `purpose`, plus the new
+ * `purpose_reflection` table for the user's own guided answers. Purely additive:
+ * existing goals default to NORMAL priority, no date, not completed.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE purpose ADD COLUMN priority TEXT NOT NULL DEFAULT 'NORMAL'")
+        db.execSQL("ALTER TABLE purpose ADD COLUMN targetDateMs INTEGER")
+        db.execSQL("ALTER TABLE purpose ADD COLUMN isCompleted INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE purpose ADD COLUMN completedAtMs INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS purpose_reflection (" +
+                "questionKey TEXT NOT NULL, " +
+                "answer TEXT NOT NULL, " +
+                "updatedAtMs INTEGER NOT NULL, " +
+                "PRIMARY KEY(questionKey))",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

@@ -1,0 +1,74 @@
+package com.wadhakkir.core.time
+
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+/**
+ * Date helpers. All "day" logic uses the device time zone via java.time, so it is
+ * correct across DST changes. Pure JVM code (unit-tested in WaDatesTest).
+ */
+object WaDates {
+
+    val arabic: Locale = Locale("ar")
+
+    fun systemZone(): ZoneId = ZoneId.systemDefault()
+
+    fun localDate(ms: Long, zone: ZoneId = systemZone()): LocalDate =
+        Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+
+    /** Epoch millis of local midnight for the day containing [ms]. */
+    fun startOfDayMs(ms: Long, zone: ZoneId = systemZone()): Long =
+        localDate(ms, zone).atStartOfDay(zone).toInstant().toEpochMilli()
+
+    fun isSameDay(a: Long, b: Long, zone: ZoneId = systemZone()): Boolean =
+        localDate(a, zone) == localDate(b, zone)
+
+    /** Whole calendar days from [fromMs]'s date to [toMs]'s date (negative = past). */
+    fun daysBetween(fromMs: Long, toMs: Long, zone: ZoneId = systemZone()): Long =
+        ChronoUnit.DAYS.between(localDate(fromMs, zone), localDate(toMs, zone))
+
+    /**
+     * Material's DatePicker reports the chosen day as UTC midnight. Convert it to the
+     * local start of that same calendar day (what we store), and back.
+     */
+    fun pickerUtcToLocalStartMs(utcMs: Long, zone: ZoneId = systemZone()): Long =
+        Instant.ofEpochMilli(utcMs).atZone(ZoneOffset.UTC).toLocalDate()
+            .atStartOfDay(zone).toInstant().toEpochMilli()
+
+    fun localStartToPickerUtcMs(localMs: Long, zone: ZoneId = systemZone()): Long =
+        localDate(localMs, zone).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+    fun formatFullDate(ms: Long, zone: ZoneId = systemZone()): String =
+        DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", arabic).format(Instant.ofEpochMilli(ms).atZone(zone))
+
+    fun formatShortDate(ms: Long, zone: ZoneId = systemZone()): String =
+        DateTimeFormatter.ofPattern("d MMMM yyyy", arabic).format(Instant.ofEpochMilli(ms).atZone(zone))
+
+    fun formatNumber(n: Long): String = NumberFormat.getIntegerInstance(arabic).format(n)
+
+    /** "يوم" / "يومين" / "N أيام" / "N يومًا" — Arabic count agreement for days. */
+    fun daysPhrase(n: Long): String = when {
+        n == 1L -> "يوم"
+        n == 2L -> "يومين"
+        n in 3..10 -> "${formatNumber(n)} أيام"
+        else -> "${formatNumber(n)} يومًا"
+    }
+
+    /** Neutral relative label for a target date: اليوم / غدًا / أمس / بعد … / منذ … */
+    fun relativeDayLabel(targetMs: Long, nowMs: Long, zone: ZoneId = systemZone()): String {
+        val d = daysBetween(nowMs, targetMs, zone)
+        return when {
+            d == 0L -> "اليوم"
+            d == 1L -> "غدًا"
+            d == -1L -> "أمس"
+            d > 1L -> "بعد ${daysPhrase(d)}"
+            else -> "منذ ${daysPhrase(-d)}"
+        }
+    }
+}

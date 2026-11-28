@@ -2,29 +2,39 @@ package com.wadhakkir.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.wadhakkir.R
 
 /**
- * Typography.
+ * Typography — IBM Plex Sans Arabic (SIL Open Font License 1.1; license shipped in
+ * assets/licenses/IBMPlexSansArabic-OFL.txt). Every text style routes through
+ * [WaUiFontFamily], so screens never pick fonts themselves.
  *
- * NOTE (handoff): the Arabic UI font (IBM Plex Sans Arabic or Tajawal) and the
- * Quran text font are NOT yet bundled — see TASK-017 / TASK-018. Until then we
- * use [FontFamily.Default], which renders Arabic via the system font. Swapping in
- * the real family is a single change to [WaUiFontFamily] below; every text style
- * already routes through it, so no screen needs editing.
+ * Quranic text must NOT use this UI font; a verified Quran font is added with the
+ * Quran reader (Worship section).
  */
-val WaUiFontFamily: FontFamily = FontFamily.Default
+val WaUiFontFamily: FontFamily = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+)
 
 val WaTypography = Typography(
-    displayLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 48.sp),
-    headlineLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 38.sp),
-    headlineMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp),
-    bodyLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+    displayLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 52.sp),
+    headlineLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 40.sp),
+    headlineMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 34.sp),
+    headlineSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 30.sp),
+    titleMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 26.sp),
+    titleSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp),
+    bodyLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 26.sp),
+    bodyMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 22.sp),
+    bodySmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp),
     labelLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
     labelMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp),
 )

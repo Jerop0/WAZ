@@ -4,12 +4,12 @@ import android.content.Context
 import androidx.room.Room
 import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
+import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 
 /**
- * Minimal manual dependency container. Chosen over Hilt for the foundation to keep
- * the build simple and approachable for the follow-on model. If/when DI grows,
- * TASK-020 covers migrating to Hilt.
+ * Manual dependency container (ADR-004). One instance per process, created in
+ * WaDhakkirApp. Feature repositories are added here as their sections are built.
  */
 class AppContainer(context: Context) {
 
@@ -19,9 +19,12 @@ class AppContainer(context: Context) {
         WaDhakkirDatabase.NAME,
     )
         // Non-destructive migrations only. We deliberately do NOT call
-        // fallbackToDestructiveMigration(): user purpose data must survive upgrades.
+        // fallbackToDestructiveMigration(): user data must survive every upgrade.
         .addMigrations(*ALL_MIGRATIONS)
         .build()
 
-    val purposeRepository: PurposeRepository = PurposeRepository(database.purposeDao())
+    val appPrefs: AppPrefs = AppPrefs(context)
+
+    val purposeRepository: PurposeRepository =
+        PurposeRepository(database.purposeDao(), database.reflectionDao())
 }
