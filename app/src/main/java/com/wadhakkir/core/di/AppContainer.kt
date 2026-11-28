@@ -2,6 +2,7 @@ package com.wadhakkir.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 
@@ -16,7 +17,11 @@ class AppContainer(context: Context) {
         context.applicationContext,
         WaDhakkirDatabase::class.java,
         WaDhakkirDatabase.NAME,
-    ).build()
+    )
+        // Non-destructive migrations only. We deliberately do NOT call
+        // fallbackToDestructiveMigration(): user purpose data must survive upgrades.
+        .addMigrations(*ALL_MIGRATIONS)
+        .build()
 
     val purposeRepository: PurposeRepository = PurposeRepository(database.purposeDao())
 }

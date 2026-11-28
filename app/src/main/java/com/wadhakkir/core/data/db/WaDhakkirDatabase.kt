@@ -17,8 +17,8 @@ import com.wadhakkir.feature.purpose.data.PurposeEntity
     entities = [
         PurposeEntity::class,
     ],
-    version = 1,
-    exportSchema = false, // TODO(TASK-004): enable + configure room.schemaLocation for migration safety
+    version = 2, // v2: purpose.isArchived + purpose.sortOrder (see MIGRATION_1_2)
+    exportSchema = false, // TODO(TASK-018): enable + configure room.schemaLocation + emulator migration test
 )
 @TypeConverters(Converters::class)
 abstract class WaDhakkirDatabase : RoomDatabase() {
