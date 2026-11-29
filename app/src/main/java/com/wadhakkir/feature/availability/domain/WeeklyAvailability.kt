@@ -13,7 +13,7 @@ data class WeeklyAvailability(val cells: Set<Pair<Int, Int>> = emptySet()) {
 
     fun hoursOf(day: DayOfWeek): List<Int> = cells.filter { it.first == day.value }.map { it.second }.sorted()
 
-    /** Contiguous available hour ranges for a day, e.g. [18..22) shown as "18:00 – 22:00". */
+    /** Contiguous available hour ranges for a day, e.g. `18..21` shown as "18:00 – 22:00". */
     fun rangesOf(day: DayOfWeek): List<IntRange> = mergeHours(hoursOf(day))
 
     val totalHours: Int get() = cells.size
@@ -41,13 +41,13 @@ data class WeeklyAvailability(val cells: Set<Pair<Int, Int>> = emptySet()) {
     }
 }
 
-/** A single minute-of-day span [startMinute, endMinute) on one calendar day. */
+/** A single half-open minute-of-day span `startMinute until endMinute` on one calendar day. */
 data class MinuteSpan(val startMinute: Int, val endMinute: Int)
 
 object AvailabilityMath {
     /**
      * Minutes of [day] that fall OUTSIDE declared availability for the task span
-     * [startMinute, endMinute). Empty means the task sits fully inside free time. Used to
+     * `startMinute until endMinute`. Empty means the task sits fully inside free time. Used to
      * warn (never block) when scheduling outside declared free time. If the day has NO
      * declared availability, nothing is flagged (the user simply hasn't declared any).
      */

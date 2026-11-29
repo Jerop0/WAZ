@@ -21,7 +21,7 @@ class AvailabilityRepository(private val dao: AvailabilityDao) {
         return !now
     }
 
-    /** Mark a whole hour range [startHour..endHour] on a day available or not. */
+    /** Mark a whole hour range `startHour..endHour` on a day available or not. */
     suspend fun setRange(day: Int, startHour: Int, endHour: Int, available: Boolean) {
         (minOf(startHour, endHour)..maxOf(startHour, endHour)).forEach { setAvailable(day, it, available) }
     }
