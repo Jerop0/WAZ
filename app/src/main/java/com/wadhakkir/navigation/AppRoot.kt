@@ -28,15 +28,27 @@ import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.component.ComingSoonScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.feature.adhkar.ui.MyWirdScreen
+import com.wadhakkir.feature.adhkar.ui.MyWirdViewModel
 import com.wadhakkir.feature.availability.ui.AvailabilityScreen
 import com.wadhakkir.feature.availability.ui.AvailabilityViewModel
 import com.wadhakkir.feature.focus.ui.FocusScreen
 import com.wadhakkir.feature.focus.ui.FocusViewModel
+import com.wadhakkir.feature.learning.ui.LearningSessionScreen
+import com.wadhakkir.feature.learning.ui.LearningSessionViewModel
 import com.wadhakkir.feature.more.MoreScreen
 import com.wadhakkir.feature.mytime.MyTimeScreen
 import com.wadhakkir.feature.mytime.MyTimeViewModel
 import com.wadhakkir.feature.onboarding.OnboardingScreen
 import com.wadhakkir.feature.onboarding.OnboardingViewModel
+import com.wadhakkir.feature.prayer.ui.PrayerTrackerScreen
+import com.wadhakkir.feature.prayer.ui.PrayerTrackerViewModel
+import com.wadhakkir.feature.protectedday.ui.CarryForwardScreen
+import com.wadhakkir.feature.protectedday.ui.CarryForwardViewModel
+import com.wadhakkir.feature.protectedday.ui.TemplateEditorScreen
+import com.wadhakkir.feature.protectedday.ui.TemplateEditorViewModel
+import com.wadhakkir.feature.protectedday.ui.TodayCommitmentsScreen
+import com.wadhakkir.feature.protectedday.ui.TodayCommitmentsViewModel
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.ui.ArchivedGoalsScreen
 import com.wadhakkir.feature.purpose.ui.ArchivedGoalsViewModel
@@ -48,6 +60,10 @@ import com.wadhakkir.feature.purpose.ui.PurposeHubScreen
 import com.wadhakkir.feature.purpose.ui.PurposeHubViewModel
 import com.wadhakkir.feature.purpose.ui.ReflectionScreen
 import com.wadhakkir.feature.purpose.ui.ReflectionViewModel
+import com.wadhakkir.feature.quran.ui.DailyQuranScreen
+import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
+import com.wadhakkir.feature.reminder.ui.ReminderScreen
+import com.wadhakkir.feature.reminder.ui.ReminderViewModel
 import com.wadhakkir.feature.settings.SettingsScreen
 import com.wadhakkir.feature.settings.SettingsViewModel
 import com.wadhakkir.feature.tasks.ui.ArchivedTasksScreen
@@ -75,6 +91,14 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
     val content = container.contentRepository
     val focus = container.focusRepository
     val availability = container.availabilityRepository
+    val protectedDay = container.protectedDayRepository
+    val prayer = container.prayerRepository
+    val dailyQuran = container.dailyQuranRepository
+    val dhikr = container.dhikrRepository
+    val learning = container.learningResourceRepository
+    val reminder = container.reminderRepository
+    val reminderScheduler = container.reminderAlarmScheduler
+    val reminderNotifier = container.reminderNotifier
     val settingsFlow = container.appPrefs.settings
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -183,7 +207,12 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 composable(TopDestination.MORE.route) {
                     MoreScreen(
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onOpenWorship = { navController.navigate(Routes.WORSHIP) },
+                        onOpenWorship = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenReminder = { navController.navigate(Routes.REMINDER) },
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenQuran = { navController.navigate(Routes.DAILY_QURAN) },
+                        onOpenWird = { navController.navigate(Routes.MY_WIRD) },
+                        onOpenLearning = { navController.navigate(Routes.learningSession()) },
                     )
                 }
 
@@ -264,6 +293,87 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 composable(Routes.ARCHIVED) {
                     val vm = rememberVm { ArchivedGoalsViewModel(repo) }
                     ArchivedGoalsScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROTECTED_DAY) {
+                    val vm = rememberVm { TodayCommitmentsViewModel(protectedDay) }
+                    TodayCommitmentsScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onEditTemplate = { navController.navigate(Routes.PROTECTED_DAY_TEMPLATE) },
+                        onCarryForward = { from, to -> navController.navigate(Routes.carryForward(from, to)) },
+                    )
+                }
+
+                composable(Routes.PROTECTED_DAY_TEMPLATE) {
+                    val vm = rememberVm { TemplateEditorViewModel(protectedDay) }
+                    TemplateEditorScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(
+                    Routes.CARRY_FORWARD,
+                    arguments = listOf(
+                        navArgument("from") { type = NavType.LongType },
+                        navArgument("to") { type = NavType.LongType },
+                    ),
+                ) { entry ->
+                    val from = entry.arguments?.getLong("from") ?: 0L
+                    val to = entry.arguments?.getLong("to") ?: 0L
+                    val vm = rememberVm { CarryForwardViewModel(protectedDay, from, to) }
+                    CarryForwardScreen(viewModel = vm, onDone = { navController.popBackStack() })
+                }
+
+                composable(Routes.REMINDER) {
+                    val application = navController.context.applicationContext as android.app.Application
+                    val vm = rememberVm {
+                        ReminderViewModel(
+                            application = application,
+                            repository = reminder,
+                            scheduler = reminderScheduler,
+                            notifier = reminderNotifier,
+                        )
+                    }
+                    ReminderScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenSentenceLibrary = { navController.navigate(Routes.SENTENCE_LIBRARY) },
+                    )
+                }
+
+                composable(Routes.SENTENCE_LIBRARY) {
+                    // Sentence library is a simple screen; wire if a ViewModel is added later.
+                    Text("مكتبة الجمل", modifier = Modifier.fillMaxSize())
+                }
+
+                composable(Routes.PRAYER_TRACKER) {
+                    val vm = rememberVm { PrayerTrackerViewModel(prayer) }
+                    PrayerTrackerScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.DAILY_QURAN) {
+                    val vm = rememberVm { DailyQuranViewModel(dailyQuran) }
+                    DailyQuranScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.MY_WIRD) {
+                    val vm = rememberVm { MyWirdViewModel(dhikr) }
+                    MyWirdScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(
+                    Routes.LEARNING_SESSION,
+                    arguments = listOf(navArgument("goalId") { type = NavType.LongType; defaultValue = -1L }),
+                ) { entry ->
+                    val goalId = entry.arguments?.getLong("goalId")?.takeIf { it > 0L }
+                    val vm = rememberVm { LearningSessionViewModel(learning, goalId) }
+                    LearningSessionScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onStartFocus = { resourceId, minutes ->
+                            // TODO: start a focus session linked to the learning resource
+                            navController.popBackStack()
+                        },
+                    )
                 }
             }
         }

@@ -105,7 +105,35 @@ class DatabaseMigrationTest {
                 ),
             )
             assertEquals(1, db.protectedDayDao().getCommitments("snapshot", "20000").size)
-            assertEquals(9, db.openHelper.readableDatabase.version)
+            // v10 tables work after migration.
+            db.prayerDao().upsert(
+                com.wadhakkir.feature.prayer.data.PrayerTimeEntity(
+                    dateEpochDay = 20_000, updatedAtMs = 1,
+                ),
+            )
+            db.dailyQuranDao().upsert(
+                com.wadhakkir.feature.quran.data.DailyQuranEntity(
+                    dateEpochDay = 20_000, updatedAtMs = 1,
+                ),
+            )
+            db.dhikrDao().upsert(
+                com.wadhakkir.feature.adhkar.data.DhikrEntity(
+                    name = "سبحان الله", updatedAtMs = 1,
+                ),
+            )
+            db.learningResourceDao().upsert(
+                com.wadhakkir.feature.learning.data.LearningResourceEntity(
+                    title = "test", type = "BOOK", createdAtMs = 1,
+                ),
+            )
+            val userSentenceId = db.reminderSentenceDao().insert(
+                com.wadhakkir.feature.reminder.data.ReminderUserSentenceEntity(
+                    text = "تذكير", category = "INTENTION", createdAtMs = 1,
+                ),
+            )
+            db.reminderSentenceDao().addFavorite("USER", userSentenceId)
+            assertEquals(1, db.reminderSentenceDao().getFavorites().size)
+            assertEquals(10, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -116,7 +144,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(9, db.openHelper.readableDatabase.version)
+            assertEquals(10, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

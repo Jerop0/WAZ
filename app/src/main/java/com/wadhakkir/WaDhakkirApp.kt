@@ -2,6 +2,8 @@ package com.wadhakkir
 
 import android.app.Application
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
+import com.wadhakkir.feature.reminder.data.ReminderNotifier
 
 class WaDhakkirApp : Application() {
     lateinit var container: AppContainer
@@ -10,5 +12,8 @@ class WaDhakkirApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        ReminderNotifier(this).ensureChannels()
+        ProtectedDayRestrictionManager(this, container.protectedDayRepository)
+            .startMonitoring(container.appSelectionRepository.settings)
     }
 }

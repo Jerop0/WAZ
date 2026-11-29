@@ -5,11 +5,20 @@ import androidx.room.Room
 import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
 import com.wadhakkir.core.data.prefs.AppPrefs
+import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
 import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.focus.data.FocusRepository
+import com.wadhakkir.feature.learning.data.LearningResourceRepository
+import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
 import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
 import com.wadhakkir.feature.purpose.data.PurposeRepository
+import com.wadhakkir.feature.quran.data.DailyQuranRepository
+import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
+import com.wadhakkir.feature.reminder.data.ReminderNotifier
+import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
+import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.tasks.data.TaskRepository
 
 /**
@@ -42,4 +51,23 @@ class AppContainer(context: Context) {
     val availabilityRepository: AvailabilityRepository = AvailabilityRepository(database.availabilityDao())
 
     val protectedDayRepository: ProtectedDayRepository = ProtectedDayRepository(database.protectedDayDao())
+
+    val appSelectionRepository: AppSelectionRepository = AppSelectionRepository(context)
+
+    val prayerRepository: PrayerRepository = PrayerRepository(database.prayerDao())
+
+    val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
+
+    val dhikrRepository: DhikrRepository = DhikrRepository(database.dhikrDao())
+
+    val learningResourceRepository: LearningResourceRepository = LearningResourceRepository(database.learningResourceDao())
+
+    val reminderRepository: ReminderRepository = ReminderRepository(
+        ReminderPreferencesRepository(context),
+        database.reminderSentenceDao(),
+    )
+
+    val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context, reminderRepository)
+
+    val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
 }

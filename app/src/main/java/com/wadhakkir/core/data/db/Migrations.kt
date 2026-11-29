@@ -174,8 +174,68 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/**
+ * v9 -> v10: daily system + reminder user sentences/favorites.
+ * Purely additive; no existing table is touched.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `prayer_time` (" +
+                "`dateEpochDay` INTEGER PRIMARY KEY NOT NULL, " +
+                "`fajrMinute` INTEGER, `dhuhrMinute` INTEGER, `asrMinute` INTEGER, " +
+                "`maghribMinute` INTEGER, `ishaMinute` INTEGER, " +
+                "`fajrDone` INTEGER NOT NULL, `dhuhrDone` INTEGER NOT NULL, " +
+                "`asrDone` INTEGER NOT NULL, `maghribDone` INTEGER NOT NULL, " +
+                "`ishaDone` INTEGER NOT NULL, " +
+                "`method` TEXT NOT NULL, `city` TEXT, `country` TEXT, " +
+                "`latitude` REAL, `longitude` REAL, " +
+                "`reminderEnabled` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `daily_quran` (" +
+                "`dateEpochDay` INTEGER PRIMARY KEY NOT NULL, " +
+                "`pagesRead` INTEGER NOT NULL, `ayahsRead` INTEGER NOT NULL, " +
+                "`reviewDone` INTEGER NOT NULL, " +
+                "`targetPages` INTEGER NOT NULL, `targetAyahs` INTEGER NOT NULL, " +
+                "`updatedAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `dhikr` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `target` INTEGER NOT NULL, " +
+                "`progress` INTEGER NOT NULL, `period` TEXT NOT NULL, " +
+                "`orderIndex` INTEGER NOT NULL, `active` INTEGER NOT NULL, " +
+                "`lastResetEpochDay` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `learning_resource` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`goalId` INTEGER, `title` TEXT NOT NULL, " +
+                "`type` TEXT NOT NULL, `url` TEXT, `filePath` TEXT, " +
+                "`targetMinutes` INTEGER NOT NULL, `createdAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `reminder_user_sentence` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`text` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_reminder_user_sentence_category` " +
+                "ON `reminder_user_sentence` (`category`)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `reminder_favorite` (" +
+                "`source` TEXT NOT NULL, `sentenceId` INTEGER NOT NULL, " +
+                "`addedAtMs` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`source`, `sentenceId`))",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-    MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+    MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
 )

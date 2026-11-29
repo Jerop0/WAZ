@@ -3,12 +3,18 @@ package com.wadhakkir.core.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.wadhakkir.feature.adhkar.data.DhikrDao
+import com.wadhakkir.feature.adhkar.data.DhikrEntity
 import com.wadhakkir.feature.availability.data.AvailabilityDao
 import com.wadhakkir.feature.availability.data.AvailabilityEntity
 import com.wadhakkir.feature.content.data.ContentDao
 import com.wadhakkir.feature.focus.data.FocusDao
 import com.wadhakkir.feature.focus.data.FocusSessionEntity
 import com.wadhakkir.feature.content.data.SavedAyahEntity
+import com.wadhakkir.feature.learning.data.LearningResourceDao
+import com.wadhakkir.feature.learning.data.LearningResourceEntity
+import com.wadhakkir.feature.prayer.data.PrayerDao
+import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
 import com.wadhakkir.feature.protectedday.data.ProtectedDayCommitmentEntity
 import com.wadhakkir.feature.protectedday.data.ProtectedDayDao
 import com.wadhakkir.feature.protectedday.data.ProtectedDaySnapshotEntity
@@ -17,6 +23,11 @@ import com.wadhakkir.feature.purpose.data.PurposeDao
 import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.purpose.data.ReflectionDao
 import com.wadhakkir.feature.purpose.data.ReflectionEntity
+import com.wadhakkir.feature.quran.data.DailyQuranDao
+import com.wadhakkir.feature.quran.data.DailyQuranEntity
+import com.wadhakkir.feature.reminder.data.ReminderFavoriteEntity
+import com.wadhakkir.feature.reminder.data.ReminderSentenceDao
+import com.wadhakkir.feature.reminder.data.ReminderUserSentenceEntity
 import com.wadhakkir.feature.tasks.data.TaskCompletionEntity
 import com.wadhakkir.feature.tasks.data.TaskDao
 import com.wadhakkir.feature.tasks.data.TaskEntity
@@ -29,7 +40,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day_template, protected_day_snapshot, protected_day_commitment.
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite.
  */
 @Database(
     entities = [
@@ -44,8 +55,14 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         ProtectedDayTemplateEntity::class,
         ProtectedDaySnapshotEntity::class,
         ProtectedDayCommitmentEntity::class,
+        PrayerTimeEntity::class,
+        DailyQuranEntity::class,
+        DhikrEntity::class,
+        LearningResourceEntity::class,
+        ReminderUserSentenceEntity::class,
+        ReminderFavoriteEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -57,6 +74,11 @@ abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun focusDao(): FocusDao
     abstract fun availabilityDao(): AvailabilityDao
     abstract fun protectedDayDao(): ProtectedDayDao
+    abstract fun prayerDao(): PrayerDao
+    abstract fun dailyQuranDao(): DailyQuranDao
+    abstract fun dhikrDao(): DhikrDao
+    abstract fun learningResourceDao(): LearningResourceDao
+    abstract fun reminderSentenceDao(): ReminderSentenceDao
 
     companion object {
         const val NAME = "wadhakkir.db"
