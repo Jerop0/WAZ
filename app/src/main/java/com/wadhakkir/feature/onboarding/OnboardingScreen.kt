@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -122,7 +123,7 @@ fun OnboardingScreen(viewModel: OnboardingViewModel, onFinished: () -> Unit) {
             }
             Spacer(Modifier.height(WaTheme.spacing.md))
             WaPrimaryButton(text = "ابدأ", onClick = viewModel::next, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { viewModel.finish(skipSave = true) }, modifier = Modifier.fillMaxWidth()) { Text("تخطٍّ الآن") }
+            TextButton(onClick = { viewModel.finish(skipSave = true) }, modifier = Modifier.fillMaxWidth().testTag("onboarding_skip")) { Text("تخطٍّ الآن") }
         } else {
             Text("لماذا أنا هنا؟", style = MaterialTheme.typography.headlineMedium, color = WaTheme.colors.textPrimary)
             Text("كلا السؤالين اختياري، وجملة واحدة تكفي. يمكنك التعديل لاحقًا من «غايتي».", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
