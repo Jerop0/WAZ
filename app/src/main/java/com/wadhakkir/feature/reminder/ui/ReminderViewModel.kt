@@ -11,9 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
-import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
 import com.wadhakkir.feature.reminder.data.ReminderRepository
-import com.wadhakkir.feature.reminder.data.ReminderSentenceDao
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import com.wadhakkir.feature.reminder.domain.ReminderSchedule

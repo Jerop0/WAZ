@@ -13,6 +13,8 @@ import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
 import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
+import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
+import com.wadhakkir.feature.protectedday.platform.UnlockReminderManager
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
@@ -51,6 +53,11 @@ class AppContainer(context: Context) {
     val availabilityRepository: AvailabilityRepository = AvailabilityRepository(database.availabilityDao())
 
     val protectedDayRepository: ProtectedDayRepository = ProtectedDayRepository(database.protectedDayDao())
+
+    val protectedDayRestrictionManager: ProtectedDayRestrictionManager =
+        ProtectedDayRestrictionManager(context, protectedDayRepository)
+
+    val unlockReminderManager: UnlockReminderManager = UnlockReminderManager(context, protectedDayRepository)
 
     val appSelectionRepository: AppSelectionRepository = AppSelectionRepository(context)
 

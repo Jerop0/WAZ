@@ -573,7 +573,7 @@ private fun HonestNotesCard() {
     WaCard {
         SectionHeader("ملاحظات")
         Text(
-            "هذه الجمل تذكيرات تحريرية (.editorial reflections) وليست قرآنًا ولا حديثًا. " +
+            "هذه الجمل تذكيرات تحريرية (editorial reflections) وليست قرآنًا ولا حديثًا. " +
                 "Android لا يضمن توصيل التذكير بالدقيقة على كل جهاز بسبب Doze والمصنّعين؛ " +
                 "نستخدم AlarmManager مع fallback غير دقيق عند الحاجة.",
             style = MaterialTheme.typography.bodySmall,
