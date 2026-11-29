@@ -64,6 +64,13 @@ tasks are marked **[device]** — they cannot be proven in CI and need real-phon
 | **WAZ-042** | Study-session timer + progress (extends Focus session) | P1 | 3 | 041, 018 |
 | **WAZ-043** | Automatic release integrated into Today + Focus | P0 | 3 | 036, 038 |
 | **WAZ-044** | Device / OEM compatibility pass (Doze, reboot, permission-denied) **[device]** | P0 | 5 | 038, 039 |
+| **WAZ-045** | Typed 100-sentence editorial catalog (rights review) | P0 | 3 | — |
+| **WAZ-046** | Sentence rotation engine (full-cycle no-repeat) | P0 | 3 | 045 |
+| **WAZ-047** | Reminder schedule/preferences (fixed times + 1/5-minute modes) | P0 | 5 | 045, 046 |
+| **WAZ-048** | Android notification delivery, channels and recovery | P0 | 8 | 047 |
+| **WAZ-049** | Reminder screen + Today integration | P1 | 5 | 045–048 |
+| **WAZ-050** | Protected Day unlock reminder integration | P0 | 5 | 036, 039, 048 |
+| **WAZ-051** | Reminder/Protected Day end-to-end reliability verification | P0 | 5 | 045–050 |
 
 Bold IDs were added by the audit. Estimate changes: WAZ-012 is implemented together with
 WAZ-011 (a task cannot be scheduled without the pickers), so they share one sprint.
@@ -166,6 +173,59 @@ Pure, JVM-tested decision core (`feature/protectedday/domain`). No Android, no p
 - [ ] A CI job boots an emulator and runs `connectedDebugAndroidTest`.
 - [ ] Instrumented tests: Room DAO round-trips, migration 1→2→3(→4), key Compose flows (create goal, create task, settings theme).
 
+### WAZ-045 — Typed 100-sentence editorial catalog (P0, 3)
+- [ ] Model INTENTION and HEREAFTER categories and type every prompt as EDITORIAL_REFLECTION, never scripture.
+- [ ] Preserve stable IDs, original wording and category order only if owner confirms rights to publish the supplied text; otherwise obtain owner-approved content.
+- [ ] Keep user-added prompts local and distinguish built-in from custom.
+- [ ] Tests cover category filtering, hidden/disabled items and custom prompts.
+
+### WAZ-046 — No-repeat sentence rotation (P0, 3)
+- [ ] Sequential and shuffled rotation.
+- [ ] Every eligible prompt appears once before a new cycle.
+- [ ] Shuffled mode avoids immediate repeat at the cycle boundary.
+- [ ] Favorites mode falls back to selected pool when there are no favorites.
+- [ ] Persist cycle/order/cursor across restart.
+- [ ] Pool changes reconcile deterministically; test empty pools and boundaries.
+
+### WAZ-047 — Reminder schedule/preferences (P0, 5)
+- [ ] Fixed local reminder times, selected weekdays and category pool.
+- [ ] Primary short-interval choices: 1 minute (advanced user-started active session) and 5 minutes.
+- [ ] Quiet hours, active-hours window, daily cap, pause/resume/stop and last/next status.
+- [ ] 1-minute mode must be visibly active and have an honest reliability note.
+- [ ] No periodic WorkManager job for 1/5-minute delivery.
+- [ ] Time-zone and wall-clock changes reconcile the next schedule.
+
+### WAZ-048 — Android notification delivery (P0, 8)
+- [ ] Separate channels for scheduled remembrance, repeating reminder and low-interruption reminder.
+- [ ] Check POST_NOTIFICATIONS and channel state; show honest status and Android settings route.
+- [ ] Stable notification ID replaces the previous repeating prompt.
+- [ ] Generic lock-screen preview by default; opt-in text.
+- [ ] Content tap opens exact reminder; minimal useful actions.
+- [ ] Reconcile after reboot, update, time/time-zone and exact-alarm permission changes.
+- [ ] Skip stale events; never replay a backlog.
+- [ ] Unit, repository and instrumented tests.
+
+### WAZ-049 — Reminder UI and Today integration (P1, 5)
+- [ ] One focused Arabic-first screen: enable, time/interval, pool, rotation, pause/resume, last/next and test action.
+- [ ] Every visible control persists real state and reflects permission/channel status.
+- [ ] Approved WADHAKKIR identity and Atlantic Fresh tokens.
+- [ ] No redesign of unrelated screens; Compose/Maestro flow tests.
+
+### WAZ-050 — Protected Day unlock reminder integration (P0, 5)
+- [ ] Reuse WAZ-039; do not create a second unlock receiver/scheduler.
+- [ ] One relevant reminder per genuine lock→unlock while current-day required items remain.
+- [ ] No reminder while continuously unlocked or after release.
+- [ ] Stable ID, duplicate throttle, private preview and channel/permission checks.
+- [ ] Physical-device lock/unlock verification.
+
+### WAZ-051 — Reminder and Protected Day verification (P0, 5)
+- [ ] Domain rotation/schedule/quiet-hour/cap/pause tests.
+- [ ] Room template/snapshot/progress/carry-forward/recovery tests.
+- [ ] Instrumented channel, notification action and permission-denial tests.
+- [ ] Emulator CI passes; APK tied to tested commit.
+- [ ] Physical-device results separated from emulator.
+- [ ] Progress/status/work logs contain evidence.
+
 ## Later sprints (summary criteria)
 - **WAZ-017 Worship:** prayer log per day (5 prayers, user-controlled), Quran plan + daily portion + progress, adhkar with sourced texts only, history; no gamified shaming.
 - **WAZ-018/019 Focus:** session start/pause/resume/end that survives process death (uses existing math), history, foreground service, user-selected apps, honest permission flow (Accessibility/UsageStats), emergency exit; no DNS/VPN/keylogging/browser monitoring.
@@ -182,3 +242,7 @@ TASK-016 → WAZ-004 (fonts done) · TASK-017 → WAZ-029 · TASK-018 → WAZ-02
 TASK-019 → WAZ-004 · EPIC-E06/E07 → WAZ-011–016 · E09 → 020 · E10 → 021 · E11 → 022 ·
 E12 → 023 · E13–E15 → 017 · E16/E17 → 024 · E18 → 025 · E19 → 008/009 · E20 → 005/006 ·
 E23 → 004.
+
+
+## OpenCode continuation rule
+TASK-022 through TASK-029 are the physical task files for this handoff. Their status follows tasks → progress → review → done in workflow/WORKFLOW.md. Do not duplicate local PD2 or reminder-core work; reconcile first.

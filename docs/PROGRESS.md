@@ -3,7 +3,7 @@
 Updated every time a task completes or materially changes. DONE = acceptance criteria
 met + automated tests + green CI (+ device/emulator check for UI tasks, see backlog).
 
-_Last update: 2026-11-29 — product re-centering (daily ayah + akhirah on Today, Focus first-class) and weekly free-time availability (WAZ-034). Build job green at `4695e2a` (run #19); emulator UI smoke being re-run after the غايتي anchor fix._
+_Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + API-34 emulator). OpenCode handoff and tracked reminder tasks added. Owner-reported local PD2/reminder work must be reconciled before repeating implementation._
 
 | Task | Owner | Pri | Pts | Status | Evidence |
 |---|---|---|---:|---|---|
@@ -29,8 +29,17 @@ _Last update: 2026-11-29 — product re-centering (daily ayah + akhirah on Today
 | Focus vertical (WAZ-018) | Implementation Agent | P1 | 8 | IN PROGRESS | First-class tab: config, timer surviving process death, pause/resume/complete, emergency exit, history (7 tests); app-restriction (WAZ-019) still device-only |
 | WAZ-033 Qur'an text review | Implementation Agent | P0 | 3 | READY | Bundled verses transcribed + referenced, marked not-yet-verified |
 | WAZ-035 Protected Day core | Implementation Agent | P0 | 5 | IN PROGRESS | Pure commitment/gate/rollover logic + 11 tests; persistence (036) and engine (038) next |
-| WAZ-036…044 Protected Day epic | Implementation Agent | — | — | BACKLOG | يومك في أمان — see `PRODUCT_BACKLOG.md`; 038/039/044 need real-device verification |
+| WAZ-036 Protected Day persistence + lifecycle | Implementation Agent | P0 | 5 | IN PROGRESS | Owner reports PD2 local work; remote main snapshot is still schema v8. TASK-022 must recover/reconcile before editing |
+| WAZ-037 App selection + allowlist model | Implementation Agent | P0 | 3 | IN PROGRESS | Included in owner-reported PD2; verify local/remote implementation in TASK-022 |
+| WAZ-038…044 Protected Day device epic | Implementation Agent | — | — | BACKLOG | App restriction, unlock reminder, prayer/learning integration and OEM verification; see PRODUCT_BACKLOG.md |
 | WAZ-017 … WAZ-031 (rest) | Implementation Agent | — | — | BACKLOG | see `PRODUCT_BACKLOG.md` |
+| WAZ-045 Reminder sentence catalog | Implementation Agent | P0 | 3 | BACKLOG | TASK-023; 50 intention + 50 Hereafter editorial prompts; source rights must be confirmed |
+| WAZ-046 No-repeat sentence rotation | Implementation Agent | P0 | 3 | BACKLOG | TASK-024; sequential/random full-cycle no-repeat |
+| WAZ-047 Reminder schedule and preferences | Implementation Agent | P0 | 5 | BACKLOG | TASK-025; fixed times, weekdays, 1/5-minute modes, quiet hours, cap |
+| WAZ-048 Android notification delivery | Implementation Agent | P0 | 8 | BACKLOG | TASK-026; channels, permission state, stable ID, privacy, rescheduling |
+| WAZ-049 Reminder UI and Today integration | Implementation Agent | P1 | 5 | BACKLOG | TASK-027; one focused Arabic-first screen |
+| WAZ-050 Protected Day unlock reminder integration | Implementation Agent | P0 | 5 | BACKLOG | TASK-028; reuse WAZ-039, one notification per genuine unlock |
+| WAZ-051 Reminder + Protected Day verification | Implementation Agent | P0 | 5 | BACKLOG | TASK-029; unit, Room, emulator and physical-device verification |
 
 ## Sprint A — Daily content on Today (re-centering)
 - Mandatory daily ayah card (real reference + source, bookmark, "اقرأ في السياق") and an
@@ -54,6 +63,15 @@ _Last update: 2026-11-29 — product re-centering (daily ayah + akhirah on Today
 - Focus Mode is built and persisted; Worship moved under المزيد as an honest "not built yet" entry.
 
 ## Totals
-- Backlog: 44 tasks (incl. the Protected Day epic, WAZ-035…044) · DONE: 2 (5 points) · IN PROGRESS: many (implemented, awaiting device verification WAZ-030) · READY: 1 (WAZ-033)
-- Unit tests: 131 (all passing in the JVM harness; CI runs the same suite plus real-SQLite migration/Room tests and a Compose UI smoke on an emulator)
-- Device testing: **none performed yet** (WAZ-030) — no UI task is DONE until it passes there.
+- Backlog: 51 WAZ tasks after adding WAZ-045…051; per-task status is shown above.
+- Remote main's documented JVM suite: 131 tests. The reported 143-test reminder core is not in remote main at e4f8de5; reconcile the actual local checkout before updating this count.
+- GitHub Actions run #23: build job and API-34 emulator job both SUCCESS; debug APK artifact uploaded.
+- Owner physical-device testing: **not yet recorded**. Emulator success is not physical-device proof.
+
+
+## OpenCode handoff — 2026-11-29
+- Read docs/HANDOFF_OPENCODE.md before coding.
+- First action: TASK-022 (recover/reconcile owner-reported PD2 local changes; do not duplicate them).
+- Reminder tasks: TASK-023 through TASK-029, in dependency order.
+- Remote main at inspection: e4f8de5, Room v8, WAZ-035 pure domain core only; no Reminder source files on remote.
+- The owner reports local PD2 and reminder-core work. Preserve and verify local/unpushed work before deciding any task is missing.
