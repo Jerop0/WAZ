@@ -246,7 +246,7 @@ private fun <T> DropdownSelector(
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             colors = ExposedDropdownMenuDefaults.textFieldColors(),
-            modifier = Modifier.menuAnchor().fillMaxWidth(),
+            modifier = menuAnchor().fillMaxWidth(),
         )
         ExposedDropdownMenu(
             expanded = expanded,
