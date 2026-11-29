@@ -38,4 +38,8 @@ With a JDK 17 + Android SDK installed:
 - Artifacts: wadhakkir-debug-apk, instrumented-test-report and build-reports.
 - Run: https://github.com/Jerop0/WAZ/actions/runs/46256604205
 
-The handoff commits after e4f8de5 add Markdown/skill documentation only. They do not change Android source or represent a new app binary. A fresh CI run will confirm the updated repository state.
+## Latest repository-only update — 2026-11-29
+
+- Commit: b3500c6 — OpenCode skill setup + WAZ handoff instructions (documentation only)
+- Pushed to `origin/main`.
+- CI run triggered automatically; update this section once it completes.

@@ -29,7 +29,7 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
 | Focus vertical (WAZ-018) | Implementation Agent | P1 | 8 | IN PROGRESS | First-class tab: config, timer surviving process death, pause/resume/complete, emergency exit, history (7 tests); app-restriction (WAZ-019) still device-only |
 | WAZ-033 Qur'an text review | Implementation Agent | P0 | 3 | READY | Bundled verses transcribed + referenced, marked not-yet-verified |
 | WAZ-035 Protected Day core | Implementation Agent | P0 | 5 | IN PROGRESS | Pure commitment/gate/rollover logic + 11 tests; persistence (036) and engine (038) next |
-| OpenCode skills + handoff | Implementation Agent | P0 | — | IN PROGRESS | WAZ skill + selected Chris Banes cluster discoverable; project instructions configured; reconciling with remote handoff before pushing |
+| OpenCode skills + handoff | Implementation Agent | P0 | — | IN PROGRESS | WAZ skill + selected Chris Banes cluster discoverable; project instructions configured; pushed to main (b3500c6); CI verification pending |
 | TASK-022 PD2 recovery audit | Implementation Agent | P0 | — | IN PROGRESS | Required first by docs/HANDOFF_OPENCODE.md; reconcile reported local PD2 before schema work |
 | WAZ-036 Protected Day persistence + lifecycle | Implementation Agent | P0 | 5 | BLOCKED | Owner reports PD2 local work, but recovery audit found none. TASK-022 paused until previous checkout/archive supplied |
 | WAZ-037 App selection + allowlist model | Implementation Agent | P0 | 3 | BLOCKED | Depends on recovered/located PD2 work (TASK-022) |
