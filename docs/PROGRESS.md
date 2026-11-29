@@ -31,7 +31,7 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
 | WAZ-035 Protected Day core | Implementation Agent | P0 | 5 | IN PROGRESS | Pure commitment/gate/rollover logic + 11 tests; persistence (036) and engine (038) next |
 | OpenCode skills + handoff | Implementation Agent | P0 | — | IN PROGRESS | WAZ skill + selected Chris Banes cluster discoverable; project instructions configured; pushed to main (b3500c6); CI verification pending |
 | TASK-022 PD2 recovery audit | Implementation Agent | P0 | — | IN PROGRESS | Required first by docs/HANDOFF_OPENCODE.md; reconcile reported local PD2 before schema work |
-| WAZ-036 Protected Day persistence + lifecycle | Implementation Agent | P0 | 5 | BLOCKED | Owner reports PD2 local work, but recovery audit found none. TASK-022 paused until previous checkout/archive supplied |
+| WAZ-036 Protected Day persistence + lifecycle | Implementation Agent | P0 | 5 | IN PROGRESS | PD2 data layer implemented (entities, DAO, repository, v9 migration). UI + daily lifecycle + app restriction in progress |
 | WAZ-037 App selection + allowlist model | Implementation Agent | P0 | 3 | BLOCKED | Depends on recovered/located PD2 work (TASK-022) |
 | WAZ-038…044 Protected Day device epic | Implementation Agent | — | — | BACKLOG | App restriction, unlock reminder, prayer/learning integration and OEM verification; see PRODUCT_BACKLOG.md |
 | WAZ-017 … WAZ-031 (rest) | Implementation Agent | — | — | BACKLOG | see `PRODUCT_BACKLOG.md` |
