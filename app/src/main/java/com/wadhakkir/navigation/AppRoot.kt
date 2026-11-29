@@ -30,8 +30,13 @@ import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.adhkar.domain.DhikrTapMode
 import com.wadhakkir.feature.adhkar.ui.MyWirdScreen
 import com.wadhakkir.feature.adhkar.ui.MyWirdViewModel
+import com.wadhakkir.feature.adhkar.ui.dhikrtap.DhikrTapEntryScreen
+import com.wadhakkir.feature.adhkar.ui.dhikrtap.DhikrTapEntryViewModel
+import com.wadhakkir.feature.adhkar.ui.dhikrtap.DhikrTapGameScreen
+import com.wadhakkir.feature.adhkar.ui.dhikrtap.DhikrTapGameViewModel
 import com.wadhakkir.feature.availability.ui.AvailabilityScreen
 import com.wadhakkir.feature.availability.ui.AvailabilityViewModel
 import com.wadhakkir.feature.focus.ui.FocusScreen
@@ -368,7 +373,45 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
 
                 composable(Routes.MY_WIRD) {
                     val vm = rememberVm { MyWirdViewModel(dhikr) }
-                    MyWirdScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                    MyWirdScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenDhikrTap = { navController.navigate(Routes.DHIKR_TAP) },
+                    )
+                }
+
+                composable(Routes.DHIKR_TAP) {
+                    val vm = rememberVm { DhikrTapEntryViewModel(dhikr) }
+                    DhikrTapEntryScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onStart = { id, modeKey, customTarget ->
+                            navController.navigate(Routes.dhikrTapGame(id, modeKey, customTarget))
+                        },
+                    )
+                }
+
+                composable(
+                    Routes.DHIKR_TAP_GAME,
+                    arguments = listOf(
+                        navArgument("dhikrId") { type = NavType.LongType },
+                        navArgument("mode") { type = NavType.StringType; defaultValue = "free" },
+                        navArgument("target") { type = NavType.IntType; defaultValue = -1 },
+                    ),
+                ) { entry ->
+                    val args = entry.arguments
+                    val dhikrId = args?.getLong("dhikrId") ?: 0L
+                    val modeKey = args?.getString("mode") ?: "free"
+                    val target = args?.getInt("target")?.takeIf { it > 0 }
+                    val mode: DhikrTapMode = when (modeKey) {
+                        "t33" -> DhikrTapMode.Target(33)
+                        "t100" -> DhikrTapMode.Target(100)
+                        "t500" -> DhikrTapMode.Target(500)
+                        "custom" -> target?.let { DhikrTapMode.Target(it) } ?: DhikrTapMode.Free
+                        else -> DhikrTapMode.Free
+                    }
+                    val vm = rememberVm { DhikrTapGameViewModel(dhikr, dhikrId, mode) }
+                    DhikrTapGameScreen(viewModel = vm, onExit = { navController.popBackStack() })
                 }
 
                 composable(

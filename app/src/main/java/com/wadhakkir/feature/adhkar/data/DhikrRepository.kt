@@ -23,6 +23,18 @@ class DhikrRepository(
 
     suspend fun getById(id: Long): DhikrEntity? = dao.getById(id)?.let { ensureReset(it, todayEpochDay()) }
 
+    /**
+     * Idempotently ensure every name in [names] exists in the dhikr table. Existing entries
+     * (matched by trimmed name, case-sensitive) are left untouched — no duplicate rows, no
+     * progress reset. Used by Dhikr Tap to seed the initial supported adhkar on first entry.
+     */
+    suspend fun ensureSeeds(names: List<String>, target: Int = 100) {
+        val existing = dao.getAll().map { it.name.trim() }.toHashSet()
+        names.map { it.trim() }.filter { it.isNotEmpty() && it !in existing }.forEach {
+            add(name = it, target = target, period = DhikrPeriod.ANY)
+        }
+    }
+
     /** Add one dhikr with default quota. */
     suspend fun add(name: String, target: Int = 100, period: DhikrPeriod = DhikrPeriod.ANY) {
         val all = dao.getAll()

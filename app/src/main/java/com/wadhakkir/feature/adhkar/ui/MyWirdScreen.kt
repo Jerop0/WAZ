@@ -98,6 +98,7 @@ class MyWirdViewModel(
 fun MyWirdScreen(
     viewModel: MyWirdViewModel,
     onBack: () -> Unit,
+    onOpenDhikrTap: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
@@ -123,6 +124,8 @@ fun MyWirdScreen(
                         WaPrimaryButton(text = "ذكر جديد", onClick = { showAdd = true }, modifier = Modifier.weight(1f))
                         WaSecondaryButton(text = "إعادة ضبط", onClick = { viewModel.resetAll() }, modifier = Modifier.weight(1f))
                     }
+                    Spacer(Modifier.height(WaTheme.spacing.sm))
+                    WaSecondaryButton(text = "لعبة الذكر", onClick = onOpenDhikrTap, modifier = Modifier.fillMaxWidth())
                 }
             }
 
