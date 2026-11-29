@@ -92,3 +92,11 @@ docs/HANDOFF_OPENCODE.md · docs/PRODUCT_BACKLOG.md · docs/SPRINT_PLAN.md · wo
 - Next: extract the reference under `local-references/` (untracked), read
   `REFERENCE_ONLY_DO_NOT_COPY_VERBATIM.md`, and produce a source-to-WAZ feature mapping.
   PD2 recovery remains blocked until its own archive/checkout is found.
+
+### 2026-11-29 — implementation begins (PD2 rebuild approved by owner scope)
+
+- Owner instructed OpenCode to stop testing/planning and finish the product implementation.
+- PD2 is being rebuilt WAZ-native because its archive was not recovered.
+- Implemented: Room v9 schema with template + snapshot + commitment entities,
+  ProtectedDayRepository, daily lifecycle domain logic, and UI subagent started on
+  template editor / today's commitments / carry-forward screens.
