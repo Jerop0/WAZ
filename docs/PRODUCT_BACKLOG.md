@@ -43,6 +43,8 @@ build + tests green. UI tasks additionally need device/emulator verification
 | **WAZ-030** | Device verification pass (real phone) | P0 | 2 | 029 |
 | **WAZ-031** | Externalize strings (`values-ar` + fallback) | P2 | 3 | 004 |
 | **WAZ-032** | Target progress counts linked tasks | P1 | 3 | 010 |
+| **WAZ-033** | Scholarly review of bundled Qur'anic text | P0 | 3 | — |
+| **WAZ-034** | Weekly free-time availability selector | P0 | 5 | 014 |
 
 Bold IDs were added by the audit. Estimate changes: WAZ-012 is implemented together with
 WAZ-011 (a task cannot be scheduled without the pickers), so they share one sprint.
@@ -88,6 +90,23 @@ Tasks are a new table `task`, separate from goals, linked to any goal by id.
 ### WAZ-016 — Recurrence and conflicts (P1, 5)
 - [ ] Recurring tasks expand into occurrences per day; per-occurrence completion.
 - [ ] Conflict warning when timed tasks overlap (user may still save).
+
+### WAZ-034 — Weekly free-time availability selector (P0, 5)
+Distinct from tasks: the user declares which hours they are usually free, and the
+scheduler reads that declaration. Absence of a selection is **unspecified**, never "free".
+- [x] 7 days × 24 hourly cells; tap to select, tap again to deselect.
+- [x] Contiguous selections read back as ranges; multiple periods per day; each day independent.
+- [x] Stored in its own Room table (`availability`), separate from tasks; schema v7→v8 additive; existing tasks untouched.
+- [x] Survives restart; clear-day and clear-all with confirmation.
+- [x] My Time shows the selected day's declared free ranges and an entry to edit them.
+- [x] Scheduling an activity outside declared free time shows a warning but never blocks or auto-moves it; a day with no declaration raises no warning.
+- [x] Unit tests (range merge, per-day independence, outside-availability, free-minus-busy) + migration/DAO round-trip on real SQLite.
+- [ ] Device/emulator verification (WAZ-030) before DONE.
+
+### WAZ-033 — Scholarly review of bundled Qur'anic text (P0, 3)
+- [ ] Every bundled āyah's Arabic (Hafs) and surah/āyah reference verified against a
+      trusted muṣḥaf source; currently transcribed and marked **not yet verified**.
+- [ ] No AI-generated Qur'anic text; editorial reflections stay typed-separate and unattributed.
 
 ### WAZ-005 / WAZ-006 — Settings (P0, 5 + 3)
 - [x] Gear on every tab + entry in المزيد; theme persisted and applied.
