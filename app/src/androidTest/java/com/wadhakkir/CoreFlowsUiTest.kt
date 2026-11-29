@@ -62,8 +62,9 @@ class CoreFlowsUiTest {
         step("Focus tab opens") { textExists("وقت التركيز") || textExists("جلسة تركيز") }
 
         rule.onAllNodesWithText("غايتي")[0].performClick()
-        // Anchor on a plain Text node (the section header), not the FAB label, whose
-        // text the merged semantics tree does not expose to onAllNodesWithText.
-        step("Purpose tab opens") { textExists("أهدافي") }
+        // Anchor on a plain Text node near the top of the hub (the reflect card, always
+        // present), not the FAB label — the merged semantics tree does not expose the FAB
+        // text — and not "أهدافي", which sits lower and can be below the fold.
+        step("Purpose tab opens") { textExists("لماذا أنا هنا؟") || textExists("أهدافي") }
     }
 }
