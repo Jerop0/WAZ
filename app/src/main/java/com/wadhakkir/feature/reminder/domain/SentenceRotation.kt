@@ -19,7 +19,7 @@ enum class RotationMode {
 data class RotationState(
     val mode: RotationMode,
     val index: Int,
-    val order: List<Long>, // ordered list of sentence refs "SOURCE:ID"
+    val order: List<String>, // ordered list of sentence refs "SOURCE:ID"
     val lastRef: String?,
 )
 

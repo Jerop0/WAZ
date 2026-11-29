@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.ZoneId
 
-data class FocusHistoryItem(val title: String, linkText: String?, minutes: Int, completed: Boolean, val startEpochMs: Long)
+data class FocusHistoryItem(val title: String, val linkText: String?, val minutes: Int, val completed: Boolean, val startEpochMs: Long)
 
 data class FocusRestrictionState(
     val protecting: Boolean = false,

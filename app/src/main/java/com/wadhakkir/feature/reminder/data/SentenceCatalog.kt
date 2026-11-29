@@ -15,7 +15,7 @@ import com.wadhakkir.feature.reminder.domain.SentenceSource
  */
 object SentenceCatalog {
 
-    val all: List<Sentence> = intentionSentences + hereafterSentences
+    val all: List<Sentence> by lazy { intentionSentences + hereafterSentences }
 
     private val intentionSentences = listOf(
         "نويت أن أبدأ هذا اليوم بقلب حاضر.",

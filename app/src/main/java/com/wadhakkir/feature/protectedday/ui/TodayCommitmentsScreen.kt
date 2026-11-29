@@ -47,7 +47,9 @@ import com.wadhakkir.core.designsystem.component.WaStepsProgress
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.protectedday.domain.Commitment
-import com.wadhakkir.feature.protectedday.domain.CommitmentUnit
+import com.wadhakkir.feature.protectedday.domain.CommitmentKind
+import com.wadhakkir.feature.protectedday.domain.Commitment
+import com.wadhakkir.feature.protectedday.domain.CommitmentKindUnit
 import com.wadhakkir.feature.protectedday.domain.ProtectedStatus
 import com.wadhakkir.feature.protectedday.domain.Requirement
 

@@ -69,9 +69,11 @@ class AppContainer(context: Context) {
 
     val learningResourceRepository: LearningResourceRepository = LearningResourceRepository(database.learningResourceDao())
 
+    val reminderSentenceDao: com.wadhakkir.feature.reminder.data.ReminderSentenceDao = database.reminderSentenceDao()
+
     val reminderRepository: ReminderRepository = ReminderRepository(
         ReminderPreferencesRepository(context),
-        database.reminderSentenceDao(),
+        reminderSentenceDao,
     )
 
     val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context, reminderRepository)

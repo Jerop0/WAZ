@@ -109,8 +109,8 @@ class TodayViewModel(
     ) { values ->
         val active = values[0] as List<PurposeEntity>
         val allTasks = values[1] as List<com.wadhakkir.feature.tasks.data.TaskEntity>
-        val done = values[2] as Set<Long>
-        val skips = values[3] as Set<Long>
+        val done = values[2] as Map<Long, Set<Long>>
+        val skips = values[3] as Map<Long, Set<Long>>
         val s = values[4] as AppSettings
         val protectedPlan = values[5] as ProtectedDayPlan?
         val prayerRow = values[6] as com.wadhakkir.feature.prayer.data.PrayerTimeEntity?

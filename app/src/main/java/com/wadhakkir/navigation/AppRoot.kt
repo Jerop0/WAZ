@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.adhkar.ui.MyWirdScreen
 import com.wadhakkir.feature.adhkar.ui.MyWirdViewModel
 import com.wadhakkir.feature.availability.ui.AvailabilityScreen
@@ -302,9 +304,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     val vm = rememberVm { TodayCommitmentsViewModel(protectedDay) }
                     TodayCommitmentsScreen(
                         viewModel = vm,
-                        onBack = { navController.popBackStack() },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onEditTemplate = { navController.navigate(Routes.PROTECTED_DAY_TEMPLATE) },
-                        onCarryForward = { from, to -> navController.navigate(Routes.carryForward(from, to)) },
+                        onCarryForward = { navController.navigate(Routes.carryForward(WaDates.todayEpochDay() - 1, WaDates.todayEpochDay())) },
                     )
                 }
 
@@ -323,7 +325,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     val from = entry.arguments?.getLong("from") ?: 0L
                     val to = entry.arguments?.getLong("to") ?: 0L
                     val vm = rememberVm { CarryForwardViewModel(protectedDay, from, to) }
-                    CarryForwardScreen(viewModel = vm, onDone = { navController.popBackStack() })
+                    CarryForwardScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.REMINDER) {
@@ -348,7 +350,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     val vm = rememberVm {
                         SentenceLibraryViewModel(
                             prefs = com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository(application),
-                            dao = database.reminderSentenceDao(),
+                            dao = container.reminderSentenceDao,
                         )
                     }
                     SentenceLibraryScreen(viewModel = vm, onBack = { navController.popBackStack() })

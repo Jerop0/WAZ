@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 
 /**
  * Receives the AlarmManager alarm and triggers the reminder notification.
