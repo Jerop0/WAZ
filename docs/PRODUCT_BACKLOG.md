@@ -46,6 +46,25 @@ build + tests green. UI tasks additionally need device/emulator verification
 | **WAZ-033** | Scholarly review of bundled Qur'anic text | P0 | 3 | — |
 | **WAZ-034** | Weekly free-time availability selector | P0 | 5 | 014 |
 
+### Epic — يومك في أمان / Protected Day (all-day commitment gate)
+Reframes Focus Mode: not a 25-minute timer but an all-day protection state that keeps
+selected distracting apps restricted until the user's chosen **required** daily commitments
+are done, then releases browsing automatically for the rest of the day. Device-dependent
+tasks are marked **[device]** — they cannot be proven in CI and need real-phone verification.
+
+| ID | Task | Pri | Pts | Depends on |
+|---|---|---:|---:|---|
+| **WAZ-035** | Daily commitment model + protected state + release/rollover logic (pure) | P0 | 5 | — |
+| **WAZ-036** | Protected Day persistence + daily lifecycle (auto-activate, restore, midnight review) | P0 | 5 | 035 |
+| **WAZ-037** | App selection + allowlist/blocklist model and review UI | P0 | 3 | 036 |
+| **WAZ-038** | App-restriction engine (UsageStats/AccessibilityService) + blocking screen **[device]** | P0 | 8 | 037 |
+| **WAZ-039** | Unlock reminder on lock→unlock (`ACTION_USER_PRESENT` + notification) **[device]** | P0 | 5 | 036 |
+| **WAZ-040** | Prayer timetable (method + location) + overdue reminders | P1 | 8 | 036 |
+| **WAZ-041** | Learning resource attached to a target (video/course/book/PDF/link) | P1 | 5 | 010 |
+| **WAZ-042** | Study-session timer + progress (extends Focus session) | P1 | 3 | 041, 018 |
+| **WAZ-043** | Automatic release integrated into Today + Focus | P0 | 3 | 036, 038 |
+| **WAZ-044** | Device / OEM compatibility pass (Doze, reboot, permission-denied) **[device]** | P0 | 5 | 038, 039 |
+
 Bold IDs were added by the audit. Estimate changes: WAZ-012 is implemented together with
 WAZ-011 (a task cannot be scheduled without the pickers), so they share one sprint.
 
@@ -102,6 +121,36 @@ scheduler reads that declaration. Absence of a selection is **unspecified**, nev
 - [x] Scheduling an activity outside declared free time shows a warning but never blocks or auto-moves it; a day with no declaration raises no warning.
 - [x] Unit tests (range merge, per-day independence, outside-availability, free-minus-busy) + migration/DAO round-trip on real SQLite.
 - [ ] Device/emulator verification (WAZ-030) before DONE.
+
+### WAZ-035 — Protected Day core logic (P0, 5)
+Pure, JVM-tested decision core (`feature/protectedday/domain`). No Android, no persistence.
+- [x] Commitment model: kind, REQUIRED/OPTIONAL, target quota, progress; completion is `progress >= target`, never inferred.
+- [x] Release depends ONLY on the day's required commitments — never on long-term/annual goals; a day with no required items is already released.
+- [x] Optional commitments never keep the phone restricted.
+- [x] `isRestricting` respects active flag, daily start time, and the always-available emergency exit.
+- [x] Progress updates are pure (set/add/done), clamp to `0..target`, and stamp/clear completion time.
+- [x] Midnight rollover: unresolved required items are surfaced for review, never auto-completed; `nextDay` de-duplicates carry-forward by id and preserves partial progress — no endless accumulating lock.
+- [x] Unit tests: release gating, optional-ignored, start-time/emergency gating, no-inferred-completion, rollover/carry-forward (11 tests).
+- [ ] Device verification follows once the engine (038) is wired (WAZ-044).
+
+### WAZ-036 — Protected Day persistence + lifecycle (P0, 5)
+- [ ] Room tables for the day plan and its commitments; schema migration additive (v8→v9).
+- [ ] Auto-activate at the chosen start; restore state after app restart / reboot (within Android limits).
+- [ ] At the day boundary, show the carry-forward review (carry / reschedule / remove); never silently roll over or duplicate.
+- [ ] Emergency exit and "disable feature" always available; never gates calls, camera, or Settings.
+
+### WAZ-038 — App-restriction engine (P0, 8) **[device]**
+- [ ] User selects installed apps; opening a blocked app is detected and a Wa-Dhakkir blocking screen shows what remains + a direct action + emergency exit.
+- [ ] Narrowest suitable API (UsageStats / AccessibilityService) with explicit disclosure, consent, onboarding, visible status, and a way to disable; no screen/keystroke/message/browser-history collection; all local.
+- [ ] Never prevents disabling or uninstalling the app; never bypasses Android security. Play policy review before release.
+- [ ] Honest: nothing claims an app is blocked if the mechanism is not actually running.
+
+### WAZ-039 — Unlock reminder (P0, 5) **[device]**
+- [ ] On a genuine lock→unlock transition with required work remaining, show one relevant reminder; don't repeat while it stays unlocked; stable notification identity (no pile-up); short anti-duplicate throttle.
+- [ ] Content reflects actual incomplete items (Qur'an, adhkār, late prayer, day goal, course, a short akhirah line). Respects notification privacy and channel settings; no guarantee of heads-up; no per-second polling.
+
+### WAZ-040 — Prayer times + overdue (P1, 8)
+- [ ] Five prayers from a user-chosen calculation method + city/saved location (no continuous GPS); prayer-entered notice; "I prayed" action; gentle overdue reminder after a user-set grace, not unlimited; completion is user-recorded only — never assumed.
 
 ### WAZ-033 — Scholarly review of bundled Qur'anic text (P0, 3)
 - [ ] Every bundled āyah's Arabic (Hafs) and surah/āyah reference verified against a

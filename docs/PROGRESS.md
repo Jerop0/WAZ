@@ -28,6 +28,8 @@ _Last update: 2026-11-29 — product re-centering (daily ayah + akhirah on Today
 | Daily content on Today | Implementation Agent | P0 | — | IN PROGRESS | Mandatory daily ayah (bookmark, read-in-context) + akhirah reflection; DailyContent 6 tests; text awaiting WAZ-033 review |
 | Focus vertical (WAZ-018) | Implementation Agent | P1 | 8 | IN PROGRESS | First-class tab: config, timer surviving process death, pause/resume/complete, emergency exit, history (7 tests); app-restriction (WAZ-019) still device-only |
 | WAZ-033 Qur'an text review | Implementation Agent | P0 | 3 | READY | Bundled verses transcribed + referenced, marked not-yet-verified |
+| WAZ-035 Protected Day core | Implementation Agent | P0 | 5 | IN PROGRESS | Pure commitment/gate/rollover logic + 11 tests; persistence (036) and engine (038) next |
+| WAZ-036…044 Protected Day epic | Implementation Agent | — | — | BACKLOG | يومك في أمان — see `PRODUCT_BACKLOG.md`; 038/039/044 need real-device verification |
 | WAZ-017 … WAZ-031 (rest) | Implementation Agent | — | — | BACKLOG | see `PRODUCT_BACKLOG.md` |
 
 ## Sprint A — Daily content on Today (re-centering)
@@ -52,6 +54,6 @@ _Last update: 2026-11-29 — product re-centering (daily ayah + akhirah on Today
 - Focus Mode is built and persisted; Worship moved under المزيد as an honest "not built yet" entry.
 
 ## Totals
-- Backlog: 34 tasks · DONE: 2 (5 points) · IN PROGRESS: many (implemented, awaiting device verification WAZ-030) · READY: 1 (WAZ-033)
-- Unit tests: 120 (all passing in the JVM harness; CI runs the same suite plus real-SQLite migration/Room tests and a Compose UI smoke on an emulator)
+- Backlog: 44 tasks (incl. the Protected Day epic, WAZ-035…044) · DONE: 2 (5 points) · IN PROGRESS: many (implemented, awaiting device verification WAZ-030) · READY: 1 (WAZ-033)
+- Unit tests: 131 (all passing in the JVM harness; CI runs the same suite plus real-SQLite migration/Room tests and a Compose UI smoke on an emulator)
 - Device testing: **none performed yet** (WAZ-030) — no UI task is DONE until it passes there.

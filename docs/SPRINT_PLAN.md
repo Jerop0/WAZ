@@ -14,7 +14,12 @@ sessions; a sprint is a dependency-ordered group, not a calendar promise.
 | 6 | Verification | WAZ-029, 028, 030 | 10 |
 | A | Re-centering: daily content on Today | daily ayah + akhirah, nav, **033** | 8 |
 | B | Focus Mode | WAZ-018, 019 | 16 |
-| C | Reminder Mode (short-interval foreground service) | reminder engine | 8 |
+| **PD1** | Protected Day — model + state + release logic (pure) | **WAZ-035** | 5 |
+| **PD2** | Protected Day — persistence + daily lifecycle | WAZ-036, 037 | 8 |
+| **PD3** | App-restriction engine + blocking screen **[device]** | WAZ-038, 043 | 11 |
+| **PD4** | Unlock reminder + process recovery **[device]** | WAZ-039 | 5 |
+| **PD5** | Prayer times + overdue; learning resources + study timer | WAZ-040, 041, 042 | 16 |
+| **PD6** | Device / OEM compatibility pass **[device]** | WAZ-044 | 5 |
 | 7 | Worship | WAZ-017 | 8 |
 | 8 | Alarms and notifications | WAZ-020, 021 | 16 |
 | 9 | Personal support | WAZ-022, 023 | 10 |
@@ -40,7 +45,14 @@ sessions; a sprint is a dependency-ordered group, not a calendar promise.
 7. **Reminder Mode is its own sprint (C)**: a user-started short-interval (1/5-min)
    foreground service — deliberately **not** WorkManager periodic (15-min floor).
 
+8. **Protected Day epic (يومك في أمان) inserted as PD1–PD6**, a direction correction: Focus
+   Mode becomes an all-day commitment gate (required daily commitments release browsing),
+   not a 25-minute timer. Built in the owner's stated order — model/logic first (PD1), then
+   persistence, then the device-dependent restriction engine, unlock reminder and prayer/learning.
+   This supersedes the standalone "Reminder Mode" sprint (the unlock reminder is WAZ-039 here).
+
 ## Current position
 Sprints 4 and A–B are implemented and awaiting device verification (WAZ-030); WAZ-034
-(free-time availability) just landed. Next: **Sprint C — Reminder Mode**, then WAZ-033
-(Qur'an text review) and the worship vertical.
+(free-time availability) is green in CI. **PD1 (WAZ-035) — Protected Day core logic — is done
+and unit-tested.** Next: **PD2 — persistence + daily lifecycle (WAZ-036/037)**, then the
+device-dependent engine (PD3+), which needs real-phone verification by the owner.
