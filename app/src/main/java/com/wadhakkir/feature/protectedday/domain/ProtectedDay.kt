@@ -25,6 +25,9 @@ enum class CommitmentKind { PRAYER, QURAN, ADHKAR, LEARNING, READING, TASK, GOAL
 /** Whether finishing this is needed to release browsing, or merely encouraged. */
 enum class Requirement { REQUIRED, OPTIONAL }
 
+/** Unit of measurement for a commitment target/progress. */
+enum class CommitmentUnit { COUNT, MINUTES, PAGES }
+
 /**
  * One daily commitment. [target] is the quota the user chose (2 pages, 1000 istighfār,
  * 5 minutes, …); [progress] is how much of it is done. A simple done/undone item uses
@@ -35,10 +38,15 @@ data class Commitment(
     val title: String,
     val kind: CommitmentKind,
     val requirement: Requirement,
+    val unit: CommitmentUnit = CommitmentUnit.COUNT,
     val target: Int = 1,
     val progress: Int = 0,
     /** Minutes-of-day it was completed, for display/order only; null while incomplete. */
     val completedAtMinute: Int? = null,
+    /** Optional link to an existing task (no duplication of TaskEntity). */
+    val linkedTaskId: Long? = null,
+    /** Optional link to an existing goal/purpose (no duplication of PurposeEntity). */
+    val linkedGoalId: Long? = null,
 ) {
     val isComplete: Boolean get() = target > 0 && progress >= target
     val remaining: Int get() = (target - progress).coerceAtLeast(0)

@@ -122,5 +122,60 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+/**
+ * v8 -> v9: Protected Day persistence.
+ * - `protected_day_template` (one reusable template, id = 1)
+ * - `protected_day_snapshot` (one independent plan per local calendar day)
+ * - `protected_day_commitment` (commitments for either template or snapshot)
+ * Purely additive; no existing table is touched.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `protected_day_template` (" +
+                "`id` INTEGER PRIMARY KEY NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `protected_day_snapshot` (" +
+                "`epochDay` INTEGER PRIMARY KEY NOT NULL, " +
+                "`templateVersionMs` INTEGER NOT NULL, " +
+                "`active` INTEGER NOT NULL, " +
+                "`startMinute` INTEGER, " +
+                "`emergencyUntilMinute` INTEGER, " +
+                "`releasedAtMinute` INTEGER, " +
+                "`createdAtMs` INTEGER NOT NULL, " +
+                "`updatedAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `protected_day_commitment` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`ownerType` TEXT NOT NULL, " +
+                "`ownerId` TEXT NOT NULL, " +
+                "`localId` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, " +
+                "`kind` TEXT NOT NULL, " +
+                "`requirement` TEXT NOT NULL, " +
+                "`unit` TEXT NOT NULL, " +
+                "`target` INTEGER NOT NULL, " +
+                "`progress` INTEGER NOT NULL, " +
+                "`completedAtMinute` INTEGER, " +
+                "`linkedTaskId` INTEGER, " +
+                "`linkedGoalId` INTEGER, " +
+                "`orderIndex` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_protected_day_commitment_owner` " +
+                "ON `protected_day_commitment` (`ownerType`, `ownerId`, `localId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_protected_day_commitment_owner_lookup` " +
+                "ON `protected_day_commitment` (`ownerType`, `ownerId`)",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+val ALL_MIGRATIONS = arrayOf(
+    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+    MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+)

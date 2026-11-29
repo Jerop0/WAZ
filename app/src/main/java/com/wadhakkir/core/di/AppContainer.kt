@@ -8,6 +8,7 @@ import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
 import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.focus.data.FocusRepository
+import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.tasks.data.TaskRepository
 
@@ -39,4 +40,6 @@ class AppContainer(context: Context) {
     val focusRepository: FocusRepository = FocusRepository(database.focusDao())
 
     val availabilityRepository: AvailabilityRepository = AvailabilityRepository(database.availabilityDao())
+
+    val protectedDayRepository: ProtectedDayRepository = ProtectedDayRepository(database.protectedDayDao())
 }

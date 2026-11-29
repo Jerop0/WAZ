@@ -87,7 +87,25 @@ class DatabaseMigrationTest {
             assertEquals(1, db.focusDao().observeHistory().first().size)
             db.availabilityDao().insert(com.wadhakkir.feature.availability.data.AvailabilityEntity(6, 18))
             assertEquals(1, db.availabilityDao().observeAll().first().size)
-            assertEquals(8, db.openHelper.readableDatabase.version)
+            // v9 tables work after migration.
+            db.protectedDayDao().upsertTemplate(
+                com.wadhakkir.feature.protectedday.data.ProtectedDayTemplateEntity(updatedAtMs = 1),
+            )
+            db.protectedDayDao().upsertSnapshot(
+                com.wadhakkir.feature.protectedday.data.ProtectedDaySnapshotEntity(
+                    epochDay = 20_000, templateVersionMs = 1, active = true, createdAtMs = 1, updatedAtMs = 1,
+                ),
+            )
+            db.protectedDayDao().upsertCommitment(
+                com.wadhakkir.feature.protectedday.data.ProtectedDayCommitmentEntity(
+                    ownerType = "snapshot", ownerId = "20000", localId = "quran",
+                    title = "قراءة القرآن", kind = "QURAN", requirement = "REQUIRED",
+                    unit = "PAGES", target = 2, progress = 1, completedAtMinute = null,
+                    linkedTaskId = null, linkedGoalId = null, orderIndex = 0,
+                ),
+            )
+            assertEquals(1, db.protectedDayDao().getCommitments("snapshot", "20000").size)
+            assertEquals(9, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -98,7 +116,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(8, db.openHelper.readableDatabase.version)
+            assertEquals(9, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

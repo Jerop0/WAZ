@@ -13,10 +13,10 @@ import org.junit.Test
 class ProtectedDayTest {
 
     private fun req(id: String, kind: CommitmentKind, target: Int = 1, progress: Int = 0) =
-        Commitment(id, id, kind, Requirement.REQUIRED, target, progress)
+        Commitment(id, id, kind, Requirement.REQUIRED, target = target, progress = progress)
 
     private fun opt(id: String, kind: CommitmentKind, target: Int = 1, progress: Int = 0) =
-        Commitment(id, id, kind, Requirement.OPTIONAL, target, progress)
+        Commitment(id, id, kind, Requirement.OPTIONAL, target = target, progress = progress)
 
     private fun plan(vararg c: Commitment, active: Boolean = true, start: Int? = null) =
         ProtectedDayPlan(epochDay = 20_000, commitments = c.toList(), active = active, startMinute = start)
