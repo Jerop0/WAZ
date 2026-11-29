@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Book
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +51,7 @@ import com.wadhakkir.feature.learning.data.LearningResourceEntity
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.learning.data.LearningResourceType
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -147,7 +150,7 @@ fun LearningSessionScreen(
     resourceToDelete?.let { r ->
         WaConfirmDialog(
             title = "حذف المصدر",
-            body = "حذف "${r.title}"؟ لن يُحذف سجلّ جلسات التركيز.",
+            body = "حذف «${r.title}»؟ لن يُحذف سجلّ جلسات التركيز.",
             confirmLabel = "حذف",
             destructive = true,
             onConfirm = { viewModel.delete(r.id); resourceToDelete = null },
