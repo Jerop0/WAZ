@@ -85,5 +85,32 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+/** v5 -> v6: new `saved_ayah` table (bookmarked verses). Purely additive. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `saved_ayah` (" +
+                "`ref` TEXT NOT NULL, `surahNumber` INTEGER NOT NULL, `surahNameAr` TEXT NOT NULL, " +
+                "`ayahStart` INTEGER NOT NULL, `ayahEnd` INTEGER NOT NULL, `textAr` TEXT NOT NULL, " +
+                "`source` TEXT NOT NULL, `savedAtMs` INTEGER NOT NULL, PRIMARY KEY(`ref`))",
+        )
+    }
+}
+
+/** v6 -> v7: new `focus_session` table. Purely additive. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `focus_session` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, " +
+                "`purposeId` INTEGER, `taskId` INTEGER, `startEpochMs` INTEGER NOT NULL, " +
+                "`plannedDurationMs` INTEGER NOT NULL, `pausedAccumulatedMs` INTEGER NOT NULL, " +
+                "`pauseStartedMs` INTEGER, `state` TEXT NOT NULL, `completionCondition` TEXT NOT NULL, " +
+                "`endedAtMs` INTEGER, `createdAtMs` INTEGER NOT NULL)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_focus_session_state` ON `focus_session` (`state`)")
+    }
+}
+
 /** All migrations, in order, for the database builder. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

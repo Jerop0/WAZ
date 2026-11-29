@@ -97,9 +97,11 @@ fun ComingSoonScreen(
     description: String,
     plannedTask: String,
     onOpenSettings: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     WaScreen(
         title = title,
+        onBack = onBack,
         actions = {
             androidx.compose.material3.IconButton(onClick = onOpenSettings) {
                 androidx.compose.material3.Icon(

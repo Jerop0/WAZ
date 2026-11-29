@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -33,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
@@ -48,8 +52,51 @@ import com.wadhakkir.feature.purpose.ui.LevelBadge
 import com.wadhakkir.feature.tasks.ui.TaskRow
 
 /**
- * اليوم — built only from the user's real, persisted goals. A new user sees what to do
- * first, never invented statistics.
+ * The daily ayah — a permanent, prominent part of اليوم (not hidden behind a setting).
+ * Real Qur'anic text with its exact reference and source; "اقرأ في السياق" opens the
+ * verified verse with tafsir on quran.com; the bookmark saves it locally.
+ */
+@Composable
+private fun AyahCard(ayah: com.wadhakkir.feature.content.data.Ayah, saved: Boolean, onToggleSave: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    WaCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("آية اليوم", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent, modifier = Modifier.weight(1f))
+            IconButton(onClick = onToggleSave) {
+                Icon(
+                    if (saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription = if (saved) "محفوظة — اضغط للإزالة" else "حفظ الآية",
+                    tint = if (saved) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                )
+            }
+        }
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            ayah.textAr,
+            style = MaterialTheme.typography.headlineSmall,
+            color = WaTheme.colors.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = WaTheme.spacing.xs),
+        )
+        Text(ayah.referenceAr, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text("المصدر: ${ayah.source}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        TextButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(ayah.contextUrl)))
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(" اقرأ في السياق")
+        }
+    }
+}
+
+/**
+ * اليوم — built only from the user's real, persisted goals plus the mandatory daily
+ * ayah and akhirah reminder. A new user sees what to do first, never invented statistics.
  */
 @Composable
 fun TodayScreen(
@@ -84,6 +131,20 @@ fun TodayScreen(
                 Column {
                     Text("السلام عليكم", style = MaterialTheme.typography.headlineMedium, color = WaTheme.colors.textPrimary)
                     Text(WaDates.formatFullDate(state.nowMs), style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                }
+            }
+
+            state.ayah?.let { ayah ->
+                item(key = "ayah") { AyahCard(ayah = ayah, saved = state.ayahSaved, onToggleSave = viewModel::toggleSaveAyah) }
+            }
+            state.reflection?.let { r ->
+                item(key = "reflection") {
+                    WaCard {
+                        Text("تذكّر الآخرة", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
+                        Text(r.textAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                        Text("تذكير", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                    }
                 }
             }
 

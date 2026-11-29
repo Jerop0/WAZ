@@ -5,6 +5,8 @@ import androidx.room.Room
 import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
 import com.wadhakkir.core.data.prefs.AppPrefs
+import com.wadhakkir.feature.content.data.ContentRepository
+import com.wadhakkir.feature.focus.data.FocusRepository
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.tasks.data.TaskRepository
 
@@ -30,4 +32,8 @@ class AppContainer(context: Context) {
         PurposeRepository(database.purposeDao(), database.reflectionDao())
 
     val taskRepository: TaskRepository = TaskRepository(database.taskDao())
+
+    val contentRepository: ContentRepository = ContentRepository(database.contentDao())
+
+    val focusRepository: FocusRepository = FocusRepository(database.focusDao())
 }

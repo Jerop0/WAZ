@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.content.data.AkhirahReflection
+import com.wadhakkir.feature.content.data.Ayah
+import com.wadhakkir.feature.content.data.ContentRepository
+import com.wadhakkir.feature.content.domain.DailyContent
 import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.data.PurposeRepository
@@ -46,11 +50,16 @@ data class TodayState(
     val hasAnyGoal: Boolean = false,
     val goalText: Map<Long, String> = emptyMap(),
     val use24h: Boolean = false,
+    /** Mandatory daily content — always present on Today. */
+    val ayah: Ayah? = null,
+    val ayahSaved: Boolean = false,
+    val reflection: AkhirahReflection? = null,
 )
 
 class TodayViewModel(
     private val repo: PurposeRepository,
     private val tasks: TaskRepository,
+    private val content: ContentRepository,
     settings: Flow<AppSettings>,
 ) : ViewModel() {
 
@@ -91,7 +100,11 @@ class TodayViewModel(
             hasAnyGoal = active.isNotEmpty(),
             goalText = byId.mapValues { it.value.text },
             use24h = s.use24hTime,
+            ayah = DailyContent.ayahFor(today),
+            reflection = DailyContent.reflectionFor(today),
         )
+    }.combine(content.observeSavedRefs()) { base, refs ->
+        base.copy(ayahSaved = base.ayah?.ref in refs)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
     fun setCompleted(id: Long, done: Boolean) {
@@ -109,6 +122,16 @@ class TodayViewModel(
                 tasks.setDone(occ.task.id, occ.epochDay, !occ.done)
                 if (!occ.done) _message.value = "أحسنت، تم تسجيل الإنجاز"
             } catch (e: Exception) { _message.value = taskErrorAr(e) }
+        }
+    }
+
+    fun toggleSaveAyah() {
+        val ayah = state.value.ayah ?: return
+        viewModelScope.launch {
+            try {
+                val saved = content.toggleSaved(ayah)
+                _message.value = if (saved) "حُفظت الآية" else "أُزيلت من المحفوظات"
+            } catch (e: Exception) { _message.value = "تعذّر الحفظ" }
         }
     }
 }

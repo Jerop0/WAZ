@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +33,7 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
 
 /** المزيد — secondary sections. Unbuilt ones are shown disabled with their backlog task. */
 @Composable
-fun MoreScreen(onOpenSettings: () -> Unit) {
+fun MoreScreen(onOpenSettings: () -> Unit, onOpenWorship: () -> Unit) {
     WaScreen(
         title = "المزيد",
         actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = "الإعدادات") } },
@@ -42,10 +43,10 @@ fun MoreScreen(onOpenSettings: () -> Unit) {
                 .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
-            MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، الخصوصية، عن التطبيق", enabled = true, onClick = onOpenSettings)
+            MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، الجدول، الخصوصية، عن التطبيق", enabled = true, onClick = onOpenSettings)
+            MoreItem(Icons.Outlined.LightMode, "عبادتي", "متابعة الصلاة والقرآن والأذكار — قيد الإنشاء", enabled = true, onClick = onOpenWorship)
             MoreItem(Icons.Outlined.AutoStories, "زاد", "لم يُبنَ بعد — المهمة WAZ-024")
             MoreItem(Icons.AutoMirrored.Outlined.MenuBook, "مكتبتي", "لم يُبنَ بعد — المهمة WAZ-025")
-            MoreItem(Icons.Outlined.CenterFocusStrong, "التركيز", "لم يُبنَ بعد — المهمتان WAZ-018 و WAZ-019")
             MoreItem(Icons.Outlined.Alarm, "المنبه", "لم يُبنَ بعد — المهمة WAZ-020")
         }
     }

@@ -28,6 +28,8 @@ import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.component.ComingSoonScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.feature.focus.ui.FocusScreen
+import com.wadhakkir.feature.focus.ui.FocusViewModel
 import com.wadhakkir.feature.more.MoreScreen
 import com.wadhakkir.feature.mytime.MyTimeScreen
 import com.wadhakkir.feature.mytime.MyTimeViewModel
@@ -68,6 +70,8 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
     val start = remember { if (startOnboarding) Routes.ONBOARDING else TopDestination.TODAY.route }
     val repo = container.purposeRepository
     val tasks = container.taskRepository
+    val content = container.contentRepository
+    val focus = container.focusRepository
     val settingsFlow = container.appPrefs.settings
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -112,7 +116,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.TODAY.route) {
-                    val vm = rememberVm { TodayViewModel(repo, tasks, settingsFlow) }
+                    val vm = rememberVm { TodayViewModel(repo, tasks, content, settingsFlow) }
                     TodayScreen(
                         viewModel = vm,
                         onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
@@ -152,17 +156,26 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     )
                 }
 
-                composable(TopDestination.WORSHIP.route) {
+                composable(TopDestination.FOCUS.route) {
+                    val vm = rememberVm { FocusViewModel(focus, repo) }
+                    FocusScreen(viewModel = vm, onOpenSettings = { navController.navigate(Routes.SETTINGS) })
+                }
+
+                composable(Routes.WORSHIP) {
                     ComingSoonScreen(
                         title = "عبادتي",
                         description = "متابعة الصلاة وخطط القرآن والأذكار لم تُبنَ بعد.",
                         plannedTask = "WAZ-017",
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onBack = { navController.popBackStack() },
                     )
                 }
 
                 composable(TopDestination.MORE.route) {
-                    MoreScreen(onOpenSettings = { navController.navigate(Routes.SETTINGS) })
+                    MoreScreen(
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenWorship = { navController.navigate(Routes.WORSHIP) },
+                    )
                 }
 
                 composable(Routes.SETTINGS) {

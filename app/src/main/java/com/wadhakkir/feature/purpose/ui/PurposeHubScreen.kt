@@ -148,13 +148,18 @@ fun PurposeHubScreen(
             }
             if (rows.isEmpty()) {
                 item(key = "empty") {
-                    WaEmptyState(
-                        icon = Icons.Outlined.Explore,
-                        title = "لا توجد أهداف بعد",
-                        body = "ابدأ بهدف بعيد المدى يخدم غايتك، ثم قسّمه تدريجيًا إلى أهداف أصغر وأنشطة يومية.",
-                        actionLabel = "أضف أول هدف",
-                        onAction = { onAddGoal(state.life?.goal?.id, PurposeLevel.LONG_TERM) },
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        WaEmptyState(
+                            icon = Icons.Outlined.Explore,
+                            title = "لا توجد أهداف بعد",
+                            body = "ابدأ بهدف بعيد المدى يخدم غايتك، ثم قسّمه تدريجيًا إلى أهداف أصغر وأنشطة يومية.",
+                            actionLabel = "أضف أول هدف",
+                            onAction = { onAddGoal(state.life?.goal?.id, PurposeLevel.LONG_TERM) },
+                        )
+                        TextButton(onClick = viewModel::applyLifeTemplate) {
+                            Text("أو ابدأ من نموذج مجالات الحياة (٨ مجالات)")
+                        }
+                    }
                 }
             }
             items(rows, key = { it.node.goal.id }) { row ->

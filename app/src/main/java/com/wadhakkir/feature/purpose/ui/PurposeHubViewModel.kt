@@ -62,6 +62,15 @@ class PurposeHubViewModel(private val repo: PurposeRepository, tasks: TaskReposi
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PurposeHubState())
 
+    fun applyLifeTemplate() {
+        viewModelScope.launch {
+            try {
+                val n = repo.applyLifeTemplate()
+                _message.value = if (n > 0) "أُضيفت مجالات الحياة — عدّلها كما تشاء" else "المجالات موجودة بالفعل"
+            } catch (e: Exception) { _message.value = purposeErrorAr(e) }
+        }
+    }
+
     fun toggleExpanded(id: Long) {
         expanded.value = expanded.value.let { if (id in it) it - id else it + id }
     }

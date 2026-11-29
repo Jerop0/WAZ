@@ -3,6 +3,10 @@ package com.wadhakkir.core.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.wadhakkir.feature.content.data.ContentDao
+import com.wadhakkir.feature.focus.data.FocusDao
+import com.wadhakkir.feature.focus.data.FocusSessionEntity
+import com.wadhakkir.feature.content.data.SavedAyahEntity
 import com.wadhakkir.feature.purpose.data.PurposeDao
 import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.purpose.data.ReflectionDao
@@ -19,7 +23,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip.
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session.
  */
 @Database(
     entities = [
@@ -28,8 +32,10 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         TaskEntity::class,
         TaskCompletionEntity::class,
         TaskSkipEntity::class,
+        SavedAyahEntity::class,
+        FocusSessionEntity::class,
     ],
-    version = 5,
+    version = 7,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -37,6 +43,8 @@ abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun purposeDao(): PurposeDao
     abstract fun reflectionDao(): ReflectionDao
     abstract fun taskDao(): TaskDao
+    abstract fun contentDao(): ContentDao
+    abstract fun focusDao(): FocusDao
 
     companion object {
         const val NAME = "wadhakkir.db"

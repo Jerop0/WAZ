@@ -2,22 +2,24 @@ package com.wadhakkir.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
 /**
- * Bottom navigation. MY PURPOSE is a permanent tab (it never disappears after
- * onboarding); Settings is reachable from the gear on every tab and from المزيد.
+ * Bottom navigation, centred on the product pillars: Today, Purpose, Time, Focus.
+ * Secondary tools (Worship, Zad, Library, Alarms) and Settings live under المزيد.
+ * MY PURPOSE is a permanent tab; Focus is first-class; Settings is one tap from the
+ * gear on every primary tab and from المزيد.
  */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", Icons.Outlined.Home),
     PURPOSE("purpose", "غايتي", Icons.Outlined.Explore),
     MY_TIME("mytime", "وقتي", Icons.Outlined.CalendarMonth),
-    WORSHIP("worship", "عبادتي", Icons.Outlined.LightMode),
+    FOCUS("focus", "التركيز", Icons.Outlined.CenterFocusStrong),
     MORE("more", "المزيد", Icons.Outlined.GridView),
 }
 
@@ -28,6 +30,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val REFLECTIONS = "reflections"
     const val ARCHIVED = "archived_goals"
+    const val WORSHIP = "worship"
 
     const val GOAL_DETAIL = "goal/{goalId}"
     fun goalDetail(id: Long) = "goal/$id"

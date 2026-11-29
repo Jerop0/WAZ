@@ -74,7 +74,18 @@ class DatabaseMigrationTest {
             assertEquals(1, db.taskDao().observeSkips().first().size)
             db.reflectionDao().saveAnswers(mapOf("why_here" to "sample answer"), now = 5)
             assertEquals(1, db.reflectionDao().observeAll().first().size)
-            assertEquals(5, db.openHelper.readableDatabase.version)
+            db.contentDao().insert(
+                com.wadhakkir.feature.content.data.SavedAyahEntity("103:1-2", 103, "العصر", 1, 2, "x", "src", 1),
+            )
+            assertEquals(1, db.contentDao().observeSaved().first().size)
+            db.focusDao().insert(
+                com.wadhakkir.feature.focus.data.FocusSessionEntity(
+                    title = "s", startEpochMs = 1, plannedDurationMs = 60000, state = "COMPLETED",
+                    completionCondition = "TIMER", createdAtMs = 1,
+                ),
+            )
+            assertEquals(1, db.focusDao().observeHistory().first().size)
+            assertEquals(7, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -85,7 +96,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(5, db.openHelper.readableDatabase.version)
+            assertEquals(7, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.purpose.data
 
 import com.wadhakkir.feature.purpose.domain.PurposeLogic
+import com.wadhakkir.feature.purpose.domain.PurposeTemplate
 import com.wadhakkir.feature.purpose.domain.PurposeTree
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -145,6 +146,21 @@ class PurposeRepository(
             ),
         )
         return existing.id
+    }
+
+    /**
+     * Add the life-areas template as LONG_TERM targets under the (existing) life purpose.
+     * Skips any area whose exact text is already present, so it is safe to run twice.
+     */
+    suspend fun applyLifeTemplate(areas: List<String> = PurposeTemplate.lifeAreas): Int {
+        val active = dao.getAllActive()
+        val lifeId = active.filter { it.level == PurposeLevel.LIFE }.minWithOrNull(compareBy({ it.createdAtMs }, { it.id }))?.id
+        val existing = active.filter { it.level == PurposeLevel.LONG_TERM }.map { it.text.trim() }.toSet()
+        var added = 0
+        areas.map { it.trim() }.filter { it.isNotEmpty() && it !in existing }.forEach { area ->
+            add(PurposeLevel.LONG_TERM, area, lifeId); added++
+        }
+        return added
     }
 
     /** Convenience used by quick-add flows. */
