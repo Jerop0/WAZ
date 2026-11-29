@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">وَذَكِّر</string>
+    <string name="accessibility_service_description">وضع محسّن لاكتشاف التطبيق المفتوح أثناء يوم محمي. لا يقرأ محتوى الشاشة أو ضغطات المفاتيح.</string>
 </resources>

@@ -1,0 +1,161 @@
+package com.wadhakkir.feature.reminder.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.feature.reminder.domain.CategoryFilter
+import com.wadhakkir.feature.reminder.domain.ReminderMode
+import com.wadhakkir.feature.reminder.domain.ReminderSettings
+import com.wadhakkir.feature.reminder.domain.RotationMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
+import java.time.LocalTime
+
+/**
+ * DataStore-backed repository for reminder settings and rotation state.
+ *
+ * It deliberately uses its own DataStore file (`reminder_prefs`) so the
+ * app-level settings in [com.wadhakkir.core.data.prefs.AppPrefs] are not mixed
+ * with high-churn reminder state.
+ */
+private val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(name = "reminder_prefs")
+
+class ReminderPreferencesRepository(context: Context) {
+
+    private val store = context.applicationContext.reminderDataStore
+
+    private object Keys {
+        val ENABLED = booleanPreferencesKey("reminder_enabled")
+        val MODE = stringPreferencesKey("reminder_mode")
+        val FIXED_TIMES = stringPreferencesKey("reminder_fixed_times")
+        val WEEKDAYS = stringPreferencesKey("reminder_weekdays")
+        val CATEGORY_FILTER = stringPreferencesKey("reminder_category_filter")
+        val ROTATION_MODE = stringPreferencesKey("reminder_rotation_mode")
+        val INTERVAL_MINUTES = intPreferencesKey("reminder_interval_minutes")
+        val QUIET_START = intPreferencesKey("reminder_quiet_start")
+        val QUIET_END = intPreferencesKey("reminder_quiet_end")
+        val ACTIVE_START = intPreferencesKey("reminder_active_start")
+        val ACTIVE_END = intPreferencesKey("reminder_active_end")
+        val DAILY_MAX = intPreferencesKey("reminder_daily_max")
+        val PAUSED_UNTIL = longPreferencesKey("reminder_paused_until")
+        val LAST_REMINDER = longPreferencesKey("reminder_last_reminder")
+        val TODAY_SHOWN_COUNT = intPreferencesKey("reminder_today_shown_count")
+        val TODAY_COUNT_DAY = longPreferencesKey("reminder_today_count_day")
+        val ROTATION_INDEX = intPreferencesKey("reminder_rotation_index")
+        val ROTATION_ORDER = stringPreferencesKey("reminder_rotation_order")
+        val ROTATION_LAST_REF = stringPreferencesKey("reminder_rotation_last_ref")
+    }
+
+    val settings: Flow<ReminderSettings> = store.data.map { p ->
+        val fixedTimes = parseFixedTimes(p[Keys.FIXED_TIMES])
+        ReminderSettings(
+            enabled = p[Keys.ENABLED] ?: false,
+            mode = parseEnum(p[Keys.MODE], ReminderMode.FIXED_TIMES),
+            fixedTimes = fixedTimes,
+            weekdays = parseWeekdays(p[Keys.WEEKDAYS]),
+            categoryFilter = parseEnum(p[Keys.CATEGORY_FILTER], CategoryFilter.BOTH),
+            rotationMode = parseEnum(p[Keys.ROTATION_MODE], RotationMode.SEQUENTIAL),
+            intervalMinutes = p[Keys.INTERVAL_MINUTES] ?: 5,
+            quietHoursStart = p[Keys.QUIET_START],
+            quietHoursEnd = p[Keys.QUIET_END],
+            activeHoursStart = p[Keys.ACTIVE_START],
+            activeHoursEnd = p[Keys.ACTIVE_END],
+            dailyMax = p[Keys.DAILY_MAX] ?: 20,
+            pausedUntilEpochMs = p[Keys.PAUSED_UNTIL],
+            lastReminderEpochMs = p[Keys.LAST_REMINDER],
+            todayShownCount = p[Keys.TODAY_SHOWN_COUNT] ?: 0,
+            todayCountEpochDay = p[Keys.TODAY_COUNT_DAY],
+        )
+    }
+
+    val rotationState: Flow<com.wadhakkir.feature.reminder.domain.RotationState> = store.data.map { p ->
+        com.wadhakkir.feature.reminder.domain.RotationState(
+            mode = parseEnum(p[Keys.ROTATION_MODE], RotationMode.SEQUENTIAL),
+            index = p[Keys.ROTATION_INDEX] ?: 0,
+            order = p[Keys.ROTATION_ORDER]?.split(",")?.filter { it.isNotBlank() } ?: emptyList(),
+            lastRef = p[Keys.ROTATION_LAST_REF],
+        )
+    }
+
+    suspend fun updateSettings(transform: (ReminderSettings) -> ReminderSettings) {
+        store.edit { prefs ->
+            val current = ReminderSettings(
+                enabled = prefs[Keys.ENABLED] ?: false,
+                mode = parseEnum(prefs[Keys.MODE], ReminderMode.FIXED_TIMES),
+                fixedTimes = parseFixedTimes(prefs[Keys.FIXED_TIMES]),
+                weekdays = parseWeekdays(prefs[Keys.WEEKDAYS]),
+                categoryFilter = parseEnum(prefs[Keys.CATEGORY_FILTER], CategoryFilter.BOTH),
+                rotationMode = parseEnum(prefs[Keys.ROTATION_MODE], RotationMode.SEQUENTIAL),
+                intervalMinutes = prefs[Keys.INTERVAL_MINUTES] ?: 5,
+                quietHoursStart = prefs[Keys.QUIET_START],
+                quietHoursEnd = prefs[Keys.QUIET_END],
+                activeHoursStart = prefs[Keys.ACTIVE_START],
+                activeHoursEnd = prefs[Keys.ACTIVE_END],
+                dailyMax = prefs[Keys.DAILY_MAX] ?: 20,
+                pausedUntilEpochMs = prefs[Keys.PAUSED_UNTIL],
+                lastReminderEpochMs = prefs[Keys.LAST_REMINDER],
+                todayShownCount = prefs[Keys.TODAY_SHOWN_COUNT] ?: 0,
+                todayCountEpochDay = prefs[Keys.TODAY_COUNT_DAY],
+            )
+            val next = transform(current)
+            prefs[Keys.ENABLED] = next.enabled
+            prefs[Keys.MODE] = next.mode.name
+            prefs[Keys.FIXED_TIMES] = next.fixedTimes.joinToString(",") { it.toString() }
+            prefs[Keys.WEEKDAYS] = next.weekdays.joinToString(",") { it.name }
+            prefs[Keys.CATEGORY_FILTER] = next.categoryFilter.name
+            prefs[Keys.ROTATION_MODE] = next.rotationMode.name
+            prefs[Keys.INTERVAL_MINUTES] = next.intervalMinutes
+            next.quietHoursStart?.let { prefs[Keys.QUIET_START] = it } ?: prefs.remove(Keys.QUIET_START)
+            next.quietHoursEnd?.let { prefs[Keys.QUIET_END] = it } ?: prefs.remove(Keys.QUIET_END)
+            next.activeHoursStart?.let { prefs[Keys.ACTIVE_START] = it } ?: prefs.remove(Keys.ACTIVE_START)
+            next.activeHoursEnd?.let { prefs[Keys.ACTIVE_END] = it } ?: prefs.remove(Keys.ACTIVE_END)
+            prefs[Keys.DAILY_MAX] = next.dailyMax
+            next.pausedUntilEpochMs?.let { prefs[Keys.PAUSED_UNTIL] = it } ?: prefs.remove(Keys.PAUSED_UNTIL)
+            next.lastReminderEpochMs?.let { prefs[Keys.LAST_REMINDER] = it } ?: prefs.remove(Keys.LAST_REMINDER)
+            prefs[Keys.TODAY_SHOWN_COUNT] = next.todayShownCount
+            next.todayCountEpochDay?.let { prefs[Keys.TODAY_COUNT_DAY] = it } ?: prefs.remove(Keys.TODAY_COUNT_DAY)
+        }
+    }
+
+    suspend fun saveRotationState(state: com.wadhakkir.feature.reminder.domain.RotationState) {
+        store.edit { prefs ->
+            prefs[Keys.ROTATION_INDEX] = state.index
+            prefs[Keys.ROTATION_ORDER] = state.order.joinToString(",")
+            state.lastRef?.let { prefs[Keys.ROTATION_LAST_REF] = it } ?: prefs.remove(Keys.ROTATION_LAST_REF)
+        }
+    }
+
+    suspend fun resetDailyCountIfDayChanged(epochDay: Long) {
+        store.edit { prefs ->
+            if (prefs[Keys.TODAY_COUNT_DAY] != epochDay) {
+                prefs[Keys.TODAY_SHOWN_COUNT] = 0
+                prefs[Keys.TODAY_COUNT_DAY] = epochDay
+            }
+        }
+    }
+
+    private fun parseFixedTimes(value: String?): List<LocalTime> {
+        if (value.isNullOrBlank()) return listOf(LocalTime.of(9, 0), LocalTime.of(21, 0))
+        return value.split(",").mapNotNull {
+            runCatching { LocalTime.parse(it) }.getOrNull()
+        }
+    }
+
+    private fun parseWeekdays(value: String?): Set<DayOfWeek> {
+        if (value.isNullOrBlank()) return DayOfWeek.entries.toSet()
+        return value.split(",").mapNotNull {
+            runCatching { DayOfWeek.valueOf(it) }.getOrNull()
+        }.toSet()
+    }
+
+    private inline fun <reified T : Enum<T>> parseEnum(value: String?, default: T): T {
+        return runCatching { java.lang.Enum.valueOf(T::class.java, value!!) }.getOrDefault(default)
+    }
+}

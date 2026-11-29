@@ -1,0 +1,78 @@
+package com.wadhakkir.feature.prayer.data
+
+import com.wadhakkir.feature.prayer.domain.PrayerConfig
+import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.PrayerSchedule
+import com.wadhakkir.feature.prayer.domain.PrayerStatus
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Repository for daily prayer times and completion.
+ *
+ * - One row per local calendar day stores the five prayer times and completion flags.
+ * - The user chooses the calculation method and location; defaults are safe placeholders.
+ * - Completion is only ever recorded explicitly by the user.
+ */
+class PrayerRepository(
+    private val dao: PrayerDao,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+
+    /** Observe today's prayer row, emitting null if it has never been created. */
+    fun observeToday(todayEpochDay: Long): Flow<PrayerTimeEntity?> = dao.observe(todayEpochDay)
+
+    /** Get or create today's row with default values. */
+    suspend fun getOrCreateToday(todayEpochDay: Long): PrayerTimeEntity {
+        return dao.get(todayEpochDay) ?: PrayerTimeEntity(
+            dateEpochDay = todayEpochDay,
+            updatedAtMs = clock(),
+        ).also { dao.upsert(it) }
+    }
+
+    /** Set completion for one prayer on a specific day. */
+    suspend fun setDone(epochDay: Long, name: PrayerName, done: Boolean) {
+        val current = getOrCreateToday(epochDay)
+        dao.upsert(current.withDone(name, done).copy(updatedAtMs = clock()))
+    }
+
+    /** Update the scheduled time for one prayer on a specific day. */
+    suspend fun setTime(epochDay: Long, name: PrayerName, minute: Int?) {
+        val current = getOrCreateToday(epochDay)
+        dao.upsert(current.withMinute(name, minute).copy(updatedAtMs = clock()))
+    }
+
+    /** Replace the whole day's configuration (method, location, reminder). */
+    suspend fun setConfig(epochDay: Long, config: PrayerConfig, reminderEnabled: Boolean) {
+        val current = getOrCreateToday(epochDay)
+        dao.upsert(
+            current.copy(
+                method = config.method,
+                city = config.city,
+                country = config.country,
+                latitude = config.latitude,
+                longitude = config.longitude,
+                reminderEnabled = reminderEnabled,
+                updatedAtMs = clock(),
+            ),
+        )
+    }
+
+    /** Toggle the gentle missed-prayer reminder for a day. */
+    suspend fun setReminderEnabled(epochDay: Long, enabled: Boolean) {
+        val current = getOrCreateToday(epochDay)
+        dao.upsert(current.copy(reminderEnabled = enabled, updatedAtMs = clock()))
+    }
+
+    /** Compute UI-ready status for each prayer at [nowMinute]. */
+    fun observeStatus(todayEpochDay: Long, nowMinute: Int): Flow<List<PrayerStatus>> =
+        observeToday(todayEpochDay).map { row ->
+            val times = PrayerSchedule.all.associateWith { row?.minuteOf(it) }
+            val done = PrayerSchedule.all.filter { row?.isDone(it) == true }.toSet()
+            PrayerSchedule.status(times, done, row?.reminderEnabled ?: true, nowMinute)
+        }
+
+    /** Most recent day before [epochDay] with missed prayers, for the gentle overdue notice. */
+    suspend fun recentMissed(epochDay: Long, limit: Int = 3): List<PrayerTimeEntity> =
+        dao.recentMissed(epochDay, limit)
+}
