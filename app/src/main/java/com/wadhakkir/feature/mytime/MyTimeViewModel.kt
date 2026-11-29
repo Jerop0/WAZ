@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.availability.data.AvailabilityRepository
+import com.wadhakkir.feature.availability.domain.AvailabilityMath
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.tasks.data.TaskEntity
 import com.wadhakkir.feature.tasks.data.TaskRepository
@@ -41,11 +43,17 @@ data class MyTimeState(
     /** goal id → goal text, for "يخدم: …" on each task. */
     val goalText: Map<Long, String> = emptyMap(),
     val settings: AppSettings = AppSettings(),
+    /** Declared free-time ranges for the selected day (closed hour ranges). */
+    val availableRanges: List<IntRange> = emptyList(),
+    val hasDeclaredAvailabilityToday: Boolean = false,
+    /** Timed tasks on the selected day that fall outside declared free time. */
+    val outsideAvailabilityIds: Set<Long> = emptySet(),
 )
 
 class MyTimeViewModel(
     private val tasks: TaskRepository,
     purposes: PurposeRepository,
+    availability: AvailabilityRepository,
     settings: Flow<AppSettings>,
 ) : ViewModel() {
 
@@ -54,13 +62,19 @@ class MyTimeViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
 
-    private val perDay = combine(tasks.observeCompletedDays(), tasks.observeSkippedDays()) { done, skips -> done to skips }
+    private val perDay = combine(tasks.observeCompletedDays(), tasks.observeSkippedDays(), availability.observe()) { done, skips, avail ->
+        Triple(done, skips, avail)
+    }
 
     val state: StateFlow<MyTimeState> = combine(
         tasks.observeActive(), perDay, purposes.observeAll(), settings, selected,
-    ) { all, (done, skips), goals, s, day ->
+    ) { all, (done, skips, avail), goals, s, day ->
         val today = WaDates.todayEpochDay()
         val agenda = TaskSchedule.dayAgenda(all, day, done, skips)
+        val dow = LocalDate.ofEpochDay(day).dayOfWeek
+        val outside = agenda.filter { it.isTimed }.filter { occ ->
+            AvailabilityMath.outsideAvailability(avail, dow, occ.task.startMinute!!, occ.task.endMinute ?: (occ.task.startMinute!! + 1))
+        }.map { it.task.id }.toSet()
         MyTimeState(
             loading = false,
             today = today,
@@ -74,6 +88,9 @@ class MyTimeViewModel(
             unscheduled = TaskSchedule.unscheduled(all),
             goalText = goals.associate { it.id to it.text },
             settings = s,
+            availableRanges = avail.rangesOf(dow),
+            hasDeclaredAvailabilityToday = avail.hoursOf(dow).isNotEmpty(),
+            outsideAvailabilityIds = outside,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyTimeState())
 

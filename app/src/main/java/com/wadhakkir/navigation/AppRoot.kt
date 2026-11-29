@@ -28,6 +28,8 @@ import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.component.ComingSoonScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.feature.availability.ui.AvailabilityScreen
+import com.wadhakkir.feature.availability.ui.AvailabilityViewModel
 import com.wadhakkir.feature.focus.ui.FocusScreen
 import com.wadhakkir.feature.focus.ui.FocusViewModel
 import com.wadhakkir.feature.more.MoreScreen
@@ -72,6 +74,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
     val tasks = container.taskRepository
     val content = container.contentRepository
     val focus = container.focusRepository
+    val availability = container.availabilityRepository
     val settingsFlow = container.appPrefs.settings
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -145,7 +148,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.MY_TIME.route) {
-                    val vm = rememberVm { MyTimeViewModel(tasks, repo, settingsFlow) }
+                    val vm = rememberVm { MyTimeViewModel(tasks, repo, availability, settingsFlow) }
                     MyTimeScreen(
                         viewModel = vm,
                         onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
@@ -153,7 +156,13 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         onOpenTask = { id, occ -> navController.navigate(Routes.taskEdit(taskId = id, occurrence = occ)) },
                         onOpenArchive = { navController.navigate(Routes.ARCHIVED_TASKS) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onEditAvailability = { navController.navigate(Routes.AVAILABILITY) },
                     )
+                }
+
+                composable(Routes.AVAILABILITY) {
+                    val vm = rememberVm { AvailabilityViewModel(availability, settingsFlow) }
+                    AvailabilityScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(TopDestination.FOCUS.route) {

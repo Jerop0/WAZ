@@ -85,7 +85,9 @@ class DatabaseMigrationTest {
                 ),
             )
             assertEquals(1, db.focusDao().observeHistory().first().size)
-            assertEquals(7, db.openHelper.readableDatabase.version)
+            db.availabilityDao().insert(com.wadhakkir.feature.availability.data.AvailabilityEntity(6, 18))
+            assertEquals(1, db.availabilityDao().observeAll().first().size)
+            assertEquals(8, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -96,7 +98,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(7, db.openHelper.readableDatabase.version)
+            assertEquals(8, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

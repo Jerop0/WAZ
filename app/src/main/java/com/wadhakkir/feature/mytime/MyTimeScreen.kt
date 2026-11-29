@@ -70,6 +70,7 @@ fun MyTimeScreen(
     onOpenTask: (taskId: Long, occurrenceDay: Long?) -> Unit,
     onOpenArchive: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEditAvailability: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -128,6 +129,36 @@ fun MyTimeScreen(
                 Column {
                     Text(WaDates.formatDayFull(state.selectedDay), style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
                     Text(WaDates.relativeEpochDayLabel(state.selectedDay, state.today), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                }
+            }
+            item(key = "availability") {
+                fun fmtHour(h: Int) = if (use24h) "%02d:00".format(h % 24) else {
+                    val hh = if (h % 12 == 0) 12 else h % 12; "${WaDates.formatNumber(hh.toLong())} ${if (h < 12 || h == 24) "ص" else "م"}"
+                }
+                WaCard(Modifier.clickable(onClick = onEditAvailability)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.EventAvailable, contentDescription = null, tint = WaTheme.colors.accent)
+                        Spacer(Modifier.size(WaTheme.spacing.sm))
+                        Column(Modifier.weight(1f)) {
+                            Text("أوقات فراغي في هذا اليوم", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
+                            Text(
+                                if (!state.hasDeclaredAvailabilityToday) "لم تحدّد أوقات فراغك — اضغط لتحديدها"
+                                else state.availableRanges.joinToString("، ") {
+                                    com.wadhakkir.feature.availability.domain.WeeklyAvailability.formatRange(it, ::fmtHour)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (state.hasDeclaredAvailabilityToday) WaTheme.colors.textPrimary else WaTheme.colors.textSecondary,
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "تحديد أوقات فراغي", tint = WaTheme.colors.textSecondary)
+                    }
+                    if (state.outsideAvailabilityIds.isNotEmpty()) {
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
+                        Text(
+                            "بعض الأنشطة المجدولة تقع خارج أوقات فراغك المحددة.",
+                            style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.warning,
+                        )
+                    }
                 }
             }
             item(key = "viewMode") {

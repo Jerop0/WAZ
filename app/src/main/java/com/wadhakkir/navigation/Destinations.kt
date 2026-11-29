@@ -31,6 +31,7 @@ object Routes {
     const val REFLECTIONS = "reflections"
     const val ARCHIVED = "archived_goals"
     const val WORSHIP = "worship"
+    const val AVAILABILITY = "availability"
 
     const val GOAL_DETAIL = "goal/{goalId}"
     fun goalDetail(id: Long) = "goal/$id"

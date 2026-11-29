@@ -62,6 +62,8 @@ class CoreFlowsUiTest {
         step("Focus tab opens") { textExists("وقت التركيز") || textExists("جلسة تركيز") }
 
         rule.onAllNodesWithText("غايتي")[0].performClick()
-        step("Purpose tab opens") { textExists("هدف جديد") }
+        // Anchor on a plain Text node (the section header), not the FAB label, whose
+        // text the merged semantics tree does not expose to onAllNodesWithText.
+        step("Purpose tab opens") { textExists("أهدافي") }
     }
 }
