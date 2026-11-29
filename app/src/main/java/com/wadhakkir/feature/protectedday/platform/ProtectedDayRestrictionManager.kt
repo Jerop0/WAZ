@@ -2,7 +2,6 @@ package com.wadhakkir.feature.protectedday.platform
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
 import com.wadhakkir.feature.protectedday.data.ProtectedDaySettings
@@ -14,9 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
@@ -97,7 +94,8 @@ class ProtectedDayRestrictionManager(
 
     /** True when today's plan says browsing should be restricted at this minute. */
     fun isProtectedDayRestricting(plan: ProtectedDayPlan): Boolean {
-        val nowMinute = LocalTime.now().hour * 60 + LocalTime.now().minute
+        val now = LocalTime.now()
+        val nowMinute = now.hour * 60 + now.minute
         return ProtectedDay.isRestricting(plan, nowMinute)
     }
 
@@ -149,20 +147,20 @@ class ProtectedDayRestrictionManager(
             if (settings.whatsAppException && packageName == PACKAGE_WHATSAPP) return true
             return false
         }
-
-        /** Route to Android's usage-stats permission screen. */
-        fun usageStatsSettingsIntent(): Intent =
-            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-
-        /** Route to the overlay permission screen. */
-        fun overlaySettingsIntent(): Intent =
-            Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                android.net.Uri.parse("package:com.wadhakkir"),
-            ).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
     }
+
+    /** Route to Android's usage-stats permission screen. */
+    fun usageStatsSettingsIntent(): Intent =
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+
+    /** Route to the overlay permission screen for this package (handles debug suffixes). */
+    fun overlaySettingsIntent(): Intent =
+        Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            android.net.Uri.parse("package:${context.packageName}"),
+        ).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
 }
