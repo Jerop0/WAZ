@@ -213,9 +213,10 @@ class ReminderViewModel(
     }
 
     fun hasNotificationPermission(): Boolean {
+        val app = getApplication<Application>()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
-                getApplication(),
+                app,
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
         } else {
@@ -229,18 +230,20 @@ class ReminderViewModel(
      */
     fun openExactAlarmSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val app = getApplication<Application>()
             val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            getApplication().startActivity(intent)
+            app.startActivity(intent)
         }
     }
 
     fun openNotificationSettings() {
+        val app = getApplication<Application>()
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, getApplication().packageName)
+            putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        getApplication().startActivity(intent)
+        app.startActivity(intent)
     }
 
     /** Stable sentence stream for display/logging if needed. */
