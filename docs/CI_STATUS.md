@@ -27,3 +27,15 @@ With a JDK 17 + Android SDK installed:
 ./gradlew testDebugUnitTest assembleDebug
 # -> app/build/outputs/apk/debug/app-debug.apk
 ```
+
+
+## Latest verified remote app build — 2026-11-29
+
+- App-source commit: e4f8de5dc499776d9c182f99ec9c5f398a4ec30b
+- Workflow run: #23 — SUCCESS
+- Build job: lint, JVM unit tests, assembleDebug and APK upload all succeeded.
+- Emulator job: API-34 emulator, real-SQLite migration/Room tests and Compose UI smoke all succeeded.
+- Artifacts: wadhakkir-debug-apk, instrumented-test-report and build-reports.
+- Run: https://github.com/Jerop0/WAZ/actions/runs/46256604205
+
+The handoff commits after e4f8de5 add Markdown/skill documentation only. They do not change Android source or represent a new app binary. A fresh CI run will confirm the updated repository state.

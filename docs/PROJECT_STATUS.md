@@ -1,6 +1,6 @@
 # Project status — the truth about the current app
 
-Written from the source code on `main` (2026-11-29), not from README or earlier summaries.
+Written from the remote application source baseline at e4f8de5 (2026-11-29), not from README or earlier summaries. Later handoff commits add documentation/task files only, not Android implementation.
 Verification available in this environment: **Gradle build and JVM unit tests in GitHub
 Actions, a CI emulator job (real-SQLite migration/Room tests + a Compose UI smoke), and a
 local JVM harness for domain code.** UI behaviour beyond the CI smoke is **not yet
@@ -35,7 +35,7 @@ hand-verified on a real device** (WAZ-030) — no UI task is called DONE until i
 | Missing | Consequence for the user |
 |---|---|
 | Focus **app-restriction** (AccessibilityService / app gate) | Focus times and records sessions, but cannot yet block other apps; marked honestly as device-only (WAZ-019). |
-| Reminder Mode (short-interval foreground service) | Not built yet — next sprint. |
+| Reminder Mode (short-interval sentence reminders) | Not present in the remote app source at e4f8de5; owner reports local pure-core work requiring reconciliation. |
 | Worship tracking | Honest placeholder under المزيد. |
 | Alarms, notifications, Unlock Moment, Rescue My Day | Not built. |
 | Zad, Library/PDF | Not built. |
@@ -56,8 +56,7 @@ genuine v1 database on real SQLite and asserts the final version is 8.
   (real-SQLite migration + Room repository tests + a Compose startup/navigation/ayah smoke).
 - Build job green at `4695e2a` (run #19); the emulator UI smoke is being re-run after the
   غايتي anchor fix — see `PROGRESS.md` and `CI_STATUS.md`.
-- Unit tests: 120 in the JVM harness (Focus math, Purpose logic/tree, Task schedule, series
-  edit, timeline layout, daily content, weekly availability, repositories, WaDates).
+- Unit tests: 131 in the remote progress record at e4f8de5. The owner-reported 143-test reminder core is not in that remote commit; verify the local checkout and its exact test output before changing this count.
 
 ## Risks
 1. **Device verification is only the CI smoke** — broader UI behaviour, insets, RTL,
@@ -65,3 +64,7 @@ genuine v1 database on real SQLite and asserts the final version is 8.
 2. Bundled Qur'anic text is transcribed, not scholar-verified (WAZ-033).
 3. Strings are inline Arabic (no `strings.xml` localization yet).
 4. Lint is non-blocking.
+
+
+## OpenCode handoff note
+The owner reports that Protected Day PD2 and a pure Reminder core may exist in an unpushed/uncommitted local checkout. Remote app source at e4f8de5 is still Room v8 and does not contain those files. Do not duplicate or claim completion until TASK-022 and the local Git recovery audit resolve this discrepancy.

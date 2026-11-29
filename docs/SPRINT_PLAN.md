@@ -20,6 +20,9 @@ sessions; a sprint is a dependency-ordered group, not a calendar promise.
 | **PD4** | Unlock reminder + process recovery **[device]** | WAZ-039 | 5 |
 | **PD5** | Prayer times + overdue; learning resources + study timer | WAZ-040, 041, 042 | 16 |
 | **PD6** | Device / OEM compatibility pass **[device]** | WAZ-044 | 5 |
+| **R1** | Reminder catalog + no-repeat rotation | WAZ-045, WAZ-046 | 6 |
+| **R2** | Reminder schedule + Android notifications | WAZ-047, WAZ-048 | 13 |
+| **R3** | Reminder UI + Protected Day unlock integration + verification | WAZ-049, WAZ-050, WAZ-051 | 15 |
 | 7 | Worship | WAZ-017 | 8 |
 | 8 | Alarms and notifications | WAZ-020, 021 | 16 |
 | 9 | Personal support | WAZ-022, 023 | 10 |
@@ -56,3 +59,18 @@ Sprints 4 and A–B are implemented and awaiting device verification (WAZ-030); 
 (free-time availability) is green in CI. **PD1 (WAZ-035) — Protected Day core logic — is done
 and unit-tested.** Next: **PD2 — persistence + daily lifecycle (WAZ-036/037)**, then the
 device-dependent engine (PD3+), which needs real-phone verification by the owner.
+
+
+## OpenCode continuation — exact next order
+
+1. TASK-022: recover/reconcile owner-reported PD2 local work. Do not redo it if present.
+2. Verify reminder catalog/rotation work locally and prove the reported 143 tests from actual output.
+3. TASK-023: typed sentence catalog (only after content rights are confirmed).
+4. TASK-024: no-repeat rotation.
+5. TASK-025: fixed-time/interval preferences.
+6. TASK-026: Android notification delivery.
+7. TASK-027: focused reminder screen and Today integration.
+8. TASK-028: integrate unlock reminder with Protected Day/WAZ-039.
+9. TASK-029: end-to-end reliability verification.
+
+Reminder Mode (scheduled/interval sentence reminders) and the Protected Day unlock reminder are distinct triggers. They may share a notification delivery service and sentence catalog; do not create duplicate schedulers or conflate their state.
