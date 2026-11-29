@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "CONTRIBUTING.md",
+    "workflow/CONVENTIONS.md",
+    "docs/DECISIONS.md",
+    "docs/CONTENT_ACCURACY.md",
+    "docs/HANDOFF_OPENCODE.md",
+    ".agents/skills/waz-android-engineering/SKILL.md"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "skills": {
+    "compose-animations": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/compose-animations/SKILL.md",
+      "computedHash": "5f7ad44039f1c060cfacca34e11278e888dd56e45af1705db71622447f833fda"
+    },
+    "compose-component-design": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/compose-component-design/SKILL.md",
+      "computedHash": "ddecbea122df14ca8b2b3b30226f692df54407c6c80e8515d2cee8cb847dd3a0"
+    },
+    "compose-focus-navigation": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/compose-focus-navigation/SKILL.md",
+      "computedHash": "80666579dbe30863d2e8a679c000d53d9f6164c17cd4bfe2ee12ecea868ad062"
+    },
+    "compose-performance": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/compose-performance/SKILL.md",
+      "computedHash": "5cf3a6caab13ecfc43f26934efe99bb086150b8acc026e1f07c8be6d6eff465c"
+    },
+    "compose-state-and-effects": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/compose-state-and-effects/SKILL.md",
+      "computedHash": "02d75c1e661cd0942b812515efeb3dd0273608115446d648f1969b06d729e518"
+    },
+    "compose-ui-testing-patterns": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/compose-ui-testing-patterns/SKILL.md",
+      "computedHash": "c34ba4d9e2ad91008a248c42ca0a2279f28d40b95e3daf4aed2de01ab240fd44"
+    },
+    "gradle-run": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/gradle-run/SKILL.md",
+      "computedHash": "e686caeb16adacda5b8e302b5b9838d47451aa07172c17d934727827cf15045d"
+    },
+    "kotlin-api-design": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/kotlin-api-design/SKILL.md",
+      "computedHash": "55d7ed1f83ab2deaf7e7f0d537d54d670e775288ac2afb0e0a842e865e0cb344"
+    },
+    "kotlin-concurrency-and-flow": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/kotlin-concurrency-and-flow/SKILL.md",
+      "computedHash": "4370af79e3b96c1a748a9d0a052ed97134a8cf802f27973915e3c1fe7b20da20"
+    },
+    "kotlin-control-flow": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/kotlin-control-flow/SKILL.md",
+      "computedHash": "4fc090a6ca73594c0f20a6e59acef3d6dac262145d143ca3a6dcfba76cfcfac1"
+    },
+    "simplify-changes": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/simplify-changes/SKILL.md",
+      "computedHash": "538a4b0ee595015b92b70486c6b30f2a44b0c5a86dc35c8b7ddf538df09bac24"
+    },
+    "using-chrisbanes-skills": {
+      "source": "chrisbanes/skills",
+      "sourceType": "github",
+      "skillPath": "skills/using-chrisbanes-skills/SKILL.md",
+      "computedHash": "e72884d81e94bb2b6baf840d8a4016911a49e43fa3c6ee71962f9825a8bc2b66"
+    }
+  }
+}

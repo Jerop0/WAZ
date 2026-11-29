@@ -54,4 +54,23 @@ No app blocking, reminder UI or new repository/branch/PR. Never use destructive 
 docs/HANDOFF_OPENCODE.md · docs/PRODUCT_BACKLOG.md · docs/SPRINT_PLAN.md · workflow/WORKFLOW.md
 
 ## Work Log
-Pending recovery audit. Remote snapshot at initial inspection: e4f8de5, schema v8, PD1 domain only.
+
+### 2026-11-29 — recovery audit blocked pending the previous checkout
+
+- Inspected `/WAZ`: clean application baseline before the OpenCode setup work, Room
+  schema v8, no PD2 entities/DAOs/repository, no Reminder source or tests, and no
+  migration 8→9.
+- Inspected Git history/reflogs/dangling objects: only the cloned `e4f8de5` baseline
+  and later remote handoff documentation commits were present. No unpushed PD2 or
+  Reminder commit was found.
+- Searched the filesystem for Protected Day/Reminder Kotlin files and alternate
+  checkouts. `/home/www` is the unrelated Amporia repository; `/var/www/html` is not
+  a WAZ checkout. OpenCode's project/session records listed no previous WAZ project,
+  and its snapshot/repository stores contained no WAZ source.
+- Fetched remote `main` at `e02f52a`. Its new commits add handoff/task documentation
+  only; application source remains at `e4f8de5` with 131 documented JVM tests.
+- Owner selected **“Locate it first”**. Implementation is paused until the previous
+  checkout, unpushed commit, or file archive is supplied. Do not recreate PD2 or the
+  reported 143-test Reminder core before that recovery happens.
+- OpenCode skill/configuration changes are separate setup work and do not alter the
+  Android schema or implementation.

@@ -29,17 +29,19 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
 | Focus vertical (WAZ-018) | Implementation Agent | P1 | 8 | IN PROGRESS | First-class tab: config, timer surviving process death, pause/resume/complete, emergency exit, history (7 tests); app-restriction (WAZ-019) still device-only |
 | WAZ-033 Qur'an text review | Implementation Agent | P0 | 3 | READY | Bundled verses transcribed + referenced, marked not-yet-verified |
 | WAZ-035 Protected Day core | Implementation Agent | P0 | 5 | IN PROGRESS | Pure commitment/gate/rollover logic + 11 tests; persistence (036) and engine (038) next |
-| WAZ-036 Protected Day persistence + lifecycle | Implementation Agent | P0 | 5 | IN PROGRESS | Owner reports PD2 local work; remote main snapshot is still schema v8. TASK-022 must recover/reconcile before editing |
-| WAZ-037 App selection + allowlist model | Implementation Agent | P0 | 3 | IN PROGRESS | Included in owner-reported PD2; verify local/remote implementation in TASK-022 |
+| OpenCode skills + handoff | Implementation Agent | P0 | — | IN PROGRESS | WAZ skill + selected Chris Banes cluster discoverable; project instructions configured; reconciling with remote handoff before pushing |
+| TASK-022 PD2 recovery audit | Implementation Agent | P0 | — | IN PROGRESS | Required first by docs/HANDOFF_OPENCODE.md; reconcile reported local PD2 before schema work |
+| WAZ-036 Protected Day persistence + lifecycle | Implementation Agent | P0 | 5 | BLOCKED | Owner reports PD2 local work, but recovery audit found none. TASK-022 paused until previous checkout/archive supplied |
+| WAZ-037 App selection + allowlist model | Implementation Agent | P0 | 3 | BLOCKED | Depends on recovered/located PD2 work (TASK-022) |
 | WAZ-038…044 Protected Day device epic | Implementation Agent | — | — | BACKLOG | App restriction, unlock reminder, prayer/learning integration and OEM verification; see PRODUCT_BACKLOG.md |
 | WAZ-017 … WAZ-031 (rest) | Implementation Agent | — | — | BACKLOG | see `PRODUCT_BACKLOG.md` |
-| WAZ-045 Reminder sentence catalog | Implementation Agent | P0 | 3 | BACKLOG | TASK-023; 50 intention + 50 Hereafter editorial prompts; source rights must be confirmed |
-| WAZ-046 No-repeat sentence rotation | Implementation Agent | P0 | 3 | BACKLOG | TASK-024; sequential/random full-cycle no-repeat |
-| WAZ-047 Reminder schedule and preferences | Implementation Agent | P0 | 5 | BACKLOG | TASK-025; fixed times, weekdays, 1/5-minute modes, quiet hours, cap |
-| WAZ-048 Android notification delivery | Implementation Agent | P0 | 8 | BACKLOG | TASK-026; channels, permission state, stable ID, privacy, rescheduling |
-| WAZ-049 Reminder UI and Today integration | Implementation Agent | P1 | 5 | BACKLOG | TASK-027; one focused Arabic-first screen |
-| WAZ-050 Protected Day unlock reminder integration | Implementation Agent | P0 | 5 | BACKLOG | TASK-028; reuse WAZ-039, one notification per genuine unlock |
-| WAZ-051 Reminder + Protected Day verification | Implementation Agent | P0 | 5 | BACKLOG | TASK-029; unit, Room, emulator and physical-device verification |
+| WAZ-045 Reminder sentence catalog | Implementation Agent | P0 | 3 | BLOCKED | TASK-023; reported local core not found; locate archive or author fresh content before implementing |
+| WAZ-046 No-repeat sentence rotation | Implementation Agent | P0 | 3 | BLOCKED | TASK-024; depends on catalog (WAZ-045) |
+| WAZ-047 Reminder schedule and preferences | Implementation Agent | P0 | 5 | BLOCKED | TASK-025; depends on catalog (WAZ-045) |
+| WAZ-048 Android notification delivery | Implementation Agent | P0 | 8 | BACKLOG | TASK-026; channels, permission state, stable ID, privacy, rescheduling. Can be scaffolded in parallel if a clean task boundary is chosen |
+| WAZ-049 Reminder UI and Today integration | Implementation Agent | P1 | 5 | BLOCKED | TASK-027; depends on catalog and schedule |
+| WAZ-050 Protected Day unlock reminder integration | Implementation Agent | P0 | 5 | BLOCKED | TASK-028; depends on PD2 persistence and notification delivery |
+| WAZ-051 Reminder + Protected Day verification | Implementation Agent | P0 | 5 | BLOCKED | TASK-029; depends on recovered/built PD2 and Reminder cores |
 
 ## Sprint A — Daily content on Today (re-centering)
 - Mandatory daily ayah card (real reference + source, bookmark, "اقرأ في السياق") and an
@@ -72,6 +74,8 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
 ## OpenCode handoff — 2026-11-29
 - Read docs/HANDOFF_OPENCODE.md before coding.
 - First action: TASK-022 (recover/reconcile owner-reported PD2 local changes; do not duplicate them).
-- Reminder tasks: TASK-023 through TASK-029, in dependency order.
-- Remote main at inspection: e4f8de5, Room v8, WAZ-035 pure domain core only; no Reminder source files on remote.
-- The owner reports local PD2 and reminder-core work. Preserve and verify local/unpushed work before deciding any task is missing.
+  Recovery audit completed on this machine: no previous checkout, snapshot, or unpushed commit with PD2/Reminder
+  source or the reported 143 tests was found. Owner chose to locate/archive it before rebuilding. TASK-022 remains
+  open until the archive is supplied.
+- Reminder tasks: TASK-023 through TASK-029, in dependency order, once the core archive is recovered or replaced.
+- Remote main at inspection: e4f8de5 app source; Room v8; WAZ-035 pure domain core only; no Reminder source files on remote.

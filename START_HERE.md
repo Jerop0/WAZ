@@ -2,16 +2,19 @@
 
 If you are picking up this project, read in this order:
 
-1. **`CONTRIBUTING.md`** — how to work here (read fully first).
-2. **`workflow/WORKFLOW.md`** — the task lifecycle: `tasks/ → progress/ → review/ → done/`.
-3. **`docs/DECISIONS.md`** — what is already decided (don't re-litigate).
-4. **`docs/ARCHITECTURE.md`** + **`docs/DESIGN_SYSTEM.md`** — structure + the look.
-5. **`docs/CONTENT_ACCURACY.md`** — religious-content rules (mandatory).
-6. **`docs/ROADMAP.md`** — every task/epic and its status.
-7. **`done/`** and **`review/`** — records of what's already built (so you don't redo it).
+1. **`.agents/skills/waz-android-engineering/SKILL.md`** — the OpenCode/agent handoff.
+2. **`CONTRIBUTING.md`** — how to work here (read fully first).
+3. **`workflow/WORKFLOW.md`** + **`workflow/CONVENTIONS.md`** — lifecycle + code rules.
+4. **`docs/DECISIONS.md`** — what is already decided (don't re-litigate).
+5. **`docs/ARCHITECTURE.md`** + **`docs/DESIGN_SYSTEM.md`** — structure + the look.
+6. **`docs/CONTENT_ACCURACY.md`** — religious-content rules (mandatory).
+7. **`docs/HANDOFF_OPENCODE.md`** — current continuation order and recovery rules.
+8. **`docs/PRODUCT_BACKLOG.md`**, **`docs/SPRINT_PLAN.md`** and **`docs/PROGRESS.md`** —
+   the live task plan and actual status. `docs/ROADMAP.md` is historical.
+9. **`docs/PROJECT_STATUS.md`** — source-derived reality; inspect code/tests to confirm it.
 
-Then pick ONE task from `tasks/` whose dependencies are met and follow the loop in
-`CONTRIBUTING.md`.
+Then pick ONE dependency-ready task from the live handoff and follow the loop in
+`CONTRIBUTING.md`. Recover reported local work before rebuilding it.
 
 ## One-paragraph status
 Greenfield Android app (Kotlin + Jetpack Compose, Material 3). The Phase-1 foundation
