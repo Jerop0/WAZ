@@ -82,7 +82,7 @@ class LearningSessionViewModel(
 fun LearningSessionScreen(
     viewModel: LearningSessionViewModel,
     onBack: () -> Unit,
-    onStartFocus: (resourceId: Long, minutes: Int) -> Unit,
+    onStartFocus: (resourceId: Long, title: String, minutes: Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
@@ -127,7 +127,7 @@ fun LearningSessionScreen(
                 val resource = state.resources[index]
                 ResourceCard(
                     resource = resource,
-                    onStart = { onStartFocus(resource.id, resource.targetMinutes) },
+                    onStart = { onStartFocus(resource.id, resource.title, resource.targetMinutes) },
                     onDelete = { resourceToDelete = resource },
                 )
             }

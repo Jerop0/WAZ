@@ -4,16 +4,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.adhkar.data.DhikrEntity
+import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.content.data.AkhirahReflection
 import com.wadhakkir.feature.content.data.Ayah
 import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.content.domain.DailyContent
+import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
+import com.wadhakkir.feature.protectedday.domain.ProtectedDay
+import com.wadhakkir.feature.protectedday.domain.ProtectedDayPlan
+import com.wadhakkir.feature.protectedday.domain.ProtectedStatus
 import com.wadhakkir.feature.purpose.data.PurposeEntity
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.purpose.domain.PurposeLogic
 import com.wadhakkir.feature.purpose.domain.PurposeTree
 import com.wadhakkir.feature.purpose.ui.purposeErrorAr
+import com.wadhakkir.feature.quran.data.DailyQuranEntity
+import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import com.wadhakkir.feature.tasks.data.TaskRepository
 import com.wadhakkir.feature.tasks.domain.TaskOccurrence
 import com.wadhakkir.feature.tasks.domain.TaskProgress
@@ -27,6 +36,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.ZoneId
 
 /** An open, concrete goal step with the bigger goal it serves (the "why"). */
 data class NextStep(val goal: PurposeEntity, val servesText: String?)
@@ -35,6 +46,7 @@ data class TodayState(
     val loading: Boolean = true,
     val nowMs: Long = System.currentTimeMillis(),
     val today: Long = WaDates.todayEpochDay(),
+    val nowMinute: Int = LocalTime.now(ZoneId.systemDefault()).hour * 60 + LocalTime.now(ZoneId.systemDefault()).minute,
     val life: PurposeEntity? = null,
     val mainGoal: PurposeEntity? = null,
     /** Ancestors of today's main goal, closest first. */
@@ -54,12 +66,25 @@ data class TodayState(
     val ayah: Ayah? = null,
     val ayahSaved: Boolean = false,
     val reflection: AkhirahReflection? = null,
+    /** Protected Day snapshot and status. */
+    val protectedDayPlan: ProtectedDayPlan? = null,
+    val protectedDayStatus: ProtectedStatus = ProtectedDay.status(ProtectedDayPlan(epochDay = 0L), 0),
+    /** Prayer progress: done / 5. */
+    val prayerDone: Int = 0,
+    /** Daily Quran progress. */
+    val dailyQuran: DailyQuranEntity? = null,
+    /** Active adhkar with current progress. */
+    val adhkar: List<DhikrEntity> = emptyList(),
 )
 
 class TodayViewModel(
     private val repo: PurposeRepository,
     private val tasks: TaskRepository,
     private val content: ContentRepository,
+    private val protectedDayRepository: ProtectedDayRepository,
+    private val prayerRepository: PrayerRepository,
+    private val dailyQuranRepository: DailyQuranRepository,
+    private val dhikrRepository: DhikrRepository,
     settings: Flow<AppSettings>,
 ) : ViewModel() {
 
@@ -67,11 +92,32 @@ class TodayViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
 
+    private val today = WaDates.todayEpochDay()
+    private val nowMinute: Int
+        get() = LocalTime.now(ZoneId.systemDefault()).hour * 60 + LocalTime.now(ZoneId.systemDefault()).minute
+
     val state: StateFlow<TodayState> = combine(
-        repo.observeAll(), tasks.observeActive(), tasks.observeCompletedDays(), tasks.observeSkippedDays(), settings,
-    ) { active, allTasks, done, skips, s ->
+        repo.observeAll(),
+        tasks.observeActive(),
+        tasks.observeCompletedDays(),
+        tasks.observeSkippedDays(),
+        settings,
+        protectedDayRepository.observeSnapshot(today),
+        prayerRepository.observeToday(today),
+        dailyQuranRepository.observeToday(today),
+        dhikrRepository.observeActive(today),
+    ) { values ->
+        val active = values[0] as List<PurposeEntity>
+        val allTasks = values[1] as List<com.wadhakkir.feature.tasks.data.TaskEntity>
+        val done = values[2] as Set<Long>
+        val skips = values[3] as Set<Long>
+        val s = values[4] as AppSettings
+        val protectedPlan = values[5] as ProtectedDayPlan?
+        val prayerRow = values[6] as com.wadhakkir.feature.prayer.data.PrayerTimeEntity?
+        val quran = values[7] as DailyQuranEntity?
+        val adhkar = values[8] as List<DhikrEntity>
+
         val now = System.currentTimeMillis()
-        val today = WaDates.todayEpochDay()
         val byId = active.associateBy { it.id }
         val life = active.filter { it.level == PurposeLevel.LIFE }.minWithOrNull(compareBy({ it.createdAtMs }, { it.id }))
         val main = active.filter { it.isPrimaryDaily }.minWithOrNull(compareBy({ it.createdAtMs }, { it.id }))
@@ -83,10 +129,12 @@ class TodayViewModel(
         }
         val schedule = TaskSchedule.dayAgenda(allTasks, today, done, skips)
         val forest = PurposeTree.buildForest(active, TaskProgress.linkedWork(allTasks))
+        val plan = protectedPlan ?: ProtectedDayPlan(epochDay = today)
         TodayState(
             loading = false,
             nowMs = now,
             today = today,
+            nowMinute = nowMinute,
             life = life,
             mainGoal = main,
             mainGoalWhy = main?.let { PurposeLogic.chainToRoot(it.id, byId).drop(1) } ?: emptyList(),
@@ -102,6 +150,11 @@ class TodayViewModel(
             use24h = s.use24hTime,
             ayah = DailyContent.ayahFor(today),
             reflection = DailyContent.reflectionFor(today),
+            protectedDayPlan = plan,
+            protectedDayStatus = ProtectedDay.status(plan, nowMinute),
+            prayerDone = prayerRow?.doneCount ?: 0,
+            dailyQuran = quran,
+            adhkar = adhkar,
         )
     }.combine(content.observeSavedRefs()) { base, refs ->
         base.copy(ayahSaved = base.ayah?.ref in refs)
@@ -132,6 +185,12 @@ class TodayViewModel(
                 val saved = content.toggleSaved(ayah)
                 _message.value = if (saved) "حُفظت الآية" else "أُزيلت من المحفوظات"
             } catch (e: Exception) { _message.value = "تعذّر الحفظ" }
+        }
+    }
+
+    fun incrementAdhkar(id: Long) {
+        viewModelScope.launch {
+            runCatching { dhikrRepository.increment(id, 1, today) }
         }
     }
 }

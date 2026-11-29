@@ -21,11 +21,16 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -36,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,8 +53,11 @@ import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaStepsProgress
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.adhkar.data.DhikrEntity
+import com.wadhakkir.feature.adhkar.data.DhikrPeriod
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.ui.LevelBadge
+import com.wadhakkir.feature.quran.data.DailyQuranEntity
 import com.wadhakkir.feature.tasks.ui.TaskRow
 
 /**
@@ -107,6 +116,10 @@ fun TodayScreen(
     onAddStep: () -> Unit,
     onOpenPurpose: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenProtectedDay: () -> Unit,
+    onOpenPrayer: () -> Unit,
+    onOpenQuran: () -> Unit,
+    onOpenWird: () -> Unit,
     onNewTask: (day: Long) -> Unit,
     onOpenTask: (taskId: Long, occurrenceDay: Long?) -> Unit,
     onOpenMyTime: () -> Unit,
@@ -162,6 +175,26 @@ fun TodayScreen(
                         TextButton(onClick = onOpenPurpose) { Text("عرض غايتي وأهدافي") }
                     }
                 }
+            }
+
+            item(key = "protected_day") {
+                ProtectedDayCard(
+                    status = state.protectedDayStatus,
+                    remaining = state.protectedDayStatus.remaining,
+                    onOpen = onOpenProtectedDay,
+                )
+            }
+
+            item(key = "daily_progress") {
+                DailyProgressCard(
+                    prayerDone = state.prayerDone,
+                    quran = state.dailyQuran,
+                    adhkar = state.adhkar,
+                    onOpenPrayer = onOpenPrayer,
+                    onOpenQuran = onOpenQuran,
+                    onOpenWird = onOpenWird,
+                    onIncrementAdhkar = viewModel::incrementAdhkar,
+                )
             }
 
             item(key = "main") {
@@ -274,6 +307,158 @@ fun TodayScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProtectedDayCard(
+    status: com.wadhakkir.feature.protectedday.domain.ProtectedStatus,
+    remaining: List<com.wadhakkir.feature.protectedday.domain.Commitment>,
+    onOpen: () -> Unit,
+) {
+    WaCard(modifier = Modifier.clickable(onClick = onOpen)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Outlined.Shield,
+                contentDescription = null,
+                tint = if (status.restricting) MaterialTheme.colorScheme.primary else WaTheme.colors.textSecondary,
+                modifier = Modifier.size(32.dp),
+            )
+            Spacer(Modifier.size(WaTheme.spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        status.released -> "يومك أصبح في أمان"
+                        status.restricting -> "التطبيقات المشتتة محجوبة"
+                        status.active -> "الحماية مفعّلة لاحقًا"
+                        else -> "يومي في أمان"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = WaTheme.colors.textPrimary,
+                )
+                val subtitle = when {
+                    status.released -> "أُنجزت كل الالتزامات الإلزامية. استمتع بوقتك."
+                    remaining.isEmpty() -> "فعّل الحماية لحماية يومك من التشتيت."
+                    else -> "بقي ${remaining.size} التزام إلزامي: ${remaining.joinToString(", ") { it.title }}"
+                }
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            }
+            TextButton(onClick = onOpen) { Text("إدارة") }
+        }
+    }
+}
+
+@Composable
+private fun DailyProgressCard(
+    prayerDone: Int,
+    quran: DailyQuranEntity?,
+    adhkar: List<DhikrEntity>,
+    onOpenPrayer: () -> Unit,
+    onOpenQuran: () -> Unit,
+    onOpenWird: () -> Unit,
+    onIncrementAdhkar: (Long) -> Unit,
+) {
+    WaCard {
+        SectionHeader("تقدّمك اليومي")
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+
+        // Prayer
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenPrayer).padding(vertical = WaTheme.spacing.xs),
+        ) {
+            Icon(Icons.Outlined.Mosque, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.size(WaTheme.spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text("الصلاة", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                Text("${prayerDone} من 5 صلوات", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            }
+            LinearProgressIndicator(
+                progress = { (prayerDone / 5f).coerceIn(0f, 1f) },
+                modifier = Modifier.size(48.dp, 6.dp).clip(MaterialTheme.shapes.small),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = WaTheme.colors.surfaceSecondary,
+            )
+        }
+
+        HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
+
+        // Quran
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenQuran).padding(vertical = WaTheme.spacing.xs),
+        ) {
+            Icon(Icons.Outlined.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.size(WaTheme.spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text("القرآن", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                val quranText = when {
+                    quran == null -> "لم تبدأ بعد"
+                    quran.hasTarget -> "${quran.pagesRead} / ${quran.targetPages} صفحة • ${quran.ayahsRead} / ${quran.targetAyahs} آية"
+                    else -> "${quran.pagesRead} صفحة • ${quran.ayahsRead} آية"
+                }
+                Text(quranText, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            }
+            TextButton(onClick = onOpenQuran) { Text("تحديث") }
+        }
+
+        HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
+
+        // Adhkar
+        if (adhkar.isEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenWird).padding(vertical = WaTheme.spacing.xs),
+            ) {
+                Icon(Icons.Outlined.School, contentDescription = null, tint = WaTheme.colors.textSecondary, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.size(WaTheme.spacing.md))
+                Column(Modifier.weight(1f)) {
+                    Text("وردي", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                    Text("لا يوجد أذكار بعد. أضف وردًا يوميًا.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                }
+            }
+        } else {
+            val next = adhkar.firstOrNull { !it.isComplete }
+            val active = next ?: adhkar.first()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenWird).padding(vertical = WaTheme.spacing.xs),
+            ) {
+                Icon(Icons.Outlined.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.size(WaTheme.spacing.md))
+                Column(Modifier.weight(1f)) {
+                    Text(active.name, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                    Text(
+                        "${active.progress} / ${active.target} ${periodLabel(active.period)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WaTheme.colors.textSecondary,
+                    )
+                    if (active.target > 1) {
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
+                        LinearProgressIndicator(
+                            progress = { (active.progress.toFloat() / active.target.toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.small),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = WaTheme.colors.surfaceSecondary,
+                        )
+                    }
+                }
+                TextButton(onClick = { onIncrementAdhkar(active.id) }) { Text("+1") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun periodLabel(periodName: String): String {
+    return try {
+        when (DhikrPeriod.valueOf(periodName)) {
+            DhikrPeriod.MORNING -> "صباحًا"
+            DhikrPeriod.EVENING -> "مساءً"
+            DhikrPeriod.ANY -> ""
+        }
+    } catch (_: IllegalArgumentException) {
+        ""
     }
 }
 

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,7 +26,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.wadhakkir.core.designsystem.component.ComingSoonScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.feature.adhkar.ui.MyWirdScreen
@@ -64,6 +64,8 @@ import com.wadhakkir.feature.quran.ui.DailyQuranScreen
 import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
 import com.wadhakkir.feature.reminder.ui.ReminderScreen
 import com.wadhakkir.feature.reminder.ui.ReminderViewModel
+import com.wadhakkir.feature.reminder.ui.SentenceLibraryScreen
+import com.wadhakkir.feature.reminder.ui.SentenceLibraryViewModel
 import com.wadhakkir.feature.settings.SettingsScreen
 import com.wadhakkir.feature.settings.SettingsViewModel
 import com.wadhakkir.feature.tasks.ui.ArchivedTasksScreen
@@ -100,6 +102,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
     val reminderScheduler = container.reminderAlarmScheduler
     val reminderNotifier = container.reminderNotifier
     val settingsFlow = container.appPrefs.settings
+    val scope = rememberCoroutineScope()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -143,7 +146,13 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.TODAY.route) {
-                    val vm = rememberVm { TodayViewModel(repo, tasks, content, settingsFlow) }
+                    val vm = rememberVm {
+                        TodayViewModel(
+                            repo, tasks, content,
+                            protectedDay, prayer, dailyQuran, dhikr,
+                            settingsFlow,
+                        )
+                    }
                     TodayScreen(
                         viewModel = vm,
                         onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
@@ -152,6 +161,10 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         onAddStep = { navController.navigate(Routes.goalEdit(level = TODAY_STEP_LEVEL)) },
                         onOpenPurpose = { navController.openTab(TopDestination.PURPOSE) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenProtectedDay = { navController.navigate(Routes.PROTECTED_DAY) },
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenQuran = { navController.navigate(Routes.DAILY_QURAN) },
+                        onOpenWird = { navController.navigate(Routes.MY_WIRD) },
                         onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
                         onOpenTask = { id, occ -> navController.navigate(Routes.taskEdit(taskId = id, occurrence = occ)) },
                         onOpenMyTime = { navController.openTab(TopDestination.MY_TIME) },
@@ -190,18 +203,8 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.FOCUS.route) {
-                    val vm = rememberVm { FocusViewModel(focus, repo) }
+                    val vm = rememberVm { FocusViewModel(focus, repo, protectedDay) }
                     FocusScreen(viewModel = vm, onOpenSettings = { navController.navigate(Routes.SETTINGS) })
-                }
-
-                composable(Routes.WORSHIP) {
-                    ComingSoonScreen(
-                        title = "عبادتي",
-                        description = "متابعة الصلاة وخطط القرآن والأذكار لم تُبنَ بعد.",
-                        plannedTask = "WAZ-017",
-                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onBack = { navController.popBackStack() },
-                    )
                 }
 
                 composable(TopDestination.MORE.route) {
@@ -341,8 +344,14 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(Routes.SENTENCE_LIBRARY) {
-                    // Sentence library is a simple screen; wire if a ViewModel is added later.
-                    Text("مكتبة الجمل", modifier = Modifier.fillMaxSize())
+                    val application = navController.context.applicationContext as android.app.Application
+                    val vm = rememberVm {
+                        SentenceLibraryViewModel(
+                            prefs = com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository(application),
+                            dao = database.reminderSentenceDao(),
+                        )
+                    }
+                    SentenceLibraryScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.PRAYER_TRACKER) {
@@ -369,9 +378,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     LearningSessionScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
-                        onStartFocus = { resourceId, minutes ->
-                            // TODO: start a focus session linked to the learning resource
-                            navController.popBackStack()
+                        onStartFocus = { resourceId, title, minutes ->
+                            scope.launch { focus.start(title, minutes, purposeId = null, taskId = null) }
+                            navController.openTab(TopDestination.FOCUS)
                         },
                     )
                 }

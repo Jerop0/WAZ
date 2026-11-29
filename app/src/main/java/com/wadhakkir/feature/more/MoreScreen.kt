@@ -17,6 +17,9 @@ import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Mosque
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,7 +56,9 @@ fun MoreScreen(
         ) {
             MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، الجدول، الخصوصية، عن التطبيق", enabled = true, onClick = onOpenSettings)
             MoreItem(Icons.Outlined.CenterFocusStrong, "التذكيرات", "جمل التفكّر في النية والآخرة", enabled = true, onClick = onOpenReminder)
-            MoreItem(Icons.Outlined.LightMode, "عبادتي", "متابعة الصلاة والقرآن والأذكار", enabled = true, onClick = onOpenWorship)
+            MoreItem(Icons.Outlined.Mosque, "الصلاة", "تتبع الصلوات اليومية", enabled = true, onClick = onOpenPrayer)
+            MoreItem(Icons.Outlined.MenuBook, "القرآن", "تقدمك اليومي في القراءة", enabled = true, onClick = onOpenQuran)
+            MoreItem(Icons.Outlined.School, "وردي", "أذكاري اليومية", enabled = true, onClick = onOpenWird)
             MoreItem(Icons.Outlined.AutoStories, "مصادر التعلم", "فيديوهات، دورات، كتب، PDF", enabled = true, onClick = onOpenLearning)
             MoreItem(Icons.Outlined.AutoStories, "زاد", "لم يُبنَ بعد — المهمة WAZ-024")
             MoreItem(Icons.AutoMirrored.Outlined.MenuBook, "مكتبتي", "لم يُبنَ بعد — المهمة WAZ-025")
