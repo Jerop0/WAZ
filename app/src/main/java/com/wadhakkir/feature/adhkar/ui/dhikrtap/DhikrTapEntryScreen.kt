@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +38,12 @@ fun DhikrTapEntryScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var selectedId by remember { mutableStateOf<Long?>(null) }
-    var modeKey by remember { mutableStateOf("free") } // free | t33 | t100 | t500 | custom
-    var customText by remember { mutableStateOf("") }
+    // Preserve the user's last-chosen dhikr, mode and custom target across process death
+    // and configuration change. Long? uses -1 as a sentinel so it is Bundle-safe.
+    var selectedIdRaw by rememberSaveable { mutableStateOf(-1L) }
+    val selectedId: Long? = selectedIdRaw.takeIf { it > 0L }
+    var modeKey by rememberSaveable { mutableStateOf("free") } // free | t33 | t100 | t500 | custom
+    var customText by rememberSaveable { mutableStateOf("") }
 
     WaScreen(title = "لعبة الذكر", onBack = onBack) { padding ->
         LazyColumn(
@@ -69,7 +73,7 @@ fun DhikrTapEntryScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = WaTheme.colors.textSecondary)
                         }
-                        FilterChip(selected = selected, onClick = { selectedId = d.id },
+                        FilterChip(selected = selected, onClick = { selectedIdRaw = d.id },
                             label = { Text(if (selected) "محدَّد" else "اختَر") })
                     }
                 }

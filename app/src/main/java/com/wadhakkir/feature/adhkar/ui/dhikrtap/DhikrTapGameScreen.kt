@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +51,7 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
+import com.wadhakkir.core.designsystem.component.WaStepsProgress
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.adhkar.domain.DhikrTapMode
@@ -88,6 +90,15 @@ fun DhikrTapGameScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = WaTheme.colors.textSecondary,
                 )
+                // Visible progress toward the target (Target mode only).
+                session.target?.let { target ->
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    WaStepsProgress(
+                        done = session.count.coerceAtMost(target),
+                        total = target,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             // ---------- Center: enclosed play area ----------
@@ -106,17 +117,30 @@ fun DhikrTapGameScreen(
                 val cfg = viewModel.config
 
                 var orbPosPx by remember { mutableStateOf<OrbSpawn.Position?>(null) }
+                // Collect animation: while an orb is being "collected" after a tap, it fades
+                // and scales up before the next one spawns. 1f = fully visible, 0f = gone.
+                val collectAnim = remember { Animatable(1f) }
                 // Place the first orb once we know the area size.
                 LaunchedEffect(widthPx, heightPx) {
                     if (orbPosPx == null && widthPx > 0 && heightPx > 0) {
                         orbPosPx = OrbSpawn.next(widthPx, heightPx, previous = null, config = cfg, random = Random.Default)
                     }
                 }
-                // After each successful tap (session.lastTapId changes), schedule the next spawn.
+                // After each successful tap (session.lastTapId changes), play the collect
+                // animation, then schedule the next spawn.
                 LaunchedEffect(session.lastTapId, widthPx, heightPx) {
                     if (session.lastTapId != Long.MIN_VALUE && !session.paused && !session.isComplete) {
-                        delay(cfg.spawnDelayMs)
+                        // Fade/scale the collected orb out during the spawn delay.
+                        collectAnim.snapTo(1f)
+                        collectAnim.animateTo(
+                            targetValue = 0f,
+                            animationSpec = tween(
+                                durationMillis = cfg.spawnDelayMs.toInt(),
+                                easing = FastOutSlowInEasing,
+                            ),
+                        )
                         orbPosPx = OrbSpawn.next(widthPx, heightPx, previous = orbPosPx, config = cfg, random = Random.Default)
+                        collectAnim.snapTo(1f)
                     }
                 }
 
@@ -134,6 +158,7 @@ fun DhikrTapGameScreen(
                                 viewModel.tap()
                             }
                         },
+                        collectAlpha = collectAnim.value,
                         modifier = Modifier.offset(x = xDp, y = yDp),
                     )
                 }
@@ -194,17 +219,23 @@ fun DhikrTapGameScreen(
     }
 }
 
-/** The glowing interactive orb. Subtle breathing scale; the tap target is the full circle. */
+/**
+ * The glowing interactive orb. Subtle breathing scale; the tap target is the full circle.
+ * [collectAlpha] is the collect-animation progress from the owning screen: 1f = freshly
+ * spawned, 0f = fully collected (invisible). Combined with the breathing scale it produces
+ * a quiet scale-up-and-fade when the orb is collected.
+ */
 @Composable
 private fun Orb(
     text: String,
     diameter: androidx.compose.ui.unit.Dp,
     enabled: Boolean,
     onTap: () -> Unit,
+    collectAlpha: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val transition = rememberInfiniteTransition(label = "orb-glow")
-    val scale by transition.animateFloat(
+    val breath by transition.animateFloat(
         initialValue = 0.96f,
         targetValue = 1.04f,
         animationSpec = infiniteRepeatable(
@@ -213,12 +244,15 @@ private fun Orb(
         ),
         label = "orb-scale",
     )
+    // Fading orb also scales up slightly: visual "collect" gesture.
+    val collectScale = 1f + (1f - collectAlpha) * 0.25f
     val interaction = remember { MutableInteractionSource() }
     val bg = if (enabled) WaTheme.colors.accent else WaTheme.colors.surfaceSecondary
     Box(
         modifier
             .size(diameter)
-            .scale(scale)
+            .scale(breath * collectScale)
+            .alpha(collectAlpha.coerceIn(0f, 1f))
             .clip(CircleShape)
             .background(bg)
             .border(2.dp, WaTheme.colors.border, CircleShape)
