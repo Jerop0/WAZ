@@ -40,6 +40,7 @@ With a JDK 17 + Android SDK installed:
 
 ## Latest repository-only update — 2026-11-29
 
-- Commit: b3500c6 — OpenCode skill setup + WAZ handoff instructions (documentation only)
+- Commit: 3819649 — OpenCode skill setup + progress notes (documentation only)
 - Pushed to `origin/main`.
-- CI run triggered automatically; update this section once it completes.
+- Workflow run: #30 — SUCCESS (per owner inspection; documentation-only change did not affect Android build).
+- Run: https://github.com/Jerop0/WAZ/actions/runs/46263520916

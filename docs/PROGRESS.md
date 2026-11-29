@@ -35,11 +35,11 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
 | WAZ-037 App selection + allowlist model | Implementation Agent | P0 | 3 | BLOCKED | Depends on recovered/located PD2 work (TASK-022) |
 | WAZ-038…044 Protected Day device epic | Implementation Agent | — | — | BACKLOG | App restriction, unlock reminder, prayer/learning integration and OEM verification; see PRODUCT_BACKLOG.md |
 | WAZ-017 … WAZ-031 (rest) | Implementation Agent | — | — | BACKLOG | see `PRODUCT_BACKLOG.md` |
-| WAZ-045 Reminder sentence catalog | Implementation Agent | P0 | 3 | BLOCKED | TASK-023; reported local core not found; locate archive or author fresh content before implementing |
-| WAZ-046 No-repeat sentence rotation | Implementation Agent | P0 | 3 | BLOCKED | TASK-024; depends on catalog (WAZ-045) |
-| WAZ-047 Reminder schedule and preferences | Implementation Agent | P0 | 5 | BLOCKED | TASK-025; depends on catalog (WAZ-045) |
-| WAZ-048 Android notification delivery | Implementation Agent | P0 | 8 | BACKLOG | TASK-026; channels, permission state, stable ID, privacy, rescheduling. Can be scaffolded in parallel if a clean task boundary is chosen |
-| WAZ-049 Reminder UI and Today integration | Implementation Agent | P1 | 5 | BLOCKED | TASK-027; depends on catalog and schedule |
+| WAZ-045 Reminder sentence catalog | Implementation Agent | P0 | 3 | IN PROGRESS | TASK-023; original reference archive located; rights/content approval pending before exact text reuse; WAZ-native implementation still needed |
+| WAZ-046 No-repeat sentence rotation | Implementation Agent | P0 | 3 | IN PROGRESS | TASK-024; reference rotation logic available for mapping; WAZ-native implementation still needed |
+| WAZ-047 Reminder schedule and preferences | Implementation Agent | P0 | 5 | IN PROGRESS | TASK-025; reference schedule/recurrence logic available for mapping; WAZ-native implementation still needed |
+| WAZ-048 Android notification delivery | Implementation Agent | P0 | 8 | IN PROGRESS | TASK-026; reference Android notifier/receivers/scheduler available for mapping; WAZ-native implementation still needed |
+| WAZ-049 Reminder UI and Today integration | Implementation Agent | P1 | 5 | IN PROGRESS | TASK-027; reference screens available for mapping; WAZ-native UI still needed |
 | WAZ-050 Protected Day unlock reminder integration | Implementation Agent | P0 | 5 | BLOCKED | TASK-028; depends on PD2 persistence and notification delivery |
 | WAZ-051 Reminder + Protected Day verification | Implementation Agent | P0 | 5 | BLOCKED | TASK-029; depends on recovered/built PD2 and Reminder cores |
 
@@ -78,4 +78,5 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
   source or the reported 143 tests was found. Owner chose to locate/archive it before rebuilding. TASK-022 remains
   open until the archive is supplied.
 - Reminder tasks: TASK-023 through TASK-029, in dependency order, once the core archive is recovered or replaced.
+- Reminder reference archive located (original Reminder app, 100 sentences + engine + tests), but it is not the missing Claude-generated WAZ implementation and its source has no confirmed reuse license. PD2 persistence is still not recovered.
 - Remote main at inspection: e4f8de5 app source; Room v8; WAZ-035 pure domain core only; no Reminder source files on remote.

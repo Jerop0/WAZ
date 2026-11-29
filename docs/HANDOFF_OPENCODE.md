@@ -6,16 +6,33 @@
 - Canonical branch: main
 - Product: وَذَكِّر — WADHAKKIR
 - Package: com.wadhakkir
-- Remote main inspected: 2026-11-29, commit e4f8de5dc499776d9c182f99ec9c5f398a4ec30b
-- Latest inspected CI: run #23, successful build + API-34 emulator job.
+- Remote main inspected: 2026-11-29, commit 38196496a36c0ca953c2aefb1f95f56d5a604740
+- Latest inspected CI: run #30, successful build + API-34 emulator job.
 
 ## 1. Recover Claude's local work before coding
 
-The product owner reports that PD2 was implemented in the previous working session and that a reminder module's 100-sentence catalog, enums, rotation and schedule core were completed locally, with 143 tests passing. The previous agent ran out of usage credits while preparing its markdown handoff.
+The product owner reports that PD2 was implemented in the previous Claude working
+session. The recovery audit on this machine found no PD2 persistence, no daily
+commitment snapshots and no WAZ Room schema v9 in the local checkout or in remote
+`main`. PD2 remains unrecovered; do not recreate it without the owner's decision.
 
-**Remote-main discrepancy:** this work is not visible in the remote snapshot inspected. Remote main is e4f8de5; Room is still v8; the tracked Protected Day code is the pure WAZ-035 domain model/tests; no reminder implementation package, 100-sentence catalog, TASK-022+ handoff files or PD2 persistence entities/DAOs are visible. The remote progress file reports 131 tests, not 143.
+A separate Reminder reference archive (`WADHAKKIR-REMINDER-SOURCE-REFERENCE.zip`)
+was located. It is the **original Reminder Android project**, not the missing
+Claude-generated WAZ implementation. It contains the actual 100 Arabic reflection
+sentences, `ReminderEngine`, `ReflectionSchedule`, `AlarmScheduler`, receivers,
+`AndroidReminderNotifier`, `SentenceRepository`, reminder screens and 86 test
+annotations across selected test files. Its source archive has **no root project
+LICENSE**; do not copy code verbatim or publish the exact 100 sentences until reuse
+rights are confirmed.
 
-This may simply mean the work is in an unpushed/uncommitted local checkout. Do not recreate it until you have inspected that checkout.
+**Remote-main discrepancy:** the WAZ-native Reminder module and PD2 persistence are
+not visible in remote `main`. Remote main is at 3819649; Room is still v8; the
+tracked Protected Day code is the pure WAZ-035 domain model/tests; no WAZ Reminder
+implementation package, 100-sentence catalog, or PD2 persistence entities/DAOs are
+visible. The remote progress file reports 131 tests, not 143.
+
+Do not recreate missing work until the correct archive/checkout is supplied or the
+owner explicitly decides to rebuild.
 
 Run first:
 

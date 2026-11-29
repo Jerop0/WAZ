@@ -74,3 +74,21 @@ docs/HANDOFF_OPENCODE.md · docs/PRODUCT_BACKLOG.md · docs/SPRINT_PLAN.md · wo
   reported 143-test Reminder core before that recovery happens.
 - OpenCode skill/configuration changes are separate setup work and do not alter the
   Android schema or implementation.
+
+### 2026-11-29 — Reminder reference archive located; PD2 still missing
+
+- The original Reminder Android project archive has been inspected by the owner and a
+  focused reference package (`WADHAKKIR-REMINDER-SOURCE-REFERENCE.zip`) was created.
+- It is **not** the missing Claude-generated WAZ implementation. It is the original
+  reference application, containing the actual 100 Arabic reflection strings, scheduling
+  logic, notification code, screens and 86 test annotations across selected test files.
+- The archive's source has **no root project LICENSE**. Reuse rights and exact sentence
+  publication rights are **not confirmed**. Treat it as a private engineering reference
+  only; do not copy Kotlin code verbatim or publish the exact 100 sentences.
+- The archive does **not** contain Protected Day PD2 persistence, daily commitment
+  snapshots or WAZ Room schema v9.
+- Its documented intervals are 5/10/15/30/60 minutes. WAZ still needs its separately
+  specified 1-minute active mode.
+- Next: extract the reference under `local-references/` (untracked), read
+  `REFERENCE_ONLY_DO_NOT_COPY_VERBATIM.md`, and produce a source-to-WAZ feature mapping.
+  PD2 recovery remains blocked until its own archive/checkout is found.
