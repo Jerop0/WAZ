@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.reminder.data
 
+import com.wadhakkir.R
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -90,7 +92,7 @@ class ReminderNotifier(private val context: Context) {
         )
 
         val builder = NotificationCompat.Builder(appContext, channel)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder) // TODO replace with WAZ monochrome glyph
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(sentence.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(sentence.text))
@@ -107,7 +109,7 @@ class ReminderNotifier(private val context: Context) {
         if (!showTextOnLockScreen) {
             builder.setPublicVersion(
                 NotificationCompat.Builder(appContext, channel)
-                    .setSmallIcon(android.R.drawable.ic_popup_reminder)
+                    .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle("وَذَكِّر")
                     .setContentText("تذكير جديد")
                     .build()
