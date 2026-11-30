@@ -70,6 +70,21 @@
                 android:value="protected_day_restriction" />
         </service>
 
+        <!-- Focus Mode persistent-session foreground service (mm:ss notification + pause/resume/complete) -->
+        <service
+            android:name=".feature.focus.platform.FocusForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="focus_session" />
+        </service>
+
+        <!-- Focus Mode notification-action receiver -->
+        <receiver
+            android:name=".feature.focus.platform.FocusActionReceiver"
+            android:exported="false" />
+
         <!-- Optional enhanced detector: AccessibilityService -->
         <service
             android:name=".feature.protectedday.platform.ProtectedDayAccessibilityService"

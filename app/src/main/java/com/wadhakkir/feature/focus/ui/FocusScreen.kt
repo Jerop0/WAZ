@@ -183,19 +183,33 @@ private fun ActiveSessionCard(e: FocusSessionEntity, linkText: String?, paused: 
 private fun ConfigCard(state: FocusUiState, viewModel: FocusViewModel) {
     var title by rememberSaveable { mutableStateOf("") }
     var minutes by rememberSaveable { mutableIntStateOf(25) }
+    var customMinutes by rememberSaveable { mutableStateOf("") }
     var purposeId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var showPicker by remember { mutableStateOf(false) }
+    var taskId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showGoalPicker by remember { mutableStateOf(false) }
+    var showTaskPicker by remember { mutableStateOf(false) }
     val purposeText = state.targets.firstOrNull { it.goal.id == purposeId }?.goal?.text
+    val taskText = state.tasks.firstOrNull { it.id == taskId }?.title
 
     WaCard {
         Text("وقت التركيز", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
         Text("احمِ وقتك لتنجز ما يهم.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+
+        // Link to a goal (optional)
         Spacer(Modifier.height(WaTheme.spacing.sm))
-        Text("ما الذي تريد إنجازه؟", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+        Text("اربطها بهدف (اختياري)", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(purposeText ?: "غير مرتبطة بهدف", style = MaterialTheme.typography.bodyMedium, color = if (purposeText == null) WaTheme.colors.textSecondary else WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-            TextButton(onClick = { showPicker = true }) { Text("اختر هدفًا") }
+            Text(purposeText ?: "بدون هدف", style = MaterialTheme.typography.bodyMedium, color = if (purposeText == null) WaTheme.colors.textSecondary else WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            TextButton(onClick = { showGoalPicker = true }) { Text(if (purposeId == null) "اختر هدفًا" else "تغيير") }
         }
+
+        // Link to a task (optional)
+        Text("أو اربطها بمهمة (اختياري)", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(taskText ?: "بدون مهمة", style = MaterialTheme.typography.bodyMedium, color = if (taskText == null) WaTheme.colors.textSecondary else WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            TextButton(onClick = { showTaskPicker = true }, enabled = state.tasks.isNotEmpty()) { Text(if (taskId == null) "اختر مهمة" else "تغيير") }
+        }
+
         OutlinedTextField(
             value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
             label = { Text("عنوان (اختياري)") }, singleLine = true, shape = MaterialTheme.shapes.medium,
@@ -205,26 +219,76 @@ private fun ConfigCard(state: FocusUiState, viewModel: FocusViewModel) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(15, 25, 45, 60).forEach { m ->
                 FilterChip(
-                    selected = minutes == m, onClick = { minutes = m },
+                    selected = minutes == m && customMinutes.isBlank(),
+                    onClick = { minutes = m; customMinutes = "" },
                     label = { Text("${WaDates.formatNumber(m.toLong())} دقيقة") },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = WaTheme.colors.surfaceSecondary, selectedLabelColor = MaterialTheme.colorScheme.primary),
                 )
             }
         }
+        OutlinedTextField(
+            value = customMinutes,
+            onValueChange = { customMinutes = it.filter { c -> c.isDigit() }.take(3) },
+            label = { Text("مدة مخصّصة (دقائق)") },
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(WaTheme.spacing.md))
-        WaPrimaryButton(text = "ابدأ التركيز", onClick = { viewModel.start(title, minutes, purposeId) }, modifier = Modifier.fillMaxWidth())
+        val effectiveMinutes = customMinutes.toIntOrNull()?.takeIf { it > 0 } ?: minutes
+        WaPrimaryButton(
+            text = "ابدأ التركيز",
+            onClick = { viewModel.start(title, effectiveMinutes, purposeId, taskId) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
-    if (showPicker) {
+    if (showGoalPicker) {
         PurposePickerDialog(
             title = "اربط الجلسة بهدف",
             candidates = state.targets,
             selectedId = purposeId,
-            onPick = { showPicker = false; purposeId = it },
-            onDismiss = { showPicker = false },
+            onPick = { showGoalPicker = false; purposeId = it; if (it != null) taskId = null },
+            onDismiss = { showGoalPicker = false },
             noneLabel = "بدون هدف",
             emptyText = "لا توجد أهداف بعد. أضفها من «غايتي».",
         )
     }
+    if (showTaskPicker) {
+        TaskPickerDialog(
+            tasks = state.tasks,
+            selectedId = taskId,
+            onPick = { showTaskPicker = false; taskId = it; if (it != null) purposeId = null },
+            onDismiss = { showTaskPicker = false },
+        )
+    }
+}
+
+@Composable
+private fun TaskPickerDialog(
+    tasks: List<com.wadhakkir.feature.tasks.data.TaskEntity>,
+    selectedId: Long?,
+    onPick: (Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("اربط الجلسة بمهمة") },
+        text = {
+            Column {
+                TextButton(onClick = { onPick(null) }) { Text("بدون مهمة") }
+                tasks.take(50).forEach { t ->
+                    TextButton(onClick = { onPick(t.id) }) {
+                        Text(
+                            t.title,
+                            color = if (t.id == selectedId) MaterialTheme.colorScheme.primary else WaTheme.colors.textPrimary,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } },
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
 }
 
 @Composable

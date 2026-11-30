@@ -210,7 +210,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(TopDestination.FOCUS.route) {
-                    val vm = rememberVm { FocusViewModel(focus, repo, protectedDay) }
+                    val vm = rememberVm { FocusViewModel(focus, repo, protectedDay, tasks) }
                     FocusScreen(viewModel = vm, onOpenSettings = { navController.navigate(Routes.SETTINGS) })
                 }
 

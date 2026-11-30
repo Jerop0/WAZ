@@ -9,20 +9,29 @@ import kotlinx.coroutines.flow.Flow
  * Focus sessions. One live session at a time. All timing decisions go through
  * [FocusSessionMath] so behavior matches the unit-tested domain (including recovery
  * after the app was closed for hours).
+ *
+ * The optional [serviceController] is a platform hook: when non-null, starting a session
+ * also starts the Focus foreground service (persistent notification + OS-guaranteed
+ * lifetime), and finishing a session stops it. Pure JVM tests pass null to keep the
+ * repository Android-free.
  */
 class FocusRepository(
     private val dao: FocusDao,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val serviceController: FocusServiceController? = null,
 ) {
     fun observeCurrent(): Flow<FocusSessionEntity?> = dao.observeCurrent()
     fun observeHistory(): Flow<List<FocusSessionEntity>> = dao.observeHistory()
     fun observeCompletedCount(): Flow<Int> = dao.observeCompletedCount()
 
+    /** The id of the live session, or null if none; used by the notification action receiver. */
+    suspend fun currentIdOnce(): Long? = dao.getCurrent()?.id
+
     /** Start a session. Any currently live session is abandoned first (only one at a time). */
     suspend fun start(title: String, durationMinutes: Int, purposeId: Long?, taskId: Long?): Long {
         val now = clock()
         dao.getCurrent()?.let { live -> dao.update(live.copy(state = FocusSessionState.ABANDONED.name, endedAtMs = now)) }
-        return dao.insert(
+        val id = dao.insert(
             FocusSessionEntity(
                 title = title.trim().ifEmpty { "جلسة تركيز" },
                 purposeId = purposeId, taskId = taskId,
@@ -31,6 +40,8 @@ class FocusRepository(
                 createdAtMs = now,
             ),
         )
+        serviceController?.onSessionStarted()
+        return id
     }
 
     suspend fun pause(id: Long) {
@@ -56,6 +67,7 @@ class FocusRepository(
         if (s.state == FocusSessionState.ACTIVE.name || s.state == FocusSessionState.PAUSED.name) {
             val extra = s.pauseStartedMs?.let { (clock() - it).coerceAtLeast(0) } ?: 0
             dao.update(s.copy(state = state.name, pausedAccumulatedMs = s.pausedAccumulatedMs + extra, pauseStartedMs = null, endedAtMs = clock()))
+            serviceController?.onSessionEnded()
         }
     }
 

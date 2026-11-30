@@ -9,6 +9,7 @@ import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
 import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.focus.data.FocusRepository
+import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
@@ -48,7 +49,10 @@ class AppContainer(context: Context) {
 
     val contentRepository: ContentRepository = ContentRepository(database.contentDao())
 
-    val focusRepository: FocusRepository = FocusRepository(database.focusDao())
+    val focusRepository: FocusRepository = FocusRepository(
+        dao = database.focusDao(),
+        serviceController = AndroidFocusServiceController(context.applicationContext),
+    )
 
     val availabilityRepository: AvailabilityRepository = AvailabilityRepository(database.availabilityDao())
 
