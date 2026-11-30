@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- WaZaker brand colors shared between launcher icon, splash screen and the Compose theme. -->
     <color name="ic_launcher_background">#245B91</color>
+    <color name="splash_background">#245B91</color>
 </resources>

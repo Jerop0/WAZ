@@ -29,6 +29,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
+import com.wadhakkir.core.designsystem.component.WaBrandLockup
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaInlineMessage
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
@@ -108,7 +109,11 @@ fun OnboardingScreen(viewModel: OnboardingViewModel, onFinished: () -> Unit) {
     ) {
         if (state.step == 0) {
             Spacer(Modifier.height(WaTheme.spacing.xl))
-            Text("وَذَكِّر", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+            // Full WaZaker brand lockup: standalone symbol + Arabic + Latin wordmarks + tagline.
+            // Per the brand guidelines we display the symbol and the wordmarks together here —
+            // the small launcher / notification surfaces only use the symbol.
+            WaBrandLockup(modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(WaTheme.spacing.md))
             Text("وقتك أمانة، فاجعله لما يهم.", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
             Spacer(Modifier.height(WaTheme.spacing.sm))
             listOf(

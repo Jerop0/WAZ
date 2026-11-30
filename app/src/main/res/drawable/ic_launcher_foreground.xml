@@ -1,13 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Launcher adaptive-icon foreground — the WaZaker standalone symbol, centered in the
+    108dp canvas with the Material guidelines' 72dp safe area. Art colors mirror the
+    wazaker-app-icon.svg master (white horizon + white journey + aqua sun), designed for
+    the #245B91 Atlantic-Blue background (defined as @color/ic_launcher_background).
+
+    We never squeeze the wordmark into the launcher icon — only the standalone symbol.
+    Scale: 72/512 = 0.140625; translate: (108 - 72) / 2 = 18.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Simple white disc mark (placeholder brand icon; polish is a later task). -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,30 a24,24 0 1 0 0,48 a24,24 0 1 0 0,-48z" />
-    <path
-        android:fillColor="#19A98F"
-        android:pathData="M54,42 a12,12 0 1 0 0,24 a12,12 0 1 0 0,-24z" />
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.140625"
+        android:scaleY="0.140625">
+
+        <!-- Horizon arc: white → pale aqua, matching the app-icon master. -->
+        <path
+            android:pathData="M104,286 A152,152 0 1 1 408,286"
+            android:strokeWidth="25"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="95" android:startY="65"
+                    android:endX="410" android:endY="330">
+                    <item android:offset="0" android:color="#FFFFFF"/>
+                    <item android:offset="1" android:color="#BDEFE8"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Sun: brand aqua reads well against white-tinted neighbours. -->
+        <path
+            android:pathData="M277,252 A21,21 0 1 0 235,252 A21,21 0 1 0 277,252 Z"
+            android:fillColor="#19A98F"/>
+
+        <!-- Journey path: white → pale aqua gradient. -->
+        <path
+            android:pathData="M74,326 C135,294 188,291 244,302 C298,313 352,306 438,330 C385,345 345,361 308,381 C264,404 216,444 160,476 L45,476 C115,425 170,390 213,366 C241,350 258,339 246,329 C222,309 152,313 74,326 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="140" android:startY="300"
+                    android:endX="370" android:endY="470">
+                    <item android:offset="0" android:color="#FFFFFF"/>
+                    <item android:offset="1" android:color="#D7F3EF"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Highlight stroke. -->
+        <path
+            android:pathData="M145,319 C197,304 245,307 287,319 C329,331 364,330 405,338"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF"
+            android:fillColor="#00000000"/>
+    </group>
 </vector>

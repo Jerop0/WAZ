@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,13 @@ import com.wadhakkir.navigation.AppRoot
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Install the WaZaker splash BEFORE super.onCreate so the system draws the branded
+        // splash (brand background + standalone symbol) instead of the platform default.
+        // Hold the splash on-screen until DataStore has been read once, so we never cross-
+        // fade into a blank frame while deciding whether to route to onboarding.
+        val splash = installSplashScreen()
+        var settingsReady = false
+        splash.setKeepOnScreenCondition { !settingsReady }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as WaDhakkirApp).container
@@ -29,6 +37,7 @@ class MainActivity : ComponentActivity() {
             // null until DataStore has been read once, so we never flash the wrong screen.
             val settings: AppSettings? by container.appPrefs.settings.collectAsStateWithLifecycle(initialValue = null)
             val s = settings
+            settingsReady = (s != null)
             val dark = when (s?.themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true

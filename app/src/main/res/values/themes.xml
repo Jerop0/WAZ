@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Activity-level XML theme (Compose draws the rest). No-ActionBar, light. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Activity-level XML theme used after the splash transitions away. Compose draws the rest. -->
     <style name="Theme.WaDhakkir" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!--
+        Splash theme using androidx.core:core-splashscreen. On Android 12+ it wraps the
+        platform SplashScreen; on API 26–30 it backports the same look.
+
+        The animated icon must be the standalone WaZaker symbol (never the full wordmark).
+        Background stays Atlantic Blue for a calm, on-brand launch.
+    -->
+    <style name="Theme.WaDhakkir.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.WaDhakkir</item>
     </style>
 </resources>
