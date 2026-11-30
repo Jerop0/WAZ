@@ -1,0 +1,45 @@
+{
+  "brand": {
+    "latin": "WaZaker",
+    "arabic": "وَذَكِّر",
+    "tagline_ar": "تذكّر غايتك، واحفظ وقتك.",
+    "tagline_en": "Remember your purpose, and protect your time."
+  },
+  "colors": {
+    "atlantic_blue": "#245B91",
+    "aqua": "#19A98F",
+    "deep_text": "#14263D",
+    "ice_blue": "#EAF1F7",
+    "white": "#FFFFFF",
+    "success": "#22C55E",
+    "info": "#3B82F6",
+    "warning": "#F59E0B",
+    "danger": "#EF4444"
+  },
+  "typography": {
+    "arabic": "IBM Plex Sans Arabic",
+    "latin": "Inter",
+    "weights": [
+      400,
+      500,
+      600,
+      700
+    ]
+  },
+  "spacing_dp": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64
+  ],
+  "radius_dp": [
+    8,
+    12,
+    16,
+    24
+  ]
+}
