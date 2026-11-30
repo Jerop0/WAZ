@@ -23,6 +23,35 @@ val WaUiFontFamily: FontFamily = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
 )
 
+/**
+ * Latin brand typography — Inter (SIL OFL 1.1; license at assets/licenses/Inter-OFL.txt).
+ * Used specifically for the Latin WaZaker wordmark, tagline and any English brand surface.
+ * Arabic UI text continues to use [WaUiFontFamily]; this is not a global font swap.
+ */
+val WaLatinFontFamily: FontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+)
+
+/** Brand wordmark style used on splash / onboarding / about screens for the Latin "WaZaker". */
+val WaLatinWordmark: TextStyle = TextStyle(
+    fontFamily = WaLatinFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 28.sp,
+    lineHeight = 34.sp,
+    letterSpacing = 2.sp,
+)
+
+/** Brand tagline style for the Latin "Remember your purpose, and protect your time." */
+val WaLatinTagline: TextStyle = TextStyle(
+    fontFamily = WaLatinFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    letterSpacing = 0.4.sp,
+)
+
 val WaTypography = Typography(
     displayLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 52.sp),
     headlineLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 40.sp),

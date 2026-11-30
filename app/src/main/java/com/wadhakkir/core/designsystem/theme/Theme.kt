@@ -53,6 +53,7 @@ private val LightExtended = WaExtendedColors(
     textSecondary = AtlanticPalette.TextSecondary,
     border = AtlanticPalette.Border,
     success = AtlanticPalette.Success,
+    info = AtlanticPalette.Info,
     warning = AtlanticPalette.Warning,
     error = AtlanticPalette.Error,
     focusActive = AtlanticPalette.Aqua,
@@ -67,7 +68,10 @@ private val DarkExtended = WaExtendedColors(
     textPrimary = AtlanticPalette.DarkTextPrimary,
     textSecondary = AtlanticPalette.DarkTextSecondary,
     border = AtlanticPalette.DarkBorder,
+    // Dark-theme semantic colors are the designed, higher-luminance tints — preserved as-is
+    // per owner directive (D3). The info tint is a complementary blue for the dark palette.
     success = Color(0xFF53C58E),
+    info = Color(0xFF7AB1F5),
     warning = Color(0xFFE9B968),
     error = Color(0xFFE88A96),
     focusActive = AtlanticPalette.DarkAqua,

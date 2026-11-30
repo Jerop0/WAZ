@@ -31,10 +31,11 @@ internal object AtlanticPalette {
     val TextSecondary = Color(0xFF657386)
     val Border = Color(0xFFE1E7EF)
 
-    // Status
-    val Success = Color(0xFF2E9E6B)
-    val Warning = Color(0xFFE0A23B)
-    val Error = Color(0xFFD1495B)
+    // Status — WaZaker brand kit semantic colors (wazaker.tokens.json).
+    val Success = Color(0xFF22C55E)
+    val Info = Color(0xFF3B82F6)
+    val Warning = Color(0xFFF59E0B)
+    val Error = Color(0xFFEF4444)
 
     // --- Dark theme family (designed, not inverted) ---
     val DarkBackground = Color(0xFF0E1620)
