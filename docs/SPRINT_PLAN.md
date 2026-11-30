@@ -54,11 +54,22 @@ sessions; a sprint is a dependency-ordered group, not a calendar promise.
    persistence, then the device-dependent restriction engine, unlock reminder and prayer/learning.
    This supersedes the standalone "Reminder Mode" sprint (the unlock reminder is WAZ-039 here).
 
-## Current position
-Sprints 4 and A–B are implemented and awaiting device verification (WAZ-030); WAZ-034
-(free-time availability) is green in CI. **PD1 (WAZ-035) — Protected Day core logic — is done
-and unit-tested.** Next: **PD2 — persistence + daily lifecycle (WAZ-036/037)**, then the
-device-dependent engine (PD3+), which needs real-phone verification by the owner.
+## Current position (2026-11-30)
+- **Brand Phase 2 (M1–M6) COMPLETE** on main. See `docs/BRAND.md` and the 2026-11-30 entry in `docs/PROGRESS.md`.
+- **Focus Mode persistent-session COMPLETE** on main (foreground service + task picker + custom duration). Remaining Focus app-blocking engine queued as `tasks/TASK-031`.
+- **Dhikr Tap** merged into the adhkar feature at `c2c6c88`; file sits in `review/`.
+
+## Product order, per owner directive (2026-11-30)
+1. Brand integration (M1–M6) — done, in `docs/BRAND.md`.
+2. Focus Mode full implementation — persistent-session done; app-restriction integration is TASK-031 (device-verified).
+3. Reminder Mode with 1-minute / 5-minute options — Reminder core (catalog + rotation + schedule predicates) is already on main; the short-interval delivery + foreground reminder path is the next build.
+4. Daily ayah + Hereafter reminders as permanent Today features — already landed; verify their wiring is still intact after brand refresh.
+5. Free-time availability + scheduling completion — WAZ-034 landed; remaining polish per original backlog.
+6. Secondary features afterwards.
+
+Owner guidance: work in coherent chunks, no artificial waits between commits, meaningful CI
+checkpoints only. Device-only behaviours (foreground service persistence under OEM Doze,
+real app-blocking, actual notification delivery) must be marked owner-verification-pending.
 
 
 ## OpenCode continuation — exact next order

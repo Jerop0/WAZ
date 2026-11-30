@@ -65,10 +65,31 @@ _Last update: 2026-11-29 — remote main at e4f8de5 passed CI run #23 (build + A
 - Focus Mode is built and persisted; Worship moved under المزيد as an honest "not built yet" entry.
 
 ## Totals
-- Backlog: 51 WAZ tasks after adding WAZ-045…051; per-task status is shown above.
-- Remote main's documented JVM suite: 131 tests. The reported 143-test reminder core is not in remote main at e4f8de5; reconcile the actual local checkout before updating this count.
-- GitHub Actions run #23: build job and API-34 emulator job both SUCCESS; debug APK artifact uploaded.
+- Backlog: 51 WAZ tasks + 2 live TASK files (TASK-030 Dhikr Tap in review/, TASK-031 Focus app-restriction in tasks/).
 - Owner physical-device testing: **not yet recorded**. Emulator success is not physical-device proof.
+
+## 2026-11-30 — Brand Phase 2 (M1-M6) + Focus Mode persistent-session
+Owner-approved execution of the full WaZaker brand integration + the immediate Focus Mode gaps. All commits on main; see `docs/BRAND.md` for the authoritative brand guide.
+
+**Brand** — committed at `0484e27`:
+- M1 (tokens + typography): semantic colors aligned to the brand kit (#22C55E/#3B82F6/#F59E0B/#EF4444 + Info); Inter bundled under OFL alongside IBM Plex; `WaLatinFontFamily`/`WaLatinWordmark`/`WaLatinTagline` added for Latin brand surfaces only. Spacing gains `smd=12.dp`/`xxxl=64.dp`. Shape `large` 20→24 (kit ladder); `extraLarge=28` retained to preserve Material3 defaults.
+- M2 (assets): source SVG masters preserved under `brand/`; `drawable/wazaker_symbol.xml` (full-color aapt-gradient vector) + `wazaker_symbol_mono.xml` (notification small-icon) added.
+- M3 (launcher): `ic_launcher_foreground.xml` replaces the placeholder disc with the standalone WaZaker symbol scaled into the 72dp safe area of the 108dp canvas; background unchanged (`#245B91`). Symbol only, never the wordmark.
+- M4 (splash): `androidx.core:core-splashscreen` 1.0.1 added; `Theme.WaDhakkir.Splash` wires the symbol + brand blue + post-splash theme; `MainActivity.installSplashScreen()` holds the splash until DataStore is ready.
+- M5 (onboarding): `WaBrandLockup` composable (symbol + Arabic + Latin + tagline); OnboardingScreen step 1 uses it in place of the bare text.
+- M6 (docs): `docs/BRAND.md` codifies names, palette, fonts, logo rules, asset map, and the intentional non-rename of internal identifiers.
+
+Compose-token audit before editing (D8): 0 raw hex, 0 @Preview composables, 3 explicit `shapes.large` usages — token edits propagate cleanly.
+
+**Focus Mode** — committed at `30f1101`:
+- Foreground service (`FocusForegroundService`, specialUse, 1s mm:ss refresh, Pause/Resume/Complete notification actions) + `FocusActionReceiver`.
+- `FocusServiceController` interface keeps `FocusRepository` Android-free for unit tests; `AndroidFocusServiceController` wires through `AppContainer`.
+- Task association: `FocusViewModel` observes `TaskRepository.observeActive()`; new task picker in config UI; picking a task clears the goal and vice versa.
+- Custom duration input (overrides the 15/25/45/60 chips when non-empty).
+- Manifest registers the service + receiver.
+- Remaining Focus work tracked as `tasks/TASK-031-focus-app-restriction-integration.md` (app-picker UI, schema v11 per-session restrictedPackages, integration with the existing Protected Day RestrictionService / AccessibilityService). Marked device-verified-pending.
+
+**Dhikr Tap** — merged into adhkar earlier this session (`c2c6c88`): see `review/TASK-030-dhikr-tap-game.md`.
 
 
 ## OpenCode handoff — 2026-11-29
