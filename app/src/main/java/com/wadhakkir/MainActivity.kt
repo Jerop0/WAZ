@@ -26,10 +26,16 @@ class MainActivity : ComponentActivity() {
         // Install the WaZaker splash BEFORE super.onCreate so the system draws the branded
         // splash (brand background + standalone symbol) instead of the platform default.
         // Hold the splash on-screen until DataStore has been read once, so we never cross-
-        // fade into a blank frame while deciding whether to route to onboarding.
+        // fade into a blank frame while deciding whether to route to onboarding. Capped at
+        // 1500 ms so a slow / stalled DataStore read (which happens in instrumented tests
+        // and in rare device conditions) can never deadlock the UI — after the ceiling the
+        // splash fades and the Compose WaLoading placeholder takes over until settings arrive.
         val splash = installSplashScreen()
         var settingsReady = false
-        splash.setKeepOnScreenCondition { !settingsReady }
+        val splashStartMs = android.os.SystemClock.uptimeMillis()
+        splash.setKeepOnScreenCondition {
+            !settingsReady && (android.os.SystemClock.uptimeMillis() - splashStartMs) < 1500L
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as WaDhakkirApp).container
