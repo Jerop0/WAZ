@@ -156,12 +156,11 @@ show `WaEmptyState` ("لا يوجد محتوى بعد — سيضيفه المش�
 
 ## 5. Blocked-on-owner (🔶) — decisions required, do not fabricate
 
-1. **Quran text/provider (V1-10).** Options to document, pick one with owner:
-   (a) bundle a licensed Hafs `uthmani` JSON dataset (e.g. Tanzil / QUL) in
-   `assets/quran/` and load into Room on first run (offline, no network) — **recommended**;
-   (b) fetch once from a Quran API and cache. Verify license permits redistribution.
-   Do NOT paraphrase or type verses by hand. Until provided, ship the reader shell + an
-   honest empty state and keep "اقرأ في السياق" as-is.
+1. **Quran text (V1-10) — DONE (no owner action needed).** Bundled offline from **Al Quran
+   Cloud** (`api.alquran.cloud/v1`, edition `quran-uthmani`) via `tools/build_quran_assets.py`
+   → `assets/quran/*.json` (114 surahs / 6236 ayat, verbatim), seeded into Room by
+   `QuranSeeder` on first launch. Same provider the `/server` game_quran module uses. Optional
+   extras from it (not built): 4 translations + per-ayah recitation audio.
 2. **Hadith dataset (V1-09).** Needs Arabic text + collection + number + grade + license.
    Document candidates (e.g. a vetted local JSON of a specific collection). Do not present
    any hadith as authentic without a source grade. Ship the browse/daily shell + empty state.

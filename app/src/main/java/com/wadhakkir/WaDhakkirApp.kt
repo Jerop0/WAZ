@@ -2,6 +2,11 @@ package com.wadhakkir
 
 import android.app.Application
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.feature.quran.data.QuranSeeder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.wadhakkir.feature.prayer.data.PrayerDependencies
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
 import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
@@ -31,5 +36,10 @@ class WaDhakkirApp : Application() {
             container.prayerReminderScheduler,
         )
         container.prayerReminderScheduler.scheduleNext()
+
+        // One-time offline seed of the bundled Arabic Quran text (idempotent).
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { QuranSeeder(this@WaDhakkirApp, container.quranTextRepository).seedIfNeeded() }
+        }
     }
 }

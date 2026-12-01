@@ -101,8 +101,17 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
             )
             return@WaScreen
         }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.LaunchedEffect(state.ayat, state.focusAyah) {
+            val target = state.focusAyah
+            if (target != null && state.ayat.isNotEmpty()) {
+                val idx = state.ayat.indexOfFirst { it.ayah == target }
+                if (idx >= 0) runCatching { listState.scrollToItem(idx) }
+            }
+        }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
+            state = listState,
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {

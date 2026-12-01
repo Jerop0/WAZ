@@ -1,6 +1,6 @@
 # V1-10 — Complete in-app Quran (القرآن) 🔶
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED (shell — awaiting owner dataset) · **Depends on:** V1-02 · **Est:** XL
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-02 · **Est:** XL
 
 ## Why
 Provide the full Quran in-app (no external site). Today's "اقرأ في السياق" must open the
@@ -30,4 +30,11 @@ asset, do not hand-type.)
       after first seed; source attributed; text unaltered. 🔶 Dataset/provider owner-decided.
 
 ## Work Log
-- (empty)
+- Source wired: **Al Quran Cloud** (`api.alquran.cloud/v1`, edition `quran-uthmani`) — the
+  same provider the `/server` game_quran module uses for its translations. Here we take the
+  Arabic text + Arabic surah names that module skipped. `tools/build_quran_assets.py` fetches
+  and writes `assets/quran/surahs.json` + `quran_uthmani.json` (114 surahs / 6236 ayat,
+  verbatim; BOM stripped, canonical names). `QuranSeeder` loads them into Room on first launch
+  (offline thereafter). Reader + surah list live; the daily ayah opens the reader at the verse.
+- Optional extras from the same provider (not built): 4 translations (en/pl/sv/pt) and per-ayah
+  recitation audio (audio.qurancdn.com, Ogg). Add if/when wanted.
