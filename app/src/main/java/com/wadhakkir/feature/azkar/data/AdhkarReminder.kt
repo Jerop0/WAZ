@@ -145,7 +145,7 @@ class AdhkarReminderScheduler(
     private fun atMs(epochDay: Long, minute: Int, zone: ZoneId): Long =
         LocalDate.ofEpochDay(epochDay).atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
 
-    suspend fun nextDue(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Due? {
+    private suspend fun nextDue(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Due? {
         val s = adhkarPrefs.settings.first()
         if (!s.morningEnabled && !s.eveningEnabled && !s.sleepEnabled) return null
         val loc = prayerLocationPrefs.location.first()
