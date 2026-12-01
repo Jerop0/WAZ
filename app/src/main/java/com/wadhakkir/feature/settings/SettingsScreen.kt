@@ -51,6 +51,7 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.protectedday.platform.ProtectedDayAccessibilityService
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
@@ -67,6 +68,7 @@ class SettingsViewModel(private val prefs: AppPrefs) : ViewModel() {
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { prefs.setThemeMode(mode) } }
     fun setFirstDay(day: DayOfWeek) { viewModelScope.launch { prefs.setFirstDayOfWeek(day) } }
     fun setUse24h(v: Boolean) { viewModelScope.launch { prefs.setUse24hTime(v) } }
+    fun setHijriAdjustment(days: Int) { viewModelScope.launch { prefs.setHijriAdjustment(days) } }
 
     /** Check Usage Access permission (PACKAGE_USAGE_STATS). */
     fun hasUsageAccess(context: Context): Boolean {
@@ -177,6 +179,25 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReplayInt
                 Text("تنسيق الوقت", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
                 RadioLine("١٢ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = false)})", !settings.use24hTime) { viewModel.setUse24h(false) }
                 RadioLine("٢٤ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = true)})", settings.use24hTime) { viewModel.setUse24h(true) }
+            }
+
+            WaCard {
+                SectionHeader("التقويم الهجري")
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                val preview = remember(settings.hijriAdjustment) {
+                    HijriDates.from(java.time.LocalDate.now(), settings.hijriAdjustment).formattedAr
+                }
+                Text("التاريخ المعروض: $preview", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Text("تعديل اليوم (لاختلاف رؤية الهلال محليًّا)", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                RadioLine("−١ يوم", settings.hijriAdjustment == -1) { viewModel.setHijriAdjustment(-1) }
+                RadioLine("بدون تعديل (أم القرى)", settings.hijriAdjustment == 0) { viewModel.setHijriAdjustment(0) }
+                RadioLine("+١ يوم", settings.hijriAdjustment == 1) { viewModel.setHijriAdjustment(1) }
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Text(
+                    "لا يغيّر هذا التاريخ الميلادي للنظام ولا حسابات مواقيت الصلاة.",
+                    style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+                )
             }
 
             PermissionsCard(viewModel)

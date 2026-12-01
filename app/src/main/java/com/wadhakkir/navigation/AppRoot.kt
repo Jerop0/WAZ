@@ -41,6 +41,8 @@ import com.wadhakkir.feature.availability.ui.AvailabilityScreen
 import com.wadhakkir.feature.availability.ui.AvailabilityViewModel
 import com.wadhakkir.feature.focus.ui.FocusScreen
 import com.wadhakkir.feature.focus.ui.FocusViewModel
+import com.wadhakkir.feature.hijri.ui.HijriCalendarScreen
+import com.wadhakkir.feature.hijri.ui.HijriCalendarViewModel
 import com.wadhakkir.feature.learning.ui.LearningSessionScreen
 import com.wadhakkir.feature.learning.ui.LearningSessionViewModel
 import com.wadhakkir.feature.more.MoreScreen
@@ -172,6 +174,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenQuran = { navController.navigate(Routes.DAILY_QURAN) },
                         onOpenWird = { navController.navigate(Routes.MY_WIRD) },
+                        onOpenHijriCalendar = { navController.navigate(Routes.HIJRI_CALENDAR) },
                         onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
                         onOpenTask = { id, occ -> navController.navigate(Routes.taskEdit(taskId = id, occurrence = occ)) },
                         onOpenMyTime = { navController.openTab(TopDestination.MY_TIME) },
@@ -369,6 +372,11 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 composable(Routes.DAILY_QURAN) {
                     val vm = rememberVm { DailyQuranViewModel(dailyQuran) }
                     DailyQuranScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.HIJRI_CALENDAR) {
+                    val vm = rememberVm { HijriCalendarViewModel(settingsFlow) }
+                    HijriCalendarScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.MY_WIRD) {

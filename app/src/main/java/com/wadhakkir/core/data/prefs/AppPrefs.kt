@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,12 @@ data class AppSettings(
     val firstDayOfWeek: DayOfWeek = DayOfWeek.SATURDAY,
     /** Show times as 24-hour (true) or 12-hour with ص/م (false). */
     val use24hTime: Boolean = false,
+    /**
+     * Hijri date adjustment in days (−1 / 0 / +1) for local moon-sighting differences.
+     * Affects only the displayed Hijri date and calendar — never the Gregorian system
+     * date or prayer-time calculations. Default 0 (pure Umm al-Qura).
+     */
+    val hijriAdjustment: Int = 0,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -33,6 +40,7 @@ class AppPrefs(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val FIRST_DAY = stringPreferencesKey("first_day_of_week")
         val USE_24H = booleanPreferencesKey("use_24h_time")
+        val HIJRI_ADJUSTMENT = intPreferencesKey("hijri_adjustment")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -41,6 +49,7 @@ class AppPrefs(context: Context) {
             themeMode = ThemeMode.entries.firstOrNull { it.name == p[Keys.THEME_MODE] } ?: ThemeMode.SYSTEM,
             firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == p[Keys.FIRST_DAY] } ?: DayOfWeek.SATURDAY,
             use24hTime = p[Keys.USE_24H] ?: false,
+            hijriAdjustment = (p[Keys.HIJRI_ADJUSTMENT] ?: 0).coerceIn(-1, 1),
         )
     }
 
@@ -48,4 +57,5 @@ class AppPrefs(context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) { store.edit { it[Keys.THEME_MODE] = mode.name } }
     suspend fun setFirstDayOfWeek(day: DayOfWeek) { store.edit { it[Keys.FIRST_DAY] = day.name } }
     suspend fun setUse24hTime(use24h: Boolean) { store.edit { it[Keys.USE_24H] = use24h } }
+    suspend fun setHijriAdjustment(days: Int) { store.edit { it[Keys.HIJRI_ADJUSTMENT] = days.coerceIn(-1, 1) } }
 }

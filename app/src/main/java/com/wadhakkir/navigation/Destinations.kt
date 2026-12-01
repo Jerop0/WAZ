@@ -39,6 +39,7 @@ object Routes {
     const val REMINDER = "reminder"
     const val SENTENCE_LIBRARY = "sentence_library"
     const val PRAYER_TRACKER = "prayer_tracker"
+    const val HIJRI_CALENDAR = "hijri_calendar"
     const val DAILY_QURAN = "daily_quran"
     const val MY_WIRD = "my_wird"
     const val DHIKR_TAP = "dhikr_tap"

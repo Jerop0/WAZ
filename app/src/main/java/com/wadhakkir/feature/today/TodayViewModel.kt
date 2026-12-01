@@ -62,6 +62,8 @@ data class TodayState(
     val hasAnyGoal: Boolean = false,
     val goalText: Map<Long, String> = emptyMap(),
     val use24h: Boolean = false,
+    /** Hijri date adjustment (−1/0/+1) for the Today Hijri line. */
+    val hijriAdjustment: Int = 0,
     /** Mandatory daily content — always present on Today. */
     val ayah: Ayah? = null,
     val ayahSaved: Boolean = false,
@@ -148,6 +150,7 @@ class TodayViewModel(
             hasAnyGoal = active.isNotEmpty(),
             goalText = byId.mapValues { it.value.text },
             use24h = s.use24hTime,
+            hijriAdjustment = s.hijriAdjustment,
             ayah = DailyContent.ayahFor(today),
             reflection = DailyContent.reflectionFor(today),
             protectedDayPlan = plan,

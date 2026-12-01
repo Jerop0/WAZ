@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -120,6 +121,7 @@ fun TodayScreen(
     onOpenPrayer: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenWird: () -> Unit,
+    onOpenHijriCalendar: () -> Unit,
     onNewTask: (day: Long) -> Unit,
     onOpenTask: (taskId: Long, occurrenceDay: Long?) -> Unit,
     onOpenMyTime: () -> Unit,
@@ -141,9 +143,32 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "date") {
+                val hijri = remember(state.nowMs, state.hijriAdjustment) {
+                    com.wadhakkir.core.time.HijriDates.from(
+                        com.wadhakkir.core.time.WaDates.localDate(state.nowMs),
+                        state.hijriAdjustment,
+                    )
+                }
                 Column {
                     Text("السلام عليكم", style = MaterialTheme.typography.headlineMedium, color = WaTheme.colors.textPrimary)
                     Text(WaDates.formatFullDate(state.nowMs), style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(onClick = onOpenHijriCalendar).padding(vertical = 2.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.CalendarMonth,
+                            contentDescription = null,
+                            tint = WaTheme.colors.accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.size(WaTheme.spacing.xs))
+                        Text(
+                            hijri.formattedAr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
 
