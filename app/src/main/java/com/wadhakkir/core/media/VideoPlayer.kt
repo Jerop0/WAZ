@@ -19,6 +19,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.wadhakkir.core.designsystem.theme.WaTheme
@@ -29,6 +30,7 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
  * error states, pauses when it leaves composition, and releases the player on dispose so
  * only one video is ever active at a time.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(assetPath: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
