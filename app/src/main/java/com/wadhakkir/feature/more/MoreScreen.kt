@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Mosque
@@ -46,7 +47,7 @@ fun MoreScreen(
             MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، التقويم الهجري، الأذونات، عن التطبيق", onOpenSettings)
             MoreItem(Icons.Outlined.Mosque, "الصلاة", "مواقيت الصلاة اليومية والتذكير", onOpenPrayer)
             MoreItem(Icons.Outlined.MenuBook, "القرآن", "المصحف كاملًا والقراءة في السياق", onOpenQuran)
-            MoreItem(Icons.AutoMirrored.Outlined.MenuBook, "الأحاديث", "تصفّح الأحاديث والبحث فيها", onOpenHadith)
+            MoreItem(Icons.Outlined.Article, "الأحاديث", "تصفّح الأحاديث والبحث فيها", onOpenHadith)
             MoreItem(Icons.Outlined.CenterFocusStrong, "التركيز", "جلسات التركيز", onOpenFocus)
         }
     }
