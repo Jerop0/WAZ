@@ -73,7 +73,6 @@ import com.wadhakkir.feature.prayer.ui.PrayerTrackerScreen
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerViewModel
 import com.wadhakkir.feature.prayer.ui.PrayerLearningScreen
 import com.wadhakkir.feature.prayer.ui.PrayerLearningCategoryScreen
-import com.wadhakkir.feature.prayer.ui.PrayerLearningCategoryViewModel
 import com.wadhakkir.feature.protectedday.ui.CarryForwardScreen
 import com.wadhakkir.feature.protectedday.ui.CarryForwardViewModel
 import com.wadhakkir.feature.protectedday.ui.TemplateEditorScreen
@@ -459,12 +458,10 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                 ) { entry ->
                     val id = entry.arguments?.getString("id") ?: ""
-                    val vm = rememberVm { PrayerLearningCategoryViewModel(container.contentLibraryRepository, id) }
                     PrayerLearningCategoryScreen(
-                        viewModel = vm,
-                        title = com.wadhakkir.feature.prayer.ui.prayerCategoryTitle(id),
+                        repository = container.prayerLearningRepository,
+                        categoryId = id,
                         onBack = { navController.popBackStack() },
-                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
                     )
                 }
 

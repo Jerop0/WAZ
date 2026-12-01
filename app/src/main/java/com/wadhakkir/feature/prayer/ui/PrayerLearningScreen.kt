@@ -2,6 +2,7 @@ package com.wadhakkir.feature.prayer.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,24 +20,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
-import com.wadhakkir.feature.content.data.ContentItemEntity
-import com.wadhakkir.feature.content.data.ContentLibraryRepository
-import com.wadhakkir.feature.content.data.ContentSection
-import com.wadhakkir.feature.library.ui.ContentItemCard
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.prayer.data.PrayerLearningRepository
 
 /** The four distinct concepts, kept separate and in order (never merged into one list). */
 val PRAYER_CATEGORIES: List<Pair<String, String>> = listOf(
@@ -45,8 +40,6 @@ val PRAYER_CATEGORIES: List<Pair<String, String>> = listOf(
     "prayer_obligations" to "واجبات الصلاة",
     "prayer_sunan" to "سنن الصلاة",
 )
-
-fun prayerCategoryTitle(id: String): String = PRAYER_CATEGORIES.firstOrNull { it.first == id }?.second ?: "أحكام الصلاة"
 
 @Composable
 fun PrayerLearningScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit) {
@@ -58,7 +51,7 @@ fun PrayerLearningScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit) {
         ) {
             item(key = "intro") {
                 Text(
-                    "أربعة أبواب منفصلة. يُذكر المصدر والمذهب المعتمد مع كل درس؛ وقد تختلف الأحكام بين المذاهب.",
+                    "أربعة أبواب منفصلة. القوائم وفق المذهب الحنبلي؛ وقد تختلف الأحكام والأعداد بين المذاهب.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
                     modifier = Modifier.padding(bottom = WaTheme.spacing.xs),
                 )
@@ -77,28 +70,12 @@ fun PrayerLearningScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit) {
     }
 }
 
-class PrayerLearningCategoryViewModel(repo: ContentLibraryRepository, topicId: String) : ViewModel() {
-    val items: StateFlow<List<ContentItemEntity>> =
-        repo.itemsByTopic(ContentSection.PRAYER_LEARNING, topicId)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-}
-
 @Composable
-fun PrayerLearningCategoryScreen(
-    viewModel: PrayerLearningCategoryViewModel,
-    title: String,
-    onBack: () -> Unit,
-    onOpenItem: (Long) -> Unit,
-) {
-    val items by viewModel.items.collectAsStateWithLifecycle()
-    WaScreen(title = title, onBack = onBack) { padding ->
-        if (items.isEmpty()) {
-            WaEmptyState(
-                icon = Icons.Outlined.School,
-                title = "لم تُضَف الدروس بعد",
-                body = "سيضيف المشرف دروس «$title» مع ذكر المصدر والمذهب المعتمد.",
-                modifier = Modifier.padding(padding),
-            )
+fun PrayerLearningCategoryScreen(repository: PrayerLearningRepository, categoryId: String, onBack: () -> Unit) {
+    val lesson = remember(categoryId) { repository.lesson(categoryId) }
+    WaScreen(title = lesson?.title ?: "أحكام الصلاة", onBack = onBack) { padding ->
+        if (lesson == null || lesson.items.isEmpty()) {
+            WaEmptyState(icon = Icons.Outlined.School, title = "غير متوفر", body = "تعذّر تحميل هذا الدرس.", modifier = Modifier.padding(padding))
             return@WaScreen
         }
         LazyColumn(
@@ -106,7 +83,42 @@ fun PrayerLearningCategoryScreen(
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
-            items(items, key = { it.id }) { item -> ContentItemCard(item, onClick = { onOpenItem(item.id) }) }
+            item(key = "head") {
+                WaCard {
+                    SectionHeader("${lesson.title} (${WaDates.formatNumber(lesson.items.size.toLong())})")
+                    if (lesson.school.isNotBlank()) {
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
+                        Text("المذهب: ${lesson.school}", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+                    }
+                    if (lesson.note.isNotBlank()) {
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
+                        Text(lesson.note, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                    }
+                }
+            }
+            items(lesson.items.size, key = { it }) { i ->
+                WaCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(28.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(WaDates.formatNumber((i + 1).toLong()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Spacer(Modifier.size(WaTheme.spacing.md))
+                        Text(lesson.items[i], style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            item(key = "src") {
+                if (lesson.source.isNotBlank()) {
+                    Text(
+                        "المصدر: ${lesson.source}",
+                        style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                        modifier = Modifier.fillMaxSize().padding(top = WaTheme.spacing.sm), textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }

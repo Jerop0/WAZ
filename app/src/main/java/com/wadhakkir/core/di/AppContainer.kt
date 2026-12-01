@@ -18,6 +18,7 @@ import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.hadith.data.HadithRepository
 import com.wadhakkir.feature.prayer.data.CityRepository
+import com.wadhakkir.feature.prayer.data.PrayerLearningRepository
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
@@ -79,6 +80,8 @@ class AppContainer(context: Context) {
     val prayerRepository: PrayerRepository = PrayerRepository(database.prayerDao())
 
     val cityRepository: CityRepository = CityRepository(context)
+
+    val prayerLearningRepository: PrayerLearningRepository = PrayerLearningRepository(context)
 
     val prayerLocationPrefs: PrayerLocationPrefs = PrayerLocationPrefs(context)
 
