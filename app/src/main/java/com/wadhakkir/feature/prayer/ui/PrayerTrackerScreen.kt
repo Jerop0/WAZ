@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.wadhakkir.feature.prayer.ui
 
 import androidx.compose.foundation.clickable
@@ -9,29 +11,34 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,217 +49,256 @@ import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.data.CalculationMethod
+import com.wadhakkir.feature.prayer.data.City
+import com.wadhakkir.feature.prayer.data.CityRepository
+import com.wadhakkir.feature.prayer.data.PrayerLocation
+import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
+import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
-import com.wadhakkir.feature.prayer.domain.PrayerConfig
 import com.wadhakkir.feature.prayer.domain.PrayerName
-import com.wadhakkir.feature.prayer.domain.PrayerSchedule
-import com.wadhakkir.feature.prayer.domain.PrayerStatus
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
-/** UI state for the prayer tracker. */
+private fun formatMinute(minute: Int?): String =
+    if (minute == null) "—" else String.format(java.util.Locale("ar"), "%02d:%02d", minute / 60, minute % 60)
+
 data class PrayerTrackerState(
     val today: Long = WaDates.todayEpochDay(),
-    val nowMinute: Int = 0,
-    val prayerRow: PrayerTimeEntity? = null,
-    val status: List<PrayerStatus> = emptyList(),
-    val method: String = CalculationMethod.MWL.name,
-    val city: String = "",
-    val country: String = "",
-    val reminderEnabled: Boolean = true,
+    val row: PrayerTimeEntity? = null,
+    val location: PrayerLocation = PrayerLocation(),
 )
 
 class PrayerTrackerViewModel(
     private val repository: PrayerRepository,
+    private val cityRepository: CityRepository,
+    private val locationPrefs: PrayerLocationPrefs,
+    private val reminderScheduler: PrayerReminderScheduler,
 ) : ViewModel() {
 
-    private val nowFlow = MutableStateFlow(System.currentTimeMillis())
+    private val today = WaDates.todayEpochDay()
+    val cities: List<City> get() = cityRepository.all()
 
     val state: StateFlow<PrayerTrackerState> = combine(
-        nowFlow,
-        repository.observeToday(WaDates.todayEpochDay()),
-    ) { now, row ->
-        val today = WaDates.todayEpochDay()
-        val zone = java.time.ZoneId.systemDefault()
-        val localTime = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalTime()
-        val minute = localTime.hour * 60 + localTime.minute
-        val times = PrayerName.entries.associateWith { row?.minuteOf(it) }
-        val done = PrayerName.entries.filter { row?.isDone(it) == true }.toSet()
-        val status = PrayerSchedule.status(times, done, row?.reminderEnabled ?: true, minute)
-        PrayerTrackerState(
-            today = today,
-            nowMinute = minute,
-            prayerRow = row,
-            status = status,
-            method = row?.method ?: CalculationMethod.MWL.name,
-            city = row?.city ?: "",
-            country = row?.country ?: "",
-            reminderEnabled = row?.reminderEnabled ?: true,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerTrackerState())
+        repository.observeToday(today),
+        locationPrefs.location,
+    ) { row, loc -> PrayerTrackerState(today, row, loc) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerTrackerState())
 
-    fun refreshNow() { nowFlow.value = System.currentTimeMillis() }
+    init { recalc() }
 
-    fun togglePrayer(name: PrayerName, done: Boolean) {
-        viewModelScope.launch { repository.setDone(state.value.today, name, done) }
+    private fun tzHours(): Double {
+        val zone = ZoneId.systemDefault()
+        return zone.rules.getOffset(LocalDate.ofEpochDay(today).atTime(12, 0).atZone(zone).toInstant()).totalSeconds / 3600.0
     }
 
-    fun setConfig(method: String, city: String, country: String) {
+    private fun recalc() {
         viewModelScope.launch {
-            repository.setConfig(
-                state.value.today,
-                PrayerConfig(method = method, city = city.takeIf { it.isNotBlank() }, country = country.takeIf { it.isNotBlank() }, latitude = null, longitude = null),
-                state.value.reminderEnabled,
-            )
+            val loc = locationPrefs.location.first()
+            if (loc.isConfigured) repository.autofillTimes(today, loc, tzHours())
         }
     }
 
-    fun setReminderEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setReminderEnabled(state.value.today, enabled) }
+    fun selectCity(city: City) {
+        viewModelScope.launch {
+            locationPrefs.setCity(city)
+            repository.autofillTimes(today, locationPrefs.location.first(), tzHours())
+            reminderScheduler.scheduleNext()
+        }
     }
 
-    fun setTime(name: PrayerName, minute: Int?) {
-        viewModelScope.launch { repository.setTime(state.value.today, name, minute) }
+    fun setMethod(method: CalculationMethod) {
+        viewModelScope.launch { locationPrefs.setMethod(method); recalc(); reminderScheduler.scheduleNext() }
+    }
+
+    fun setAsrHanafi(hanafi: Boolean) {
+        viewModelScope.launch { locationPrefs.setAsrHanafi(hanafi); recalc(); reminderScheduler.scheduleNext() }
+    }
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { locationPrefs.setRemindersEnabled(enabled); reminderScheduler.scheduleNext() }
+    }
+
+    fun setAdvanceMinutes(minutes: Int) {
+        viewModelScope.launch { locationPrefs.setAdvanceMinutes(minutes); reminderScheduler.scheduleNext() }
+    }
+
+    fun setDone(name: PrayerName, done: Boolean) {
+        viewModelScope.launch { repository.setDone(today, name, done) }
     }
 }
 
 @Composable
-fun PrayerTrackerScreen(
-    viewModel: PrayerTrackerViewModel,
-    onBack: () -> Unit,
-) {
+fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showCityPicker by remember { mutableStateOf(false) }
 
-    WaScreen(
-        title = "صلاة اليوم",
-        onBack = onBack,
-    ) { padding ->
+    WaScreen(title = "الصلاة", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl),
+            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            item(key = "summary") {
-                WaCard {
-                    val done = state.prayerRow?.doneCount ?: 0
-                    Text(
-                        "أُدّيت ${WaDates.formatNumber(done.toLong())} من ٥ صلوات",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = WaTheme.colors.textPrimary,
-                    )
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text(
-                        "سجّل كل صلاة بنفسك. لا نفترض صلاةً نيابةً عنك.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WaTheme.colors.textSecondary,
-                    )
-                }
+            item(key = "location") { LocationCard(state.location, onPickCity = { showCityPicker = true }) }
+            if (state.location.isConfigured) {
+                item(key = "times") { TimesCard(state.row, viewModel) }
+                item(key = "method") { MethodCard(state.location, viewModel) }
+                item(key = "reminders") { RemindersCard(state.location, viewModel) }
             }
+        }
+    }
 
-            item(key = "prayers") {
-                WaCard {
-                    SectionHeader("الصلوات")
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    PrayerName.entries.forEachIndexed { index, name ->
-                        if (index > 0) HorizontalDivider(color = WaTheme.colors.border)
-                        val status = state.status.firstOrNull { it.name == name }
-                        val done = status?.done ?: (state.prayerRow?.isDone(name) == true)
-                        PrayerRow(
-                            name = name,
-                            scheduledMinute = status?.scheduledMinute ?: state.prayerRow?.minuteOf(name),
-                            done = done,
-                            overdue = status?.overdue ?: false,
-                            onToggle = { viewModel.togglePrayer(name, !done) },
-                            onTimeClick = { viewModel.setTime(name, (it + 30) % (24 * 60)) }, // simple rotate; real UI would use picker
-                        )
-                    }
-                }
+    if (showCityPicker) {
+        CityPickerDialog(
+            cities = viewModel.cities,
+            onPick = { viewModel.selectCity(it); showCityPicker = false },
+            onDismiss = { showCityPicker = false },
+        )
+    }
+}
+
+@Composable
+private fun LocationCard(location: PrayerLocation, onPickCity: () -> Unit) {
+    WaCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.size(WaTheme.spacing.sm))
+            Column(Modifier.weight(1f)) {
+                SectionHeader("المدينة")
+                Text(
+                    if (location.isConfigured) "${location.cityAr}، ${location.countryAr}" else "اختر مدينتك لحساب المواقيت (بدون تحديد الموقع)",
+                    style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                )
             }
+        }
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        WaPrimaryButton(text = if (location.isConfigured) "تغيير المدينة" else "اختيار المدينة", onClick = onPickCity, modifier = Modifier.fillMaxWidth())
+    }
+}
 
-            item(key = "settings") {
-                WaCard {
-                    SectionHeader("الإعدادات")
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = WaTheme.colors.textSecondary)
-                        Spacer(Modifier.size(WaTheme.spacing.sm))
-                        OutlinedTextField(
-                            value = state.city,
-                            onValueChange = { viewModel.setConfig(state.method, it, state.country) },
-                            label = { Text("المدينة") },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = WaTheme.colors.textSecondary)
-                        Spacer(Modifier.size(WaTheme.spacing.sm))
-                        OutlinedTextField(
-                            value = state.country,
-                            onValueChange = { viewModel.setConfig(state.method, state.city, it) },
-                            label = { Text("الدولة") },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            if (state.reminderEnabled) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff,
-                            contentDescription = null,
-                            tint = WaTheme.colors.textSecondary,
-                        )
-                        Spacer(Modifier.size(WaTheme.spacing.sm))
-                        Text("تذكير بالصلاة الفائتة", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Switch(checked = state.reminderEnabled, onCheckedChange = { viewModel.setReminderEnabled(it) })
-                    }
-                }
+@Composable
+private fun TimesCard(row: PrayerTimeEntity?, viewModel: PrayerTrackerViewModel) {
+    WaCard {
+        SectionHeader("مواقيت اليوم")
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        PrayerName.entries.forEachIndexed { i, p ->
+            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
+            val minute = row?.minuteOf(p)
+            val done = row?.isDone(p) == true
+            Row(
+                Modifier.fillMaxWidth().clickable { viewModel.setDone(p, !done) }.padding(vertical = WaTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = if (done) "تمت" else "لم تتم",
+                    tint = if (done) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                )
+                Spacer(Modifier.size(WaTheme.spacing.sm))
+                Text(p.labelAr, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), color = WaTheme.colors.textPrimary)
+                Text(formatMinute(minute), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
 
 @Composable
-private fun PrayerRow(
-    name: PrayerName,
-    scheduledMinute: Int?,
-    done: Boolean,
-    overdue: Boolean,
-    onToggle: () -> Unit,
-    onTimeClick: (Int) -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = WaTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
-    ) {
-        IconButton(onClick = onToggle) {
-            Icon(
-                if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                contentDescription = if (done) "تمت" else "لم تُؤدَّ بعد",
-                tint = if (done) WaTheme.colors.accent else if (overdue) WaTheme.colors.error else WaTheme.colors.textSecondary,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            Text(name.labelAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
-            if (scheduledMinute != null) {
-                Text(formatMinute(scheduledMinute), style = MaterialTheme.typography.labelMedium, color = if (overdue) WaTheme.colors.error else WaTheme.colors.textSecondary)
+private fun MethodCard(location: PrayerLocation, viewModel: PrayerTrackerViewModel) {
+    WaCard {
+        SectionHeader("طريقة الحساب")
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        CalculationMethod.entries.filter { it != CalculationMethod.CUSTOM }.forEach { m ->
+            Row(
+                Modifier.fillMaxWidth().clickable { viewModel.setMethod(m) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (location.calcMethod == m) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (location.calcMethod == m) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                )
+                Spacer(Modifier.size(WaTheme.spacing.sm))
+                Text(methodLabel(m), style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
             }
         }
-        IconButton(onClick = { scheduledMinute?.let { onTimeClick(it) } }) {
-            Icon(Icons.Outlined.Schedule, contentDescription = "تعديل الوقت", tint = WaTheme.colors.textSecondary)
+        HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("مذهب العصر: الحنفي", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), color = WaTheme.colors.textPrimary)
+            Switch(checked = location.asrHanafi, onCheckedChange = { viewModel.setAsrHanafi(it) })
         }
     }
 }
 
-private fun formatMinute(minute: Int): String {
-    val h = minute / 60
-    val m = minute % 60
-    return String.format("%02d:%02d", h, m)
+@Composable
+private fun RemindersCard(location: PrayerLocation, viewModel: PrayerTrackerViewModel) {
+    WaCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionHeader("تذكير قبل الصلاة")
+                Text(
+                    "تنبيه هادئ قبل دخول وقت كل صلاة.",
+                    style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+                )
+            }
+            Switch(checked = location.remindersEnabled, onCheckedChange = { viewModel.setRemindersEnabled(it) })
+        }
+        if (location.remindersEnabled) {
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            Text("قبل الوقت بـ ${WaDates.formatNumber(location.advanceMinutes.toLong())} دقيقة", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
+            Slider(
+                value = location.advanceMinutes.toFloat(),
+                onValueChange = { viewModel.setAdvanceMinutes(it.toInt()) },
+                valueRange = 0f..45f, steps = 44,
+            )
+            Text(
+                "قد يؤخّر Android/المصنّع التنبيه قليلًا بسبب وضع توفير الطاقة.",
+                style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CityPickerDialog(cities: List<City>, onPick: (City) -> Unit, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(query) { if (query.isBlank()) cities else cities.filter { it.nameAr.contains(query) || it.countryAr.contains(query) } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } },
+        title = { Text("اختر المدينة") },
+        text = {
+            Column {
+                OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("بحث") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(WaTheme.spacing.sm))
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                    items(filtered, key = { it.displayAr }) { c ->
+                        Text(
+                            c.displayAr,
+                            modifier = Modifier.fillMaxWidth().clickable { onPick(c) }.padding(vertical = WaTheme.spacing.sm),
+                            style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary,
+                        )
+                        HorizontalDivider(color = WaTheme.colors.border)
+                    }
+                }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
+}
+
+private fun methodLabel(m: CalculationMethod): String = when (m) {
+    CalculationMethod.MWL -> "رابطة العالم الإسلامي"
+    CalculationMethod.ISNA -> "أمريكا الشمالية (ISNA)"
+    CalculationMethod.EGYPT -> "الهيئة المصرية"
+    CalculationMethod.MAKKAH -> "أم القرى (مكة)"
+    CalculationMethod.KARACHI -> "كراتشي"
+    CalculationMethod.TEHRAN -> "طهران"
+    CalculationMethod.JAFARI -> "الجعفري"
+    CalculationMethod.CUSTOM -> "مخصّص"
 }

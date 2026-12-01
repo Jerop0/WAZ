@@ -43,6 +43,20 @@ import com.wadhakkir.feature.focus.ui.FocusScreen
 import com.wadhakkir.feature.focus.ui.FocusViewModel
 import com.wadhakkir.feature.hijri.ui.HijriCalendarScreen
 import com.wadhakkir.feature.hijri.ui.HijriCalendarViewModel
+import com.wadhakkir.feature.content.data.ContentSection
+import com.wadhakkir.feature.library.ui.ContentDetailScreen
+import com.wadhakkir.feature.library.ui.ContentDetailViewModel
+import com.wadhakkir.feature.library.ui.ContentSectionScreen
+import com.wadhakkir.feature.library.ui.ContentSectionViewModel
+import com.wadhakkir.feature.intention.ui.IntentionHeader
+import com.wadhakkir.feature.hadith.ui.HadithListScreen
+import com.wadhakkir.feature.hadith.ui.HadithListViewModel
+import com.wadhakkir.feature.hadith.ui.HadithDetailScreen
+import com.wadhakkir.feature.hadith.ui.HadithDetailViewModel
+import com.wadhakkir.feature.quran.ui.QuranSurahListScreen
+import com.wadhakkir.feature.quran.ui.QuranSurahListViewModel
+import com.wadhakkir.feature.quran.ui.QuranReaderScreen
+import com.wadhakkir.feature.quran.ui.QuranReaderViewModel
 import com.wadhakkir.feature.learning.ui.LearningSessionScreen
 import com.wadhakkir.feature.learning.ui.LearningSessionViewModel
 import com.wadhakkir.feature.more.MoreScreen
@@ -81,7 +95,6 @@ import com.wadhakkir.feature.tasks.ui.ArchivedTasksScreen
 import com.wadhakkir.feature.tasks.ui.ArchivedTasksViewModel
 import com.wadhakkir.feature.tasks.ui.TaskEditorScreen
 import com.wadhakkir.feature.tasks.ui.TaskEditorViewModel
-import com.wadhakkir.feature.today.TODAY_STEP_LEVEL
 import com.wadhakkir.feature.today.TodayScreen
 import com.wadhakkir.feature.today.TodayViewModel
 
@@ -157,31 +170,69 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 composable(TopDestination.TODAY.route) {
                     val vm = rememberVm {
                         TodayViewModel(
-                            repo, tasks, content,
-                            protectedDay, prayer, dailyQuran, dhikr,
+                            content, prayer,
+                            container.accountabilityRepository, container.hadithRepository,
                             settingsFlow,
                         )
                     }
                     TodayScreen(
                         viewModel = vm,
-                        onOpenGoal = { navController.navigate(Routes.goalDetail(it)) },
-                        onWriteLifePurpose = { navController.navigate(Routes.goalEdit(level = PurposeLevel.LIFE)) },
-                        onAddTodaysGoal = { navController.navigate(Routes.goalEdit(level = PurposeLevel.DAILY, today = true)) },
-                        onAddStep = { navController.navigate(Routes.goalEdit(level = TODAY_STEP_LEVEL)) },
-                        onOpenPurpose = { navController.openTab(TopDestination.PURPOSE) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onOpenProtectedDay = { navController.navigate(Routes.PROTECTED_DAY) },
-                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
-                        onOpenQuran = { navController.navigate(Routes.DAILY_QURAN) },
-                        onOpenWird = { navController.navigate(Routes.MY_WIRD) },
+                        onOpenMore = { navController.navigate(Routes.MORE) },
                         onOpenHijriCalendar = { navController.navigate(Routes.HIJRI_CALENDAR) },
-                        onNewTask = { day -> navController.navigate(Routes.taskEdit(day = day)) },
-                        onOpenTask = { id, occ -> navController.navigate(Routes.taskEdit(taskId = id, occurrence = occ)) },
-                        onOpenMyTime = { navController.openTab(TopDestination.MY_TIME) },
+                        onOpenQuranAt = { surah, ayah -> navController.navigate(Routes.quranReader(surah, ayah)) },
+                        onOpenHadith = { navController.navigate(Routes.HADITH_LIST) },
                     )
                 }
 
-                composable(TopDestination.PURPOSE.route) {
+                composable(TopDestination.POSTS.route) {
+                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.POSTS) }
+                    ContentSectionScreen(
+                        title = "المنشورات", viewModel = vm,
+                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                        onOpenMore = { navController.navigate(Routes.MORE) },
+                    )
+                }
+
+                composable(TopDestination.CHARACTER.route) {
+                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.CHARACTER) }
+                    ContentSectionScreen(
+                        title = "حسن الخلق", viewModel = vm,
+                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                        onOpenMore = { navController.navigate(Routes.MORE) },
+                    )
+                }
+
+                composable(TopDestination.INTENTION.route) {
+                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.INTENTION) }
+                    ContentSectionScreen(
+                        title = "النية", viewModel = vm,
+                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                        onOpenMore = { navController.navigate(Routes.MORE) },
+                        header = { IntentionHeader() },
+                    )
+                }
+
+                composable(
+                    Routes.CONTENT_DETAIL,
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) { entry ->
+                    val id = entry.arguments?.getLong("id") ?: 0L
+                    val vm = rememberVm { ContentDetailViewModel(container.contentLibraryRepository, id) }
+                    ContentDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.MORE) {
+                    MoreScreen(
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenQuran = { navController.navigate(Routes.QURAN_SURAHS) },
+                        onOpenHadith = { navController.navigate(Routes.HADITH_LIST) },
+                        onOpenFocus = { navController.navigate(Routes.FOCUS) },
+                    )
+                }
+
+                composable(Routes.PURPOSE) {
                     val vm = rememberVm { PurposeHubViewModel(repo, tasks) }
                     PurposeHubScreen(
                         viewModel = vm,
@@ -194,7 +245,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     )
                 }
 
-                composable(TopDestination.MY_TIME.route) {
+                composable(Routes.MY_TIME) {
                     val vm = rememberVm { MyTimeViewModel(tasks, repo, availability, settingsFlow) }
                     MyTimeScreen(
                         viewModel = vm,
@@ -212,21 +263,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                     AvailabilityScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
-                composable(TopDestination.FOCUS.route) {
+                composable(Routes.FOCUS) {
                     val vm = rememberVm { FocusViewModel(focus, repo, protectedDay, tasks) }
                     FocusScreen(viewModel = vm, onOpenSettings = { navController.navigate(Routes.SETTINGS) })
-                }
-
-                composable(TopDestination.MORE.route) {
-                    MoreScreen(
-                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onOpenWorship = { navController.navigate(Routes.PRAYER_TRACKER) },
-                        onOpenReminder = { navController.navigate(Routes.REMINDER) },
-                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
-                        onOpenQuran = { navController.navigate(Routes.DAILY_QURAN) },
-                        onOpenWird = { navController.navigate(Routes.MY_WIRD) },
-                        onOpenLearning = { navController.navigate(Routes.learningSession()) },
-                    )
                 }
 
                 composable(Routes.SETTINGS) {
@@ -365,13 +404,57 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                 }
 
                 composable(Routes.PRAYER_TRACKER) {
-                    val vm = rememberVm { PrayerTrackerViewModel(prayer) }
+                    val vm = rememberVm {
+                        PrayerTrackerViewModel(
+                            prayer, container.cityRepository, container.prayerLocationPrefs, container.prayerReminderScheduler,
+                        )
+                    }
                     PrayerTrackerScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.DAILY_QURAN) {
                     val vm = rememberVm { DailyQuranViewModel(dailyQuran) }
                     DailyQuranScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.HADITH_LIST) {
+                    val vm = rememberVm { HadithListViewModel(container.hadithRepository) }
+                    HadithListScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpen = { navController.navigate(Routes.hadithDetail(it)) },
+                    )
+                }
+
+                composable(
+                    Routes.HADITH_DETAIL,
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) { entry ->
+                    val id = entry.arguments?.getLong("id") ?: 0L
+                    val vm = rememberVm { HadithDetailViewModel(container.hadithRepository, id) }
+                    HadithDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.QURAN_SURAHS) {
+                    val vm = rememberVm { QuranSurahListViewModel(container.quranTextRepository) }
+                    QuranSurahListScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenSurah = { navController.navigate(Routes.quranReader(it)) },
+                    )
+                }
+
+                composable(
+                    Routes.QURAN_READER,
+                    arguments = listOf(
+                        navArgument("surah") { type = NavType.IntType },
+                        navArgument("ayah") { type = NavType.IntType; defaultValue = -1 },
+                    ),
+                ) { entry ->
+                    val surah = entry.arguments?.getInt("surah") ?: 1
+                    val ayah = entry.arguments?.getInt("ayah")?.takeIf { it > 0 }
+                    val vm = rememberVm { QuranReaderViewModel(container.quranTextRepository, surah, ayah) }
+                    QuranReaderScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.HIJRI_CALENDAR) {
@@ -433,7 +516,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
                         onBack = { navController.popBackStack() },
                         onStartFocus = { resourceId, title, minutes ->
                             scope.launch { focus.start(title, minutes, purposeId = null, taskId = null) }
-                            navController.openTab(TopDestination.FOCUS)
+                            navController.navigate(Routes.FOCUS)
                         },
                     )
                 }

@@ -1,26 +1,23 @@
 package com.wadhakkir.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
 /**
- * Bottom navigation, centred on the product pillars: Today, Purpose, Time, Focus.
- * Secondary tools (Worship, Zad, Library, Alarms) and Settings live under المزيد.
- * MY PURPOSE is a permanent tab; Focus is first-class; Settings is one tap from the
- * gear on every primary tab and from المزيد.
+ * V1 bottom navigation — exactly four destinations: اليوم, المنشورات, حسن الخلق, النية.
+ * Secondary tools (الصلاة, القرآن, الأحاديث, التركيز) and الإعدادات live under المزيد,
+ * reached from the top-bar action on each tab. See docs/HANDOFF_V1_RESTRUCTURE.md §3.
  */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", Icons.Outlined.Home),
-    PURPOSE("purpose", "غايتي", Icons.Outlined.Explore),
-    MY_TIME("mytime", "وقتي", Icons.Outlined.CalendarMonth),
-    FOCUS("focus", "التركيز", Icons.Outlined.CenterFocusStrong),
-    MORE("more", "المزيد", Icons.Outlined.GridView),
+    POSTS("posts", "المنشورات", Icons.Outlined.MenuBook),
+    CHARACTER("character", "حسن الخلق", Icons.Outlined.Favorite),
+    INTENTION("intention", "النية", Icons.Outlined.Spa),
 }
 
 object Routes {
@@ -28,6 +25,22 @@ object Routes {
     fun onboarding(replay: Boolean) = "onboarding?replay=$replay"
 
     const val SETTINGS = "settings"
+    const val MORE = "more"
+    const val PURPOSE = "purpose"
+    const val MY_TIME = "mytime"
+    const val FOCUS = "focus"
+
+    const val CONTENT_DETAIL = "content/{id}"
+    fun contentDetail(id: Long) = "content/$id"
+
+    const val HADITH_LIST = "hadith_list"
+    const val HADITH_DETAIL = "hadith/{id}"
+    fun hadithDetail(id: Long) = "hadith/$id"
+
+    const val QURAN_SURAHS = "quran_surahs"
+    const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}"
+    fun quranReader(surah: Int, ayah: Int? = null) = "quran_reader/$surah?ayah=${ayah ?: -1}"
+
     const val REFLECTIONS = "reflections"
     const val ARCHIVED = "archived_goals"
     const val WORSHIP = "worship"
