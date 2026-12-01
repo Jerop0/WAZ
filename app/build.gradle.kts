@@ -13,8 +13,10 @@ android {
         applicationId = "com.wadhakkir"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // Single source of truth. Bump versionCode monotonically (never reset); use a
+        // semantic versionName. See downloads/versions/README.md for the release procedure.
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }

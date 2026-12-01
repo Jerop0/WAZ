@@ -22,6 +22,11 @@ import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
 import com.wadhakkir.navigation.AppRoot
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Intent extra carrying an in-app route to deep-link to (set by content notifications). */
+        const val EXTRA_OPEN_ROUTE = "open_route"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install the WaZaker splash BEFORE super.onCreate so the system draws the branded
         // splash (brand background + standalone symbol) instead of the platform default.
@@ -53,7 +58,11 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 WaDhakkirTheme(darkTheme = dark) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        if (s == null) WaLoading() else AppRoot(container = container, startOnboarding = !s.onboardingCompleted)
+                        if (s == null) WaLoading() else AppRoot(
+                            container = container,
+                            startOnboarding = !s.onboardingCompleted,
+                            initialRoute = intent?.getStringExtra(EXTRA_OPEN_ROUTE),
+                        )
                     }
                 }
             }

@@ -106,8 +106,12 @@ private inline fun <reified VM : ViewModel> rememberVm(crossinline create: () ->
 private val tabRoutes = TopDestination.entries.map { it.route }.toSet()
 
 @Composable
-fun AppRoot(container: AppContainer, startOnboarding: Boolean) {
+fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: String? = null) {
     val navController = rememberNavController()
+    // Deep-link from a content notification: navigate once after the graph is set up.
+    androidx.compose.runtime.LaunchedEffect(initialRoute) {
+        if (initialRoute != null) runCatching { navController.navigate(initialRoute) }
+    }
     // Captured once: changing NavHost's start destination later would reset navigation.
     val start = remember { if (startOnboarding) Routes.ONBOARDING else TopDestination.TODAY.route }
     val repo = container.purposeRepository
