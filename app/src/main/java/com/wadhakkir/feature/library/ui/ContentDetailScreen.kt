@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.library.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,11 +16,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaLoading
+import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.media.VideoPlayer
@@ -47,8 +51,16 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
         ) {
             Text(it.titleAr, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary)
 
-            if (it.typeEnum == ContentType.VIDEO && it.videoAssetPath != null) {
-                VideoPlayer(assetPath = it.videoAssetPath)
+            if (it.typeEnum == ContentType.VIDEO) {
+                val assetPath = it.videoAssetPath
+                val url = it.videoUrl
+                when {
+                    // Bundled clip: plays offline, in-app.
+                    assetPath != null -> VideoPlayer(assetPath = assetPath)
+                    // External reference (e.g. YouTube): opened outside the app, never embedded
+                    // or claimed as bundled/offline.
+                    !url.isNullOrBlank() -> ExternalVideoCard(url = url)
+                }
             }
 
             if (!it.referenceAr.isNullOrBlank()) {
@@ -71,6 +83,36 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
                 }
             }
             Text(typeLabel(it.typeEnum), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
+        }
+    }
+}
+
+/**
+ * Honest affordance for an EXTERNAL video reference (e.g. YouTube). We never embed it or claim
+ * it is bundled/offline — we clearly say it opens outside the app and needs the internet, then
+ * launch the viewer's browser/YouTube via an ACTION_VIEW intent.
+ */
+@Composable
+private fun ExternalVideoCard(url: String) {
+    val context = LocalContext.current
+    WaCard {
+        Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+            Text(
+                "فيديو خارجي على يوتيوب — يُفتح خارج التطبيق ويتطلب اتصالاً بالإنترنت.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = WaTheme.colors.textSecondary,
+            )
+            WaPrimaryButton(
+                text = "فتح الفيديو على يوتيوب",
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+            )
         }
     }
 }

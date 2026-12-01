@@ -52,7 +52,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite.
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite · v11 content library · v12 daily_accountability · v13 hadith · v14 quran text · v15 quran_bookmark · v16 prayer-learning topics · v17 character_neighbors topic · v18 +content_item.videoUrl.
  */
 @Database(
     entities = [
@@ -81,7 +81,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         QuranAyahEntity::class,
         QuranBookmarkEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

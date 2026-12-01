@@ -141,6 +141,17 @@ class DatabaseMigrationTest {
                 ),
             )
             assertEquals(1, db.contentLibraryDao().observeItems("POSTS").first().size)
+            // v18 content_item.videoUrl exists and round-trips (external video reference).
+            val videoItemId = db.contentLibraryDao().upsertItem(
+                com.wadhakkir.feature.content.data.ContentItemEntity(
+                    section = "POSTS", topicId = "death_hereafter", type = "VIDEO", titleAr = "ف",
+                    videoUrl = "https://www.youtube.com/watch?v=sc6mWlEgLUU",
+                ),
+            )
+            assertEquals(
+                "https://www.youtube.com/watch?v=sc6mWlEgLUU",
+                db.contentLibraryDao().getItem(videoItemId)?.videoUrl,
+            )
             // v12 accountability.
             db.accountabilityDao().upsert(
                 com.wadhakkir.feature.accountability.data.AccountabilityEntity(dateEpochDay = 20_000, updatedAtMs = 1),
@@ -161,7 +172,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(17, db.openHelper.readableDatabase.version)
+            assertEquals(18, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -172,7 +183,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(17, db.openHelper.readableDatabase.version)
+            assertEquals(18, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

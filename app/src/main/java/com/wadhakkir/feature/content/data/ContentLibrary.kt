@@ -43,8 +43,9 @@ data class ContentItemEntity(
     val sourceAr: String? = null,     // source / reference
     val referenceAr: String? = null,  // exact verse / hadith reference when applicable
     val gradeAr: String? = null,      // hadith grade — ONLY if owner supplies it
-    val videoAssetPath: String? = null,
+    val videoAssetPath: String? = null,       // bundled offline asset (ExoPlayer)
     val videoThumbAssetPath: String? = null,
+    val videoUrl: String? = null,             // external video reference (e.g. YouTube) — NEVER claimed as bundled/offline
     val publishedAtMs: Long = 0,
     val sortOrder: Int = 0,
 ) {

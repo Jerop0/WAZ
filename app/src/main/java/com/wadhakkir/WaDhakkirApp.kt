@@ -48,11 +48,15 @@ class WaDhakkirApp : Application() {
         )
         container.adhkarReminderScheduler.scheduleNext()
 
-        // One-time offline seed of bundled content (idempotent): Quran text + hadith library.
+        // One-time offline seed of bundled content (idempotent): Quran text + hadith library +
+        // Posts content (three categories, owner-approved articles & videos).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { QuranSeeder(this@WaDhakkirApp, container.quranTextRepository).seedIfNeeded() }
             runCatching {
                 com.wadhakkir.feature.hadith.data.HadithSeeder(this@WaDhakkirApp, container.hadithRepository).seedIfNeeded()
+            }
+            runCatching {
+                com.wadhakkir.feature.content.data.ContentSeeder(this@WaDhakkirApp, container.contentLibraryRepository).seedIfNeeded()
             }
         }
     }
