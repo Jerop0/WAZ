@@ -11,7 +11,14 @@ import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.focus.data.FocusRepository
 import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
+import com.wadhakkir.feature.accountability.data.AccountabilityRepository
+import com.wadhakkir.feature.content.data.ContentLibraryRepository
+import com.wadhakkir.feature.hadith.data.HadithRepository
+import com.wadhakkir.feature.prayer.data.CityRepository
+import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
+import com.wadhakkir.feature.quran.data.QuranTextRepository
 import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
 import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
 import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
@@ -66,6 +73,23 @@ class AppContainer(context: Context) {
     val appSelectionRepository: AppSelectionRepository = AppSelectionRepository(context)
 
     val prayerRepository: PrayerRepository = PrayerRepository(database.prayerDao())
+
+    val cityRepository: CityRepository = CityRepository(context)
+
+    val prayerLocationPrefs: PrayerLocationPrefs = PrayerLocationPrefs(context)
+
+    val prayerReminderScheduler: PrayerReminderScheduler =
+        PrayerReminderScheduler(context, prayerRepository, prayerLocationPrefs)
+
+    val contentLibraryRepository: ContentLibraryRepository =
+        ContentLibraryRepository(database.contentLibraryDao())
+
+    val accountabilityRepository: AccountabilityRepository =
+        AccountabilityRepository(database.accountabilityDao())
+
+    val hadithRepository: HadithRepository = HadithRepository(database.hadithDao())
+
+    val quranTextRepository: QuranTextRepository = QuranTextRepository(database.quranTextDao())
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 

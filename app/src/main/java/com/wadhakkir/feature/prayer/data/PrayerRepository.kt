@@ -4,8 +4,10 @@ import com.wadhakkir.feature.prayer.domain.PrayerConfig
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
 import com.wadhakkir.feature.prayer.domain.PrayerStatus
+import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 /**
  * Repository for daily prayer times and completion.
@@ -62,6 +64,39 @@ class PrayerRepository(
     suspend fun setReminderEnabled(epochDay: Long, enabled: Boolean) {
         val current = getOrCreateToday(epochDay)
         dao.upsert(current.copy(reminderEnabled = enabled, updatedAtMs = clock()))
+    }
+
+    /**
+     * Compute today's five prayer times from the selected location and store them. Keeps
+     * existing done flags; only overwrites times/location. No-op if location unconfigured.
+     */
+    suspend fun autofillTimes(epochDay: Long, location: PrayerLocation, timezoneOffsetHours: Double) {
+        if (!location.isConfigured) return
+        val times = PrayerTimes.compute(
+            date = LocalDate.ofEpochDay(epochDay),
+            latitude = location.lat!!,
+            longitude = location.lon!!,
+            timezoneOffsetHours = timezoneOffsetHours,
+            method = location.calcMethod,
+            asr = location.asrMethod,
+        )
+        if (times.isEmpty()) return
+        val current = getOrCreateToday(epochDay)
+        dao.upsert(
+            current.copy(
+                fajrMinute = times[PrayerName.FAJR],
+                dhuhrMinute = times[PrayerName.DHUHR],
+                asrMinute = times[PrayerName.ASR],
+                maghribMinute = times[PrayerName.MAGHRIB],
+                ishaMinute = times[PrayerName.ISHA],
+                city = location.cityAr,
+                country = location.countryAr,
+                latitude = location.lat,
+                longitude = location.lon,
+                method = location.method,
+                updatedAtMs = clock(),
+            ),
+        )
     }
 
     /** Compute UI-ready status for each prayer at [nowMinute]. */

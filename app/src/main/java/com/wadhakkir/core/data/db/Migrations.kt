@@ -234,8 +234,89 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+/**
+ * v11 — content library (topics + items) for Posts / Good Character / Intention. Starter
+ * topic rows are seeded (structure, not religious claims); zero content items.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `content_topic` (" +
+                "`id` TEXT PRIMARY KEY NOT NULL, `section` TEXT NOT NULL, " +
+                "`titleAr` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+                "`enabled` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `content_item` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`section` TEXT NOT NULL, `topicId` TEXT, `type` TEXT NOT NULL, " +
+                "`titleAr` TEXT NOT NULL, `bodyAr` TEXT, `coverAssetPath` TEXT, " +
+                "`authorAr` TEXT, `sourceAr` TEXT, `referenceAr` TEXT, `gradeAr` TEXT, " +
+                "`videoAssetPath` TEXT, `videoThumbAssetPath` TEXT, " +
+                "`publishedAtMs` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL)",
+        )
+        // Seed starter topics (structure only).
+        val topics = listOf(
+            Triple("death_hereafter", "POSTS", "الموت والآخرة"),
+            Triple("repentance_istighfar", "POSTS", "التوبة والاستغفار"),
+            Triple("provision_trust", "POSTS", "الرزق والتوكل"),
+            Triple("character_general", "CHARACTER", "حسن الخلق"),
+            Triple("intention_general", "INTENTION", "النية والإخلاص"),
+        )
+        topics.forEachIndexed { i, (id, section, title) ->
+            db.execSQL(
+                "INSERT OR IGNORE INTO `content_topic` (`id`,`section`,`titleAr`,`sortOrder`,`enabled`) " +
+                    "VALUES ('$id','$section','$title',$i,1)",
+            )
+        }
+    }
+}
+
+/** v12 — daily self-accountability (adhkar + Quran) for حاسب نفسك. */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `daily_accountability` (" +
+                "`dateEpochDay` INTEGER PRIMARY KEY NOT NULL, " +
+                "`wirdAdhkar` INTEGER NOT NULL, `morningAdhkar` INTEGER NOT NULL, " +
+                "`eveningAdhkar` INTEGER NOT NULL, `sleepAdhkar` INTEGER NOT NULL, " +
+                "`quran` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        )
+    }
+}
+
+/** v13 — hadith library (owner-supplied dataset; empty until seeded). */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `hadith` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`collectionAr` TEXT NOT NULL, `numberAr` TEXT, `textAr` TEXT NOT NULL, " +
+                "`gradeAr` TEXT, `narratorAr` TEXT, `topicId` TEXT, `sourceAr` TEXT, " +
+                "`explanationAr` TEXT)",
+        )
+    }
+}
+
+/** v14 — complete Quran text (surahs + ayat; owner-supplied dataset, empty until seeded). */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `quran_surah` (" +
+                "`number` INTEGER PRIMARY KEY NOT NULL, `nameAr` TEXT NOT NULL, " +
+                "`ayahCount` INTEGER NOT NULL, `revelationPlaceAr` TEXT)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `quran_ayah` (" +
+                "`ref` TEXT PRIMARY KEY NOT NULL, `surah` INTEGER NOT NULL, " +
+                "`ayah` INTEGER NOT NULL, `textAr` TEXT NOT NULL)",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
+    MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
 )

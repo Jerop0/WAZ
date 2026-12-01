@@ -133,7 +133,30 @@ class DatabaseMigrationTest {
             )
             db.reminderSentenceDao().addFavorite("USER", userSentenceId)
             assertEquals(1, db.reminderSentenceDao().getFavorites().size)
-            assertEquals(10, db.openHelper.readableDatabase.version)
+            // v11 content library: starter topics seeded; items table works.
+            assertTrue(db.contentLibraryDao().observeTopics("POSTS").first().size >= 3)
+            db.contentLibraryDao().upsertItem(
+                com.wadhakkir.feature.content.data.ContentItemEntity(
+                    section = "POSTS", topicId = "death_hereafter", type = "ARTICLE", titleAr = "ع",
+                ),
+            )
+            assertEquals(1, db.contentLibraryDao().observeItems("POSTS").first().size)
+            // v12 accountability.
+            db.accountabilityDao().upsert(
+                com.wadhakkir.feature.accountability.data.AccountabilityEntity(dateEpochDay = 20_000, updatedAtMs = 1),
+            )
+            assertEquals(true, db.accountabilityDao().get(20_000) != null)
+            // v13 hadith.
+            db.hadithDao().insert(
+                com.wadhakkir.feature.hadith.data.HadithEntity(collectionAr = "ص", textAr = "ن"),
+            )
+            assertEquals(1, db.hadithDao().count())
+            // v14 quran text.
+            db.quranTextDao().insertSurahs(
+                listOf(com.wadhakkir.feature.quran.data.QuranSurahEntity(1, "الفاتحة", 7)),
+            )
+            assertEquals(1, db.quranTextDao().surahCount())
+            assertEquals(14, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -144,7 +167,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(10, db.openHelper.readableDatabase.version)
+            assertEquals(14, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

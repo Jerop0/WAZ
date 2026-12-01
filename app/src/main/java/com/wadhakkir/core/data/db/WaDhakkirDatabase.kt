@@ -5,9 +5,19 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.wadhakkir.feature.adhkar.data.DhikrDao
 import com.wadhakkir.feature.adhkar.data.DhikrEntity
+import com.wadhakkir.feature.accountability.data.AccountabilityDao
+import com.wadhakkir.feature.accountability.data.AccountabilityEntity
 import com.wadhakkir.feature.availability.data.AvailabilityDao
 import com.wadhakkir.feature.availability.data.AvailabilityEntity
 import com.wadhakkir.feature.content.data.ContentDao
+import com.wadhakkir.feature.content.data.ContentItemEntity
+import com.wadhakkir.feature.content.data.ContentLibraryDao
+import com.wadhakkir.feature.content.data.ContentTopicEntity
+import com.wadhakkir.feature.hadith.data.HadithDao
+import com.wadhakkir.feature.hadith.data.HadithEntity
+import com.wadhakkir.feature.quran.data.QuranAyahEntity
+import com.wadhakkir.feature.quran.data.QuranSurahEntity
+import com.wadhakkir.feature.quran.data.QuranTextDao
 import com.wadhakkir.feature.focus.data.FocusDao
 import com.wadhakkir.feature.focus.data.FocusSessionEntity
 import com.wadhakkir.feature.content.data.SavedAyahEntity
@@ -61,8 +71,14 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         LearningResourceEntity::class,
         ReminderUserSentenceEntity::class,
         ReminderFavoriteEntity::class,
+        ContentTopicEntity::class,
+        ContentItemEntity::class,
+        AccountabilityEntity::class,
+        HadithEntity::class,
+        QuranSurahEntity::class,
+        QuranAyahEntity::class,
     ],
-    version = 10,
+    version = 14,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -79,6 +95,10 @@ abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun dhikrDao(): DhikrDao
     abstract fun learningResourceDao(): LearningResourceDao
     abstract fun reminderSentenceDao(): ReminderSentenceDao
+    abstract fun contentLibraryDao(): ContentLibraryDao
+    abstract fun accountabilityDao(): AccountabilityDao
+    abstract fun hadithDao(): HadithDao
+    abstract fun quranTextDao(): QuranTextDao
 
     companion object {
         const val NAME = "wadhakkir.db"
