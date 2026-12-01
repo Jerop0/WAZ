@@ -1,6 +1,6 @@
 # V1-11 — Automatic prayer times (city, no GPS) + advance reminders
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** — · **Est:** L
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** — · **Est:** L
 - See HANDOFF §6 (no location permission).
 
 ## Why

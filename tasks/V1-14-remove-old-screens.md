@@ -1,6 +1,6 @@
 # V1-14 — Remove old screens/concepts (safely, no data loss)
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-01, V1-07 · **Est:** M
+- **Epic:** V1 · **Priority:** P1 · **Status:** PARTIAL — removed from nav+Today; code+data preserved · **Depends on:** V1-01, V1-07 · **Est:** M
 
 ## Why
 Retire غايتي/وقتي/Protected-Day banner/old dashboards/zad/old library from the UI without

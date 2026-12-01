@@ -1,6 +1,6 @@
 # V1-13 — More (المزيد) simplification
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-01 · **Est:** S
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-01 · **Est:** S
 
 ## Why
 More must contain exactly: الإعدادات · الصلاة · القرآن · الأحاديث · التركيز. Remove obsolete

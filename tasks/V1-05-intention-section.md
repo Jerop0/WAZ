@@ -1,6 +1,6 @@
 # V1-05 — Intention (النية)
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-02 · **Est:** M
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-02 · **Est:** M
 
 ## Why
 Teaches "حوّل العادات إلى عبادات بالنية الصالحة" — turning permissible everyday actions

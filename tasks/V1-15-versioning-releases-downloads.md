@@ -1,6 +1,6 @@
 # V1-15 — GitHub versioning + releases + downloads/
 
-- **Epic:** V1 · **Priority:** P2 · **Status:** tasks · **Depends on:** — · **Est:** M
+- **Epic:** V1 · **Priority:** P2 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** — · **Est:** M
 
 ## Why
 Prepare official tagged releases with APK artifacts and a documented downloads index.

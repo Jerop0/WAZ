@@ -1,6 +1,6 @@
 # V1-04 — Good Character (حسن الخلق)
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-02, V1-06 · **Est:** M
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-02, V1-06 · **Est:** M
 
 ## Why
 A first-class destination (not a Posts sub-category) with its own collection: articles,

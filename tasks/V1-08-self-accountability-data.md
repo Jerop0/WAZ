@@ -1,6 +1,6 @@
 # V1-08 — Daily self-accountability data (حاسب نفسك)
 
-- **Epic:** V1 · **Priority:** P0 · **Status:** tasks · **Depends on:** V1-02 (for version ordering) · **Est:** M
+- **Epic:** V1 · **Priority:** P0 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-02 (for version ordering) · **Est:** M
 
 ## Why
 Persist the user's explicit daily marks: 5 prayers + 5 worship items. Per-day rows; new day

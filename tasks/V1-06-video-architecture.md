@@ -1,6 +1,6 @@
 # V1-06 — Reusable video playback + asset structure
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** — · **Est:** M
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** — · **Est:** M
 
 ## Why
 Posts/Character need in-app video (no external site) with correct lifecycle, loading/error

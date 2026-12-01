@@ -1,6 +1,6 @@
 # V1-10 — Complete in-app Quran (القرآن) 🔶
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-02 · **Est:** XL
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED (shell — awaiting owner dataset) · **Depends on:** V1-02 · **Est:** XL
 
 ## Why
 Provide the full Quran in-app (no external site). Today's "اقرأ في السياق" must open the

@@ -1,6 +1,6 @@
 # V1-12 — Notification content-selection engine (highest priority)
 
-- **Epic:** V1 · **Priority:** P0 · **Status:** tasks · **Depends on:** V1-02, V1-09, V1-10 · **Est:** L
+- **Epic:** V1 · **Priority:** P0 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-02, V1-09, V1-10 · **Est:** L
 - See HANDOFF §6 (AlarmManager, not WorkManager-15min).
 
 ## Why

@@ -1,6 +1,6 @@
 # V1-01 — Bottom navigation restructure (4 destinations + More)
 
-- **Epic:** V1 · **Priority:** P0 · **Status:** tasks · **Depends on:** — · **Est:** M
+- **Epic:** V1 · **Priority:** P0 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** — · **Est:** M
 - See `docs/HANDOFF_V1_RESTRUCTURE.md` §1, §3, §6.
 
 ## Why

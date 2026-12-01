@@ -1,6 +1,6 @@
 # V1-03 — Posts (المنشورات)
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-02, V1-06 · **Est:** L
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** V1-02, V1-06 · **Est:** L
 
 ## Why
 Major content destination: horizontal topic selector + mixed content types + detail views.

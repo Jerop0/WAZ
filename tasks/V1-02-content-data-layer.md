@@ -1,6 +1,6 @@
 # V1-02 — Content data layer (topics + items: articles/videos/explanations)
 
-- **Epic:** V1 · **Priority:** P0 · **Status:** tasks · **Depends on:** — · **Est:** L
+- **Epic:** V1 · **Priority:** P0 · **Status:** IMPLEMENTED — NOT BUILD-VERIFIED · **Depends on:** — · **Est:** L
 - See `docs/HANDOFF_V1_RESTRUCTURE.md` §4. **Backbone for V1-03/04/05/09.**
 
 ## Why

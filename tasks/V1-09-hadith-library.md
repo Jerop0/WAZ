@@ -1,6 +1,6 @@
 # V1-09 — Hadith library (الأحاديث) 🔶
 
-- **Epic:** V1 · **Priority:** P1 · **Status:** tasks · **Depends on:** V1-02 · **Est:** L
+- **Epic:** V1 · **Priority:** P1 · **Status:** IMPLEMENTED (shell — awaiting owner dataset) · **Depends on:** V1-02 · **Est:** L
 
 ## Why
 Daily hadith on Today + a browsable/searchable library. No hadith exists in the repo yet.
