@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,14 +35,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaTimePickerDialog
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
+import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
+import com.wadhakkir.feature.azkar.data.AdhkarReminderSettings
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.azkar.data.AzkarSection
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 private fun sectionIcon(id: String): ImageVector = when (id) {
     "morning" -> Icons.Outlined.WbSunny
@@ -50,8 +64,73 @@ private fun sectionIcon(id: String): ImageVector = when (id) {
     else -> Icons.Outlined.Brightness3
 }
 
+class AzkarRemindersViewModel(
+    private val prefs: AdhkarReminderPrefs,
+    private val scheduler: AdhkarReminderScheduler,
+) : ViewModel() {
+    val settings: StateFlow<AdhkarReminderSettings> =
+        prefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AdhkarReminderSettings())
+
+    private fun reschedule() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { scheduler.scheduleNext() }
+    fun setMorning(v: Boolean) { viewModelScope.launch { prefs.setMorning(v); reschedule() } }
+    fun setEvening(v: Boolean) { viewModelScope.launch { prefs.setEvening(v); reschedule() } }
+    fun setSleep(v: Boolean) { viewModelScope.launch { prefs.setSleep(v); reschedule() } }
+    fun setSleepMinute(m: Int) { viewModelScope.launch { prefs.setSleepMinute(m); reschedule() } }
+}
+
+private fun hhmm(minute: Int) = String.format(java.util.Locale("ar"), "%02d:%02d", minute / 60, minute % 60)
+
 @Composable
-fun AzkarListScreen(repository: AzkarRepository, onBack: () -> Unit, onOpenSection: (String) -> Unit) {
+private fun RemindersCard(vm: AzkarRemindersViewModel) {
+    val s by vm.settings.collectAsStateWithLifecycle()
+    var sleepPicker by remember { mutableStateOf(false) }
+    WaCard {
+        SectionHeader("تذكير الأذكار")
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            "تذكير أذكار الصباح بعد الفجر، والمساء بعد العصر، والنوم في وقت تختاره — بحسب مدينتك المحفوظة في شاشة الصلاة.",
+            style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+        )
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        ToggleRow("أذكار الصباح (بعد الفجر)", s.morningEnabled, vm::setMorning)
+        ToggleRow("أذكار المساء (بعد العصر)", s.eveningEnabled, vm::setEvening)
+        ToggleRow("أذكار النوم", s.sleepEnabled, vm::setSleep)
+        if (s.sleepEnabled) {
+            Spacer(Modifier.height(WaTheme.spacing.xs))
+            OutlinedButton(onClick = { sleepPicker = true }) { Text("وقت تذكير النوم: ${hhmm(s.sleepMinute)}") }
+        }
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        Text(
+            "الوقت المفضَّل للصباح من بعد الفجر إلى الشروق، وللمساء من بعد العصر إلى الغروب؛ ومن فاته شيء قرأه لاحقًا. (قد تختلف أقوال العلماء في الحدود.)",
+            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+        )
+    }
+    if (sleepPicker) {
+        WaTimePickerDialog(
+            title = "وقت تذكير النوم",
+            initialMinute = s.sleepMinute,
+            use24h = true,
+            onConfirm = { vm.setSleepMinute(it); sleepPicker = false },
+            onDismiss = { sleepPicker = false },
+        )
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+fun AzkarListScreen(
+    repository: AzkarRepository,
+    remindersViewModel: AzkarRemindersViewModel,
+    onBack: () -> Unit,
+    onOpenSection: (String) -> Unit,
+) {
     val sections = remember { repository.sections() }
     WaScreen(title = "الأذكار", onBack = onBack) { padding ->
         if (sections.isEmpty()) {
@@ -63,6 +142,7 @@ fun AzkarListScreen(repository: AzkarRepository, onBack: () -> Unit, onOpenSecti
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
+            item(key = "reminders") { RemindersCard(remindersViewModel) }
             items(sections, key = { it.id }) { s ->
                 WaCard(modifier = Modifier.clickable { onOpenSection(s.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

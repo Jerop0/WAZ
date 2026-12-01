@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.wadhakkir.feature.azkar.data.AdhkarDependencies
+import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.prayer.data.PrayerDependencies
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
 import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
@@ -36,6 +38,15 @@ class WaDhakkirApp : Application() {
             container.prayerReminderScheduler,
         )
         container.prayerReminderScheduler.scheduleNext()
+
+        AdhkarReminderNotifier.ensureChannel(this)
+        AdhkarDependencies.init(
+            container.prayerRepository,
+            container.prayerLocationPrefs,
+            container.adhkarReminderPrefs,
+            container.adhkarReminderScheduler,
+        )
+        container.adhkarReminderScheduler.scheduleNext()
 
         // One-time offline seed of the bundled Arabic Quran text (idempotent).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

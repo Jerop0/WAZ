@@ -50,6 +50,7 @@ import com.wadhakkir.feature.library.ui.ContentSectionScreen
 import com.wadhakkir.feature.library.ui.ContentSectionViewModel
 import com.wadhakkir.feature.intention.ui.IntentionHeader
 import com.wadhakkir.feature.azkar.ui.AzkarListScreen
+import com.wadhakkir.feature.azkar.ui.AzkarRemindersViewModel
 import com.wadhakkir.feature.azkar.ui.AzkarSectionScreen
 import com.wadhakkir.feature.hadith.ui.HadithListScreen
 import com.wadhakkir.feature.hadith.ui.HadithListViewModel
@@ -244,8 +245,10 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                 }
 
                 composable(Routes.ADHKAR) {
+                    val rvm = rememberVm { AzkarRemindersViewModel(container.adhkarReminderPrefs, container.adhkarReminderScheduler) }
                     AzkarListScreen(
                         repository = container.azkarRepository,
+                        remindersViewModel = rvm,
                         onBack = { navController.popBackStack() },
                         onOpenSection = { navController.navigate(Routes.adhkarSection(it)) },
                     )

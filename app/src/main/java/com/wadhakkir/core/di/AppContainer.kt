@@ -12,6 +12,8 @@ import com.wadhakkir.feature.focus.data.FocusRepository
 import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.accountability.data.AccountabilityRepository
+import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
+import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.hadith.data.HadithRepository
@@ -92,6 +94,11 @@ class AppContainer(context: Context) {
     val hadithRepository: HadithRepository = HadithRepository(database.hadithDao())
 
     val azkarRepository: AzkarRepository = AzkarRepository(context)
+
+    val adhkarReminderPrefs: AdhkarReminderPrefs = AdhkarReminderPrefs(context)
+
+    val adhkarReminderScheduler: AdhkarReminderScheduler =
+        AdhkarReminderScheduler(context, prayerRepository, prayerLocationPrefs, adhkarReminderPrefs)
 
     val quranTextRepository: QuranTextRepository = QuranTextRepository(database.quranTextDao())
 
