@@ -19,11 +19,9 @@ import org.junit.runner.RunWith
 /**
  * Startup + navigation smoke on the real app (real Activity, database, DataStore and
  * navigation), run on an emulator in CI. It verifies the app boots, onboarding can be
- * skipped, the mandatory daily ayah is on Today, and the core tabs (التركيز, غايتي)
+ * skipped, the mandatory daily ayah is on Today, and the V1 primary tabs (المنشورات, النية)
  * open. Create/persist flows are verified at the repository level (RoomRepositoryTest),
  * which is less brittle than driving multi-screen text entry.
- *
- * Anchors are stable test tags or plain Arabic words, never diacritic-heavy strings.
  */
 @RunWith(AndroidJUnit4::class)
 class CoreFlowsUiTest {
@@ -51,20 +49,19 @@ class CoreFlowsUiTest {
     }
 
     @Test
-    fun boots_skipsOnboarding_showsAyah_andOpensCoreTabs() {
+    fun boots_skipsOnboarding_showsAyah_andOpensTabs() {
         step("app start", 25_000) { tagExists("onboarding_skip") || textExists("السلام عليكم") }
         if (tagExists("onboarding_skip")) rule.onNodeWithTag("onboarding_skip").performScrollTo().performClick()
 
         step("Today") { textExists("السلام عليكم") }
         step("daily ayah is present on Today") { textExists("آية اليوم") } // mandatory feature, on device
 
-        rule.onAllNodesWithText("التركيز")[0].performClick()
-        step("Focus tab opens") { textExists("وقت التركيز") || textExists("جلسة تركيز") }
+        // Posts tab: the "الكل" topic chip is always present even before content is added.
+        rule.onAllNodesWithText("المنشورات")[0].performClick()
+        step("Posts tab opens") { textExists("الكل") }
 
-        rule.onAllNodesWithText("غايتي")[0].performClick()
-        // Anchor on a plain Text node near the top of the hub (the reflect card, always
-        // present), not the FAB label — the merged semantics tree does not expose the FAB
-        // text — and not "أهدافي", which sits lower and can be below the fold.
-        step("Purpose tab opens") { textExists("لماذا أنا هنا؟") || textExists("أهدافي") }
+        // Intention tab: the permanent concept line is always rendered.
+        rule.onAllNodesWithText("النية")[0].performClick()
+        step("Intention tab opens") { textExists("حوّل العادات إلى عبادات بالنية الصالحة.") }
     }
 }
