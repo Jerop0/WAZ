@@ -42,6 +42,7 @@ object Routes {
     fun adhkarSection(id: String) = "adhkar/$id"
 
     const val QURAN_SURAHS = "quran_surahs"
+    const val QURAN_BOOKMARKS = "quran_bookmarks"
     const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}"
     fun quranReader(surah: Int, ayah: Int? = null) = "quran_reader/$surah?ayah=${ayah ?: -1}"
 

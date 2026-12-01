@@ -19,6 +19,7 @@ import com.wadhakkir.feature.prayer.data.CityRepository
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
+import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
 import com.wadhakkir.feature.quran.data.QuranTextRepository
 import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
 import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
@@ -93,6 +94,8 @@ class AppContainer(context: Context) {
     val azkarRepository: AzkarRepository = AzkarRepository(context)
 
     val quranTextRepository: QuranTextRepository = QuranTextRepository(database.quranTextDao())
+
+    val quranBookmarkRepository: QuranBookmarkRepository = QuranBookmarkRepository(database.quranBookmarkDao())
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 

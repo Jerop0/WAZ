@@ -28,6 +28,9 @@ data class AppSettings(
      * date or prayer-time calculations. Default 0 (pure Umm al-Qura).
      */
     val hijriAdjustment: Int = 0,
+    /** Last Quran reading position (0 = none). Powers "تابع القراءة". */
+    val lastQuranSurah: Int = 0,
+    val lastQuranAyah: Int = 0,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -41,6 +44,8 @@ class AppPrefs(context: Context) {
         val FIRST_DAY = stringPreferencesKey("first_day_of_week")
         val USE_24H = booleanPreferencesKey("use_24h_time")
         val HIJRI_ADJUSTMENT = intPreferencesKey("hijri_adjustment")
+        val LAST_QURAN_SURAH = intPreferencesKey("last_quran_surah")
+        val LAST_QURAN_AYAH = intPreferencesKey("last_quran_ayah")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -50,6 +55,8 @@ class AppPrefs(context: Context) {
             firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == p[Keys.FIRST_DAY] } ?: DayOfWeek.SATURDAY,
             use24hTime = p[Keys.USE_24H] ?: false,
             hijriAdjustment = (p[Keys.HIJRI_ADJUSTMENT] ?: 0).coerceIn(-1, 1),
+            lastQuranSurah = p[Keys.LAST_QURAN_SURAH] ?: 0,
+            lastQuranAyah = p[Keys.LAST_QURAN_AYAH] ?: 0,
         )
     }
 
@@ -58,4 +65,7 @@ class AppPrefs(context: Context) {
     suspend fun setFirstDayOfWeek(day: DayOfWeek) { store.edit { it[Keys.FIRST_DAY] = day.name } }
     suspend fun setUse24hTime(use24h: Boolean) { store.edit { it[Keys.USE_24H] = use24h } }
     suspend fun setHijriAdjustment(days: Int) { store.edit { it[Keys.HIJRI_ADJUSTMENT] = days.coerceIn(-1, 1) } }
+    suspend fun setLastQuranPosition(surah: Int, ayah: Int) {
+        store.edit { it[Keys.LAST_QURAN_SURAH] = surah; it[Keys.LAST_QURAN_AYAH] = ayah }
+    }
 }

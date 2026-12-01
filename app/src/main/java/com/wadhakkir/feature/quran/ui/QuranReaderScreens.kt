@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.wadhakkir.feature.quran.ui
 
 import androidx.compose.foundation.clickable
@@ -10,82 +12,190 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.quran.data.QuranAyahEntity
+import com.wadhakkir.feature.quran.data.QuranBookmarkEntity
+import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
 import com.wadhakkir.feature.quran.data.QuranSurahEntity
 import com.wadhakkir.feature.quran.data.QuranTextRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class QuranSurahListViewModel(repo: QuranTextRepository) : ViewModel() {
-    val surahs: StateFlow<List<QuranSurahEntity>> =
-        repo.surahs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+/** Standard 30-juz start positions (surah, firstAyah). */
+val JUZ_STARTS: List<Pair<Int, Int>> = listOf(
+    1 to 1, 2 to 142, 2 to 253, 3 to 93, 4 to 24, 4 to 148, 5 to 82, 6 to 111, 7 to 88, 8 to 41,
+    9 to 93, 11 to 6, 12 to 53, 15 to 1, 17 to 1, 18 to 75, 21 to 1, 23 to 1, 25 to 21, 27 to 56,
+    29 to 46, 33 to 31, 36 to 28, 39 to 32, 41 to 47, 46 to 1, 51 to 31, 58 to 1, 67 to 1, 78 to 1,
+)
+
+private enum class BrowseMode { SURAHS, JUZ }
+
+data class SurahListState(
+    val surahs: List<QuranSurahEntity> = emptyList(),
+    val lastSurah: Int = 0,
+    val lastAyah: Int = 0,
+)
+
+class QuranSurahListViewModel(repo: QuranTextRepository, prefs: AppPrefs) : ViewModel() {
+    val state: StateFlow<SurahListState> = combine(repo.surahs(), prefs.settings) { surahs, s ->
+        SurahListState(surahs, s.lastQuranSurah, s.lastQuranAyah)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SurahListState())
 }
 
 @Composable
-fun QuranSurahListScreen(viewModel: QuranSurahListViewModel, onBack: () -> Unit, onOpenSurah: (Int) -> Unit) {
-    val surahs by viewModel.surahs.collectAsStateWithLifecycle()
-    WaScreen(title = "القرآن الكريم", onBack = onBack) { padding ->
-        if (surahs.isEmpty()) {
+fun QuranSurahListScreen(
+    viewModel: QuranSurahListViewModel,
+    onBack: () -> Unit,
+    onOpenSurah: (Int) -> Unit,
+    onOpenAt: (surah: Int, ayah: Int) -> Unit,
+    onOpenBookmarks: () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var mode by remember { mutableStateOf(BrowseMode.SURAHS) }
+
+    WaScreen(
+        title = "القرآن الكريم",
+        onBack = onBack,
+        actions = { IconButton(onClick = onOpenBookmarks) { Icon(Icons.Outlined.Bookmarks, contentDescription = "المحفوظات") } },
+    ) { padding ->
+        if (state.surahs.isEmpty()) {
             WaEmptyState(
                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                 title = "لم يُحمَّل نص المصحف بعد",
-                body = "سيُضاف نص المصحف كاملًا (رواية حفص) لاحقًا، ويعمل بعدها دون إنترنت.",
+                body = "سيُحمَّل المصحف كاملًا عند أول تشغيل، ثم يعمل دون إنترنت.",
                 modifier = Modifier.padding(padding),
             )
             return@WaScreen
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
+            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
         ) {
-            items(surahs, key = { it.number }) { s ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onOpenSurah(s.number) }.padding(vertical = WaTheme.spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(WaDates.formatNumber(s.number.toLong()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    Column(Modifier.weight(1f).padding(start = WaTheme.spacing.md)) {
-                        Text(s.nameAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+            if (state.lastSurah in 1..114) {
+                item(key = "continue") {
+                    val name = state.surahs.firstOrNull { it.number == state.lastSurah }?.nameAr ?: ""
+                    WaCard(modifier = Modifier.clickable { onOpenAt(state.lastSurah, state.lastAyah.coerceAtLeast(1)) }) {
+                        Text("تابع القراءة", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
                         Text(
-                            "${s.revelationPlaceAr ?: ""} · ${WaDates.formatNumber(s.ayahCount.toLong())} آية",
-                            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                            "سورة $name • الآية ${WaDates.formatNumber(state.lastAyah.coerceAtLeast(1).toLong())}",
+                            style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary,
                         )
                     }
+                    Spacer(Modifier.height(WaTheme.spacing.sm))
                 }
-                HorizontalDivider(color = WaTheme.colors.border)
+            }
+            item(key = "mode") {
+                Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm), modifier = Modifier.padding(bottom = WaTheme.spacing.sm)) {
+                    FilterChip(selected = mode == BrowseMode.SURAHS, onClick = { mode = BrowseMode.SURAHS }, label = { Text("السور") })
+                    FilterChip(selected = mode == BrowseMode.JUZ, onClick = { mode = BrowseMode.JUZ }, label = { Text("الأجزاء") })
+                }
+            }
+            if (mode == BrowseMode.SURAHS) {
+                items(state.surahs, key = { it.number }) { s ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpenSurah(s.number) }.padding(vertical = WaTheme.spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(WaDates.formatNumber(s.number.toLong()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f).padding(start = WaTheme.spacing.md)) {
+                            Text(s.nameAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                            Text(
+                                "${s.revelationPlaceAr ?: ""} · ${WaDates.formatNumber(s.ayahCount.toLong())} آية",
+                                style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = WaTheme.colors.border)
+                }
+            } else {
+                items(JUZ_STARTS.size, key = { it }) { i ->
+                    val (surah, ayah) = JUZ_STARTS[i]
+                    val name = state.surahs.firstOrNull { it.number == surah }?.nameAr ?: ""
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpenAt(surah, ayah) }.padding(vertical = WaTheme.spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(WaDates.formatNumber((i + 1).toLong()), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f).padding(start = WaTheme.spacing.md)) {
+                            Text("الجزء ${WaDates.formatNumber((i + 1).toLong())}", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                            Text("يبدأ من سورة $name", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                        }
+                    }
+                    HorizontalDivider(color = WaTheme.colors.border)
+                }
             }
         }
     }
 }
 
-data class QuranReaderState(val surah: QuranSurahEntity? = null, val ayat: List<QuranAyahEntity> = emptyList(), val focusAyah: Int? = null)
+data class QuranReaderState(
+    val surah: QuranSurahEntity? = null,
+    val ayat: List<QuranAyahEntity> = emptyList(),
+    val focusAyah: Int? = null,
+    val bookmarkedRefs: Set<String> = emptySet(),
+)
 
-class QuranReaderViewModel(repo: QuranTextRepository, surah: Int, val focusAyah: Int?) : ViewModel() {
-    val state: StateFlow<QuranReaderState> = combine(repo.surah(surah), repo.ayat(surah)) { s, ayat ->
-        QuranReaderState(s, ayat, focusAyah)
+class QuranReaderViewModel(
+    private val repo: QuranTextRepository,
+    private val bookmarks: QuranBookmarkRepository,
+    private val prefs: AppPrefs,
+    private val surahNumber: Int,
+    val focusAyah: Int?,
+) : ViewModel() {
+
+    val state: StateFlow<QuranReaderState> = combine(
+        repo.surah(surahNumber),
+        repo.ayat(surahNumber),
+        bookmarks.observeRefs(),
+    ) { s, ayat, refs ->
+        QuranReaderState(s, ayat, focusAyah, refs.toSet())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuranReaderState())
+
+    init {
+        viewModelScope.launch { prefs.setLastQuranPosition(surahNumber, focusAyah ?: 1) }
+    }
+
+    fun toggleBookmark(ayah: QuranAyahEntity) {
+        val name = state.value.surah?.nameAr ?: ""
+        viewModelScope.launch { bookmarks.toggle(ayah.surah, ayah.ayah, name, ayah.textAr) }
+    }
 }
 
 @Composable
@@ -96,13 +206,13 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
             WaEmptyState(
                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                 title = "لم يُحمَّل نص المصحف بعد",
-                body = "سيُضاف نص المصحف كاملًا لاحقًا ويُقرأ هنا في السياق.",
+                body = "سيُحمَّل المصحف كاملًا لاحقًا ويُقرأ هنا في السياق.",
                 modifier = Modifier.padding(padding),
             )
             return@WaScreen
         }
-        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-        androidx.compose.runtime.LaunchedEffect(state.ayat, state.focusAyah) {
+        val listState = rememberLazyListState()
+        LaunchedEffect(state.ayat, state.focusAyah) {
             val target = state.focusAyah
             if (target != null && state.ayat.isNotEmpty()) {
                 val idx = state.ayat.indexOfFirst { it.ayah == target }
@@ -117,6 +227,7 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
         ) {
             items(state.ayat, key = { it.ref }) { a ->
                 val highlight = state.focusAyah == a.ayah
+                val bookmarked = a.ref in state.bookmarkedRefs
                 WaCard {
                     Text(
                         "${a.textAr}  ﴿${WaDates.formatNumber(a.ayah.toLong())}﴾",
@@ -125,6 +236,69 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { viewModel.toggleBookmark(a) }) {
+                            Icon(
+                                if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = if (bookmarked) "محفوظة" else "حفظ الآية",
+                                tint = if (bookmarked) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "source") {
+                Spacer(Modifier.height(WaTheme.spacing.sm))
+                Text(
+                    "نص المصحف: مشروع تنزيل (tanzil.net) — رواية حفص، غير محرَّف.",
+                    style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+class QuranBookmarksViewModel(private val bookmarks: QuranBookmarkRepository) : ViewModel() {
+    val items: StateFlow<List<QuranBookmarkEntity>> =
+        bookmarks.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun remove(ref: String) { viewModelScope.launch { bookmarks.remove(ref) } }
+}
+
+@Composable
+fun QuranBookmarksScreen(viewModel: QuranBookmarksViewModel, onBack: () -> Unit, onOpenAt: (Int, Int) -> Unit) {
+    val items by viewModel.items.collectAsStateWithLifecycle()
+    WaScreen(title = "المحفوظات", onBack = onBack) { padding ->
+        if (items.isEmpty()) {
+            WaEmptyState(
+                icon = Icons.Outlined.Bookmarks,
+                title = "لا توجد آيات محفوظة",
+                body = "احفظ الآيات أثناء القراءة لتعود إليها بسهولة.",
+                modifier = Modifier.padding(padding),
+            )
+            return@WaScreen
+        }
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
+        ) {
+            items(items, key = { it.ref }) { b ->
+                WaCard(modifier = Modifier.clickable { onOpenAt(b.surah, b.ayah) }) {
+                    Text(
+                        "سورة ${b.surahNameAr} • الآية ${WaDates.formatNumber(b.ayah.toLong())}",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    Text(b.textAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { viewModel.remove(b.ref) }) {
+                            Icon(Icons.Outlined.Bookmark, contentDescription = "إزالة", tint = WaTheme.colors.accent)
+                        }
+                    }
                 }
             }
         }

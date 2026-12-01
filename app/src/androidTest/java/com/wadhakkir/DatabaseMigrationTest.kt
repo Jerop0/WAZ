@@ -156,7 +156,12 @@ class DatabaseMigrationTest {
                 listOf(com.wadhakkir.feature.quran.data.QuranSurahEntity(1, "الفاتحة", 7)),
             )
             assertEquals(1, db.quranTextDao().surahCount())
-            assertEquals(14, db.openHelper.readableDatabase.version)
+            // v15 quran bookmarks.
+            db.quranBookmarkDao().insert(
+                com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
+            )
+            assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
+            assertEquals(15, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -167,7 +172,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(14, db.openHelper.readableDatabase.version)
+            assertEquals(15, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

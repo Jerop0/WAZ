@@ -59,6 +59,8 @@ import com.wadhakkir.feature.quran.ui.QuranSurahListScreen
 import com.wadhakkir.feature.quran.ui.QuranSurahListViewModel
 import com.wadhakkir.feature.quran.ui.QuranReaderScreen
 import com.wadhakkir.feature.quran.ui.QuranReaderViewModel
+import com.wadhakkir.feature.quran.ui.QuranBookmarksScreen
+import com.wadhakkir.feature.quran.ui.QuranBookmarksViewModel
 import com.wadhakkir.feature.learning.ui.LearningSessionScreen
 import com.wadhakkir.feature.learning.ui.LearningSessionViewModel
 import com.wadhakkir.feature.more.MoreScreen
@@ -459,11 +461,22 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                 }
 
                 composable(Routes.QURAN_SURAHS) {
-                    val vm = rememberVm { QuranSurahListViewModel(container.quranTextRepository) }
+                    val vm = rememberVm { QuranSurahListViewModel(container.quranTextRepository, container.appPrefs) }
                     QuranSurahListScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onOpenSurah = { navController.navigate(Routes.quranReader(it)) },
+                        onOpenAt = { surah, ayah -> navController.navigate(Routes.quranReader(surah, ayah)) },
+                        onOpenBookmarks = { navController.navigate(Routes.QURAN_BOOKMARKS) },
+                    )
+                }
+
+                composable(Routes.QURAN_BOOKMARKS) {
+                    val vm = rememberVm { QuranBookmarksViewModel(container.quranBookmarkRepository) }
+                    QuranBookmarksScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenAt = { surah, ayah -> navController.navigate(Routes.quranReader(surah, ayah)) },
                     )
                 }
 
@@ -476,7 +489,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                 ) { entry ->
                     val surah = entry.arguments?.getInt("surah") ?: 1
                     val ayah = entry.arguments?.getInt("ayah")?.takeIf { it > 0 }
-                    val vm = rememberVm { QuranReaderViewModel(container.quranTextRepository, surah, ayah) }
+                    val vm = rememberVm {
+                        QuranReaderViewModel(container.quranTextRepository, container.quranBookmarkRepository, container.appPrefs, surah, ayah)
+                    }
                     QuranReaderScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 

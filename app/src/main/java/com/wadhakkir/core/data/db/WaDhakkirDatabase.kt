@@ -16,6 +16,8 @@ import com.wadhakkir.feature.content.data.ContentTopicEntity
 import com.wadhakkir.feature.hadith.data.HadithDao
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.quran.data.QuranAyahEntity
+import com.wadhakkir.feature.quran.data.QuranBookmarkDao
+import com.wadhakkir.feature.quran.data.QuranBookmarkEntity
 import com.wadhakkir.feature.quran.data.QuranSurahEntity
 import com.wadhakkir.feature.quran.data.QuranTextDao
 import com.wadhakkir.feature.focus.data.FocusDao
@@ -77,8 +79,9 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         HadithEntity::class,
         QuranSurahEntity::class,
         QuranAyahEntity::class,
+        QuranBookmarkEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -99,6 +102,7 @@ abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun accountabilityDao(): AccountabilityDao
     abstract fun hadithDao(): HadithDao
     abstract fun quranTextDao(): QuranTextDao
+    abstract fun quranBookmarkDao(): QuranBookmarkDao
 
     companion object {
         const val NAME = "wadhakkir.db"
