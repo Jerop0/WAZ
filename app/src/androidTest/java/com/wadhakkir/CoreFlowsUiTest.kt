@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -51,7 +50,9 @@ class CoreFlowsUiTest {
     @Test
     fun boots_skipsOnboarding_showsAyah_andOpensTabs() {
         step("app start", 25_000) { tagExists("intro_enter") || textExists("السلام عليكم") }
-        if (tagExists("intro_enter")) rule.onNodeWithTag("intro_enter").performScrollTo().performClick()
+        // IntroScreen is a centered, non-scrolling Column, so the button is always on screen.
+        // No performScrollTo() here — the node has no scrollable parent and it would throw.
+        if (tagExists("intro_enter")) rule.onNodeWithTag("intro_enter").performClick()
 
         step("Today") { textExists("السلام عليكم") }
         step("daily ayah is present on Today") { textExists("آية اليوم") } // mandatory feature, on device
