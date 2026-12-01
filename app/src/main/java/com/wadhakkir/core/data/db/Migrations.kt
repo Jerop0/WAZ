@@ -325,10 +325,29 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
+/** v16 — prayer-learning topics (شروط/أركان/واجبات/سنن الصلاة). Structure only; lessons are
+ * owner-supplied content_item rows with their own source + school attribution. */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val topics = listOf(
+            Triple("prayer_conditions", "PRAYER_LEARNING", "شروط الصلاة"),
+            Triple("prayer_pillars", "PRAYER_LEARNING", "أركان الصلاة"),
+            Triple("prayer_obligations", "PRAYER_LEARNING", "واجبات الصلاة"),
+            Triple("prayer_sunan", "PRAYER_LEARNING", "سنن الصلاة"),
+        )
+        topics.forEachIndexed { i, (id, section, title) ->
+            db.execSQL(
+                "INSERT OR IGNORE INTO `content_topic` (`id`,`section`,`titleAr`,`sortOrder`,`enabled`) " +
+                    "VALUES ('$id','$section','$title',$i,1)",
+            )
+        }
+    }
+}
+
 /** All migrations, in order, for the database builder. */
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
-    MIGRATION_14_15,
+    MIGRATION_14_15, MIGRATION_15_16,
 )

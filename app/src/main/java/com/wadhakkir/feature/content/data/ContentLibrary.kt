@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
  */
 
 /** Which primary section a topic/item belongs to. Stored as a String column. */
-enum class ContentSection { POSTS, CHARACTER, INTENTION }
+enum class ContentSection { POSTS, CHARACTER, INTENTION, PRAYER_LEARNING }
 
 /** The kind of a single content item. */
 enum class ContentType { ARTICLE, QURAN_EXPLANATION, HADITH_EXPLANATION, VIDEO }

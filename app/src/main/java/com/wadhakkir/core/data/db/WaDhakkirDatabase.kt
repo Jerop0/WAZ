@@ -81,7 +81,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         QuranAyahEntity::class,
         QuranBookmarkEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

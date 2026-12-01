@@ -135,7 +135,7 @@ class PrayerTrackerViewModel(
 }
 
 @Composable
-fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit) {
+fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, onOpenLearning: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showCityPicker by remember { mutableStateOf(false) }
 
@@ -150,6 +150,16 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit) {
                 item(key = "times") { TimesCard(state.row, viewModel) }
                 item(key = "method") { MethodCard(state.location, viewModel) }
                 item(key = "reminders") { RemindersCard(state.location, viewModel) }
+            }
+            item(key = "learning") {
+                WaCard(modifier = Modifier.clickable(onClick = onOpenLearning)) {
+                    SectionHeader("تعلّم أحكام الصلاة")
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    Text(
+                        "شروط الصلاة، أركانها، واجباتها، وسننها — مع ذكر المصدر والمذهب.",
+                        style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                    )
+                }
             }
         }
     }

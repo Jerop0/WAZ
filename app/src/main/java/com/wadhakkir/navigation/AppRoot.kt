@@ -70,6 +70,9 @@ import com.wadhakkir.feature.intro.IntroScreen
 import com.wadhakkir.feature.intro.IntroViewModel
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerScreen
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerViewModel
+import com.wadhakkir.feature.prayer.ui.PrayerLearningScreen
+import com.wadhakkir.feature.prayer.ui.PrayerLearningCategoryScreen
+import com.wadhakkir.feature.prayer.ui.PrayerLearningCategoryViewModel
 import com.wadhakkir.feature.protectedday.ui.CarryForwardScreen
 import com.wadhakkir.feature.protectedday.ui.CarryForwardViewModel
 import com.wadhakkir.feature.protectedday.ui.TemplateEditorScreen
@@ -434,7 +437,32 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                             prayer, container.cityRepository, container.prayerLocationPrefs, container.prayerReminderScheduler,
                         )
                     }
-                    PrayerTrackerScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                    PrayerTrackerScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenLearning = { navController.navigate(Routes.PRAYER_LEARNING) },
+                    )
+                }
+
+                composable(Routes.PRAYER_LEARNING) {
+                    PrayerLearningScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenCategory = { navController.navigate(Routes.prayerLearningCategory(it)) },
+                    )
+                }
+
+                composable(
+                    Routes.PRAYER_LEARNING_CATEGORY,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id") ?: ""
+                    val vm = rememberVm { PrayerLearningCategoryViewModel(container.contentLibraryRepository, id) }
+                    PrayerLearningCategoryScreen(
+                        viewModel = vm,
+                        title = com.wadhakkir.feature.prayer.ui.prayerCategoryTitle(id),
+                        onBack = { navController.popBackStack() },
+                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                    )
                 }
 
                 composable(Routes.DAILY_QURAN) {
