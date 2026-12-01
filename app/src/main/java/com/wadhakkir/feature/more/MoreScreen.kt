@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.Brightness5
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Mosque
@@ -36,6 +37,7 @@ fun MoreScreen(
     onOpenPrayer: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenHadith: () -> Unit,
+    onOpenAdhkar: () -> Unit,
     onOpenFocus: () -> Unit,
 ) {
     WaScreen(title = "المزيد") { padding ->
@@ -44,10 +46,11 @@ fun MoreScreen(
                 .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
-            MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، التقويم الهجري، الأذونات، عن التطبيق", onOpenSettings)
-            MoreItem(Icons.Outlined.Mosque, "الصلاة", "مواقيت الصلاة اليومية والتذكير", onOpenPrayer)
+            MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، التقويم الهجري، التذكيرات، الأذونات", onOpenSettings)
+            MoreItem(Icons.Outlined.Mosque, "الصلاة", "المواقيت، التذكير، وتعلّم أحكام الصلاة", onOpenPrayer)
             MoreItem(Icons.Outlined.MenuBook, "القرآن", "المصحف كاملًا والقراءة في السياق", onOpenQuran)
             MoreItem(Icons.Outlined.Article, "الأحاديث", "تصفّح الأحاديث والبحث فيها", onOpenHadith)
+            MoreItem(Icons.Outlined.Brightness5, "الأذكار", "أذكار الصباح والمساء والنوم والمسجد", onOpenAdhkar)
             MoreItem(Icons.Outlined.CenterFocusStrong, "التركيز", "جلسات التركيز", onOpenFocus)
         }
     }

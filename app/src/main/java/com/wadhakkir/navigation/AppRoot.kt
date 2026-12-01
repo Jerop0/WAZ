@@ -49,6 +49,8 @@ import com.wadhakkir.feature.library.ui.ContentDetailViewModel
 import com.wadhakkir.feature.library.ui.ContentSectionScreen
 import com.wadhakkir.feature.library.ui.ContentSectionViewModel
 import com.wadhakkir.feature.intention.ui.IntentionHeader
+import com.wadhakkir.feature.azkar.ui.AzkarListScreen
+import com.wadhakkir.feature.azkar.ui.AzkarSectionScreen
 import com.wadhakkir.feature.hadith.ui.HadithListScreen
 import com.wadhakkir.feature.hadith.ui.HadithListViewModel
 import com.wadhakkir.feature.hadith.ui.HadithDetailScreen
@@ -62,8 +64,8 @@ import com.wadhakkir.feature.learning.ui.LearningSessionViewModel
 import com.wadhakkir.feature.more.MoreScreen
 import com.wadhakkir.feature.mytime.MyTimeScreen
 import com.wadhakkir.feature.mytime.MyTimeViewModel
-import com.wadhakkir.feature.onboarding.OnboardingScreen
-import com.wadhakkir.feature.onboarding.OnboardingViewModel
+import com.wadhakkir.feature.intro.IntroScreen
+import com.wadhakkir.feature.intro.IntroViewModel
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerScreen
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerViewModel
 import com.wadhakkir.feature.protectedday.ui.CarryForwardScreen
@@ -161,10 +163,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                 composable(
                     Routes.ONBOARDING,
                     arguments = listOf(navArgument("replay") { type = NavType.BoolType; defaultValue = false }),
-                ) { entry ->
-                    val replay = entry.arguments?.getBoolean("replay") ?: false
-                    val vm = rememberVm { OnboardingViewModel(repo, container.appPrefs, replay) }
-                    OnboardingScreen(vm, onFinished = {
+                ) {
+                    val vm = rememberVm { IntroViewModel(container.appPrefs) }
+                    IntroScreen(vm, onEnter = {
                         navController.navigate(TopDestination.TODAY.route) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -232,8 +233,25 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenQuran = { navController.navigate(Routes.QURAN_SURAHS) },
                         onOpenHadith = { navController.navigate(Routes.HADITH_LIST) },
+                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenFocus = { navController.navigate(Routes.FOCUS) },
                     )
+                }
+
+                composable(Routes.ADHKAR) {
+                    AzkarListScreen(
+                        repository = container.azkarRepository,
+                        onBack = { navController.popBackStack() },
+                        onOpenSection = { navController.navigate(Routes.adhkarSection(it)) },
+                    )
+                }
+
+                composable(
+                    Routes.ADHKAR_SECTION,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id") ?: ""
+                    AzkarSectionScreen(container.azkarRepository, sectionId = id, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.PURPOSE) {
@@ -278,6 +296,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onReplayIntro = { navController.navigate(Routes.onboarding(replay = true)) },
+                        onOpenReminders = { navController.navigate(Routes.REMINDER) },
                     )
                 }
 

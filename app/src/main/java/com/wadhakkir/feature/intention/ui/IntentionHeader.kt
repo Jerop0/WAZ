@@ -22,7 +22,7 @@ fun IntentionHeader() {
         Text("النية", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            "حوّل العادات إلى عبادات بالنية الصالحة.",
+            "حوّل كل عادة إلى عبادة بتغيير النية",
             style = MaterialTheme.typography.titleLarge,
             color = WaTheme.colors.textPrimary,
         )

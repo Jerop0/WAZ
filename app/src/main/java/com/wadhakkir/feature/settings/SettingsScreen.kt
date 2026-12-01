@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
@@ -137,7 +138,12 @@ private fun RadioLine(label: String, selected: Boolean, onSelect: () -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReplayIntro: () -> Unit) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onReplayIntro: () -> Unit,
+    onOpenReminders: () -> Unit = {},
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val version = remember(context) {
@@ -197,6 +203,15 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReplayInt
                 Text(
                     "لا يغيّر هذا التاريخ الميلادي للنظام ولا حسابات مواقيت الصلاة.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+                )
+            }
+
+            WaCard(modifier = Modifier.clickable(onClick = onOpenReminders)) {
+                SectionHeader("التذكيرات والإشعارات")
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Text(
+                    "جمل التذكير المئة، المواعيد، التكرار، ساعات الهدوء والنشاط، الحد اليومي، والإيقاف المؤقت.",
+                    style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
                 )
             }
 

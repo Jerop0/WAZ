@@ -12,6 +12,7 @@ import com.wadhakkir.feature.focus.data.FocusRepository
 import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.accountability.data.AccountabilityRepository
+import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.hadith.data.HadithRepository
 import com.wadhakkir.feature.prayer.data.CityRepository
@@ -88,6 +89,8 @@ class AppContainer(context: Context) {
         AccountabilityRepository(database.accountabilityDao())
 
     val hadithRepository: HadithRepository = HadithRepository(database.hadithDao())
+
+    val azkarRepository: AzkarRepository = AzkarRepository(context)
 
     val quranTextRepository: QuranTextRepository = QuranTextRepository(database.quranTextDao())
 

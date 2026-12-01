@@ -50,8 +50,8 @@ class CoreFlowsUiTest {
 
     @Test
     fun boots_skipsOnboarding_showsAyah_andOpensTabs() {
-        step("app start", 25_000) { tagExists("onboarding_skip") || textExists("السلام عليكم") }
-        if (tagExists("onboarding_skip")) rule.onNodeWithTag("onboarding_skip").performScrollTo().performClick()
+        step("app start", 25_000) { tagExists("intro_enter") || textExists("السلام عليكم") }
+        if (tagExists("intro_enter")) rule.onNodeWithTag("intro_enter").performScrollTo().performClick()
 
         step("Today") { textExists("السلام عليكم") }
         step("daily ayah is present on Today") { textExists("آية اليوم") } // mandatory feature, on device
@@ -62,6 +62,6 @@ class CoreFlowsUiTest {
 
         // Intention tab: the permanent concept line is always rendered.
         rule.onAllNodesWithText("النية")[0].performClick()
-        step("Intention tab opens") { textExists("حوّل العادات إلى عبادات بالنية الصالحة.") }
+        step("Intention tab opens") { textExists("حوّل كل عادة إلى عبادة بتغيير النية") }
     }
 }
