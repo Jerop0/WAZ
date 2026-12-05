@@ -20,22 +20,28 @@ import android.content.Context
  * (stable string PK, REPLACE) makes the three categories appear for every install.
  */
 class ContentSeeder(context: Context, private val repository: ContentLibraryRepository) {
-    @Suppress("unused")
     private val appContext = context.applicationContext
 
     suspend fun seedIfNeeded() {
-        // Validate that EVERY required row is present rather than trusting a single sentinel.
-        // A lone sentinel can hide an interrupted earlier seed (some rows missing) and would
-        // also block newly added records — e.g. the Intention set — from ever landing on an
-        // install that was seeded before they existed. We read the owner's sections and only
-        // skip work when all required ids are already there; otherwise we upsert the full set
-        // in one transaction, which repairs missing rows without touching anything else.
+        // Two independent triggers decide whether to (re)seed, so neither a single sentinel nor a
+        // stale install can hide incomplete content:
+        //  1) a versioned marker (SharedPreferences) — bumped when the seed DEFINITION changes
+        //     (e.g. new Intention records, or new per-item fields like notifyEligible) so the new
+        //     rows reach installs that were already seeded under an older definition; and
+        //  2) a presence check over every required id — repairs an interrupted/partial earlier
+        //     seed even when the version already matches.
+        // Upsert is a single Room transaction with stable ids + REPLACE: idempotent, dup-free, and
+        // it never touches rows outside this owner-supplied set.
+        val marker = appContext.getSharedPreferences(SEED_PREFS, Context.MODE_PRIVATE)
+        val seededVersion = marker.getInt(SEED_VERSION_KEY, 0)
         val existingIds = buildSet {
             repository.itemsOf(ContentSection.POSTS).forEach { add(it.id) }
             repository.itemsOf(ContentSection.INTENTION).forEach { add(it.id) }
         }
-        if (ITEMS.all { it.id in existingIds }) return
+        val allPresent = ITEMS.all { it.id in existingIds }
+        if (seededVersion >= SEED_VERSION && allPresent) return
         repository.upsertSeed(TOPICS, ITEMS)
+        marker.edit().putInt(SEED_VERSION_KEY, SEED_VERSION).apply()
     }
 
     companion object {
@@ -49,6 +55,13 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         // Stable content_item ids. Nothing else writes content_item, so these reserved ranges are
         // collision-free. Posts use 1001–1011; Intention records use 1101–1107.
         private const val SENTINEL_ID = 1011L
+
+        // Seed-definition version. Bump whenever TOPICS/ITEMS change (new rows or new per-item
+        // fields) so already-seeded installs pick the change up on next launch. v1 = posts only;
+        // v2 = + Intention records and per-item notifyEligible flags.
+        private const val SEED_PREFS = "content_seed"
+        private const val SEED_VERSION_KEY = "seed_version"
+        private const val SEED_VERSION = 2
 
         private val TOPICS = listOf(
             ContentTopicEntity(id = TOPIC_DEATH, section = ContentSection.POSTS.name, titleAr = "الموت والآخرة", sortOrder = 0),
@@ -72,6 +85,7 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                 titleAr = titleAr,
                 bodyAr = bodyAr,
                 sortOrder = sortOrder,
+                notifyEligible = true, // each intention is a notification-ready record
             )
 
         private fun article(
@@ -94,6 +108,7 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
             sourceAr = sourceAr,
             gradeAr = gradeAr,
             sortOrder = sortOrder,
+            notifyEligible = true, // short editorial posts are good general-reminder candidates
         )
 
         private fun bundledVideo(id: Long, topicId: String, titleAr: String, assetPath: String, sortOrder: Int) =

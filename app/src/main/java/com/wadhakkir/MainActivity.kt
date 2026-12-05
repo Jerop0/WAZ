@@ -1,9 +1,11 @@
 package com.wadhakkir
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,17 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_ROUTE = "open_route"
     }
 
+    // Holds the route a notification wants opened. Set from the launch intent and updated by
+    // onNewIntent, so a content reminder deep-links to the exact detail page whether the app was
+    // cold-started or already running in the background.
+    private val openRoute = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_ROUTE)?.let { openRoute.value = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install the WaZaker splash BEFORE super.onCreate so the system draws the branded
         // splash (brand background + standalone symbol) instead of the platform default.
@@ -43,6 +56,7 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        openRoute.value = intent?.getStringExtra(EXTRA_OPEN_ROUTE)
         val container = (application as WaDhakkirApp).container
         setContent {
             // null until DataStore has been read once, so we never flash the wrong screen.
@@ -61,7 +75,7 @@ class MainActivity : ComponentActivity() {
                         if (s == null) WaLoading() else AppRoot(
                             container = container,
                             startOnboarding = !s.onboardingCompleted,
-                            initialRoute = intent?.getStringExtra(EXTRA_OPEN_ROUTE),
+                            initialRoute = openRoute.value,
                         )
                     }
                 }

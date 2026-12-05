@@ -120,6 +120,74 @@ class ReminderNotifier(private val context: Context) {
     }
 
     /**
+     * Display a general CONTENT reminder (an opted-in Post / Intention / Good-Character item).
+     *
+     * It carries the item's own [title] and short [body], a `مشاهدة المنشور` action, and taps/deep-
+     * links straight to the item's detail route via [MainActivity.EXTRA_OPEN_ROUTE] — never a bare
+     * home screen. It reuses the repeating notification id so the "current reminder" is replaced,
+     * not accumulated, and it shares channels with sentence reminders (same general family). It
+     * never touches prayer or adhkar notifications.
+     */
+    fun showContentReminder(
+        title: String,
+        body: String,
+        route: String,
+        channel: String = CHANNEL_REPEATING,
+        showTextOnLockScreen: Boolean = false,
+    ) {
+        if (!areNotificationsEnabled()) return
+
+        val openIntent = PendingIntent.getActivity(
+            appContext,
+            REQUEST_CODE_OPEN_CONTENT,
+            Intent(appContext, MainActivity::class.java).apply {
+                // SINGLE_TOP so an already-running MainActivity receives onNewIntent (and re-navigates)
+                // instead of being recreated — the deep-link works on warm start too.
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_OPEN_ROUTE, route)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val pauseIntent = PendingIntent.getBroadcast(
+            appContext,
+            REQUEST_CODE_PAUSE,
+            Intent(appContext, ReminderAlarmReceiver::class.java).apply {
+                action = ReminderAlarmReceiver.ACTION_PAUSE
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val builder = NotificationCompat.Builder(appContext, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(if (channel == CHANNEL_SCHEDULED) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(openIntent)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(
+                if (showTextOnLockScreen) NotificationCompat.VISIBILITY_PUBLIC
+                else NotificationCompat.VISIBILITY_PRIVATE
+            )
+            .addAction(android.R.drawable.ic_menu_view, "مشاهدة المنشور", openIntent)
+            .addAction(android.R.drawable.ic_media_pause, "إيقاف مؤقت", pauseIntent)
+
+        if (!showTextOnLockScreen) {
+            builder.setPublicVersion(
+                NotificationCompat.Builder(appContext, channel)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle("وَذَكِّر")
+                    .setContentText("تذكير جديد")
+                    .build()
+            )
+        }
+
+        NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
+    }
+
+    /**
      * Cancel the stable repeating-reminder notification.
      */
     fun cancelReminder() {
@@ -154,5 +222,6 @@ class ReminderNotifier(private val context: Context) {
 
         private const val REQUEST_CODE_OPEN = 0x0451
         private const val REQUEST_CODE_PAUSE = 0x0452
+        private const val REQUEST_CODE_OPEN_CONTENT = 0x0453
     }
 }

@@ -49,6 +49,9 @@ data class ContentItemEntity(
     val videoUrl: String? = null,             // external video reference (e.g. YouTube) — NEVER claimed as bundled/offline
     val publishedAtMs: Long = 0,
     val sortOrder: Int = 0,
+    /** Per-item opt-in: may this item be chosen for a general content notification? Independent of
+     *  the 100-sentence catalog. Defaults false; the seeder enables articles/intentions only. */
+    val notifyEligible: Boolean = false,
 ) {
     val typeEnum: ContentType get() = runCatching { ContentType.valueOf(type) }.getOrDefault(ContentType.ARTICLE)
 }
@@ -72,6 +75,10 @@ abstract class ContentLibraryDao {
 
     @Query("SELECT * FROM content_item WHERE section = :section")
     abstract suspend fun itemsOf(section: String): List<ContentItemEntity>
+
+    /** All items opted-in for general content notifications, across sections. */
+    @Query("SELECT * FROM content_item WHERE notifyEligible = 1 ORDER BY section, sortOrder")
+    abstract suspend fun notifyEligibleItems(): List<ContentItemEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertTopic(topic: ContentTopicEntity)
@@ -100,6 +107,7 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     fun item(id: Long): Flow<ContentItemEntity?> = dao.observeItem(id)
     suspend fun getItem(id: Long): ContentItemEntity? = dao.getItem(id)
     suspend fun itemsOf(section: ContentSection): List<ContentItemEntity> = dao.itemsOf(section.name)
+    suspend fun notifyEligibleItems(): List<ContentItemEntity> = dao.notifyEligibleItems()
 
     suspend fun addTopic(topic: ContentTopicEntity) = dao.upsertTopic(topic)
     suspend fun addItem(item: ContentItemEntity): Long = dao.upsertItem(item)

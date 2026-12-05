@@ -30,6 +30,11 @@ class WaDhakkirApp : Application() {
             container.reminderAlarmScheduler,
             container.reminderNotifier,
         )
+        // Let the general reminder optionally surface opted-in Posts/Intention/Good-Character
+        // items (in addition to the 100 sentences). Content is never required: a null provider
+        // simply keeps the sentence-only behaviour.
+        ReminderDependencies.contentProvider =
+            com.wadhakkir.feature.reminder.data.ContentNotificationProvider(container.contentLibraryRepository)
         ProtectedDayRestrictionManager(this, container.protectedDayRepository)
             .startMonitoring(container.appSelectionRepository.settings)
 

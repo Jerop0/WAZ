@@ -131,6 +131,14 @@ class ReminderRepository(
         resetRotation(prefs.settings.first())
     }
 
+    // --- General content reminders (Posts/Intention/Good Character), separate from sentences ---
+
+    suspend fun includeContentInReminders(): Boolean = prefs.includeContentInReminders()
+    suspend fun nextTickIndex(): Int = prefs.nextTickIndex()
+    suspend fun contentReminderHistory(): ContentReminderHistory = prefs.contentReminderHistory()
+    suspend fun recordContentShown(ref: String, type: String, topicId: String?) =
+        prefs.recordContentShown(ref, type, topicId)
+
     /** Reset daily counters if the local day has changed. */
     suspend fun reconcileDayCounters(nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()) {
         val today = com.wadhakkir.core.time.WaDates.epochDayOf(nowEpochMs, zone)
