@@ -31,6 +31,14 @@ data class AppSettings(
     /** Last Quran reading position (0 = none). Powers "تابع القراءة". */
     val lastQuranSurah: Int = 0,
     val lastQuranAyah: Int = 0,
+    /**
+     * Master switch for every locally scheduled notification (الإشعارات العامة): general
+     * reminders, prayer reminders and adhkar reminders. Default on. When off, all families are
+     * silenced but each keeps its own saved on/off state.
+     */
+    val notificationsEnabled: Boolean = true,
+    /** Whether the first-launch "enable notifications" welcome has been shown/acted on. */
+    val notificationWelcomeSeen: Boolean = false,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -46,6 +54,8 @@ class AppPrefs(context: Context) {
         val HIJRI_ADJUSTMENT = intPreferencesKey("hijri_adjustment")
         val LAST_QURAN_SURAH = intPreferencesKey("last_quran_surah")
         val LAST_QURAN_AYAH = intPreferencesKey("last_quran_ayah")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val NOTIF_WELCOME_SEEN = booleanPreferencesKey("notification_welcome_seen")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -57,6 +67,8 @@ class AppPrefs(context: Context) {
             hijriAdjustment = (p[Keys.HIJRI_ADJUSTMENT] ?: 0).coerceIn(-1, 1),
             lastQuranSurah = p[Keys.LAST_QURAN_SURAH] ?: 0,
             lastQuranAyah = p[Keys.LAST_QURAN_AYAH] ?: 0,
+            notificationsEnabled = p[Keys.NOTIFICATIONS_ENABLED] ?: true,
+            notificationWelcomeSeen = p[Keys.NOTIF_WELCOME_SEEN] ?: false,
         )
     }
 
@@ -68,4 +80,6 @@ class AppPrefs(context: Context) {
     suspend fun setLastQuranPosition(surah: Int, ayah: Int) {
         store.edit { it[Keys.LAST_QURAN_SURAH] = surah; it[Keys.LAST_QURAN_AYAH] = ayah }
     }
+    suspend fun setNotificationsEnabled(enabled: Boolean) { store.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled } }
+    suspend fun setNotificationWelcomeSeen(seen: Boolean) { store.edit { it[Keys.NOTIF_WELCOME_SEEN] = seen } }
 }

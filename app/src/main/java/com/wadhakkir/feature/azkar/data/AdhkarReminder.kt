@@ -18,6 +18,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
@@ -47,7 +48,10 @@ data class AdhkarReminderSettings(
     val morningOffsetMin: Int = 30,     // after Fajr
     val eveningOffsetMin: Int = 0,      // after Asr
     val sleepMinute: Int = 22 * 60,     // configurable evening time
-)
+) {
+    /** True when any adhkar period is on — used by the simple one-switch control. */
+    val anyEnabled: Boolean get() = morningEnabled || eveningEnabled || sleepEnabled
+}
 
 private val Context.adhkarStore: DataStore<Preferences> by preferencesDataStore(name = "adhkar_reminder_prefs")
 
@@ -75,6 +79,8 @@ class AdhkarReminderPrefs(context: Context) {
     suspend fun setEvening(v: Boolean) { store.edit { it[K.E] = v } }
     suspend fun setSleep(v: Boolean) { store.edit { it[K.S] = v } }
     suspend fun setSleepMinute(m: Int) { store.edit { it[K.SM] = m.coerceIn(0, 24 * 60 - 1) } }
+    /** Turn every adhkar period on/off together (the simple one-switch control). */
+    suspend fun setAll(v: Boolean) { store.edit { it[K.M] = v; it[K.E] = v; it[K.S] = v } }
 }
 
 object AdhkarReminderNotifier {
@@ -168,6 +174,8 @@ class AdhkarReminderScheduler(
     }
 
     fun scheduleNext() {
+        // Master switch (الإشعارات العامة): when off, cancel and schedule nothing.
+        if (!NotificationGate.masterEnabled) { cancel(); return }
         val due = runBlocking { nextDue(System.currentTimeMillis()) }
         if (due == null) { cancel(); return }
         val pi = pendingIntent(due.sectionId, due.title)
@@ -202,7 +210,7 @@ class AdhkarReminderReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         AdhkarReminderNotifier.ensureChannel(app)
         val scheduler = AdhkarDependencies.scheduler ?: return
-        if (intent?.action == AdhkarReminderScheduler.ACTION) {
+        if (intent?.action == AdhkarReminderScheduler.ACTION && NotificationGate.masterEnabled) {
             val section = intent.getStringExtra("section")
             val title = intent.getStringExtra("title") ?: "الأذكار"
             if (!section.isNullOrEmpty()) AdhkarReminderNotifier.show(app, section, title)

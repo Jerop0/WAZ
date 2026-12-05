@@ -2,11 +2,16 @@ package com.wadhakkir
 
 import android.app.Application
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.quran.data.QuranSeeder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import com.wadhakkir.feature.azkar.data.AdhkarDependencies
 import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.prayer.data.PrayerDependencies
@@ -24,6 +29,12 @@ class WaDhakkirApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+
+        // Master notification switch (الإشعارات العامة). Seed the process-wide gate synchronously
+        // BEFORE scheduling any alarm so a reboot / cold start honours "off" immediately; the
+        // schedulers below all consult this gate.
+        NotificationGate.masterEnabled = runBlocking { container.appPrefs.settings.first().notificationsEnabled }
+
         ReminderNotifier(this).ensureChannels()
         ReminderDependencies.init(
             container.reminderRepository,
@@ -54,6 +65,21 @@ class WaDhakkirApp : Application() {
             container.adhkarReminderScheduler,
         )
         container.adhkarReminderScheduler.scheduleNext()
+
+        // Keep the master gate in step with the stored preference, and re-apply every family
+        // whenever it flips. Each scheduler respects both the gate and its own saved on/off state,
+        // so turning the master off cancels all alarms and turning it back on restores them.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            container.appPrefs.settings
+                .map { it.notificationsEnabled }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    NotificationGate.masterEnabled = enabled
+                    runCatching { container.reminderAlarmScheduler.scheduleNext() }
+                    runCatching { container.prayerReminderScheduler.scheduleNext() }
+                    runCatching { container.adhkarReminderScheduler.scheduleNext() }
+                }
+        }
 
         // One-time offline seed of bundled content (idempotent): Quran text + hadith library +
         // Posts/Intention content. Each seeder is isolated so one failure cannot block the others,

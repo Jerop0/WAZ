@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
@@ -115,6 +116,8 @@ class PrayerReminderScheduler(
     }
 
     fun scheduleNext() {
+        // Master switch (الإشعارات العامة): when off, cancel and schedule nothing.
+        if (!NotificationGate.masterEnabled) { cancel(); return }
         val nextMs = runBlocking { nextReminderMs(System.currentTimeMillis()) }
         if (nextMs == null) { cancel(); return }
         val pi = pendingIntent()
@@ -151,6 +154,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         when (intent?.action) {
             PrayerReminderScheduler.ACTION -> runBlocking {
+                // Master switch off: do not post, leave no alarm pending.
+                if (!NotificationGate.masterEnabled) { scheduler.cancel(); return@runBlocking }
                 val loc = prefs.location.first()
                 if (loc.remindersEnabled && loc.isConfigured) {
                     val zone = ZoneId.systemDefault()

@@ -7,15 +7,23 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 
 /**
- * Reschedules the next reminder alarm after the device boots.
+ * Reschedules the next reminder alarm after the device boots or the app is updated.
  *
- * Android does not persist AlarmManager alarms across reboots, so every app that
- * schedules exact/inexact alarms must listen for BOOT_COMPLETED and reschedule.
+ * Android does not persist AlarmManager alarms across reboots (nor across an app update, which
+ * cancels them), so we listen for BOOT_COMPLETED / LOCKED_BOOT_COMPLETED / MY_PACKAGE_REPLACED
+ * and reschedule. The actual schedule still respects the master switch and the user's own
+ * reminder on/off state inside [ReminderAlarmScheduler.scheduleNext].
  */
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        val action = intent?.action
+        if (action != Intent.ACTION_BOOT_COMPLETED &&
+            action != "android.intent.action.LOCKED_BOOT_COMPLETED" &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            return
+        }
         val app = context.applicationContext
 
         val prefs = ReminderPreferencesRepository(app)

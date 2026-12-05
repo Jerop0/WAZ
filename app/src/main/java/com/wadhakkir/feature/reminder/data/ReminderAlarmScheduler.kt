@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
 import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
@@ -32,6 +33,11 @@ class ReminderAlarmScheduler(
      * each call cancels any previous reminder pending intent before setting a new one.
      */
     fun scheduleNext(zone: ZoneId = ZoneId.systemDefault()) {
+        // Master switch (الإشعارات العامة): when off, silence everything and keep no pending alarm.
+        if (!NotificationGate.masterEnabled) {
+            cancel()
+            return
+        }
         val nextMs = runBlocking { repository.nextReminderTime(System.currentTimeMillis(), zone) }
         if (nextMs == null) {
             cancel()

@@ -1,5 +1,13 @@
 package com.wadhakkir.feature.today
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,17 +37,28 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaLoading
+import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.HijriDates
@@ -83,6 +102,9 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "date") { DateHeader(state.nowMs, state.hijriAdjustment, onOpenHijriCalendar) }
+            if (state.showNotificationWelcome) {
+                item(key = "notif_welcome") { NotificationWelcomeCard(viewModel) }
+            }
             state.ayah?.let { item(key = "ayah") { AyahCard(it, state.ayahSaved, viewModel::toggleSaveAyah, onOpenQuranAt) } }
             item(key = "hadith") { HadithCard(state.hadith, onOpenHadith) }
             item(key = "purpose") { SharedPurposeCard() }
@@ -97,6 +119,87 @@ fun TodayScreen(
             }
         }
     }
+}
+
+/**
+ * First-launch welcome inviting the user to enable notifications. Shown once (until enabled or
+ * dismissed). It requests POST_NOTIFICATIONS on Android 13+, guides to system settings if the
+ * permission is denied, re-checks on return, and never re-prompts the system dialog or nags.
+ */
+@Composable
+private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
+    val context = LocalContext.current
+    var denied by rememberSaveable { mutableStateOf(false) }
+    // True once the user has actively asked to enable (so a later grant means "turn reminders on",
+    // rather than an upgrading user who merely already had the permission).
+    var pursuing by rememberSaveable { mutableStateOf(false) }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.enableRemindersFromWelcome() else denied = true
+    }
+
+    // Permission already present when the card first appears → an upgrading user (or Android < 13).
+    // The ask is moot, so dismiss quietly WITHOUT changing their existing reminder choices.
+    LaunchedEffect(Unit) { if (!pursuing && notificationsGranted(context)) viewModel.dismissNotificationWelcome() }
+
+    // Returning from the system settings page the user opened to grant: now enable and continue.
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME && pursuing && notificationsGranted(context)) {
+                viewModel.enableRemindersFromWelcome()
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+
+    WaCard {
+        Text("لا يفوتك التذكير", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            if (denied) {
+                "لا تصلك التذكيرات دون إذن الإشعارات. يمكنك تفعيله من إعدادات النظام."
+            } else {
+                "وَذَكِّر يساعدك على تجديد نيتك، وتذكر الله، والاستعداد للآخرة. " +
+                    "فعّل الإشعارات حتى تصلك التذكيرات في أوقاتها."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = WaTheme.colors.textSecondary,
+        )
+        Spacer(Modifier.height(WaTheme.spacing.md))
+        WaPrimaryButton(
+            text = if (denied) "فتح إعدادات الإشعارات" else "تفعيل الإشعارات",
+            onClick = {
+                when {
+                    denied -> { pursuing = true; openAppNotificationSettings(context) }
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    notificationsGranted(context) -> viewModel.enableRemindersFromWelcome()
+                    else -> { pursuing = true; openAppNotificationSettings(context) }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = { viewModel.dismissNotificationWelcome() }, modifier = Modifier.fillMaxWidth()) {
+            Text("لاحقًا")
+        }
+    }
+}
+
+private fun notificationsGranted(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    } else {
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+private fun openAppNotificationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable

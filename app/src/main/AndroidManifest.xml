@@ -4,9 +4,11 @@
     <!-- Notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Exact/inexact alarms -->
+    <!-- Exact/inexact alarms. We request only the user-grantable SCHEDULE_EXACT_ALARM special
+         access and always fall back to inexact delivery when it is not granted. USE_EXACT_ALARM
+         is deliberately NOT declared: Google Play restricts it to alarm-clock / timer / calendar
+         core apps, which this reminder app is not. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Reboot / timezone recovery -->

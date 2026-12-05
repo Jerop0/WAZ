@@ -3,6 +3,7 @@ package com.wadhakkir.feature.reminder.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.reminder.domain.NotificationContentSelector
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import kotlinx.coroutines.runBlocking
@@ -34,6 +35,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
         when (action) {
             ACTION_REMINDER -> runBlocking {
+                // Master switch off (الإشعارات العامة): post nothing, leave no alarm pending.
+                if (!NotificationGate.masterEnabled) {
+                    scheduler.cancel()
+                    return@runBlocking
+                }
                 val now = System.currentTimeMillis()
                 repository.reconcileDayCounters(now)
                 val settings = repository.settings.first()

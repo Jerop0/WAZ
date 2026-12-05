@@ -54,6 +54,7 @@ object Routes {
     const val PROTECTED_DAY_TEMPLATE = "protected_day_template"
     const val CARRY_FORWARD = "carry_forward?from={from}&to={to}"
     fun carryForward(from: Long, to: Long) = "carry_forward?from=$from&to=$to"
+    const val NOTIFICATIONS = "notifications"
     const val REMINDER = "reminder"
     const val SENTENCE_LIBRARY = "sentence_library"
     const val CONTENT_NOTIF_SETTINGS = "content_notif_settings"

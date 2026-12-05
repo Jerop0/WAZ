@@ -2,7 +2,9 @@ package com.wadhakkir.feature.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.accountability.data.AccountabilityEntity
 import com.wadhakkir.feature.accountability.data.AccountabilityItem
@@ -15,7 +17,10 @@ import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.data.HadithRepository
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
+import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.reminder.data.SentenceCatalog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +47,8 @@ data class TodayState(
     val reminderText: String = "",
     val prayerDone: Set<PrayerName> = emptySet(),
     val accountability: AccountabilityEntity? = null,
+    /** First-launch "enable notifications" welcome: shown until the user enables or dismisses it. */
+    val showNotificationWelcome: Boolean = false,
 )
 
 class TodayViewModel(
@@ -50,6 +57,9 @@ class TodayViewModel(
     private val accountabilityRepository: AccountabilityRepository,
     private val hadithRepository: HadithRepository,
     settings: Flow<AppSettings>,
+    private val appPrefs: AppPrefs,
+    private val reminderRepository: ReminderRepository,
+    private val reminderScheduler: ReminderAlarmScheduler,
 ) : ViewModel() {
 
     private val _message = MutableStateFlow<String?>(null)
@@ -83,8 +93,31 @@ class TodayViewModel(
             reminderText = reminder.text,
             prayerDone = PrayerName.entries.filter { prayerRow?.isDone(it) == true }.toSet(),
             accountability = accountability,
+            showNotificationWelcome = !s.notificationWelcomeSeen,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+
+    /** Dismiss the first-launch welcome without changing anything (the "لاحقًا" path). */
+    fun dismissNotificationWelcome() {
+        viewModelScope.launch { runCatching { appPrefs.setNotificationWelcomeSeen(true) } }
+    }
+
+    /**
+     * The user accepted the welcome: make sure notifications are not muted at the master switch,
+     * turn on the general editorial reminders so they actually start arriving, schedule them, and
+     * stop showing the welcome. The system POST_NOTIFICATIONS prompt is handled by the UI.
+     */
+    fun enableRemindersFromWelcome() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                appPrefs.setNotificationsEnabled(true)
+                NotificationGate.masterEnabled = true
+                reminderRepository.updateSettings { it.copy(enabled = true) }
+                reminderScheduler.scheduleNext()
+                appPrefs.setNotificationWelcomeSeen(true)
+            }
+        }
+    }
 
     fun togglePrayer(name: PrayerName) {
         val done = name in state.value.prayerDone

@@ -183,6 +183,9 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                             content, prayer,
                             container.accountabilityRepository, container.hadithRepository,
                             settingsFlow,
+                            appPrefs = container.appPrefs,
+                            reminderRepository = reminder,
+                            reminderScheduler = reminderScheduler,
                         )
                     }
                     TodayScreen(
@@ -303,7 +306,32 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onReplayIntro = { navController.navigate(Routes.onboarding(replay = true)) },
-                        onOpenReminders = { navController.navigate(Routes.REMINDER) },
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    )
+                }
+
+                composable(Routes.NOTIFICATIONS) {
+                    val application = navController.context.applicationContext as android.app.Application
+                    val vm = rememberVm {
+                        com.wadhakkir.feature.reminder.ui.NotificationsViewModel(
+                            application = application,
+                            appPrefs = container.appPrefs,
+                            reminderRepository = reminder,
+                            reminderScheduler = reminderScheduler,
+                            reminderNotifier = reminderNotifier,
+                            prayerPrefs = container.prayerLocationPrefs,
+                            prayerScheduler = container.prayerReminderScheduler,
+                            adhkarPrefs = container.adhkarReminderPrefs,
+                            adhkarScheduler = container.adhkarReminderScheduler,
+                        )
+                    }
+                    com.wadhakkir.feature.reminder.ui.NotificationsScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenReminderTiming = { navController.navigate(Routes.REMINDER) },
+                        onOpenContentSettings = { navController.navigate(Routes.CONTENT_NOTIF_SETTINGS) },
+                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                     )
                 }
 

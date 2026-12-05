@@ -142,7 +142,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onReplayIntro: () -> Unit,
-    onOpenReminders: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -206,11 +206,11 @@ fun SettingsScreen(
                 )
             }
 
-            WaCard(modifier = Modifier.clickable(onClick = onOpenReminders)) {
+            WaCard(modifier = Modifier.clickable(onClick = onOpenNotifications)) {
                 SectionHeader("التذكيرات والإشعارات")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "جمل التذكير المئة، المواعيد، التكرار، ساعات الهدوء والنشاط، الحد اليومي، والإيقاف المؤقت.",
+                    "تفعيل الإشعارات، تذكيرات الصلاة والأذكار والنية والمنشورات وجمل التذكير — ومن هنا تصل إلى ضبط التوقيت.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
                 )
             }
