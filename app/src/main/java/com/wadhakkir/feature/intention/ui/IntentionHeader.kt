@@ -28,6 +28,12 @@ fun IntentionHeader() {
         )
         Spacer(Modifier.height(WaTheme.spacing.sm))
         Text(
+            "حتى العبادات والأعمال اليومية قد تتحوّل إلى عادة يغفل فيها القلب عن النية، فجدِّد نيتك بين الحين والآخر.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = WaTheme.colors.textSecondary,
+        )
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        Text(
             "بالنية الصادقة المشروعة يتحول المباح اليومي إلى عبادة تُثاب عليها. من أمثلة ذلك:",
             style = MaterialTheme.typography.bodyMedium,
             color = WaTheme.colors.textSecondary,

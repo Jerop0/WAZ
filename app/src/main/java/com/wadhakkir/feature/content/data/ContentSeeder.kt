@@ -24,10 +24,18 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
     private val appContext = context.applicationContext
 
     suspend fun seedIfNeeded() {
-        // One-time guard: the last seeded item is inserted last, so a crash mid-seed re-runs.
-        if (repository.getItem(SENTINEL_ID) != null) return
-        TOPICS.forEach { repository.addTopic(it) }
-        ITEMS.forEach { repository.addItem(it) } // upsert (REPLACE) on stable ids -> no duplicates
+        // Validate that EVERY required row is present rather than trusting a single sentinel.
+        // A lone sentinel can hide an interrupted earlier seed (some rows missing) and would
+        // also block newly added records — e.g. the Intention set — from ever landing on an
+        // install that was seeded before they existed. We read the owner's sections and only
+        // skip work when all required ids are already there; otherwise we upsert the full set
+        // in one transaction, which repairs missing rows without touching anything else.
+        val existingIds = buildSet {
+            repository.itemsOf(ContentSection.POSTS).forEach { add(it.id) }
+            repository.itemsOf(ContentSection.INTENTION).forEach { add(it.id) }
+        }
+        if (ITEMS.all { it.id in existingIds }) return
+        repository.upsertSeed(TOPICS, ITEMS)
     }
 
     companion object {
@@ -36,16 +44,35 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         private const val TOPIC_DEATH = "death_hereafter"        // الموت والآخرة
         private const val TOPIC_REPENTANCE = "repentance_istighfar" // التوبة والاستغفار
         private const val TOPIC_PROVISION = "provision_trust"      // الرزق والتوكل
+        private const val TOPIC_INTENTION = "intention_general"    // النية والإخلاص (seeded in MIGRATION_10_11)
 
-        // Stable content_item ids. Nothing else writes content_item, so this reserved range is
-        // collision-free. The last id is the seed sentinel.
+        // Stable content_item ids. Nothing else writes content_item, so these reserved ranges are
+        // collision-free. Posts use 1001–1011; Intention records use 1101–1107.
         private const val SENTINEL_ID = 1011L
 
         private val TOPICS = listOf(
             ContentTopicEntity(id = TOPIC_DEATH, section = ContentSection.POSTS.name, titleAr = "الموت والآخرة", sortOrder = 0),
             ContentTopicEntity(id = TOPIC_REPENTANCE, section = ContentSection.POSTS.name, titleAr = "التوبة والاستغفار", sortOrder = 1),
             ContentTopicEntity(id = TOPIC_PROVISION, section = ContentSection.POSTS.name, titleAr = "الرزق والتوكل", sortOrder = 2),
+            ContentTopicEntity(id = TOPIC_INTENTION, section = ContentSection.INTENTION.name, titleAr = "النية والإخلاص", sortOrder = 0),
         )
+
+        /**
+         * One short, standalone record per intention (never five bundled in one post), so each can
+         * carry its own title, body and stable deep-link id. These are editorial reminders of the
+         * CONCEPT of renewing intention — they deliberately carry no Quran/hadith attribution, so
+         * nothing sacred is invented or misquoted. Final wording is owner-refinable.
+         */
+        private fun intention(id: Long, titleAr: String, bodyAr: String, sortOrder: Int) =
+            ContentItemEntity(
+                id = id,
+                section = ContentSection.INTENTION.name,
+                topicId = TOPIC_INTENTION,
+                type = ContentType.ARTICLE.name,
+                titleAr = titleAr,
+                bodyAr = bodyAr,
+                sortOrder = sortOrder,
+            )
 
         private fun article(
             id: Long,
@@ -235,6 +262,43 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                 titleAr = "لو توكلتم على الله حق توكله لرزقكم كما يرزق الطير — د. فريد الأنصاري",
                 authorAr = "د. فريد الأنصاري",
                 url = "https://www.youtube.com/watch?v=RQ4K64zlgYE",
+            ),
+
+            // ===================== النية (كل نيّة منشور مستقل) =====================
+            intention(
+                id = 1101L, sortOrder = 1,
+                titleAr = "نيّة الصلاة",
+                bodyAr = "اجعل صلاتك امتثالًا لأمر الله وشكرًا له، لا مجرد حركات تُؤدَّى بالعادة. جدِّد نيّتك قبل التكبير.",
+            ),
+            intention(
+                id = 1102L, sortOrder = 2,
+                titleAr = "نيّة الذِّكر",
+                bodyAr = "اذكر الله بقلبٍ حاضر يحبّه ويعظّمه، لا لمجرد إكمال عدد. النيّة الصادقة تُحيي الذِّكر.",
+            ),
+            intention(
+                id = 1103L, sortOrder = 3,
+                titleAr = "نيّة الأكل",
+                bodyAr = "انوِ بأكلك الحلال أن تتقوّى على طاعة الله والقيام بما ينفعك وينفع من حولك.",
+            ),
+            intention(
+                id = 1104L, sortOrder = 4,
+                titleAr = "نيّة العمل",
+                bodyAr = "انوِ بعملك كسب الرزق الحلال، والإنفاق على من تعول، والاستغناء عن سؤال الناس.",
+            ),
+            intention(
+                id = 1105L, sortOrder = 5,
+                titleAr = "نيّة الزواج",
+                bodyAr = "انوِ بزواجك العفاف وإسكان القلب وبناء أسرة صالحة تعين على الخير.",
+            ),
+            intention(
+                id = 1106L, sortOrder = 6,
+                titleAr = "نيّة التعلّم",
+                bodyAr = "انوِ بطلب العلم أن تنفع نفسك وغيرك، وأن تعمل بما تعلّمت لا أن تجمعه فحسب.",
+            ),
+            intention(
+                id = 1107L, sortOrder = 7,
+                titleAr = "نيّة النوم",
+                bodyAr = "انوِ بنومك راحةً تستعيد بها قوّتك لعبادة الله والعمل النافع بعدها.",
             ),
         )
     }

@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -77,6 +78,17 @@ abstract class ContentLibraryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertItem(item: ContentItemEntity): Long
+
+    /**
+     * Upsert every seed topic and item in ONE transaction so a crash mid-seed never leaves a
+     * partially written library: either all rows land or none do. Stable ids + REPLACE make it
+     * idempotent and duplicate-free, and repair any rows missing from an interrupted attempt.
+     */
+    @Transaction
+    open suspend fun upsertSeed(topics: List<ContentTopicEntity>, items: List<ContentItemEntity>) {
+        topics.forEach { upsertTopic(it) }
+        items.forEach { upsertItem(it) }
+    }
 }
 
 /** Repository over the content library. Pure data access; no fabricated content. */
@@ -91,4 +103,8 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
 
     suspend fun addTopic(topic: ContentTopicEntity) = dao.upsertTopic(topic)
     suspend fun addItem(item: ContentItemEntity): Long = dao.upsertItem(item)
+
+    /** Atomic, idempotent seed/repair of owner-supplied topics + items. */
+    suspend fun upsertSeed(topics: List<ContentTopicEntity>, items: List<ContentItemEntity>) =
+        dao.upsertSeed(topics, items)
 }

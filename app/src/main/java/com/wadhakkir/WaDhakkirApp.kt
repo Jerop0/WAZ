@@ -19,6 +19,8 @@ class WaDhakkirApp : Application() {
     lateinit var container: AppContainer
         private set
 
+    private companion object { const val SEED_TAG = "WaSeed" }
+
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
@@ -49,15 +51,18 @@ class WaDhakkirApp : Application() {
         container.adhkarReminderScheduler.scheduleNext()
 
         // One-time offline seed of bundled content (idempotent): Quran text + hadith library +
-        // Posts content (three categories, owner-approved articles & videos).
+        // Posts/Intention content. Each seeder is isolated so one failure cannot block the others,
+        // but failures are LOGGED (never silently swallowed) so a bad seed is observable in logcat
+        // without leaking any user data.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { QuranSeeder(this@WaDhakkirApp, container.quranTextRepository).seedIfNeeded() }
+                .onFailure { android.util.Log.e(SEED_TAG, "Quran seed failed: ${it.javaClass.simpleName}", it) }
             runCatching {
                 com.wadhakkir.feature.hadith.data.HadithSeeder(this@WaDhakkirApp, container.hadithRepository).seedIfNeeded()
-            }
+            }.onFailure { android.util.Log.e(SEED_TAG, "Hadith seed failed: ${it.javaClass.simpleName}", it) }
             runCatching {
                 com.wadhakkir.feature.content.data.ContentSeeder(this@WaDhakkirApp, container.contentLibraryRepository).seedIfNeeded()
-            }
+            }.onFailure { android.util.Log.e(SEED_TAG, "Content seed failed: ${it.javaClass.simpleName}", it) }
         }
     }
 }
