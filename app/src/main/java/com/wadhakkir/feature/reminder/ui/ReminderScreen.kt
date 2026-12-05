@@ -25,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -86,7 +87,12 @@ private fun DayOfWeek.shortAr(): String = WaDates.weekdayShortAr(this)
  * daily cap, pause/resume/stop, and send a test preview.
  */
 @Composable
-fun ReminderScreen(viewModel: ReminderViewModel, onBack: () -> Unit, onOpenSentenceLibrary: () -> Unit) {
+fun ReminderScreen(
+    viewModel: ReminderViewModel,
+    onBack: () -> Unit,
+    onOpenSentenceLibrary: () -> Unit,
+    onOpenContentSettings: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -114,6 +120,16 @@ fun ReminderScreen(viewModel: ReminderViewModel, onBack: () -> Unit, onOpenSente
             item { DailyCapCard(state, viewModel) }
             item { PauseCard(state, viewModel) }
             item { PreviewCard(viewModel, onOpenSentenceLibrary) }
+            item {
+                WaCard(modifier = Modifier.clickable(onClick = onOpenContentSettings)) {
+                    Text("تذكيرات المحتوى", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                    Text(
+                        "المنشورات والنية وحسن الخلق — التحكم في التضمين والنِّسبة والعناصر.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = WaTheme.colors.textSecondary,
+                    )
+                }
+            }
             item { HonestNotesCard() }
         }
     }

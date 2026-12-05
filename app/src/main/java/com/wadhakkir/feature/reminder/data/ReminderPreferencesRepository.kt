@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
 import com.wadhakkir.feature.reminder.domain.NotificationContentSelector
 import com.wadhakkir.feature.reminder.domain.ReminderMode
@@ -30,6 +31,26 @@ data class ContentReminderHistory(
     val lastType: String? = null,
     val lastTopicId: String? = null,
 )
+
+/**
+ * User-facing controls for blending content into general reminders. All default to a sensible
+ * on-state; they never touch the 100-sentence rotation, prayer or adhkar schedules.
+ */
+data class ContentNotificationSettings(
+    val includeContent: Boolean = true,
+    val postsEnabled: Boolean = true,
+    val intentionEnabled: Boolean = true,
+    val characterEnabled: Boolean = true,
+    /** Show a content item on roughly 1 in [everyN] reminders; the rest stay sentences. */
+    val everyN: Int = 3,
+) {
+    /** Content source types (matching NotificationCandidate.type) the user currently allows. */
+    fun enabledTypes(): Set<String> = buildSet {
+        if (postsEnabled) add("POST")
+        if (intentionEnabled) add("INTENTION")
+        if (characterEnabled) add("CHARACTER")
+    }
+}
 
 /**
  * DataStore-backed repository for reminder settings and rotation state.
@@ -70,6 +91,10 @@ class ReminderPreferencesRepository(context: Context) {
         val CONTENT_LAST_TYPE = stringPreferencesKey("reminder_content_last_type")
         val CONTENT_LAST_TOPIC = stringPreferencesKey("reminder_content_last_topic")
         val TICK_INDEX = intPreferencesKey("reminder_tick_index")
+        val CONTENT_POSTS = booleanPreferencesKey("reminder_content_posts")
+        val CONTENT_INTENTION = booleanPreferencesKey("reminder_content_intention")
+        val CONTENT_CHARACTER = booleanPreferencesKey("reminder_content_character")
+        val CONTENT_EVERY_N = intPreferencesKey("reminder_content_every_n")
     }
 
     val settings: Flow<ReminderSettings> = store.data.map { p ->
@@ -158,6 +183,36 @@ class ReminderPreferencesRepository(context: Context) {
 
     suspend fun setIncludeContentInReminders(enabled: Boolean) {
         store.edit { it[Keys.INCLUDE_CONTENT] = enabled }
+    }
+
+    /** Observable content-notification controls for the settings UI. */
+    val contentNotificationSettings: Flow<ContentNotificationSettings> = store.data.map { p ->
+        ContentNotificationSettings(
+            includeContent = p[Keys.INCLUDE_CONTENT] ?: true,
+            postsEnabled = p[Keys.CONTENT_POSTS] ?: true,
+            intentionEnabled = p[Keys.CONTENT_INTENTION] ?: true,
+            characterEnabled = p[Keys.CONTENT_CHARACTER] ?: true,
+            everyN = (p[Keys.CONTENT_EVERY_N] ?: 3).coerceAtLeast(1),
+        )
+    }
+
+    /** One-shot read for the alarm receiver. */
+    suspend fun contentNotificationSettingsOnce(): ContentNotificationSettings =
+        contentNotificationSettings.first()
+
+    suspend fun setContentSectionEnabled(section: ContentSection, enabled: Boolean) {
+        store.edit { p ->
+            when (section) {
+                ContentSection.POSTS -> p[Keys.CONTENT_POSTS] = enabled
+                ContentSection.INTENTION -> p[Keys.CONTENT_INTENTION] = enabled
+                ContentSection.CHARACTER -> p[Keys.CONTENT_CHARACTER] = enabled
+                else -> {}
+            }
+        }
+    }
+
+    suspend fun setContentEveryN(n: Int) {
+        store.edit { it[Keys.CONTENT_EVERY_N] = n.coerceIn(1, 20) }
     }
 
     /** Monotonic tick used only to interleave content among sentences; advanced once per shown

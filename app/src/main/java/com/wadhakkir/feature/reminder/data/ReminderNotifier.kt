@@ -132,6 +132,7 @@ class ReminderNotifier(private val context: Context) {
         title: String,
         body: String,
         route: String,
+        actionLabel: String = "مشاهدة المنشور",
         channel: String = CHANNEL_REPEATING,
         showTextOnLockScreen: Boolean = false,
     ) {
@@ -171,7 +172,7 @@ class ReminderNotifier(private val context: Context) {
                 if (showTextOnLockScreen) NotificationCompat.VISIBILITY_PUBLIC
                 else NotificationCompat.VISIBILITY_PRIVATE
             )
-            .addAction(android.R.drawable.ic_menu_view, "مشاهدة المنشور", openIntent)
+            .addAction(android.R.drawable.ic_menu_view, actionLabel, openIntent)
             .addAction(android.R.drawable.ic_media_pause, "إيقاف مؤقت", pauseIntent)
 
         if (!showTextOnLockScreen) {

@@ -419,6 +419,21 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onOpenSentenceLibrary = { navController.navigate(Routes.SENTENCE_LIBRARY) },
+                        onOpenContentSettings = { navController.navigate(Routes.CONTENT_NOTIF_SETTINGS) },
+                    )
+                }
+
+                composable(Routes.CONTENT_NOTIF_SETTINGS) {
+                    val application = navController.context.applicationContext as android.app.Application
+                    val vm = rememberVm {
+                        com.wadhakkir.feature.reminder.ui.NotificationContentSettingsViewModel(
+                            prefs = com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository(application),
+                            content = container.contentLibraryRepository,
+                        )
+                    }
+                    com.wadhakkir.feature.reminder.ui.NotificationContentSettingsScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
                     )
                 }
 

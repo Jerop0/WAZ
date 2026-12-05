@@ -15,7 +15,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wadhakkir.R
-import com.wadhakkir.core.designsystem.theme.WaLatinTagline
 import com.wadhakkir.core.designsystem.theme.WaLatinWordmark
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
@@ -65,14 +64,8 @@ fun WaBrandLockup(
             }
             if (showTagline) {
                 Text(
-                    "تذكّر غايتك، واحفظ وقتك.",
+                    "ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = WaTheme.colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    "Remember your purpose, and protect your time.",
-                    style = WaLatinTagline,
                     color = WaTheme.colors.textSecondary,
                     textAlign = TextAlign.Center,
                 )
@@ -105,7 +98,7 @@ fun WaBrandLockup(
                 }
                 if (showTagline) {
                     Text(
-                        "تذكّر غايتك، واحفظ وقتك.",
+                        "ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.",
                         style = MaterialTheme.typography.bodySmall,
                         color = WaTheme.colors.textSecondary,
                     )

@@ -51,15 +51,19 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 }
 
                 // Blend opted-in content (Posts/Intention/Good Character) with the 100-sentence
-                // catalog: roughly one in CONTENT_EVERY_N reminders is a content item when any is
-                // available and enabled; the rest stay sentences. The sentence rotation and its
-                // preferences are only touched on a sentence tick, so the catalog behaviour is
-                // unchanged. Prayer/adhkar alarms are separate schedulers and never affected.
+                // catalog: roughly one in `everyN` reminders is a content item when content is
+                // globally enabled, its section is enabled, and the item itself is eligible; the
+                // rest stay sentences. The sentence rotation and its preferences are only touched
+                // on a sentence tick, so the catalog behaviour is unchanged. Prayer/adhkar alarms
+                // are separate schedulers and never affected.
+                val cns = repository.contentNotificationSettings()
                 val tick = repository.nextTickIndex()
                 var shownContent = false
                 val provider = ReminderDependencies.contentProvider
-                if (provider != null && tick % CONTENT_EVERY_N == 0 && repository.includeContentInReminders()) {
+                if (provider != null && cns.includeContent && tick % cns.everyN == 0) {
+                    val enabledTypes = cns.enabledTypes()
                     val candidates = runCatching { provider.candidates() }.getOrDefault(emptyList())
+                        .filter { it.type in enabledTypes }
                     if (candidates.isNotEmpty()) {
                         val history = repository.contentReminderHistory()
                         val pick = NotificationContentSelector.next(
@@ -70,7 +74,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         )
                         val route = pick?.route
                         if (pick != null && !route.isNullOrBlank()) {
-                            notifier.showContentReminder(pick.title, pick.body, route, channel = channel)
+                            notifier.showContentReminder(
+                                title = pick.title,
+                                body = pick.body,
+                                route = route,
+                                actionLabel = contentActionLabel(pick.type),
+                                channel = channel,
+                            )
                             repository.recordContentShown(pick.ref, pick.type, pick.topicId)
                             shownContent = true
                         }
@@ -98,8 +108,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         const val ACTION_REMINDER = "com.wadhakkir.action.REMINDER_ALARM"
         const val ACTION_PAUSE = "com.wadhakkir.action.REMINDER_PAUSE"
 
-        /** Show a content item on roughly 1 in N reminders; the rest stay sentences so the 100
-         *  sentences never become the only source and never get crowded out. Owner-tunable. */
-        private const val CONTENT_EVERY_N = 3
+        /** Notification action label per content source type. */
+        private fun contentActionLabel(type: String): String = when (type) {
+            "INTENTION" -> "عرض النية"
+            "CHARACTER" -> "عرض المحتوى"
+            else -> "مشاهدة المنشور"
+        }
     }
 }

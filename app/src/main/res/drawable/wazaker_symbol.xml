@@ -31,10 +31,10 @@
         </aapt:attr>
     </path>
 
-    <!-- Point of light (sun / dhikr) -->
+    <!-- Point of light (sun / dhikr) — warm golden sun, matching the brand identity. -->
     <path
         android:pathData="M277,252 A21,21 0 1 0 235,252 A21,21 0 1 0 277,252 Z"
-        android:fillColor="#19A98F"/>
+        android:fillColor="#F6A93B"/>
 
     <!-- Journey / path forward -->
     <path

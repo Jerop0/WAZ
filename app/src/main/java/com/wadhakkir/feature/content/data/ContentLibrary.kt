@@ -80,6 +80,13 @@ abstract class ContentLibraryDao {
     @Query("SELECT * FROM content_item WHERE notifyEligible = 1 ORDER BY section, sortOrder")
     abstract suspend fun notifyEligibleItems(): List<ContentItemEntity>
 
+    /** Items the user can toggle for notifications (text articles in the three content sections). */
+    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND type = :type ORDER BY section, sortOrder")
+    abstract fun observeNotifiableItems(sections: List<String>, type: String): Flow<List<ContentItemEntity>>
+
+    @Query("UPDATE content_item SET notifyEligible = :eligible WHERE id = :id")
+    abstract suspend fun setNotifyEligible(id: Long, eligible: Boolean)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertTopic(topic: ContentTopicEntity)
 
@@ -108,6 +115,13 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     suspend fun getItem(id: Long): ContentItemEntity? = dao.getItem(id)
     suspend fun itemsOf(section: ContentSection): List<ContentItemEntity> = dao.itemsOf(section.name)
     suspend fun notifyEligibleItems(): List<ContentItemEntity> = dao.notifyEligibleItems()
+
+    /** Text items (POSTS/INTENTION/CHARACTER articles) the user can toggle for notifications. */
+    fun notifiableItems(): Flow<List<ContentItemEntity>> = dao.observeNotifiableItems(
+        listOf(ContentSection.POSTS.name, ContentSection.INTENTION.name, ContentSection.CHARACTER.name),
+        ContentType.ARTICLE.name,
+    )
+    suspend fun setNotifyEligible(id: Long, eligible: Boolean) = dao.setNotifyEligible(id, eligible)
 
     suspend fun addTopic(topic: ContentTopicEntity) = dao.upsertTopic(topic)
     suspend fun addItem(item: ContentItemEntity): Long = dao.upsertItem(item)

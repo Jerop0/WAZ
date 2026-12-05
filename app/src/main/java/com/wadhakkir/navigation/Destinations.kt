@@ -3,7 +3,7 @@ package com.wadhakkir.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.feature.purpose.data.PurposeLevel
@@ -15,7 +15,7 @@ import com.wadhakkir.feature.purpose.data.PurposeLevel
  */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", Icons.Outlined.Home),
-    POSTS("posts", "المنشورات", Icons.Outlined.MenuBook),
+    POSTS("posts", "المنشورات", Icons.AutoMirrored.Outlined.MenuBook),
     CHARACTER("character", "حسن الخلق", Icons.Outlined.Favorite),
     INTENTION("intention", "النية", Icons.Outlined.Spa),
 }
@@ -56,6 +56,7 @@ object Routes {
     fun carryForward(from: Long, to: Long) = "carry_forward?from=$from&to=$to"
     const val REMINDER = "reminder"
     const val SENTENCE_LIBRARY = "sentence_library"
+    const val CONTENT_NOTIF_SETTINGS = "content_notif_settings"
     const val PRAYER_TRACKER = "prayer_tracker"
     const val PRAYER_LEARNING = "prayer_learning"
     const val PRAYER_LEARNING_CATEGORY = "prayer_learning/{id}"

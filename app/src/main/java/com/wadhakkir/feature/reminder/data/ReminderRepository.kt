@@ -134,6 +134,7 @@ class ReminderRepository(
     // --- General content reminders (Posts/Intention/Good Character), separate from sentences ---
 
     suspend fun includeContentInReminders(): Boolean = prefs.includeContentInReminders()
+    suspend fun contentNotificationSettings(): ContentNotificationSettings = prefs.contentNotificationSettingsOnce()
     suspend fun nextTickIndex(): Int = prefs.nextTickIndex()
     suspend fun contentReminderHistory(): ContentReminderHistory = prefs.contentReminderHistory()
     suspend fun recordContentShown(ref: String, type: String, topicId: String?) =
