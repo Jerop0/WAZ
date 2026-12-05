@@ -61,6 +61,7 @@ import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.accountability.data.AccountabilityItem
@@ -133,6 +134,9 @@ private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
     // True once the user has actively asked to enable (so a later grant means "turn reminders on",
     // rather than an upgrading user who merely already had the permission).
     var pursuing by rememberSaveable { mutableStateOf(false) }
+    // Battery optimization is a separate, user-controlled background setting. Re-read on resume so a
+    // return from the system battery page reflects the real state (never assumed granted).
+    var batteryUnrestricted by remember { mutableStateOf(BackgroundRestrictions.isIgnoringBatteryOptimizations(context)) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.enableRemindersFromWelcome() else denied = true
@@ -146,8 +150,9 @@ private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME && pursuing && notificationsGranted(context)) {
-                viewModel.enableRemindersFromWelcome()
+            if (e == Lifecycle.Event.ON_RESUME) {
+                batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(context)
+                if (pursuing && notificationsGranted(context)) viewModel.enableRemindersFromWelcome()
             }
         }
         owner.lifecycle.addObserver(obs)
@@ -181,6 +186,20 @@ private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
             },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!batteryUnrestricted) {
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            Text(
+                "ولوصول أثبت للتذكيرات وأنت خارج التطبيق، اسمح لوَذَكِّر باستخدام البطارية دون قيود من إعدادات النظام.",
+                style = MaterialTheme.typography.bodySmall,
+                color = WaTheme.colors.textSecondary,
+            )
+            TextButton(
+                onClick = { BackgroundRestrictions.openBatteryOptimizationSettings(context) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("تحسين موثوقية التذكيرات (البطارية)")
+            }
+        }
         TextButton(onClick = { viewModel.dismissNotificationWelcome() }, modifier = Modifier.fillMaxWidth()) {
             Text("لاحقًا")
         }

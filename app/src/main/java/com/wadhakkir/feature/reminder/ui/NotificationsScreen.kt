@@ -44,6 +44,7 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
@@ -75,6 +76,7 @@ data class NotificationsUiState(
     val contentEnabled: Boolean = true,
     val systemNotificationsEnabled: Boolean = true,
     val exactAlarmEnabled: Boolean = true,
+    val batteryUnrestricted: Boolean = true,
 ) {
     val status: NotificationStatus
         get() = when {
@@ -105,17 +107,22 @@ class NotificationsViewModel(
 
     private val reminderPrefs = ReminderPreferencesRepository(application)
 
-    // System-level status (permission + exact-alarm access) is not a Flow: refresh it on open and
-    // every time the screen resumes (e.g. after returning from a system settings page).
-    private data class SystemStatus(val notifications: Boolean, val exactAlarm: Boolean)
+    // System-level status (permission + exact-alarm access + battery optimization) is not a Flow:
+    // refresh it on open and every time the screen resumes (e.g. after returning from a system
+    // settings page). Opening a settings screen is never assumed to mean the user changed anything.
+    private data class SystemStatus(val notifications: Boolean, val exactAlarm: Boolean, val batteryUnrestricted: Boolean)
     private val systemStatus = MutableStateFlow(readSystemStatus())
 
     private fun readSystemStatus() = SystemStatus(
         notifications = reminderNotifier.areNotificationsEnabled(),
         exactAlarm = reminderScheduler.canScheduleExactAlarms(),
+        batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(getApplication<Application>()),
     )
 
     fun refreshStatus() { systemStatus.value = readSystemStatus() }
+
+    /** Manufacturer-specific background guidance for this device, or null if none is known. */
+    val oemGuidance: BackgroundRestrictions.OemGuidance? = BackgroundRestrictions.oemGuidance()
 
     val uiState: StateFlow<NotificationsUiState> = combine(
         appPrefs.settings,
@@ -133,7 +140,11 @@ class NotificationsViewModel(
             contentEnabled = content.includeContent,
         )
     }.combine(systemStatus) { base, sys ->
-        base.copy(systemNotificationsEnabled = sys.notifications, exactAlarmEnabled = sys.exactAlarm)
+        base.copy(
+            systemNotificationsEnabled = sys.notifications,
+            exactAlarmEnabled = sys.exactAlarm,
+            batteryUnrestricted = sys.batteryUnrestricted,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
 
     /** الإشعارات العامة — master switch over every scheduled notification. */
@@ -184,6 +195,16 @@ class NotificationsViewModel(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { app.startActivity(intent) }
+    }
+
+    /** Open the user-controlled battery-optimization settings (never the request dialog). */
+    fun openBatterySettings() {
+        BackgroundRestrictions.openBatteryOptimizationSettings(getApplication<Application>())
+    }
+
+    /** Open this app's system settings page (where OEM battery/auto-start controls live). */
+    fun openAppSettings() {
+        BackgroundRestrictions.openAppDetailsSettings(getApplication<Application>())
     }
 }
 
@@ -275,7 +296,62 @@ fun NotificationsScreen(
                 }
             }
 
+            item { BackgroundReliabilityCard(state, viewModel) }
+
             item { HonestNoteCard() }
+        }
+    }
+}
+
+/**
+ * Background reliability: battery-optimization status (+ a shortcut to the user-controlled system
+ * setting) and, on manufacturers with extra limits, concise manual steps plus an app-settings
+ * shortcut. Honest about what this does and does not guarantee; status is re-read on resume.
+ */
+@Composable
+private fun BackgroundReliabilityCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
+    WaCard {
+        SectionHeader("موثوقية التذكيرات في الخلفية")
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+
+        val (icon, line, tint) = if (state.batteryUnrestricted) {
+            Triple(Icons.Outlined.CheckCircle, "استخدام البطارية: غير مقيّد", WaTheme.colors.success)
+        } else {
+            Triple(Icons.Outlined.Warning, "استخدام البطارية: مقيّد", WaTheme.colors.warning)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyLarge,
+                color = WaTheme.colors.textPrimary,
+                modifier = Modifier.padding(start = WaTheme.spacing.sm),
+            )
+        }
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            "عندما يكون استخدام البطارية «غير مقيّد» تصل التذكيرات بثبات أكبر وأنت خارج التطبيق. هذا إعداد تتحكم فيه أنت من النظام، وفتحه لا يعني تفعيله تلقائيًا.",
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textSecondary,
+        )
+        if (!state.batteryUnrestricted) {
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            WaPrimaryButton(
+                text = "فتح إعدادات البطارية",
+                onClick = { viewModel.openBatterySettings() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        viewModel.oemGuidance?.let { oem ->
+            ThinDivider()
+            Text(oem.label, style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
+            Spacer(Modifier.height(WaTheme.spacing.xs))
+            oem.steps.forEach { step ->
+                Text("• $step", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            }
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            TextButton(onClick = { viewModel.openAppSettings() }) { Text("فتح إعدادات التطبيق") }
         }
     }
 }
