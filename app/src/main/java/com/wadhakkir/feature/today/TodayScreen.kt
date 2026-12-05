@@ -50,9 +50,9 @@ import com.wadhakkir.feature.content.data.Ayah
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.prayer.domain.PrayerName
 
-/** النجاح الحقيقي — the shared ultimate purpose of every Muslim. Static; never an editor, a
+/** غايتنا كلنا — the shared ultimate purpose of every Muslim. Static; never an editor, a
  *  personal goal, or a rotation. */
-private const val SHARED_PURPOSE = "الاستعداد للآخرة والسعي لدخول الجنة."
+private const val SHARED_PURPOSE = "غايتنا كلنا الاستعداد للآخرة والسعي لدخول الجنة."
 
 @Composable
 fun TodayScreen(
@@ -160,7 +160,7 @@ private fun HadithCard(hadith: HadithEntity?, onOpenHadith: () -> Unit) {
 @Composable
 private fun SharedPurposeCard() {
     WaCard {
-        Text("النجاح الحقيقي", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+        Text("غايتنا كلنا", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(SHARED_PURPOSE, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }

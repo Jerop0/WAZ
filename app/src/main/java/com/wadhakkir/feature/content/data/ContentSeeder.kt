@@ -37,6 +37,7 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         val existingIds = buildSet {
             repository.itemsOf(ContentSection.POSTS).forEach { add(it.id) }
             repository.itemsOf(ContentSection.INTENTION).forEach { add(it.id) }
+            repository.itemsOf(ContentSection.CHARACTER).forEach { add(it.id) }
         }
         val allPresent = ITEMS.all { it.id in existingIds }
         if (seededVersion >= SEED_VERSION && allPresent) return
@@ -51,6 +52,8 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         private const val TOPIC_REPENTANCE = "repentance_istighfar" // التوبة والاستغفار
         private const val TOPIC_PROVISION = "provision_trust"      // الرزق والتوكل
         private const val TOPIC_INTENTION = "intention_general"    // النية والإخلاص (seeded in MIGRATION_10_11)
+        private const val TOPIC_CHARACTER = "character_general"     // حسن الخلق (seeded in MIGRATION_10_11)
+        private const val TOPIC_CHARACTER_NEIGHBORS = "character_neighbors" // آداب الجار (MIGRATION_16_17)
 
         // Stable content_item ids. Nothing else writes content_item, so these reserved ranges are
         // collision-free. Posts use 1001–1011; Intention records use 1101–1107.
@@ -59,15 +62,20 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         // Seed-definition version. Bump whenever TOPICS/ITEMS change (new rows or new per-item
         // fields) so already-seeded installs pick the change up on next launch. v1 = posts only;
         // v2 = + Intention records and per-item notifyEligible flags.
+        // v3 = + researched posts (death/repentance/provision), Good Character neighbor-hadith,
+        //      and an extra Intention record; Character topics upserted for fresh installs.
         private const val SEED_PREFS = "content_seed"
         private const val SEED_VERSION_KEY = "seed_version"
-        private const val SEED_VERSION = 2
+        private const val SEED_VERSION = 3
 
         private val TOPICS = listOf(
             ContentTopicEntity(id = TOPIC_DEATH, section = ContentSection.POSTS.name, titleAr = "الموت والآخرة", sortOrder = 0),
             ContentTopicEntity(id = TOPIC_REPENTANCE, section = ContentSection.POSTS.name, titleAr = "التوبة والاستغفار", sortOrder = 1),
             ContentTopicEntity(id = TOPIC_PROVISION, section = ContentSection.POSTS.name, titleAr = "الرزق والتوكل", sortOrder = 2),
             ContentTopicEntity(id = TOPIC_INTENTION, section = ContentSection.INTENTION.name, titleAr = "النية والإخلاص", sortOrder = 0),
+            // Good Character topics — upserted so fresh installs (which run no migrations) show them.
+            ContentTopicEntity(id = TOPIC_CHARACTER, section = ContentSection.CHARACTER.name, titleAr = "حسن الخلق", sortOrder = 0),
+            ContentTopicEntity(id = TOPIC_CHARACTER_NEIGHBORS, section = ContentSection.CHARACTER.name, titleAr = "آداب الجار", sortOrder = 1),
         )
 
         /**
@@ -314,6 +322,103 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                 id = 1107L, sortOrder = 7,
                 titleAr = "نيّة النوم",
                 bodyAr = "انوِ بنومك راحةً تستعيد بها قوّتك لعبادة الله والعمل النافع بعدها.",
+            ),
+
+            // ===================== منشورات جديدة (مصادرها موثّقة) =====================
+            // الموت والآخرة
+            article(
+                id = 1012L, topicId = TOPIC_DEATH, sortOrder = 12,
+                titleAr = "لا تجعل الدنيا تنسيك الغد",
+                referenceAr = "آل عمران: 185",
+                sourceAr = "القرآن الكريم",
+                bodyAr = """
+                    كل نفس هتذوق الموت، ومحدش يعرف عمره هينتهي إمتى. افتكر إن النجاح الحقيقي مش في اللي جمعته في الدنيا، لكن في النجاة يوم القيامة.
+
+                    قال الله تعالى:
+                    ﴿كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ وَإِنَّمَا تُوَفَّوْنَ أُجُورَكُمْ يَوْمَ الْقِيَامَةِ ۖ فَمَن زُحْزِحَ عَنِ النَّارِ وَأُدْخِلَ الْجَنَّةَ فَقَدْ فَازَ﴾
+
+                    المصدر: سورة آل عمران، الآية 185.
+
+                    اسأل نفسك: ماذا قدمت للقاء الله اليوم؟
+                """.trimIndent(),
+            ),
+            // التوبة والاستغفار
+            article(
+                id = 1013L, topicId = TOPIC_REPENTANCE, sortOrder = 13,
+                titleAr = "ارجع إلى الله ولا تيأس",
+                referenceAr = "الزمر: 53",
+                sourceAr = "القرآن الكريم",
+                bodyAr = """
+                    مهما أخطأت، لا تجعل ذنبك يمنعك من الرجوع إلى الله. لا تؤجل التوبة، ولا تيأس من رحمته.
+
+                    قال الله تعالى:
+                    ﴿قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنْفُسِهِمْ لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ﴾
+
+                    المصدر: سورة الزمر، الآية 53.
+
+                    ابدأ بالرجوع الآن، ولا تنتظر أن تصبح بلا أخطاء حتى تتوب.
+                """.trimIndent(),
+            ),
+            // الرزق والتوكل
+            article(
+                id = 1014L, topicId = TOPIC_PROVISION, sortOrder = 14,
+                titleAr = "توكل على الله وخذ بالأسباب",
+                sourceAr = "جامع الترمذي (2344)",
+                gradeAr = "حسن صحيح (الترمذي)",
+                bodyAr = """
+                    اسعَ في رزقك، وتعلم، واعمل، وابحث عن الحلال. لكن لا تجعل خوفك من المستقبل ينسيك أن الرزق بيد الله.
+
+                    قال رسول الله ﷺ:
+                    «لَوْ أَنَّكُمْ كُنْتُمْ تَوَكَّلُونَ عَلَى اللَّهِ حَقَّ تَوَكُّلِهِ لَرُزِقْتُمْ كَمَا تُرْزَقُ الطَّيْرُ، تَغْدُو خِمَاصًا وَتَرُوحُ بِطَانًا».
+
+                    المصدر: جامع الترمذي، حديث 2344. قال الترمذي: حسن صحيح.
+
+                    التوكل ليس ترك السعي؛ الطير تخرج وتبحث عن رزقها، والقلب يعتمد على الله.
+                """.trimIndent(),
+            ),
+            // حسن الخلق — آداب الجار (نصّ موثّق مع مصدره ودرجته)
+            ContentItemEntity(
+                id = 1301L,
+                section = ContentSection.CHARACTER.name,
+                topicId = TOPIC_CHARACTER_NEIGHBORS,
+                type = ContentType.ARTICLE.name,
+                titleAr = "لا تجعل عبادتك تنسيك حقوق الناس",
+                sourceAr = "الأدب المفرد (119)؛ مسند أحمد (9675)",
+                gradeAr = "صحيح — صححه الألباني في صحيح الأدب المفرد (88)",
+                sortOrder = 1,
+                notifyEligible = true,
+                bodyAr = """
+                    قد يكثر الإنسان من الصلاة والصيام والصدقة، لكنه يؤذي جيرانه بلسانه. حسن العبادة لا يبرر ظلم الناس أو إيذاءهم.
+
+                    عن أبي هريرة رضي الله عنه، ورد في الحديث ذكر امرأة تكثر من الصلاة والصيام والصدقة وتؤذي جيرانها بلسانها، فقال النبي ﷺ: «هي في النار»، وذكر امرأة أخرى تصلي المكتوبة وتتصدق ولا تؤذي أحدًا فقال: «هي في الجنة».
+
+                    المصدر: الأدب المفرد، حديث 119؛ ومسند أحمد، حديث 9675. صححه الألباني في صحيح الأدب المفرد، رقم 88.
+
+                    أحسن إلى جارك، واحفظ لسانك، وراجع معاملتك مع الناس.
+                """.trimIndent(),
+            ),
+            // النية — منشور مستقل (استحضار القصد قبل العمل)
+            ContentItemEntity(
+                id = 1108L,
+                section = ContentSection.INTENTION.name,
+                topicId = TOPIC_INTENTION,
+                type = ContentType.ARTICLE.name,
+                titleAr = "قبل أن تبدأ… لماذا تفعل هذا؟",
+                sourceAr = "صحيح البخاري (1)",
+                sortOrder = 8,
+                notifyEligible = true,
+                bodyAr = """
+                    أحيانًا تتحول العبادة والعمل اليومي إلى عادة نكررها دون أن نستحضر النية. قبل الصلاة، وقراءة القرآن، والذكر، والأكل، والعمل، اسأل نفسك: لماذا أفعل هذا؟
+
+                    قال رسول الله ﷺ:
+                    «إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى».
+
+                    المصدر: صحيح البخاري، حديث 1.
+
+                    جدد قصدك، واجعل أعمالك المباحة وعباداتك لله وبالطريقة المشروعة.
+
+                    لا تجعل التذكير بالنية صيغة لفظية مبتدعة أو شرطًا لصحة العمل؛ هو تذكير بمراجعة قصد القلب.
+                """.trimIndent(),
             ),
         )
     }
