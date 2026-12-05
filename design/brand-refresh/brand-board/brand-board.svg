@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img">
+<title>WaZaker Brand Refresh — Owner Approval Board</title>
+<defs>
+ <linearGradient id="brandArch" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#245B91"/><stop offset="1" stop-color="#19A98F"/></linearGradient>
+ <linearGradient id="brandLand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19A98F"/><stop offset="1" stop-color="#245B91"/></linearGradient>
+ <radialGradient id="brandGlow"><stop stop-color="#F3D68D" stop-opacity=".5"/><stop offset="1" stop-color="#F3D68D" stop-opacity="0"/></radialGradient>
+ <style>
+ .en{font-family:Inter,Arial,sans-serif;fill:#14263D}.ar{font-family:'IBM Plex Sans Arabic','Noto Sans Arabic',sans-serif;fill:#14263D}
+ .h{font-size:25px;font-weight:700;fill:#245B91}.body{font-size:20px}.muted{font-size:15px;fill:#52687d}
+ .card{fill:#fff;stroke:#dce7ef;stroke-width:1.4}.chip{fill:#EAF1F7}
+ </style>
+ <g id="mark">
+  <path d="M126 286 A130 130 0 0 1 386 286" fill="none" stroke="url(#brandArch)" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="256" cy="238" r="79" fill="url(#brandGlow)"/><circle cx="256" cy="255" r="31" fill="#F3D68D"/>
+  <path d="M75 332 C130 303 190 294 249 305 C308 316 365 309 437 334 C381 348 333 371 278 405 C246 425 218 446 184 470 L66 470 C124 427 173 393 218 367 C239 355 251 346 242 339 C218 321 147 321 75 332Z" fill="url(#brandLand)"/>
+  <path d="M145 332 C193 316 239 315 281 326 C319 336 355 338 393 343" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+ </g>
+</defs>
+<rect width="1600" height="1100" fill="#EAF1F7"/>
+<rect x="28" y="28" width="1544" height="255" rx="34" fill="#14263D"/>
+<g transform="translate(35 15) scale(.50)"><use href="#mark"/></g>
+<text class="ar" x="825" y="115" font-size="85" font-weight="700" fill="#fff" text-anchor="middle" direction="rtl">وَذَكِّر</text>
+<text class="en" x="825" y="170" font-size="42" font-weight="600" fill="#fff" text-anchor="middle">WaZaker</text>
+<text class="ar" x="825" y="216" font-size="28" fill="#fff" text-anchor="middle" direction="rtl">ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.</text>
+<text class="en" x="825" y="250" font-size="17" fill="#dbe8f0" text-anchor="middle">Remember Allah. Renew your intention. Prepare for the Hereafter.</text>
+<rect x="1215" y="53" width="310" height="204" rx="22" fill="#fff"/>
+<text class="en" x="1244" y="88" font-size="16" font-weight="700" fill="#245B91">LOGO SYSTEM</text>
+<g transform="translate(1240 90) scale(.36)"><use href="#mark"/></g>
+<text class="en" x="1385" y="171" font-size="16" text-anchor="middle">Primary mark</text>
+<g transform="translate(1400 96) scale(.23)"><use href="#mark"/></g>
+<text class="en" x="1460" y="204" font-size="15" text-anchor="middle">Mono / icon</text>
+<!-- essence and mission -->
+<rect class="card" x="28" y="310" width="345" height="212" rx="24"/>
+<text class="en h" x="55" y="354">BRAND ESSENCE</text>
+<text class="ar" x="345" y="402" font-size="25" font-weight="700" text-anchor="end" direction="rtl">رفيق يومي يذكّر بالله والآخرة،</text>
+<text class="ar body" x="345" y="440" text-anchor="end" direction="rtl">ويعين على تجديد النية وحسن الخلق.</text>
+<text class="en muted" x="55" y="490">Remembrance · Intention · Character</text>
+<rect class="card" x="392" y="310" width="345" height="212" rx="24"/>
+<text class="en h" x="420" y="354">MISSION &amp; VISION</text>
+<text class="ar body" x="710" y="405" text-anchor="end" direction="rtl">معين على الذكر والنية الصالحة،</text>
+<text class="ar body" x="710" y="442" text-anchor="end" direction="rtl">والعلم والعمل والاستعداد للآخرة.</text>
+<text class="en muted" x="420" y="490">Faith-guided everyday actions</text>
+<rect class="card" x="756" y="310" width="816" height="212" rx="24"/>
+<text class="en h" x="785" y="354">CORE VALUES</text>
+<g>
+ <rect class="chip" x="785" y="375" width="115" height="112" rx="16"/><text class="ar" x="842" y="415" font-size="21" font-weight="700" text-anchor="middle">الذكر</text><text class="en muted" x="842" y="454" text-anchor="middle">Remembrance</text>
+ <rect class="chip" x="912" y="375" width="115" height="112" rx="16"/><text class="ar" x="969" y="415" font-size="21" font-weight="700" text-anchor="middle">الإخلاص</text><text class="en muted" x="969" y="454" text-anchor="middle">Sincerity</text>
+ <rect class="chip" x="1039" y="375" width="115" height="112" rx="16"/><text class="ar" x="1096" y="415" font-size="19" font-weight="700" text-anchor="middle">تجديد النية</text><text class="en muted" x="1096" y="454" text-anchor="middle">Intention</text>
+ <rect class="chip" x="1166" y="375" width="115" height="112" rx="16"/><text class="ar" x="1223" y="415" font-size="19" font-weight="700" text-anchor="middle">حسن الخلق</text><text class="en muted" x="1223" y="454" text-anchor="middle">Character</text>
+ <rect class="chip" x="1293" y="375" width="115" height="112" rx="16"/><text class="ar" x="1350" y="415" font-size="21" font-weight="700" text-anchor="middle">التقوى</text><text class="en muted" x="1350" y="454" text-anchor="middle">God-conscious</text>
+ <rect class="chip" x="1420" y="375" width="120" height="112" rx="16"/><text class="ar" x="1480" y="415" font-size="19" font-weight="700" text-anchor="middle">الاستعداد</text><text class="en muted" x="1480" y="454" text-anchor="middle">Hereafter</text>
+</g>
+<!-- palette and type -->
+<rect class="card" x="28" y="545" width="480" height="235" rx="24"/>
+<text class="en h" x="55" y="590">ATLANTIC FRESH PALETTE</text>
+<g>
+ <rect x="58" y="616" width="72" height="65" rx="14" fill="#245B91"/><text class="en muted" x="94" y="709" text-anchor="middle">Atlantic</text><text class="en muted" x="94" y="733" text-anchor="middle">#245B91</text>
+ <rect x="145" y="616" width="72" height="65" rx="14" fill="#19A98F"/><text class="en muted" x="181" y="709" text-anchor="middle">Aqua</text><text class="en muted" x="181" y="733" text-anchor="middle">#19A98F</text>
+ <rect x="232" y="616" width="72" height="65" rx="14" fill="#14263D"/><text class="en muted" x="268" y="709" text-anchor="middle">Deep</text><text class="en muted" x="268" y="733" text-anchor="middle">#14263D</text>
+ <rect x="319" y="616" width="72" height="65" rx="14" fill="#EAF1F7" stroke="#d2dfe8"/><text class="en muted" x="355" y="709" text-anchor="middle">Ice</text><text class="en muted" x="355" y="733" text-anchor="middle">#EAF1F7</text>
+ <rect x="406" y="616" width="72" height="65" rx="14" fill="#fff" stroke="#d2dfe8"/><text class="en muted" x="442" y="709" text-anchor="middle">White</text><text class="en muted" x="442" y="733" text-anchor="middle">#FFFFFF</text>
+</g>
+<text class="en muted" x="58" y="762">Sunlight #F3D68D is symbol-only · no theme-token change</text>
+<rect class="card" x="526" y="545" width="335" height="235" rx="24"/>
+<text class="en h" x="553" y="590">TYPOGRAPHY</text>
+<text class="ar" x="695" y="660" font-size="45" font-weight="700" text-anchor="middle" direction="rtl">وَذَكِّر</text>
+<text class="en" x="695" y="710" font-size="34" font-weight="600" fill="#245B91" text-anchor="middle">WaZaker</text>
+<text class="en muted" x="553" y="751">IBM Plex Sans Arabic · Inter</text>
+<rect class="card" x="879" y="545" width="693" height="235" rx="24"/>
+<text class="en h" x="908" y="590">V1 APP EXPERIENCE — FOUR PRIMARY DESTINATIONS</text>
+<g>
+ <rect class="chip" x="908" y="616" width="145" height="132" rx="16"/><text class="ar" x="980" y="657" font-size="25" font-weight="700" text-anchor="middle">اليوم</text><text class="ar" x="980" y="696" font-size="16" text-anchor="middle">وردك اليومي</text><text class="ar" x="980" y="720" font-size="16" text-anchor="middle">الصلاة والقرآن</text>
+ <rect class="chip" x="1066" y="616" width="145" height="132" rx="16"/><text class="ar" x="1138" y="657" font-size="23" font-weight="700" text-anchor="middle">المنشورات</text><text class="ar" x="1138" y="696" font-size="16" text-anchor="middle">الموت والآخرة</text><text class="ar" x="1138" y="720" font-size="16" text-anchor="middle">التوبة والاستغفار</text>
+ <rect class="chip" x="1224" y="616" width="145" height="132" rx="16"/><text class="ar" x="1296" y="657" font-size="22" font-weight="700" text-anchor="middle">حسن الخلق</text><text class="ar" x="1296" y="696" font-size="16" text-anchor="middle">الرفق</text><text class="ar" x="1296" y="720" font-size="16" text-anchor="middle">حقوق الناس</text>
+ <rect class="chip" x="1382" y="616" width="145" height="132" rx="16"/><text class="ar" x="1454" y="657" font-size="23" font-weight="700" text-anchor="middle">النية</text><text class="ar" x="1454" y="696" font-size="16" text-anchor="middle">الصلاة والأذكار</text><text class="ar" x="1454" y="720" font-size="16" text-anchor="middle">الطعام والعمل</text>
+</g>
+<!-- footer -->
+<rect x="28" y="803" width="1544" height="265" rx="24" fill="#fff" stroke="#dce7ef"/>
+<text class="en h" x="58" y="850">BRAND ASSETS &amp; USAGE</text>
+<g transform="translate(55 857) scale(.30)"><use href="#mark"/></g>
+<text class="en" x="240" y="936" font-size="25" font-weight="600" fill="#245B91">WaZaker</text>
+<text class="ar" x="400" y="936" font-size="36" font-weight="700" text-anchor="middle" direction="rtl">وَذَكِّر</text>
+<rect x="495" y="874" width="112" height="112" rx="18" fill="#245B91"/><g transform="translate(504 872) scale(.22)"><use href="#mark"/></g><text class="en muted" x="551" y="1013" text-anchor="middle">Launcher</text>
+<rect x="630" y="874" width="112" height="112" rx="18" fill="#14263D"/><g transform="translate(639 872) scale(.22)"><use href="#mark"/></g><text class="en muted" x="686" y="1013" text-anchor="middle">Dark</text>
+<rect x="765" y="874" width="112" height="112" rx="18" fill="#EAF1F7"/><g transform="translate(774 872) scale(.22)"><use href="#mark"/></g><text class="en muted" x="821" y="1013" text-anchor="middle">Light</text>
+<rect x="904" y="835" width="638" height="202" rx="20" fill="#14263D"/>
+<text class="en" x="932" y="877" font-size="22" font-weight="700" fill="#fff">BRAND PROMISE</text>
+<text class="ar" x="1498" y="938" font-size="33" font-weight="700" text-anchor="end" fill="#fff" direction="rtl">ذَكِّر قلبك بالله،</text>
+<text class="ar" x="1498" y="982" font-size="33" font-weight="700" text-anchor="end" fill="#fff" direction="rtl">وجدِّد نيتك، واستعد للآخرة.</text>
+<text class="en" x="932" y="1018" font-size="17" fill="#dce8f0">Remember Allah. Renew your intention. Prepare for the Hereafter.</text>
+<text class="en muted" x="58" y="1047">Clear space: 1/8 symbol width · Arabic leads · no wordmark in launcher or notification glyph.</text>
+</svg>

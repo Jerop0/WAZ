@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720" role="img">
+<title>WaZaker — Three refined logo concepts</title>
+<defs>
+ <linearGradient id="a1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#245B91"/><stop offset="1" stop-color="#19A98F"/></linearGradient>
+ <linearGradient id="l1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19A98F"/><stop offset="1" stop-color="#245B91"/></linearGradient>
+ <radialGradient id="g1"><stop stop-color="#F3D68D" stop-opacity=".5"/><stop offset="1" stop-color="#F3D68D" stop-opacity="0"/></radialGradient>
+ <style>.en{font-family:Inter,Arial,sans-serif;fill:#14263D}.sub{font-size:22px;fill:#42596e}.title{font-size:38px;font-weight:700}.label{font-size:18px;font-weight:700;fill:#245B91}</style>
+</defs>
+<rect width="1500" height="720" fill="#EAF1F7"/>
+<text class="en title" x="60" y="72">WaZaker · Three refined symbol directions</text>
+<g transform="translate(50 120)">
+ <rect width="440" height="540" rx="28" fill="#fff"/>
+ <rect x="40" y="40" width="360" height="265" rx="24" fill="#EAF1F7"/>
+ <g transform="translate(43 50) scale(.70)"><path d="M126 286 A130 130 0 0 1 386 286" fill="none" stroke="url(#a1)" stroke-width="22" stroke-linecap="round"/><circle cx="256" cy="238" r="79" fill="url(#g1)"/><circle cx="256" cy="255" r="31" fill="#F3D68D"/><path d="M75 332 C130 303 190 294 249 305 C308 316 365 309 437 334 C381 348 333 371 278 405 C246 425 218 446 184 470 L66 470 C124 427 173 393 218 367 C239 355 251 346 242 339 C218 321 147 321 75 332Z" fill="url(#l1)"/><path d="M145 332 C193 316 239 315 281 326 C319 336 355 338 393 343" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g>
+ <text class="label" x="42" y="356">DIRECTION A</text><text class="en" x="42" y="394" font-size="28" font-weight="700">Refined Horizon</text><text class="sub" x="42" y="438">Closest evolution: familiar arch,</text><text class="sub" x="42" y="472">visible sun, simple horizon and path.</text><text class="en" x="42" y="520" font-size="20" font-weight="700" fill="#19A98F">RECOMMENDED</text>
+</g>
+<g transform="translate(530 120)">
+ <rect width="440" height="540" rx="28" fill="#fff"/>
+ <rect x="40" y="40" width="360" height="265" rx="24" fill="#EAF1F7"/>
+ <g transform="translate(55 50) scale(.70)"><path d="M142 285 A119 119 0 1 1 370 285" fill="none" stroke="url(#a1)" stroke-width="22" stroke-linecap="round"/><path d="M198 167 A80 80 0 0 1 315 168" fill="none" stroke="#19A98F" stroke-width="8" stroke-linecap="round"/><circle cx="256" cy="247" r="82" fill="url(#g1)"/><circle cx="256" cy="260" r="34" fill="#F3D68D"/><path d="M92 347 C148 313 211 300 267 309 C325 318 366 334 421 347 C363 358 330 370 292 392 C255 413 230 439 201 463 L92 463 C150 420 192 391 226 368 C247 354 254 345 242 339 C211 326 149 332 92 347Z" fill="url(#l1)"/><path d="M170 349 C214 332 251 332 292 343 C325 352 353 353 380 356" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/><circle cx="256" cy="260" r="7" fill="#fff"/></g>
+ <text class="label" x="42" y="356">DIRECTION B</text><text class="en" x="42" y="394" font-size="28" font-weight="700">Light &amp; Remembrance</text><text class="sub" x="42" y="438">Light is central; an open halo</text><text class="sub" x="42" y="472">suggests awareness and return.</text>
+</g>
+<g transform="translate(1010 120)">
+ <rect width="440" height="540" rx="28" fill="#fff"/>
+ <rect x="40" y="40" width="360" height="265" rx="24" fill="#EAF1F7"/>
+ <g transform="translate(43 50) scale(.70)"><path d="M116 303 A140 140 0 0 1 396 303" fill="none" stroke="url(#a1)" stroke-width="20" stroke-linecap="round"/><circle cx="256" cy="222" r="86" fill="url(#g1)"/><circle cx="256" cy="235" r="28" fill="#F3D68D"/><path d="M91 365 C145 333 208 318 273 327 C326 334 369 349 421 365 C364 376 326 400 288 431 C265 450 246 463 224 478 L112 478 C169 437 208 406 242 382 C267 364 285 351 273 343 C257 332 218 339 187 350 C151 362 119 368 91 365Z" fill="url(#l1)"/><path d="M160 365 C210 345 258 344 301 357 C325 364 345 370 371 376" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M221 442 C249 413 277 393 311 380" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>
+ <text class="label" x="42" y="356">DIRECTION C</text><text class="en" x="42" y="394" font-size="28" font-weight="700">The Journey</text><text class="sub" x="42" y="438">A rising path suggests direction</text><text class="sub" x="42" y="472">and preparation, without clichés.</text>
+</g>
+</svg>
