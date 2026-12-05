@@ -12,6 +12,15 @@ NOTE on morning/evening: the source groups them as one authentic list ("أذكا
 والمساء", recited at both times), so both sections reference that same verbatim list rather
 than splitting (which would require altering wording like أصبحنا/أمسينا). Documented in the
 app and the final report. Source credit: حصن المسلم.
+
+WARNING — DO NOT blindly re-run and overwrite the shipped asset. The evening section in
+app/src/main/assets/adhkar/adhkar.json has since been HAND-CORRECTED against حصن المسلم:
+  * morning-only wording moved to the authentic evening variant (أصبح→أمسى, اليوم→الليلة)
+    in the "أمسينا/أمسيت" items;
+  * "حسبي الله ..." repeat count fixed from 1 → 7 to match its stated "(سبع مرات)";
+  * morning-only "(... إذا أصبح)" time-qualifiers stripped from evening items.
+Re-running this fetch-only generator would RE-COPY the morning list into evening and undo all
+of the above. If you must regenerate, re-apply those evening corrections afterward.
 """
 import json
 import os

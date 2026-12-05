@@ -12,6 +12,7 @@ import com.wadhakkir.feature.focus.data.FocusRepository
 import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.accountability.data.AccountabilityRepository
+import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.azkar.data.AzkarRepository
@@ -23,6 +24,7 @@ import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
+import com.wadhakkir.feature.quran.data.QuranNotifyPrefs
 import com.wadhakkir.feature.quran.data.QuranTextRepository
 import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
 import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
@@ -99,6 +101,7 @@ class AppContainer(context: Context) {
     val azkarRepository: AzkarRepository = AzkarRepository(context)
 
     val adhkarReminderPrefs: AdhkarReminderPrefs = AdhkarReminderPrefs(context)
+    val adhkarProgressPrefs: AdhkarProgressPrefs = AdhkarProgressPrefs(context)
 
     val adhkarReminderScheduler: AdhkarReminderScheduler =
         AdhkarReminderScheduler(context, prayerRepository, prayerLocationPrefs, adhkarReminderPrefs)
@@ -106,6 +109,7 @@ class AppContainer(context: Context) {
     val quranTextRepository: QuranTextRepository = QuranTextRepository(database.quranTextDao())
 
     val quranBookmarkRepository: QuranBookmarkRepository = QuranBookmarkRepository(database.quranBookmarkDao())
+    val quranNotifyPrefs: QuranNotifyPrefs = QuranNotifyPrefs(context)
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 

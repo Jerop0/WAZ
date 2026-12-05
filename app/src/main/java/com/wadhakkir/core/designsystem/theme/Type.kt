@@ -13,14 +13,31 @@ import com.wadhakkir.R
  * assets/licenses/IBMPlexSansArabic-OFL.txt). Every text style routes through
  * [WaUiFontFamily], so screens never pick fonts themselves.
  *
- * Quranic text must NOT use this UI font; a verified Quran font is added with the
- * Quran reader (Worship section).
+ * Quranic text must NOT use this UI font; it uses [WaQuranFontFamily] in the Quran reader.
  */
 val WaUiFontFamily: FontFamily = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
     Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
     Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+)
+
+/**
+ * Dedicated Quran typeface — Amiri Quran (SIL Open Font License 1.1; license shipped in
+ * assets/licenses/AmiriQuran-OFL.txt). It carries the Uthmani glyph set the bundled Hafs text
+ * needs. Used ONLY for Quran ayah text in the reader (the Mushaf reading surface); this is not a
+ * global font swap and the UI keeps [WaUiFontFamily].
+ */
+val WaQuranFontFamily: FontFamily = FontFamily(
+    Font(R.font.amiri_quran_regular, FontWeight.Normal),
+)
+
+/** Flowing Mushaf reading style: Uthmani typeface, regular weight, generous line height. */
+val WaQuranReadingStyle: TextStyle = TextStyle(
+    fontFamily = WaQuranFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 26.sp,
+    lineHeight = 52.sp,
 )
 
 /**

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- WaZaker brand colors shared between launcher icon, splash screen and the Compose theme. -->
-    <color name="ic_launcher_background">#245B91</color>
-    <color name="splash_background">#245B91</color>
+    <!-- Deep-navy field behind the WaZaker emblem on the launcher icon and splash screen.
+         Sampled from the approved artwork (design/brand/source/wazaker_android_launcher_512.png)
+         so the transparent emblem's sun-glow blends seamlessly. Icon/splash scope only —
+         NOT an app theme/palette token. -->
+    <color name="ic_launcher_background">#013956</color>
+    <color name="splash_background">#013956</color>
 </resources>

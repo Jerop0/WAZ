@@ -48,6 +48,7 @@ import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaBrandLockup
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
@@ -233,7 +234,13 @@ fun SettingsScreen(
 
             WaCard {
                 SectionHeader("عن التطبيق")
-                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Spacer(Modifier.height(WaTheme.spacing.md))
+                WaBrandLockup(
+                    modifier = Modifier.fillMaxWidth(),
+                    logoSize = 128.dp,
+                    showTagline = true,
+                )
+                Spacer(Modifier.height(WaTheme.spacing.md))
                 Text("وَذَكِّر — الإصدار $version", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "الخط: IBM Plex Sans Arabic — مرخّص برخصة SIL Open Font License 1.1.",

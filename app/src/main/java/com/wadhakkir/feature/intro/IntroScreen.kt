@@ -44,7 +44,7 @@ fun IntroScreen(viewModel: IntroViewModel, onEnter: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        WaBrandLockup(symbolSize = 96.dp, showLatinWordmark = true, showTagline = false)
+        WaBrandLockup(logoSize = 220.dp, showTagline = false)
         Spacer(Modifier.height(WaTheme.spacing.xl))
         Text(
             "وَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنفَعُ الْمُؤْمِنِينَ",

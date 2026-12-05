@@ -13,14 +13,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -36,7 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -44,11 +53,13 @@ import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.quran.data.QuranAyahEntity
 import com.wadhakkir.feature.quran.data.QuranBookmarkEntity
 import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
+import com.wadhakkir.feature.quran.data.QuranNotifyPrefs
 import com.wadhakkir.feature.quran.data.QuranSurahEntity
 import com.wadhakkir.feature.quran.data.QuranTextRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -170,11 +181,13 @@ data class QuranReaderState(
     val ayat: List<QuranAyahEntity> = emptyList(),
     val focusAyah: Int? = null,
     val bookmarkedRefs: Set<String> = emptySet(),
+    val notifyPreferredRefs: Set<String> = emptySet(),
 )
 
 class QuranReaderViewModel(
     private val repo: QuranTextRepository,
     private val bookmarks: QuranBookmarkRepository,
+    private val notifyPrefs: QuranNotifyPrefs,
     private val prefs: AppPrefs,
     private val surahNumber: Int,
     val focusAyah: Int?,
@@ -184,8 +197,9 @@ class QuranReaderViewModel(
         repo.surah(surahNumber),
         repo.ayat(surahNumber),
         bookmarks.observeRefs(),
-    ) { s, ayat, refs ->
-        QuranReaderState(s, ayat, focusAyah, refs.toSet())
+        notifyPrefs.refs,
+    ) { s, ayat, refs, notifyRefs ->
+        QuranReaderState(s, ayat, focusAyah, refs.toSet(), notifyRefs.toSet())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuranReaderState())
 
     init {
@@ -195,6 +209,11 @@ class QuranReaderViewModel(
     fun toggleBookmark(ayah: QuranAyahEntity) {
         val name = state.value.surah?.nameAr ?: ""
         viewModelScope.launch { bookmarks.toggle(ayah.surah, ayah.ayah, name, ayah.textAr) }
+    }
+
+    /** Mark/unmark this ayah as preferred for reminder selection ("أولوية التذكير"). */
+    fun toggleNotifyPreferred(ayah: QuranAyahEntity) {
+        viewModelScope.launch { notifyPrefs.toggle(ayah.surah, ayah.ayah) }
     }
 }
 
@@ -211,50 +230,125 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
             )
             return@WaScreen
         }
-        val listState = rememberLazyListState()
-        LaunchedEffect(state.ayat, state.focusAyah) {
-            val target = state.focusAyah
-            if (target != null && state.ayat.isNotEmpty()) {
-                val idx = state.ayat.indexOfFirst { it.ayah == target }
-                if (idx >= 0) runCatching { listState.scrollToItem(idx) }
-            }
-        }
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            state = listState,
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
-        ) {
-            items(state.ayat, key = { it.ref }) { a ->
-                val highlight = state.focusAyah == a.ayah
-                val bookmarked = a.ref in state.bookmarkedRefs
-                WaCard {
-                    Text(
-                        "${a.textAr}  ﴿${WaDates.formatNumber(a.ayah.toLong())}﴾",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = if (highlight) MaterialTheme.colorScheme.primary else WaTheme.colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { viewModel.toggleBookmark(a) }) {
-                            Icon(
-                                if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                                contentDescription = if (bookmarked) "محفوظة" else "حفظ الآية",
-                                tint = if (bookmarked) WaTheme.colors.accent else WaTheme.colors.textSecondary,
-                            )
-                        }
+
+        val textColor = WaTheme.colors.textPrimary
+        val focusColor = MaterialTheme.colorScheme.primary
+
+        var selectedAyah by remember(state.surah?.number) { mutableStateOf<Int?>(null) }
+        val scroll = rememberScrollState()
+        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+        // Mushaf-style continuous reading: all ayat flow as one connected, justified passage with
+        // inline verse-end markers ﴿N﴾ — not one card per ayah. We also record each ayah's character
+        // range so a tap selects the right ayah and a deep-link can scroll to it. The text is stable
+        // across taps (selection only drives the action bar), so long surahs tap without rebuilding.
+        val built = remember(state.ayat, state.focusAyah, textColor, focusColor) {
+            val ranges = ArrayList<IntArray>() // [ayah, startOffset, endOffset]
+            val anno = buildAnnotatedString {
+                state.ayat.forEach { a ->
+                    val start = length
+                    val color = if (a.ayah == state.focusAyah) focusColor else textColor
+                    withStyle(SpanStyle(color = color)) {
+                        append(a.textAr)
+                        append("  ﴿${WaDates.formatNumber(a.ayah.toLong())}﴾  ")
                     }
+                    ranges.add(intArrayOf(a.ayah, start, length))
                 }
             }
-            item(key = "source") {
-                Spacer(Modifier.height(WaTheme.spacing.sm))
+            anno to ranges
+        }
+        val annotated = built.first
+        val ranges = built.second
+
+        // Open at the deep-linked / last-read ayah once the text is laid out.
+        LaunchedEffect(state.focusAyah, layout, annotated) {
+            val focus = state.focusAyah ?: return@LaunchedEffect
+            val lay = layout ?: return@LaunchedEffect
+            val r = ranges.firstOrNull { it[0] == focus } ?: return@LaunchedEffect
+            val y = lay.getLineTop(lay.getLineForOffset(r[1])).toInt()
+            runCatching { scroll.scrollTo(y) }
+        }
+
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            // Pinned surah heading (name · revelation place · ayah count) + page-focused surface.
+            state.surah?.let { s ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm)) {
+                    Text(
+                        s.nameAr, style = MaterialTheme.typography.headlineSmall, color = focusColor,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        "${s.revelationPlaceAr ?: ""} · ${WaDates.formatNumber(s.ayahCount.toLong())} آية",
+                        style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                HorizontalDivider(color = WaTheme.colors.border)
+            }
+
+            Column(
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)
+                    .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.md),
+            ) {
                 Text(
-                    "نص المصحف: مشروع تنزيل (tanzil.net) — رواية حفص، غير محرَّف.",
+                    text = annotated,
+                    style = WaQuranReadingStyle.copy(color = textColor),
+                    textAlign = TextAlign.Justify,
+                    onTextLayout = { layout = it },
+                    modifier = Modifier.fillMaxWidth().pointerInput(ranges) {
+                        detectTapGestures { pos ->
+                            val lay = layout ?: return@detectTapGestures
+                            val off = lay.getOffsetForPosition(pos)
+                            val hit = ranges.firstOrNull { off >= it[1] && off < it[2] }
+                            selectedAyah = if (hit != null && hit[0] != selectedAyah) hit[0] else null
+                        }
+                    },
+                )
+                Spacer(Modifier.height(WaTheme.spacing.md))
+                Text(
+                    "اضغط على آية لحفظها أو إضافتها إلى أولوية التذكير.",
                     style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
+                Spacer(Modifier.height(WaTheme.spacing.xs))
+                Text(
+                    "نص المصحف: مشروع تنزيل (tanzil.net) — رواية حفص، غير محرَّف. الخط: Amiri Quran.",
+                    style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                )
+            }
+
+            // Action bar for the tapped ayah — bookmark / أولوية التذكير / return in context.
+            val sel = selectedAyah
+            val ayah = sel?.let { n -> state.ayat.firstOrNull { it.ayah == n } }
+            if (ayah != null) {
+                val bookmarked = ayah.ref in state.bookmarkedRefs
+                val notifyPreferred = ayah.ref in state.notifyPreferredRefs
+                HorizontalDivider(color = WaTheme.colors.border)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "الآية ${WaDates.formatNumber(ayah.ayah.toLong())}",
+                        style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { viewModel.toggleNotifyPreferred(ayah) }) {
+                        Icon(
+                            if (notifyPreferred) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsNone,
+                            contentDescription = if (notifyPreferred) "ضمن أولوية التذكير" else "أولوية التذكير",
+                            tint = if (notifyPreferred) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                        )
+                    }
+                    IconButton(onClick = { viewModel.toggleBookmark(ayah) }) {
+                        Icon(
+                            if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (bookmarked) "محفوظة" else "حفظ الآية",
+                            tint = if (bookmarked) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                        )
+                    }
+                }
             }
         }
     }

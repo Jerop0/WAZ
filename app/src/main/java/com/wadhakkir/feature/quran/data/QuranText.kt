@@ -47,6 +47,12 @@ abstract class QuranTextDao {
     @Query("SELECT * FROM quran_ayah WHERE surah = :surah ORDER BY ayah")
     abstract fun observeAyat(surah: Int): Flow<List<QuranAyahEntity>>
 
+    @Query("SELECT * FROM quran_ayah WHERE surah = :surah ORDER BY ayah")
+    abstract suspend fun ayatList(surah: Int): List<QuranAyahEntity>
+
+    @Query("SELECT * FROM quran_surah WHERE number = :number")
+    abstract suspend fun surahOnce(number: Int): QuranSurahEntity?
+
     @Query("SELECT * FROM quran_ayah WHERE textAr LIKE '%' || :q || '%' ORDER BY surah, ayah LIMIT 100")
     abstract fun search(q: String): Flow<List<QuranAyahEntity>>
 
@@ -63,6 +69,8 @@ class QuranTextRepository(private val dao: QuranTextDao) {
     fun surahs(): Flow<List<QuranSurahEntity>> = dao.observeSurahs()
     fun surah(number: Int): Flow<QuranSurahEntity?> = dao.observeSurah(number)
     fun ayat(surah: Int): Flow<List<QuranAyahEntity>> = dao.observeAyat(surah)
+    suspend fun ayatOnce(surah: Int): List<QuranAyahEntity> = dao.ayatList(surah)
+    suspend fun surahOnce(number: Int): QuranSurahEntity? = dao.surahOnce(number)
     fun search(q: String): Flow<List<QuranAyahEntity>> = dao.search(q)
     suspend fun isSeeded(): Boolean = dao.surahCount() >= 114
 

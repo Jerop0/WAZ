@@ -46,6 +46,12 @@ class WaDhakkirApp : Application() {
         // simply keeps the sentence-only behaviour.
         ReminderDependencies.contentProvider =
             com.wadhakkir.feature.reminder.data.ContentNotificationProvider(container.contentLibraryRepository)
+        // Blend the user's preferred ayat ("أولوية التذكير") into the reminder pool, biased higher
+        // than ordinary content. Null-safe: no preferred ayah simply offers none.
+        ReminderDependencies.quranProvider =
+            com.wadhakkir.feature.quran.data.QuranNotificationProvider(
+                container.quranNotifyPrefs, container.quranTextRepository,
+            )
         ProtectedDayRestrictionManager(this, container.protectedDayRepository)
             .startMonitoring(container.appSelectionRepository.settings)
 

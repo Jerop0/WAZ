@@ -32,6 +32,7 @@ import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.data.HadithRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,6 +74,14 @@ fun HadithListScreen(viewModel: HadithListViewModel, onBack: () -> Unit, onOpen:
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
+            item(key = "count") {
+                Text(
+                    "مجموعة مختارة موثّقة: ${WaDates.formatNumber(state.count.toLong())} حديثًا — وليست موسوعة شاملة.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WaTheme.colors.textSecondary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             item(key = "search") {
                 OutlinedTextField(
                     value = q,
@@ -109,7 +118,8 @@ fun HadithDetailScreen(viewModel: HadithDetailViewModel, onBack: () -> Unit) {
                 .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            WaCard { Text(hadith.textAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary) }
+            // Long-form narration reads as regular body text (not semibold) for comfort.
+            WaCard { Text(hadith.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
             val meta = listOfNotNull(
                 hadith.collectionAr.let { "المصدر: $it" },
                 hadith.numberAr?.let { "الرقم: $it" },

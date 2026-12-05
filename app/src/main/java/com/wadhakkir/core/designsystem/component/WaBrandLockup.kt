@@ -3,7 +3,6 @@ package com.wadhakkir.core.designsystem.component
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,97 +14,40 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wadhakkir.R
-import com.wadhakkir.core.designsystem.theme.WaLatinWordmark
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
 /**
- * The approved WaZaker brand lockup: standalone symbol + Arabic wordmark `وَذَكِّر` (IBM
- * Plex Sans Arabic) + Latin wordmark `WaZaker` (Inter) + optional Arabic tagline.
+ * The approved WaZaker brand lockup — the exact supplied artwork
+ * (`design/brand/source/wazaker_android_launcher_512.png`): deep navy, turquoise arch,
+ * golden sunlight, teal horizon, white path, Arabic `وَذَكِّر` and Latin `WaZaker`.
  *
- * Never squeeze the wordmark into a small icon — for icon-sized surfaces, use the drawable
- * `@drawable/wazaker_symbol` directly. This composable is for splash / onboarding / about
- * surfaces where the full lockup is readable.
+ * This is the full complete lockup; use it on splash / onboarding / about surfaces where the
+ * wordmark is readable. For icon-sized surfaces use the launcher/notification symbol derivatives
+ * (`@mipmap/ic_launcher_foreground`, `@drawable/ic_notification`), never this full lockup.
  */
 @Composable
 fun WaBrandLockup(
     modifier: Modifier = Modifier,
-    orientation: BrandLockupOrientation = BrandLockupOrientation.Vertical,
-    symbolSize: Dp = 64.dp,
-    showArabicWordmark: Boolean = true,
-    showLatinWordmark: Boolean = true,
-    showTagline: Boolean = true,
+    logoSize: Dp = 200.dp,
+    showTagline: Boolean = false,
 ) {
-    when (orientation) {
-        BrandLockupOrientation.Vertical -> Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.wazaker_symbol),
-                contentDescription = null, // decorative; text labels carry meaning
-                modifier = Modifier.size(symbolSize),
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.wazaker_logo_full),
+            contentDescription = "وَذَكِّر WaZaker",
+            modifier = Modifier.size(logoSize),
+        )
+        if (showTagline) {
+            Text(
+                "ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = WaTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
             )
-            if (showArabicWordmark) {
-                Text(
-                    "وَذَكِّر",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (showLatinWordmark) {
-                Text(
-                    "WaZaker",
-                    style = WaLatinWordmark,
-                    color = WaTheme.colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (showTagline) {
-                Text(
-                    "ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = WaTheme.colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        BrandLockupOrientation.Horizontal -> Row(
-            modifier = modifier,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.wazaker_symbol),
-                contentDescription = null,
-                modifier = Modifier.size(symbolSize),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-                if (showArabicWordmark) {
-                    Text(
-                        "وَذَكِّر",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                if (showLatinWordmark) {
-                    Text(
-                        "WaZaker",
-                        style = WaLatinWordmark,
-                        color = WaTheme.colors.textPrimary,
-                    )
-                }
-                if (showTagline) {
-                    Text(
-                        "ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WaTheme.colors.textSecondary,
-                    )
-                }
-            }
         }
     }
 }
-
-enum class BrandLockupOrientation { Vertical, Horizontal }

@@ -4,17 +4,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
 /**
- * V1 bottom navigation — exactly four destinations: اليوم, المنشورات, حسن الخلق, النية.
- * Secondary tools (الصلاة, القرآن, الأحاديث, التركيز) and الإعدادات live under المزيد,
+ * V1 bottom navigation — five destinations: اليوم, عبادتي, المنشورات, حسن الخلق, النية.
+ * عبادتي is a hub holding الصلاة and الأذكار (each opening its own existing screen).
+ * Remaining secondary tools (القرآن, الأحاديث, التركيز) and الإعدادات live under المزيد,
  * reached from the top-bar action on each tab. See docs/HANDOFF_V1_RESTRUCTURE.md §3.
  */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", Icons.Outlined.Home),
+    WORSHIP("worship_hub", "عبادتي", Icons.Outlined.Mosque),
     POSTS("posts", "المنشورات", Icons.AutoMirrored.Outlined.MenuBook),
     CHARACTER("character", "حسن الخلق", Icons.Outlined.Favorite),
     INTENTION("intention", "النية", Icons.Outlined.Spa),

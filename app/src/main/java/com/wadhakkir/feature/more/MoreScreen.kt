@@ -13,10 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
-import androidx.compose.material.icons.outlined.Brightness5
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +28,15 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
-/** المزيد — exactly the five approved secondary destinations (V1). No obsolete entries. */
+/**
+ * المزيد — the remaining secondary destinations (V1). الصلاة and الأذكار now live in the
+ * عبادتي primary tab, so they are intentionally not listed here. No obsolete entries.
+ */
 @Composable
 fun MoreScreen(
     onOpenSettings: () -> Unit,
-    onOpenPrayer: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenHadith: () -> Unit,
-    onOpenAdhkar: () -> Unit,
     onOpenFocus: () -> Unit,
 ) {
     WaScreen(title = "المزيد") { padding ->
@@ -46,12 +45,10 @@ fun MoreScreen(
                 .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
-            MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، التقويم الهجري، التذكيرات، الأذونات", onOpenSettings)
-            MoreItem(Icons.Outlined.Mosque, "الصلاة", "المواقيت، التذكير، وتعلّم أحكام الصلاة", onOpenPrayer)
             MoreItem(Icons.Outlined.MenuBook, "القرآن", "المصحف كاملًا والقراءة في السياق", onOpenQuran)
             MoreItem(Icons.Outlined.Article, "الأحاديث", "تصفّح الأحاديث والبحث فيها", onOpenHadith)
-            MoreItem(Icons.Outlined.Brightness5, "الأذكار", "أذكار الصباح والمساء والنوم والمسجد", onOpenAdhkar)
             MoreItem(Icons.Outlined.CenterFocusStrong, "التركيز", "جلسات التركيز", onOpenFocus)
+            MoreItem(Icons.Outlined.Settings, "الإعدادات", "المظهر، التقويم الهجري، التذكيرات، الأذونات", onOpenSettings)
         }
     }
 }

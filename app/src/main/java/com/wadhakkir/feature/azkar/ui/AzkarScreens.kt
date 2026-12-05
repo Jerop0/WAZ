@@ -15,16 +15,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Brightness3
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.NightsStay
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +53,7 @@ import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaTimePickerDialog
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.azkar.data.AdhkarReminderSettings
@@ -76,6 +85,20 @@ class AzkarRemindersViewModel(
     fun setEvening(v: Boolean) { viewModelScope.launch { prefs.setEvening(v); reschedule() } }
     fun setSleep(v: Boolean) { viewModelScope.launch { prefs.setSleep(v); reschedule() } }
     fun setSleepMinute(m: Int) { viewModelScope.launch { prefs.setSleepMinute(m); reschedule() } }
+}
+
+/** Holds today's persisted per-item counts for one adhkar section and the count/reset actions. */
+class AzkarSectionViewModel(
+    private val progress: AdhkarProgressPrefs,
+    private val sectionId: String,
+) : ViewModel() {
+    val counts: StateFlow<Map<Int, Int>> =
+        progress.sectionProgress(sectionId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun increment(index: Int, max: Int) = viewModelScope.launch { progress.increment(sectionId, index, max) }
+    fun resetItem(index: Int) = viewModelScope.launch { progress.resetItem(sectionId, index) }
+    fun resetAll() = viewModelScope.launch { progress.resetSection(sectionId) }
 }
 
 private fun hhmm(minute: Int) = String.format(java.util.Locale("ar"), "%02d:%02d", minute / 60, minute % 60)
@@ -168,9 +191,26 @@ fun AzkarListScreen(
 }
 
 @Composable
-fun AzkarSectionScreen(repository: AzkarRepository, sectionId: String, onBack: () -> Unit) {
+fun AzkarSectionScreen(
+    repository: AzkarRepository,
+    viewModel: AzkarSectionViewModel,
+    sectionId: String,
+    onBack: () -> Unit,
+) {
     val section = remember(sectionId) { repository.section(sectionId) }
-    WaScreen(title = section?.title ?: "الأذكار", onBack = onBack) { padding ->
+    val counts by viewModel.counts.collectAsStateWithLifecycle()
+    var confirmResetAll by remember { mutableStateOf(false) }
+    WaScreen(
+        title = section?.title ?: "الأذكار",
+        onBack = onBack,
+        actions = {
+            if (section != null) {
+                IconButton(onClick = { confirmResetAll = true }) {
+                    Icon(Icons.Outlined.RestartAlt, contentDescription = "تصفير تقدّم اليوم")
+                }
+            }
+        },
+    ) { padding ->
         if (section == null) {
             WaEmptyState(title = "غير متوفر", body = "لم يُعثر على هذا القسم.", modifier = Modifier.padding(padding))
             return@WaScreen
@@ -185,20 +225,48 @@ fun AzkarSectionScreen(repository: AzkarRepository, sectionId: String, onBack: (
                     Text(section.note, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }
             }
-            items(section.items.size, key = { it }) { i -> AzkarItemCard(section.items[i]) }
+            items(section.items.size, key = { it }) { i ->
+                AzkarItemCard(
+                    item = section.items[i],
+                    done = counts[i] ?: 0,
+                    onIncrement = { viewModel.increment(i, section.items[i].count) },
+                    onReset = { viewModel.resetItem(i) },
+                )
+            }
             item(key = "src") {
                 Text("المصدر: ${section.source}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
+    if (confirmResetAll) {
+        AlertDialog(
+            onDismissRequest = { confirmResetAll = false },
+            title = { Text("تصفير تقدّم اليوم") },
+            text = { Text("سيُعاد ضبط عدّادات هذا القسم لليوم إلى الصفر. لا يؤثّر ذلك على نص الأذكار أو تكراراتها المعتمدة.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.resetAll(); confirmResetAll = false }) { Text("تصفير") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmResetAll = false }) { Text("إلغاء") }
+            },
+        )
+    }
 }
 
+/**
+ * One supplication. The long text is NOT clickable; counting happens only through the explicit
+ * counter button, and an individual reset sits beside it. Progress is persisted per day by the
+ * ViewModel and never passes the source-stated repeat count.
+ */
 @Composable
-private fun AzkarItemCard(item: AzkarItem) {
-    // Optional in-session counter: tap to count up to the source-stated repeat count.
-    var done by remember { mutableStateOf(0) }
+private fun AzkarItemCard(
+    item: AzkarItem,
+    done: Int,
+    onIncrement: () -> Unit,
+    onReset: () -> Unit,
+) {
     val complete = done >= item.count
-    WaCard(modifier = Modifier.clickable { if (!complete) done++ }) {
+    WaCard {
         Text(
             item.text,
             style = MaterialTheme.typography.titleMedium,
@@ -208,15 +276,30 @@ private fun AzkarItemCard(item: AzkarItem) {
         )
         Spacer(Modifier.height(WaTheme.spacing.sm))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onReset, enabled = done > 0) {
+                Icon(
+                    Icons.Outlined.Refresh,
+                    contentDescription = "تصفير هذا الذكر",
+                    tint = if (done > 0) WaTheme.colors.textSecondary else WaTheme.colors.textSecondary.copy(alpha = 0.35f),
+                )
+            }
             Text(
                 if (item.count > 1) "التكرار: ${WaDates.formatNumber(item.count.toLong())}" else "مرة واحدة",
-                style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent, modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent,
+                modifier = Modifier.weight(1f).padding(start = WaTheme.spacing.xs),
             )
-            Text(
-                if (complete) "تم" else "${WaDates.formatNumber(done.toLong())} / ${WaDates.formatNumber(item.count.toLong())}",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (complete) WaTheme.colors.accent else MaterialTheme.colorScheme.primary,
-            )
+            FilledTonalButton(onClick = onIncrement, enabled = !complete) {
+                Icon(
+                    if (complete) Icons.Outlined.Check else Icons.Outlined.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(WaTheme.spacing.xs))
+                Text(
+                    if (complete) "تم" else "${WaDates.formatNumber(done.toLong())} / ${WaDates.formatNumber(item.count.toLong())}",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
         }
     }
 }

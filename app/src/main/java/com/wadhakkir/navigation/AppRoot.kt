@@ -52,6 +52,7 @@ import com.wadhakkir.feature.intention.ui.IntentionHeader
 import com.wadhakkir.feature.azkar.ui.AzkarListScreen
 import com.wadhakkir.feature.azkar.ui.AzkarRemindersViewModel
 import com.wadhakkir.feature.azkar.ui.AzkarSectionScreen
+import com.wadhakkir.feature.azkar.ui.AzkarSectionViewModel
 import com.wadhakkir.feature.hadith.ui.HadithListScreen
 import com.wadhakkir.feature.hadith.ui.HadithListViewModel
 import com.wadhakkir.feature.hadith.ui.HadithDetailScreen
@@ -65,6 +66,7 @@ import com.wadhakkir.feature.quran.ui.QuranBookmarksViewModel
 import com.wadhakkir.feature.learning.ui.LearningSessionScreen
 import com.wadhakkir.feature.learning.ui.LearningSessionViewModel
 import com.wadhakkir.feature.more.MoreScreen
+import com.wadhakkir.feature.worship.ui.WorshipHubScreen
 import com.wadhakkir.feature.mytime.MyTimeScreen
 import com.wadhakkir.feature.mytime.MyTimeViewModel
 import com.wadhakkir.feature.intro.IntroScreen
@@ -198,6 +200,14 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                     )
                 }
 
+                composable(TopDestination.WORSHIP.route) {
+                    WorshipHubScreen(
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
+                        onOpenMore = { navController.navigate(Routes.MORE) },
+                    )
+                }
+
                 composable(TopDestination.POSTS.route) {
                     val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.POSTS) }
                     ContentSectionScreen(
@@ -238,10 +248,8 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                 composable(Routes.MORE) {
                     MoreScreen(
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenQuran = { navController.navigate(Routes.QURAN_SURAHS) },
                         onOpenHadith = { navController.navigate(Routes.HADITH_LIST) },
-                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenFocus = { navController.navigate(Routes.FOCUS) },
                     )
                 }
@@ -261,7 +269,8 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                 ) { entry ->
                     val id = entry.arguments?.getString("id") ?: ""
-                    AzkarSectionScreen(container.azkarRepository, sectionId = id, onBack = { navController.popBackStack() })
+                    val vm = rememberVm { AzkarSectionViewModel(container.adhkarProgressPrefs, id) }
+                    AzkarSectionScreen(container.azkarRepository, viewModel = vm, sectionId = id, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.PURPOSE) {
@@ -561,7 +570,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                     val surah = entry.arguments?.getInt("surah") ?: 1
                     val ayah = entry.arguments?.getInt("ayah")?.takeIf { it > 0 }
                     val vm = rememberVm {
-                        QuranReaderViewModel(container.quranTextRepository, container.quranBookmarkRepository, container.appPrefs, surah, ayah)
+                        QuranReaderViewModel(container.quranTextRepository, container.quranBookmarkRepository, container.quranNotifyPrefs, container.appPrefs, surah, ayah)
                     }
                     QuranReaderScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }

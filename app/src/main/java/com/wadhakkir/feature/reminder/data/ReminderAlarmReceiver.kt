@@ -66,10 +66,17 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 val tick = repository.nextTickIndex()
                 var shownContent = false
                 val provider = ReminderDependencies.contentProvider
-                if (provider != null && cns.includeContent && tick % cns.everyN == 0) {
+                if (cns.includeContent && tick % cns.everyN == 0) {
                     val enabledTypes = cns.enabledTypes()
-                    val candidates = runCatching { provider.candidates() }.getOrDefault(emptyList())
+                    val contentCandidates = runCatching { provider?.candidates().orEmpty() }.getOrDefault(emptyList())
                         .filter { it.type in enabledTypes }
+                    // Preferred ayat ("أولوية التذكير") are an explicit user choice, so they bypass
+                    // the Post/Intention/Character toggles and are prepended to bias selection
+                    // toward them (the selector preserves order and still avoids recent repeats).
+                    val ayahCandidates = runCatching {
+                        ReminderDependencies.quranProvider?.candidates().orEmpty()
+                    }.getOrDefault(emptyList())
+                    val candidates = ayahCandidates + contentCandidates
                     if (candidates.isNotEmpty()) {
                         val history = repository.contentReminderHistory()
                         val pick = NotificationContentSelector.next(
@@ -116,6 +123,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
         /** Notification action label per content source type. */
         private fun contentActionLabel(type: String): String = when (type) {
+            "AYAH" -> "فتح المصحف"
             "INTENTION" -> "عرض النية"
             "CHARACTER" -> "عرض المحتوى"
             else -> "مشاهدة المنشور"
