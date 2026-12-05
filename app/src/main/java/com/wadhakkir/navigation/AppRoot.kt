@@ -115,10 +115,15 @@ private inline fun <reified VM : ViewModel> rememberVm(crossinline create: () ->
 private val tabRoutes = TopDestination.entries.map { it.route }.toSet()
 
 @Composable
-fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: String? = null) {
+fun AppRoot(
+    container: AppContainer,
+    startOnboarding: Boolean,
+    initialRoute: String? = null,
+    initialRouteNonce: Int = 0,
+) {
     val navController = rememberNavController()
-    // Deep-link from a content notification: navigate once after the graph is set up.
-    androidx.compose.runtime.LaunchedEffect(initialRoute) {
+    // The nonce re-navigates when the user taps the same notification route more than once.
+    androidx.compose.runtime.LaunchedEffect(initialRoute, initialRouteNonce) {
         if (initialRoute != null) runCatching { navController.navigate(initialRoute) }
     }
     // Captured once: changing NavHost's start destination later would reset navigation.
@@ -186,8 +191,7 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                             container.accountabilityRepository, container.hadithRepository,
                             settingsFlow,
                             appPrefs = container.appPrefs,
-                            reminderRepository = reminder,
-                            reminderScheduler = reminderScheduler,
+                            notificationCoordinator = container.notificationCoordinator,
                         )
                     }
                     TodayScreen(
@@ -327,11 +331,11 @@ fun AppRoot(container: AppContainer, startOnboarding: Boolean, initialRoute: Str
                             appPrefs = container.appPrefs,
                             reminderRepository = reminder,
                             reminderScheduler = reminderScheduler,
-                            reminderNotifier = reminderNotifier,
                             prayerPrefs = container.prayerLocationPrefs,
                             prayerScheduler = container.prayerReminderScheduler,
                             adhkarPrefs = container.adhkarReminderPrefs,
                             adhkarScheduler = container.adhkarReminderScheduler,
+                            notificationCoordinator = container.notificationCoordinator,
                         )
                     }
                     com.wadhakkir.feature.reminder.ui.NotificationsScreen(

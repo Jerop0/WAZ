@@ -3,8 +3,6 @@ package com.wadhakkir.feature.reminder.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.flow.first
 
 /**
  * Reacts to exact-alarm permission state changes on Android 12+.
@@ -25,10 +23,8 @@ class ExactAlarmPermissionReceiver : BroadcastReceiver() {
         val repository = ReminderDependencies.repository ?: fallbackRepo
         val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app, repository)
 
-        runBlocking {
-            if (repository.settings.first().enabled) {
-                scheduler.scheduleNext()
-            }
-        }
+        // Reconcile both grant and revocation: exact when allowed, inexact otherwise, or cancel
+        // when the user has disabled this reminder family.
+        scheduler.scheduleNext()
     }
 }

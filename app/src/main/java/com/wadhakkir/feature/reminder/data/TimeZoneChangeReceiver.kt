@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.flow.first
 
 /**
  * Reschedules reminders when the system time zone or system time changes.
@@ -17,7 +16,9 @@ class TimeZoneChangeReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
-        if (action != Intent.ACTION_TIMEZONE_CHANGED && action != "android.intent.action.TIME_SET") return
+        if (action != Intent.ACTION_TIMEZONE_CHANGED && action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_DATE_CHANGED
+        ) return
 
         val app = context.applicationContext
         val prefs = ReminderPreferencesRepository(app)
@@ -27,9 +28,7 @@ class TimeZoneChangeReceiver : BroadcastReceiver() {
 
         runBlocking {
             repository.reconcileDayCounters(System.currentTimeMillis())
-            if (repository.settings.first().enabled) {
-                scheduler.scheduleNext()
-            }
+            scheduler.scheduleNext()
         }
     }
 }

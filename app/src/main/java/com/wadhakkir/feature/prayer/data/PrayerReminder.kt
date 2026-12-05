@@ -12,11 +12,16 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.ZoneId
@@ -39,12 +44,15 @@ class PrayerNotifier(context: Context) {
         )
     }
 
-    fun show(prayer: PrayerName, minutesBefore: Int) {
-        if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return
+    fun show(prayer: PrayerName, minutesBefore: Int): Boolean {
+        if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
+            !NotificationAccess.isChannelEnabled(appContext, CHANNEL)
+        ) return false
         val open = PendingIntent.getActivity(
             appContext, 0x0461,
             Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_OPEN_ROUTE, "prayer_tracker")
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -57,7 +65,12 @@ class PrayerNotifier(context: Context) {
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
-        NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, n)
+        return try {
+            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, n)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     companion object {
@@ -94,12 +107,13 @@ class PrayerReminderScheduler(
         return zone.rules.getOffset(instant).totalSeconds / 3600.0
     }
 
-    /** Next reminder wall-clock ms, or null when reminders are off/unconfigured. */
-    suspend fun nextReminderMs(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
+    private data class PrayerDue(val prayer: PrayerName, val atMs: Long)
+
+    private suspend fun nextDue(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): PrayerDue? {
         val loc = locationPrefs.location.first()
         if (!loc.remindersEnabled || !loc.isConfigured) return null
         val today = WaDates.epochDayOf(nowMs, zone)
-        val candidates = mutableListOf<Long>()
+        val candidates = mutableListOf<PrayerDue>()
         for (day in listOf(today, today + 1)) {
             repository.autofillTimes(day, loc, offsetHours(day, zone))
             val row = repository.getOrCreateToday(day)
@@ -108,37 +122,46 @@ class PrayerReminderScheduler(
                 val remindAt = LocalDate.ofEpochDay(day).atStartOfDay(zone)
                     .plusMinutes((minute - loc.advanceMinutes).toLong())
                     .toInstant().toEpochMilli()
-                if (remindAt > nowMs + 1000L) candidates.add(remindAt)
+                if (remindAt > nowMs + 1000L) candidates += PrayerDue(name, remindAt)
             }
             if (candidates.isNotEmpty()) break
         }
-        return candidates.minOrNull()
+        return candidates.minByOrNull { it.atMs }
     }
 
+    /** Next reminder wall-clock ms, or null when reminders are off/unconfigured. */
+    suspend fun nextReminderMs(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? =
+        nextDue(nowMs, zone)?.atMs
+
+    @Synchronized
     fun scheduleNext() {
         // Master switch (الإشعارات العامة): when off, cancel and schedule nothing.
         if (!NotificationGate.masterEnabled) { cancel(); return }
-        val nextMs = runBlocking { nextReminderMs(System.currentTimeMillis()) }
-        if (nextMs == null) { cancel(); return }
-        val pi = pendingIntent()
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        val due = runBlocking { nextDue(System.currentTimeMillis()) }
+        if (due == null) { cancel(); return }
+        val pi = pendingIntent(due.prayer)
+        val canExact = NotificationAccess.canScheduleExactAlarms(appContext)
         if (canExact) {
-            try { alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs, pi); return }
+            try { alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due.atMs, pi); return }
             catch (_: SecurityException) { /* fall through */ }
         }
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs, pi)
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due.atMs, pi)
     }
 
     fun cancel() { alarmManager.cancel(pendingIntent()) }
 
-    private fun pendingIntent(): PendingIntent = PendingIntent.getBroadcast(
+    private fun pendingIntent(prayer: PrayerName? = null): PendingIntent = PendingIntent.getBroadcast(
         appContext, REQUEST_CODE,
-        Intent(appContext, PrayerReminderReceiver::class.java).apply { action = ACTION },
+        Intent(appContext, PrayerReminderReceiver::class.java).apply {
+            action = ACTION
+            prayer?.let { putExtra(EXTRA_PRAYER, it.name) }
+        },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     companion object {
         const val ACTION = "com.wadhakkir.action.PRAYER_REMINDER"
+        const val EXTRA_PRAYER = "prayer_name"
         private const val REQUEST_CODE = 0x0460
     }
 }
@@ -152,26 +175,52 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         val scheduler = PrayerDependencies.scheduler ?: PrayerReminderScheduler(app, repo, prefs)
         PrayerNotifier(app).ensureChannel()
 
-        when (intent?.action) {
-            PrayerReminderScheduler.ACTION -> runBlocking {
-                // Master switch off: do not post, leave no alarm pending.
-                if (!NotificationGate.masterEnabled) { scheduler.cancel(); return@runBlocking }
-                val loc = prefs.location.first()
-                if (loc.remindersEnabled && loc.isConfigured) {
-                    val zone = ZoneId.systemDefault()
-                    val today = WaDates.todayEpochDay(zone)
-                    val row = repo.getOrCreateToday(today)
-                    val nowMinute = java.time.LocalTime.now(zone).let { it.hour * 60 + it.minute }
-                    // The prayer whose reminder just elapsed is the next upcoming one.
-                    val upcoming = PrayerSchedule.all.firstOrNull { name ->
-                        val m = row.minuteOf(name) ?: return@firstOrNull false
-                        m - loc.advanceMinutes <= nowMinute && nowMinute < m
+        val pendingResult = goAsync()
+        prayerReceiverScope.launch {
+            try {
+                when (intent?.action) {
+                    PrayerReminderScheduler.ACTION -> {
+                        if (!NotificationGate.masterEnabled) {
+                            scheduler.cancel()
+                            return@launch
+                        }
+                        try {
+                            val loc = prefs.location.first()
+                            if (loc.remindersEnabled && loc.isConfigured) {
+                                // Deliver the prayer carried by this alarm even if Android delayed
+                                // the broadcast beyond the old minute-based inference window.
+                                val explicitPrayer = intent.getStringExtra(PrayerReminderScheduler.EXTRA_PRAYER)
+                                    ?.let { name -> runCatching { PrayerName.valueOf(name) }.getOrNull() }
+                                if (explicitPrayer != null) {
+                                    PrayerNotifier(app).show(explicitPrayer, loc.advanceMinutes)
+                                } else {
+                                    // Compatibility with an alarm persisted by an older app version.
+                                    val zone = ZoneId.systemDefault()
+                                    val today = WaDates.todayEpochDay(zone)
+                                    val row = repo.getOrCreateToday(today)
+                                    val nowMinute = java.time.LocalTime.now(zone).let { it.hour * 60 + it.minute }
+                                    val upcoming = PrayerSchedule.all.firstOrNull { name ->
+                                        val m = row.minuteOf(name) ?: return@firstOrNull false
+                                        m - loc.advanceMinutes <= nowMinute && nowMinute < m
+                                    }
+                                    if (upcoming != null) PrayerNotifier(app).show(upcoming, loc.advanceMinutes)
+                                }
+                            }
+                        } finally {
+                            scheduler.scheduleNext()
+                        }
                     }
-                    if (upcoming != null) PrayerNotifier(app).show(upcoming, loc.advanceMinutes)
+                    else -> scheduler.scheduleNext() // Boot, update, date, time and time-zone changes.
                 }
-                scheduler.scheduleNext()
+            } catch (_: Exception) {
+                runCatching { scheduler.scheduleNext() }
+            } finally {
+                pendingResult.finish()
             }
-            else -> runBlocking { scheduler.scheduleNext() } // BOOT_COMPLETED / TIME_SET / TIMEZONE_CHANGED
         }
+    }
+
+    companion object {
+        private val prayerReceiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

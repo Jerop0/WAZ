@@ -53,18 +53,27 @@ object ReminderSchedule {
     /**
      * Compute the next reminder wall-clock time in epoch millis, or `null` when:
      * - reminders are disabled,
-     * - paused,
-     * - the daily cap is reached,
+     * - paused indefinitely,
      * - no valid time exists in the next 14 days (safety bound).
+     * Temporary pauses and a reached daily cap move the candidate to resume/the next local day.
      *
      * [nowEpochMs] is injected for testability. [zone] defaults to the device zone.
      */
     fun nextReminder(settings: ReminderSettings, nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
         if (!settings.enabled) return null
-        if (settings.pausedUntilEpochMs != null && settings.pausedUntilEpochMs > nowEpochMs) return null
-        if (isDailyCapReached(settings, nowEpochMs, zone)) return null
+        if (settings.pausedUntilEpochMs == Long.MAX_VALUE) return null
 
-        val from = nowEpochMs + 5_000L // small safety margin so we do not reschedule the past
+        // Do not cancel the engine during a temporary pause or after reaching today's cap: schedule
+        // the resume/next-local-day alarm instead, otherwise reminders would never restart alone.
+        var from = nowEpochMs + 5_000L // small safety margin so we do not reschedule the past
+        settings.pausedUntilEpochMs?.let { pausedUntil ->
+            if (pausedUntil > nowEpochMs) from = maxOf(from, pausedUntil + 5_000L)
+        }
+        if (isDailyCapReached(settings, nowEpochMs, zone)) {
+            val tomorrow = LocalDate.ofEpochDay(WaDates.epochDayOf(nowEpochMs, zone)).plusDays(1)
+            val tomorrowStart = tomorrow.atStartOfDay(zone).toInstant().toEpochMilli()
+            from = maxOf(from, tomorrowStart + 5_000L)
+        }
         val limitDay = LocalDate.ofEpochDay(WaDates.epochDayOf(nowEpochMs, zone)).plusDays(14)
 
         return when (settings.mode) {
@@ -159,11 +168,15 @@ object ReminderSchedule {
         // Quiet hours: skip to the end (handles overnight windows).
         val quietStart = settings.quietHoursStart
         val quietEnd = settings.quietHoursEnd
-        if (quietStart != null && quietEnd != null) {
+        // Equal endpoints are treated as "no quiet window"; otherwise jumping to the end would
+        // recurse forever when a reminder lands exactly on that minute.
+        if (quietStart != null && quietEnd != null && quietStart != quietEnd) {
+            // Start is inclusive and end is exclusive: at quietEnd the reminder is allowed.
+            // Inclusive-end arithmetic previously jumped to the same timestamp forever.
             val insideQuiet = if (quietStart <= quietEnd) {
-                minuteOfDay in quietStart..quietEnd
+                minuteOfDay in quietStart until quietEnd
             } else {
-                minuteOfDay >= quietStart || minuteOfDay <= quietEnd
+                minuteOfDay >= quietStart || minuteOfDay < quietEnd
             }
             if (insideQuiet) {
                 val nextMs = if (quietStart <= quietEnd) {

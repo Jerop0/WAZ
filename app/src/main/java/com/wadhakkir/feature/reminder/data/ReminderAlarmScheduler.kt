@@ -4,7 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
 import kotlinx.coroutines.runBlocking
@@ -32,6 +32,7 @@ class ReminderAlarmScheduler(
      * Schedule the next reminder based on current settings. Safe to call repeatedly:
      * each call cancels any previous reminder pending intent before setting a new one.
      */
+    @Synchronized
     fun scheduleNext(zone: ZoneId = ZoneId.systemDefault()) {
         // Master switch (الإشعارات العامة): when off, silence everything and keep no pending alarm.
         if (!NotificationGate.masterEnabled) {
@@ -54,7 +55,7 @@ class ReminderAlarmScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        val canExact = NotificationAccess.canScheduleExactAlarms(appContext)
         if (canExact) {
             try {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs, pendingIntent)
@@ -88,7 +89,7 @@ class ReminderAlarmScheduler(
      * link on Android 12+.
      */
     fun canScheduleExactAlarms(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        return NotificationAccess.canScheduleExactAlarms(appContext)
     }
 
     /**

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -17,11 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
 import com.wadhakkir.navigation.AppRoot
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -33,11 +38,17 @@ class MainActivity : ComponentActivity() {
     // onNewIntent, so a content reminder deep-links to the exact detail page whether the app was
     // cold-started or already running in the background.
     private val openRoute = mutableStateOf<String?>(null)
+    private val openRouteNonce = mutableIntStateOf(0)
+    private lateinit var appContainer: AppContainer
+    private var notificationReconcileJob: Job? = null
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.getStringExtra(EXTRA_OPEN_ROUTE)?.let { openRoute.value = it }
+        intent.getStringExtra(EXTRA_OPEN_ROUTE)?.let {
+            openRoute.value = it
+            openRouteNonce.intValue += 1
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,7 +68,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openRoute.value = intent?.getStringExtra(EXTRA_OPEN_ROUTE)
-        val container = (application as WaDhakkirApp).container
+        appContainer = (application as WaDhakkirApp).container
+        val container = appContainer
         setContent {
             // null until DataStore has been read once, so we never flash the wrong screen.
             val settings: AppSettings? by container.appPrefs.settings.collectAsStateWithLifecycle(initialValue = null)
@@ -76,10 +88,22 @@ class MainActivity : ComponentActivity() {
                             container = container,
                             startOnboarding = !s.onboardingCompleted,
                             initialRoute = openRoute.value,
+                            initialRouteNonce = openRouteNonce.intValue,
                         )
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::appContainer.isInitialized) return
+        notificationReconcileJob?.cancel()
+        notificationReconcileJob = lifecycleScope.launch {
+            // Returning from notification, exact-alarm or battery settings re-reads the real state
+            // and immediately restores every enabled schedule. No grant is inferred from navigation.
+            runCatching { appContainer.notificationCoordinator.reconcile() }
         }
     }
 }

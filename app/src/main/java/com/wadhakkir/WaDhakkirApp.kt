@@ -24,6 +24,8 @@ class WaDhakkirApp : Application() {
     lateinit var container: AppContainer
         private set
 
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private companion object { const val SEED_TAG = "WaSeed" }
 
     override fun onCreate() {
@@ -61,7 +63,6 @@ class WaDhakkirApp : Application() {
             container.prayerLocationPrefs,
             container.prayerReminderScheduler,
         )
-        container.prayerReminderScheduler.scheduleNext()
 
         AdhkarReminderNotifier.ensureChannel(this)
         AdhkarDependencies.init(
@@ -70,20 +71,20 @@ class WaDhakkirApp : Application() {
             container.adhkarReminderPrefs,
             container.adhkarReminderScheduler,
         )
-        container.adhkarReminderScheduler.scheduleNext()
+
+        // Restore every enabled family on cold start, including the general reminder engine.
+        applicationScope.launch { runCatching { container.notificationCoordinator.reconcile() } }
 
         // Keep the master gate in step with the stored preference, and re-apply every family
         // whenever it flips. Each scheduler respects both the gate and its own saved on/off state,
         // so turning the master off cancels all alarms and turning it back on restores them.
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        applicationScope.launch {
             container.appPrefs.settings
                 .map { it.notificationsEnabled }
                 .distinctUntilChanged()
                 .collect { enabled ->
                     NotificationGate.masterEnabled = enabled
-                    runCatching { container.reminderAlarmScheduler.scheduleNext() }
-                    runCatching { container.prayerReminderScheduler.scheduleNext() }
-                    runCatching { container.adhkarReminderScheduler.scheduleNext() }
+                    runCatching { container.notificationCoordinator.reconcile() }
                 }
         }
 
@@ -91,7 +92,7 @@ class WaDhakkirApp : Application() {
         // Posts/Intention content. Each seeder is isolated so one failure cannot block the others,
         // but failures are LOGGED (never silently swallowed) so a bad seed is observable in logcat
         // without leaking any user data.
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        applicationScope.launch {
             runCatching { QuranSeeder(this@WaDhakkirApp, container.quranTextRepository).seedIfNeeded() }
                 .onFailure { android.util.Log.e(SEED_TAG, "Quran seed failed: ${it.javaClass.simpleName}", it) }
             runCatching {

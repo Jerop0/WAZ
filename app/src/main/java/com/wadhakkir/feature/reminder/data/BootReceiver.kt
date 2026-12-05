@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.flow.first
 
 /**
  * Reschedules the next reminder alarm after the device boots or the app is updated.
@@ -35,10 +34,8 @@ class BootReceiver : BroadcastReceiver() {
         notifier.ensureChannels()
         runBlocking {
             repository.reconcileDayCounters(System.currentTimeMillis())
-            val settings = repository.settings.first()
-            if (settings.enabled) {
-                scheduler.scheduleNext()
-            }
+            // Also reconciles disabled state, cancelling any stale alarm left by the old process.
+            scheduler.scheduleNext()
         }
     }
 }

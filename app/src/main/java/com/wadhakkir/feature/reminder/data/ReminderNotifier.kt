@@ -11,6 +11,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
+import com.wadhakkir.core.notifications.NotificationAccess
+import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.reminder.domain.Sentence
 
 /**
@@ -64,8 +66,8 @@ class ReminderNotifier(private val context: Context) {
         channel: String = CHANNEL_REPEATING,
         showTextOnLockScreen: Boolean = false,
         isPreview: Boolean = false,
-    ) {
-        if (!areNotificationsEnabled()) return
+    ): Boolean {
+        if (!NotificationGate.masterEnabled || !areNotificationsEnabled() || !isChannelEnabled(channel)) return false
 
         val title = when (sentence.category) {
             com.wadhakkir.feature.reminder.domain.SentenceCategory.INTENTION -> "تذكير بالنية"
@@ -76,8 +78,9 @@ class ReminderNotifier(private val context: Context) {
             appContext,
             REQUEST_CODE_OPEN,
             Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(EXTRA_OPEN_SCREEN, OPEN_SCREEN_REMINDER)
+                putExtra(MainActivity.EXTRA_OPEN_ROUTE, "reminder")
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -116,7 +119,13 @@ class ReminderNotifier(private val context: Context) {
             )
         }
 
-        NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
+        return try {
+            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
+            true
+        } catch (_: SecurityException) {
+            // Permission may be revoked between the state check and notify(); never crash the receiver.
+            false
+        }
     }
 
     /**
@@ -135,8 +144,9 @@ class ReminderNotifier(private val context: Context) {
         actionLabel: String = "مشاهدة المنشور",
         channel: String = CHANNEL_REPEATING,
         showTextOnLockScreen: Boolean = false,
-    ) {
-        if (!areNotificationsEnabled()) return
+    ): Boolean {
+        if (title.isBlank() || body.isBlank() || route.isBlank()) return false
+        if (!NotificationGate.masterEnabled || !areNotificationsEnabled() || !isChannelEnabled(channel)) return false
 
         val openIntent = PendingIntent.getActivity(
             appContext,
@@ -185,7 +195,12 @@ class ReminderNotifier(private val context: Context) {
             )
         }
 
-        NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
+        return try {
+            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
+            true
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     /**
@@ -199,16 +214,10 @@ class ReminderNotifier(private val context: Context) {
      * True if the user has enabled notifications for the app and the chosen channel
      * is not blocked.
      */
-    fun areNotificationsEnabled(): Boolean {
-        return NotificationManagerCompat.from(appContext).areNotificationsEnabled()
-    }
+    fun areNotificationsEnabled(): Boolean = NotificationAccess.areNotificationsEnabled(appContext)
 
-    fun isChannelEnabled(channelId: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
-        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channel = manager.getNotificationChannel(channelId) ?: return true
-        return channel.importance != NotificationManager.IMPORTANCE_NONE
-    }
+    fun isChannelEnabled(channelId: String): Boolean =
+        NotificationAccess.isChannelEnabled(appContext, channelId)
 
     companion object {
         const val CHANNEL_SCHEDULED = "scheduled_remembrance"

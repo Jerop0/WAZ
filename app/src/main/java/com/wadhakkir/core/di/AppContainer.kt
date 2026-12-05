@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
 import com.wadhakkir.core.data.prefs.AppPrefs
+import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
 import com.wadhakkir.feature.content.data.ContentRepository
@@ -127,4 +128,14 @@ class AppContainer(context: Context) {
     val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context, reminderRepository)
 
     val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
+
+    val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
+        context = context,
+        appPrefs = appPrefs,
+        reminderRepository = reminderRepository,
+        reminderScheduler = reminderAlarmScheduler,
+        reminderNotifier = reminderNotifier,
+        prayerScheduler = prayerReminderScheduler,
+        adhkarScheduler = adhkarReminderScheduler,
+    )
 }

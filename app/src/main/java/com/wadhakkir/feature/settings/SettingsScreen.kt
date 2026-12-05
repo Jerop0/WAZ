@@ -1,8 +1,6 @@
 package com.wadhakkir.feature.settings
 
-import android.app.AlarmManager
 import android.app.AppOpsManager
-import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -34,14 +32,20 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
@@ -53,6 +57,7 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.protectedday.platform.ProtectedDayAccessibilityService
@@ -84,28 +89,10 @@ class SettingsViewModel(private val prefs: AppPrefs) : ViewModel() {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    /** Check POST_NOTIFICATIONS on API 33+; on older versions check if notifications are enabled. */
-    fun hasNotifications(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            androidx.core.content.ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.POST_NOTIFICATIONS,
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        } else {
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.areNotificationsEnabled()
-        }
-    }
+    /** Includes runtime permission and the app-level notification switch. */
+    fun hasNotifications(context: Context): Boolean = NotificationAccess.areNotificationsEnabled(context)
 
-    /** Check exact-alarm permission on API 33+; always true below. */
-    fun hasExactAlarm(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.canScheduleExactAlarms()
-        } else {
-            true
-        }
-    }
+    fun hasExactAlarm(context: Context): Boolean = NotificationAccess.canScheduleExactAlarms(context)
 
     /** Check whether the optional Protected Day AccessibilityService is enabled. */
     fun hasAccessibility(context: Context): Boolean {
@@ -256,9 +243,20 @@ fun SettingsScreen(
 private fun PermissionsCard(viewModel: SettingsViewModel) {
     val context = LocalContext.current
     val usageAccess = remember { viewModel.hasUsageAccess(context) }
-    val notifications = remember { viewModel.hasNotifications(context) }
-    val exactAlarm = remember { viewModel.hasExactAlarm(context) }
+    var notifications by remember { mutableStateOf(viewModel.hasNotifications(context)) }
+    var exactAlarm by remember { mutableStateOf(viewModel.hasExactAlarm(context)) }
     val accessibility = remember { viewModel.hasAccessibility(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notifications = viewModel.hasNotifications(context)
+                exactAlarm = viewModel.hasExactAlarm(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     WaCard {
         SectionHeader("الأذونات والحماية")
@@ -291,7 +289,7 @@ private fun PermissionsCard(viewModel: SettingsViewModel) {
             description = "يحسّن توقيت التذكيرات على Android 12+.",
             onOpenSettings = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    openSettingsScreen(context, Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                    NotificationAccess.openExactAlarmSettings(context)
                 }
             },
         )
@@ -334,11 +332,7 @@ private fun PermissionRow(
 }
 
 private fun openAppNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    context.startActivity(intent)
+    NotificationAccess.openAppNotificationSettings(context)
 }
 
 private fun openSettingsScreen(context: Context, action: String) {

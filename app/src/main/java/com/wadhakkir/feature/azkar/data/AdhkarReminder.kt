@@ -18,14 +18,19 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.ZoneId
@@ -96,12 +101,14 @@ object AdhkarReminderNotifier {
         )
     }
 
-    fun show(context: Context, sectionId: String, title: String) {
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+    fun show(context: Context, sectionId: String, title: String): Boolean {
+        if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(context) ||
+            !NotificationAccess.isChannelEnabled(context, CHANNEL)
+        ) return false
         val open = PendingIntent.getActivity(
             context, 0x0471,
             Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_ROUTE, "adhkar/$sectionId")
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -114,7 +121,12 @@ object AdhkarReminderNotifier {
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+        return try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
     }
 }
 
@@ -173,13 +185,14 @@ class AdhkarReminderScheduler(
         return all.filter { it.atMs > nowMs + 1000L }.minByOrNull { it.atMs }
     }
 
+    @Synchronized
     fun scheduleNext() {
         // Master switch (الإشعارات العامة): when off, cancel and schedule nothing.
         if (!NotificationGate.masterEnabled) { cancel(); return }
         val due = runBlocking { nextDue(System.currentTimeMillis()) }
         if (due == null) { cancel(); return }
         val pi = pendingIntent(due.sectionId, due.title)
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        val canExact = NotificationAccess.canScheduleExactAlarms(appContext)
         if (canExact) {
             try { alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due.atMs, pi); return }
             catch (_: SecurityException) { }
@@ -210,11 +223,35 @@ class AdhkarReminderReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         AdhkarReminderNotifier.ensureChannel(app)
         val scheduler = AdhkarDependencies.scheduler ?: return
-        if (intent?.action == AdhkarReminderScheduler.ACTION && NotificationGate.masterEnabled) {
-            val section = intent.getStringExtra("section")
-            val title = intent.getStringExtra("title") ?: "الأذكار"
-            if (!section.isNullOrEmpty()) AdhkarReminderNotifier.show(app, section, title)
+        val pendingResult = goAsync()
+        adhkarReceiverScope.launch {
+            try {
+                if (intent?.action == AdhkarReminderScheduler.ACTION && NotificationGate.masterEnabled) {
+                    val section = intent.getStringExtra("section")
+                    val title = intent.getStringExtra("title") ?: "الأذكار"
+                    val prefs = AdhkarDependencies.adhkarPrefs
+                    val settings = prefs?.settings?.first()
+                    val stillEnabled = when (section) {
+                        "morning" -> settings?.morningEnabled == true
+                        "evening" -> settings?.eveningEnabled == true
+                        "sleep" -> settings?.sleepEnabled == true
+                        else -> false
+                    }
+                    // A switch may have changed after this alarm was created; never post stale work.
+                    if (stillEnabled && !section.isNullOrEmpty()) {
+                        AdhkarReminderNotifier.show(app, section, title)
+                    }
+                }
+                scheduler.scheduleNext()
+            } catch (_: Exception) {
+                runCatching { scheduler.scheduleNext() }
+            } finally {
+                pendingResult.finish()
+            }
         }
-        runBlocking { scheduler.scheduleNext() }
+    }
+
+    companion object {
+        private val adhkarReceiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

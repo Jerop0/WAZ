@@ -1,14 +1,9 @@
 package com.wadhakkir.feature.reminder.ui
 
-import android.Manifest
 import android.app.Application
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import android.provider.Settings
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderRepository
@@ -52,6 +47,31 @@ class ReminderViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
 
+    private data class SystemStatus(
+        val notifications: Boolean,
+        val exactAlarm: Boolean,
+        val channels: Map<String, Boolean>,
+    )
+
+    private val systemStatus = MutableStateFlow(readSystemStatus())
+
+    private fun readSystemStatus(): SystemStatus {
+        val app = getApplication<Application>()
+        return SystemStatus(
+            notifications = NotificationAccess.areNotificationsEnabled(app),
+            exactAlarm = NotificationAccess.canScheduleExactAlarms(app),
+            channels = listOf(
+                ReminderNotifier.CHANNEL_SCHEDULED,
+                ReminderNotifier.CHANNEL_REPEATING,
+                ReminderNotifier.CHANNEL_LOW_INTERUPTION,
+            ).associateWith { NotificationAccess.isChannelEnabled(app, it) },
+        )
+    }
+
+    fun refreshStatus() {
+        runCatching { systemStatus.value = readSystemStatus() }
+    }
+
     init {
         viewModelScope.launch {
             runCatching { repository.reconcileDayCounters(System.currentTimeMillis()) }
@@ -61,19 +81,16 @@ class ReminderViewModel(
     val uiState: StateFlow<ReminderUiState> = combine(
         repository.settings,
         repository.rotationState,
-    ) { settings, _ ->
+        systemStatus,
+    ) { settings, _, system ->
         val now = System.currentTimeMillis()
         val next = ReminderSchedule.nextReminder(settings, now, ZoneId.systemDefault())
         ReminderUiState(
             settings = settings,
             nextReminderMs = next,
-            notificationsEnabled = notifier.areNotificationsEnabled(),
-            exactAlarmEnabled = scheduler.canScheduleExactAlarms(),
-            channelsEnabled = mapOf(
-                ReminderNotifier.CHANNEL_SCHEDULED to notifier.isChannelEnabled(ReminderNotifier.CHANNEL_SCHEDULED),
-                ReminderNotifier.CHANNEL_REPEATING to notifier.isChannelEnabled(ReminderNotifier.CHANNEL_REPEATING),
-                ReminderNotifier.CHANNEL_LOW_INTERUPTION to notifier.isChannelEnabled(ReminderNotifier.CHANNEL_LOW_INTERUPTION),
-            ),
+            notificationsEnabled = system.notifications,
+            exactAlarmEnabled = system.exactAlarm,
+            channelsEnabled = system.channels,
             todayShownCount = settings.todayShownCount,
             isPaused = settings.pausedUntilEpochMs != null && settings.pausedUntilEpochMs > now,
         )
@@ -204,46 +221,31 @@ class ReminderViewModel(
                 val settings = repository.settings.first()
                 val state = repository.rotationState.first()
                 val sentence = repository.nextSentence(settings, state)
-                notifier.showReminder(sentence, channel = ReminderNotifier.CHANNEL_REPEATING, isPreview = true)
-                _message.value = "تم إرسال معاينة التذكير."
+                val shown = notifier.showReminder(
+                    sentence,
+                    channel = ReminderNotifier.CHANNEL_REPEATING,
+                    isPreview = true,
+                )
+                _message.value = if (shown) "تم إرسال معاينة التذكير." else "تعذّر إرسال المعاينة. تحقق من إذن الإشعارات والقناة."
             } catch (e: Exception) {
                 _message.value = "تعذّر إرسال المعاينة."
             }
         }
     }
 
-    fun hasNotificationPermission(): Boolean {
-        val app = getApplication<Application>()
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                app,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-    }
+    fun hasNotificationPermission(): Boolean =
+        NotificationAccess.areNotificationsEnabled(getApplication<Application>())
 
     /**
      * Open the system screen where the user can grant exact-alarm permission.
      * Only meaningful on Android 12+.
      */
     fun openExactAlarmSettings() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val app = getApplication<Application>()
-            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            app.startActivity(intent)
-        }
+        NotificationAccess.openExactAlarmSettings(getApplication<Application>())
     }
 
     fun openNotificationSettings() {
-        val app = getApplication<Application>()
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        app.startActivity(intent)
+        NotificationAccess.openAppNotificationSettings(getApplication<Application>())
     }
 
     /** Stable sentence stream for display/logging if needed. */

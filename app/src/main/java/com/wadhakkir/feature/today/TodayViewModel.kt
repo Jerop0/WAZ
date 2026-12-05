@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
-import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.accountability.data.AccountabilityEntity
 import com.wadhakkir.feature.accountability.data.AccountabilityItem
@@ -17,8 +17,6 @@ import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.data.HadithRepository
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.PrayerName
-import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
-import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.reminder.data.SentenceCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * V1 اليوم. Shows (in order): greeting + Gregorian + Hijri, آية اليوم, حديث اليوم,
@@ -49,6 +48,7 @@ data class TodayState(
     val accountability: AccountabilityEntity? = null,
     /** First-launch "enable notifications" welcome: shown until the user enables or dismisses it. */
     val showNotificationWelcome: Boolean = false,
+    val notificationPermissionAsked: Boolean = false,
 )
 
 class TodayViewModel(
@@ -58,8 +58,7 @@ class TodayViewModel(
     private val hadithRepository: HadithRepository,
     settings: Flow<AppSettings>,
     private val appPrefs: AppPrefs,
-    private val reminderRepository: ReminderRepository,
-    private val reminderScheduler: ReminderAlarmScheduler,
+    private val notificationCoordinator: NotificationCoordinator,
 ) : ViewModel() {
 
     private val _message = MutableStateFlow<String?>(null)
@@ -94,6 +93,7 @@ class TodayViewModel(
             prayerDone = PrayerName.entries.filter { prayerRow?.isDone(it) == true }.toSet(),
             accountability = accountability,
             showNotificationWelcome = !s.notificationWelcomeSeen,
+            notificationPermissionAsked = s.notificationPermissionAsked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
@@ -110,13 +110,15 @@ class TodayViewModel(
     fun enableRemindersFromWelcome() {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
-                appPrefs.setNotificationsEnabled(true)
-                NotificationGate.masterEnabled = true
-                reminderRepository.updateSettings { it.copy(enabled = true) }
-                reminderScheduler.scheduleNext()
+                notificationCoordinator.enableGeneralReminders()
                 appPrefs.setNotificationWelcomeSeen(true)
             }
         }
+    }
+
+    /** Persist before every system-prompt launch so process death cannot re-trigger it forever. */
+    suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) {
+        appPrefs.setNotificationPermissionAsked(true)
     }
 
     fun togglePrayer(name: PrayerName) {

@@ -39,6 +39,8 @@ data class AppSettings(
     val notificationsEnabled: Boolean = true,
     /** Whether the first-launch "enable notifications" welcome has been shown/acted on. */
     val notificationWelcomeSeen: Boolean = false,
+    /** Persisted before launching the system prompt so it can never become an onboarding loop. */
+    val notificationPermissionAsked: Boolean = false,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -56,6 +58,7 @@ class AppPrefs(context: Context) {
         val LAST_QURAN_AYAH = intPreferencesKey("last_quran_ayah")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val NOTIF_WELCOME_SEEN = booleanPreferencesKey("notification_welcome_seen")
+        val NOTIF_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -69,6 +72,7 @@ class AppPrefs(context: Context) {
             lastQuranAyah = p[Keys.LAST_QURAN_AYAH] ?: 0,
             notificationsEnabled = p[Keys.NOTIFICATIONS_ENABLED] ?: true,
             notificationWelcomeSeen = p[Keys.NOTIF_WELCOME_SEEN] ?: false,
+            notificationPermissionAsked = p[Keys.NOTIF_PERMISSION_ASKED] ?: false,
         )
     }
 
@@ -82,4 +86,5 @@ class AppPrefs(context: Context) {
     }
     suspend fun setNotificationsEnabled(enabled: Boolean) { store.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled } }
     suspend fun setNotificationWelcomeSeen(seen: Boolean) { store.edit { it[Keys.NOTIF_WELCOME_SEEN] = seen } }
+    suspend fun setNotificationPermissionAsked(asked: Boolean) { store.edit { it[Keys.NOTIF_PERMISSION_ASKED] = asked } }
 }

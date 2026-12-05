@@ -35,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
@@ -97,6 +101,14 @@ fun ReminderScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshStatus()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     WaScreen(
         title = "التذكيرات",
@@ -379,7 +391,7 @@ private fun IntervalCard(state: ReminderUiState, viewModel: ReminderViewModel) {
         if (state.settings.intervalMinutes == 1) {
             Spacer(Modifier.height(WaTheme.spacing.sm))
             WaInlineMessage(
-                text = "وضع الدقيقة يحتاج جلسة نشطة وتنبيهًا مستمرًا؛ الأجهزة المختلفة قد تؤجّل التذكيرات أثناء Doze.",
+                text = "يستخدم وضع الدقيقة AlarmManager بدون خدمة دائمة. يعمل بدقة عند السماح بالتنبيهات الدقيقة، وقد يتأخر في الخلفية بسبب Doze أو قيود الجهاز.",
                 isError = false,
             )
         }
@@ -557,7 +569,10 @@ private fun PauseCard(state: ReminderUiState, viewModel: ReminderViewModel) {
 private fun PreviewCard(viewModel: ReminderViewModel, onOpenSentenceLibrary: () -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { _ -> }
+    ) { granted ->
+        viewModel.refreshStatus()
+        if (granted) viewModel.testPreview()
+    }
 
     WaCard {
         SectionHeader("معاينة ومكتبة الجمل")

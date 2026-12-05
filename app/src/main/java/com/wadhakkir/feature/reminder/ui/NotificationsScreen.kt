@@ -1,9 +1,10 @@
 package com.wadhakkir.feature.reminder.ui
 
+import android.Manifest
 import android.app.Application
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,9 +29,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
@@ -45,10 +48,14 @@ import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
+import com.wadhakkir.core.notifications.NotificationAccess
+import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
+import com.wadhakkir.feature.prayer.data.PrayerNotifier
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
@@ -61,6 +68,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * The single honest overall status of app notifications, in priority order.
@@ -75,12 +85,15 @@ data class NotificationsUiState(
     val adhkarEnabled: Boolean = false,
     val contentEnabled: Boolean = true,
     val systemNotificationsEnabled: Boolean = true,
+    val channelsEnabled: Boolean = true,
+    val notificationPermissionAsked: Boolean = false,
     val exactAlarmEnabled: Boolean = true,
     val batteryUnrestricted: Boolean = true,
+    val backgroundRestricted: Boolean = false,
 ) {
     val status: NotificationStatus
         get() = when {
-            !systemNotificationsEnabled -> NotificationStatus.NEEDS_PERMISSION
+            !systemNotificationsEnabled || !channelsEnabled -> NotificationStatus.NEEDS_PERMISSION
             !masterEnabled -> NotificationStatus.OFF
             !exactAlarmEnabled -> NotificationStatus.NEEDS_EXACT_ALARM
             else -> NotificationStatus.ENABLED
@@ -98,28 +111,49 @@ class NotificationsViewModel(
     private val appPrefs: AppPrefs,
     private val reminderRepository: ReminderRepository,
     private val reminderScheduler: ReminderAlarmScheduler,
-    private val reminderNotifier: ReminderNotifier,
     private val prayerPrefs: PrayerLocationPrefs,
     private val prayerScheduler: PrayerReminderScheduler,
     private val adhkarPrefs: AdhkarReminderPrefs,
     private val adhkarScheduler: AdhkarReminderScheduler,
+    private val notificationCoordinator: NotificationCoordinator,
 ) : AndroidViewModel(application) {
 
     private val reminderPrefs = ReminderPreferencesRepository(application)
+    private val updateMutex = Mutex()
 
     // System-level status (permission + exact-alarm access + battery optimization) is not a Flow:
     // refresh it on open and every time the screen resumes (e.g. after returning from a system
     // settings page). Opening a settings screen is never assumed to mean the user changed anything.
-    private data class SystemStatus(val notifications: Boolean, val exactAlarm: Boolean, val batteryUnrestricted: Boolean)
+    private data class SystemStatus(
+        val notifications: Boolean,
+        val channels: Boolean,
+        val exactAlarm: Boolean,
+        val batteryUnrestricted: Boolean,
+        val backgroundRestricted: Boolean,
+    )
     private val systemStatus = MutableStateFlow(readSystemStatus())
 
-    private fun readSystemStatus() = SystemStatus(
-        notifications = reminderNotifier.areNotificationsEnabled(),
-        exactAlarm = reminderScheduler.canScheduleExactAlarms(),
-        batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(getApplication<Application>()),
-    )
+    private fun readSystemStatus(): SystemStatus {
+        val app = getApplication<Application>()
+        return SystemStatus(
+            notifications = runCatching { NotificationAccess.areNotificationsEnabled(app) }.getOrDefault(false),
+            channels = runCatching {
+                listOf(
+                    ReminderNotifier.CHANNEL_SCHEDULED,
+                    ReminderNotifier.CHANNEL_REPEATING,
+                    PrayerNotifier.CHANNEL,
+                    AdhkarReminderNotifier.CHANNEL,
+                ).all { NotificationAccess.isChannelEnabled(app, it) }
+            }.getOrDefault(false),
+            exactAlarm = NotificationAccess.canScheduleExactAlarms(app),
+            batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(app),
+            backgroundRestricted = NotificationAccess.isBackgroundRestricted(app),
+        )
+    }
 
-    fun refreshStatus() { systemStatus.value = readSystemStatus() }
+    fun refreshStatus() {
+        runCatching { systemStatus.value = readSystemStatus() }
+    }
 
     /** Manufacturer-specific background guidance for this device, or null if none is known. */
     val oemGuidance: BackgroundRestrictions.OemGuidance? = BackgroundRestrictions.oemGuidance()
@@ -138,63 +172,75 @@ class NotificationsViewModel(
             prayerConfigured = loc.isConfigured,
             adhkarEnabled = adhkar.anyEnabled,
             contentEnabled = content.includeContent,
+            notificationPermissionAsked = app.notificationPermissionAsked,
         )
     }.combine(systemStatus) { base, sys ->
         base.copy(
             systemNotificationsEnabled = sys.notifications,
+            channelsEnabled = sys.channels,
             exactAlarmEnabled = sys.exactAlarm,
             batteryUnrestricted = sys.batteryUnrestricted,
+            backgroundRestricted = sys.backgroundRestricted,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
 
+    /** A platform or scheduling failure must not crash the destination or its switches. */
+    private fun launchUpdate(block: suspend () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            updateMutex.withLock { runCatching { block() } }
+        }
+    }
+
     /** الإشعارات العامة — master switch over every scheduled notification. */
-    fun setMaster(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+    fun setMaster(enabled: Boolean) = launchUpdate {
         appPrefs.setNotificationsEnabled(enabled)
         NotificationGate.masterEnabled = enabled
-        reminderScheduler.scheduleNext()
-        prayerScheduler.scheduleNext()
-        adhkarScheduler.scheduleNext()
+        notificationCoordinator.reconcile()
     }
 
     /** الجمل والتذكيرات — the 100-sentence general reminder engine. */
-    fun setGeneral(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+    fun setGeneral(enabled: Boolean) = launchUpdate {
         reminderRepository.updateSettings { it.copy(enabled = enabled) }
         if (enabled) reminderScheduler.scheduleNext() else reminderScheduler.cancel()
     }
 
     /** تذكيرات الصلاة — pre-prayer reminders (needs a saved city to actually fire). */
-    fun setPrayer(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+    fun setPrayer(enabled: Boolean) = launchUpdate {
         prayerPrefs.setRemindersEnabled(enabled)
         prayerScheduler.scheduleNext()
     }
 
     /** أذكار الصباح والمساء والنوم — all three periods together (granular control in the Adhkar screen). */
-    fun setAdhkar(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+    fun setAdhkar(enabled: Boolean) = launchUpdate {
         adhkarPrefs.setAll(enabled)
         adhkarScheduler.scheduleNext()
     }
 
     /** تذكيرات النية والمنشورات وحسن الخلق — blend opted-in content into the general reminders. */
-    fun setContent(enabled: Boolean) = viewModelScope.launch(Dispatchers.IO) {
+    fun setContent(enabled: Boolean) = launchUpdate {
         reminderPrefs.setIncludeContentInReminders(enabled)
     }
 
+    suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) {
+        appPrefs.setNotificationPermissionAsked(true)
+    }
+
+    fun onNotificationPermissionResult(granted: Boolean) {
+        refreshStatus()
+        if (granted) reconcileNotifications()
+    }
+
+    fun reconcileNotifications() = launchUpdate {
+        notificationCoordinator.reconcile()
+        refreshStatus()
+    }
+
     fun openAppNotificationSettings() {
-        val app = getApplication<Application>()
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { app.startActivity(intent) }
+        NotificationAccess.openAppNotificationSettings(getApplication<Application>())
     }
 
     fun openExactAlarmSettings() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val app = getApplication<Application>()
-        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { app.startActivity(intent) }
+        NotificationAccess.openExactAlarmSettings(getApplication<Application>())
     }
 
     /** Open the user-controlled battery-optimization settings (never the request dialog). */
@@ -218,6 +264,11 @@ fun NotificationsScreen(
     onOpenPrayer: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> viewModel.onNotificationPermissionResult(granted) }
 
     // Re-check permission / exact-alarm status whenever the screen resumes, so returning from a
     // system settings page shows the real state immediately — never a stale "enabled".
@@ -236,7 +287,26 @@ fun NotificationsScreen(
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, top = WaTheme.spacing.sm, bottom = WaTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            item { StatusCard(state, viewModel) }
+            item {
+                StatusCard(
+                    state = state,
+                    viewModel = viewModel,
+                    onRequestPermission = {
+                        if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !NotificationAccess.hasRuntimePermission(context) &&
+                            !state.notificationPermissionAsked
+                        ) {
+                            scope.launch {
+                                runCatching { viewModel.markNotificationPermissionAsked() }
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            viewModel.openAppNotificationSettings()
+                        }
+                    },
+                )
+            }
 
             item {
                 WaCard {
@@ -334,13 +404,25 @@ private fun BackgroundReliabilityCard(state: NotificationsUiState, viewModel: No
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
         )
-        if (!state.batteryUnrestricted) {
+        if (state.backgroundRestricted) {
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            Text(
+                "قيود الخلفية مفعّلة لهذا التطبيق في النظام؛ قد تتأخر التذكيرات حتى تزيلها.",
+                style = MaterialTheme.typography.bodySmall,
+                color = WaTheme.colors.warning,
+            )
+        }
+        if (!state.batteryUnrestricted || state.backgroundRestricted) {
             Spacer(Modifier.height(WaTheme.spacing.sm))
             WaPrimaryButton(
                 text = "فتح إعدادات البطارية",
                 onClick = { viewModel.openBatterySettings() },
                 modifier = Modifier.fillMaxWidth(),
             )
+            TextButton(
+                onClick = { viewModel.openAppSettings() },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("فتح إعدادات التطبيق في النظام") }
         }
 
         viewModel.oemGuidance?.let { oem ->
@@ -357,7 +439,11 @@ private fun BackgroundReliabilityCard(state: NotificationsUiState, viewModel: No
 }
 
 @Composable
-private fun StatusCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
+private fun StatusCard(
+    state: NotificationsUiState,
+    viewModel: NotificationsViewModel,
+    onRequestPermission: () -> Unit,
+) {
     val (icon, text, tint) = when (state.status) {
         NotificationStatus.ENABLED -> Triple(Icons.Outlined.CheckCircle, "الإشعارات مفعّلة", WaTheme.colors.success)
         NotificationStatus.NEEDS_PERMISSION -> Triple(Icons.Outlined.Warning, "الإشعارات تحتاج إذنًا", WaTheme.colors.warning)
@@ -378,14 +464,21 @@ private fun StatusCard(state: NotificationsUiState, viewModel: NotificationsView
             NotificationStatus.NEEDS_PERMISSION -> {
                 Spacer(Modifier.height(WaTheme.spacing.sm))
                 Text(
-                    "لم يسمح النظام للتطبيق بإظهار الإشعارات. افتح الإعدادات لتفعيلها.",
+                    if (!state.systemNotificationsEnabled) {
+                        "لم يسمح النظام للتطبيق بإظهار الإشعارات. امنح الإذن أو فعّله من إعدادات النظام."
+                    } else {
+                        "إحدى قنوات التذكير متوقفة في إعدادات النظام. فعّل القنوات لاستئناف الوصول."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = WaTheme.colors.textSecondary,
                 )
                 Spacer(Modifier.height(WaTheme.spacing.sm))
                 WaPrimaryButton(
-                    text = "فتح إعدادات الإشعارات",
-                    onClick = { viewModel.openAppNotificationSettings() },
+                    text = if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        !state.notificationPermissionAsked
+                    ) "السماح بالإشعارات" else "فتح إعدادات الإشعارات",
+                    onClick = onRequestPermission,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

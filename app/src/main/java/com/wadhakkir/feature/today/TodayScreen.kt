@@ -1,11 +1,7 @@
 package com.wadhakkir.feature.today
 
 import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -42,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,8 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,6 +57,7 @@ import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
+import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.accountability.data.AccountabilityItem
@@ -69,6 +65,7 @@ import com.wadhakkir.feature.accountability.data.isDone
 import com.wadhakkir.feature.content.data.Ayah
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import kotlinx.coroutines.launch
 
 /** غايتنا كلنا — the shared ultimate purpose of every Muslim. Static; never an editor, a
  *  personal goal, or a rotation. */
@@ -104,7 +101,9 @@ fun TodayScreen(
         ) {
             item(key = "date") { DateHeader(state.nowMs, state.hijriAdjustment, onOpenHijriCalendar) }
             if (state.showNotificationWelcome) {
-                item(key = "notif_welcome") { NotificationWelcomeCard(viewModel) }
+                item(key = "notif_welcome") {
+                    NotificationWelcomeCard(viewModel, state.notificationPermissionAsked)
+                }
             }
             state.ayah?.let { item(key = "ayah") { AyahCard(it, state.ayahSaved, viewModel::toggleSaveAyah, onOpenQuranAt) } }
             item(key = "hadith") { HadithCard(state.hadith, onOpenHadith) }
@@ -123,36 +122,51 @@ fun TodayScreen(
 }
 
 /**
- * First-launch welcome inviting the user to enable notifications. Shown once (until enabled or
- * dismissed). It requests POST_NOTIFICATIONS on Android 13+, guides to system settings if the
- * permission is denied, re-checks on return, and never re-prompts the system dialog or nags.
+ * First-launch explanation followed immediately by Android's runtime permission request. The
+ * request is persisted before launch and is never automatically repeated; denial leads to the
+ * app's notification settings instead. Returning from settings re-reads the real grant state.
  */
 @Composable
-private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
+private fun NotificationWelcomeCard(
+    viewModel: TodayViewModel,
+    permissionAlreadyAsked: Boolean,
+) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var denied by rememberSaveable { mutableStateOf(false) }
-    // True once the user has actively asked to enable (so a later grant means "turn reminders on",
-    // rather than an upgrading user who merely already had the permission).
     var pursuing by rememberSaveable { mutableStateOf(false) }
-    // Battery optimization is a separate, user-controlled background setting. Re-read on resume so a
-    // return from the system battery page reflects the real state (never assumed granted).
-    var batteryUnrestricted by remember { mutableStateOf(BackgroundRestrictions.isIgnoringBatteryOptimizations(context)) }
+    var promptLaunched by rememberSaveable { mutableStateOf(false) }
+    var batteryUnrestricted by remember {
+        mutableStateOf(BackgroundRestrictions.isIgnoringBatteryOptimizations(context))
+    }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.enableRemindersFromWelcome() else denied = true
     }
 
-    // Permission already present when the card first appears → an upgrading user (or Android < 13).
-    // The ask is moot, so dismiss quietly WITHOUT changing their existing reminder choices.
-    LaunchedEffect(Unit) { if (!pursuing && notificationsGranted(context)) viewModel.dismissNotificationWelcome() }
+    LaunchedEffect(permissionAlreadyAsked) {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !NotificationAccess.areNotificationsEnabled(context) &&
+            !permissionAlreadyAsked && !promptLaunched
+        ) {
+            promptLaunched = true
+            runCatching { viewModel.markNotificationPermissionAsked() }
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
-    // Returning from the system settings page the user opened to grant: now enable and continue.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
                 batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(context)
-                if (pursuing && notificationsGranted(context)) viewModel.enableRemindersFromWelcome()
+                val granted = NotificationAccess.areNotificationsEnabled(context)
+                if (pursuing && granted) {
+                    viewModel.enableRemindersFromWelcome()
+                } else if (!granted && permissionAlreadyAsked) {
+                    denied = true
+                }
             }
         }
         owner.lifecycle.addObserver(obs)
@@ -164,7 +178,7 @@ private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
             if (denied) {
-                "لا تصلك التذكيرات دون إذن الإشعارات. يمكنك تفعيله من إعدادات النظام."
+                "لا تصلك التذكيرات دون إذن الإشعارات. يمكنك تفعيله مباشرة من إعدادات النظام."
             } else {
                 "وَذَكِّر يساعدك على تجديد نيتك، وتذكر الله، والاستعداد للآخرة. " +
                     "فعّل الإشعارات حتى تصلك التذكيرات في أوقاتها."
@@ -177,11 +191,20 @@ private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
             text = if (denied) "فتح إعدادات الإشعارات" else "تفعيل الإشعارات",
             onClick = {
                 when {
-                    denied -> { pursuing = true; openAppNotificationSettings(context) }
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    notificationsGranted(context) -> viewModel.enableRemindersFromWelcome()
-                    else -> { pursuing = true; openAppNotificationSettings(context) }
+                    NotificationAccess.areNotificationsEnabled(context) ->
+                        viewModel.enableRemindersFromWelcome()
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        !permissionAlreadyAsked && !promptLaunched -> {
+                        promptLaunched = true
+                        scope.launch {
+                            runCatching { viewModel.markNotificationPermissionAsked() }
+                            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                    else -> {
+                        pursuing = true
+                        NotificationAccess.openAppNotificationSettings(context)
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -204,21 +227,6 @@ private fun NotificationWelcomeCard(viewModel: TodayViewModel) {
             Text("لاحقًا")
         }
     }
-}
-
-private fun notificationsGranted(context: Context): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    } else {
-        NotificationManagerCompat.from(context).areNotificationsEnabled()
-    }
-
-private fun openAppNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    runCatching { context.startActivity(intent) }
 }
 
 @Composable
