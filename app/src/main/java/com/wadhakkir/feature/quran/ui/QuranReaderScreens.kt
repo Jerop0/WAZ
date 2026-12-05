@@ -290,6 +290,18 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)
                     .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.md),
             ) {
+                // البسملة على سطر مستقل في منتصف الصفحة في كل السور، عدا الفاتحة (هي الآية الأولى
+                // فيها) والتوبة (لا بسملة في أولها).
+                val surahNumber = state.surah?.number
+                if (surahNumber != null && surahNumber != 1 && surahNumber != 9) {
+                    Text(
+                        "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                        style = WaQuranReadingStyle.copy(color = textColor),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(WaTheme.spacing.md))
+                }
                 Text(
                     text = annotated,
                     style = WaQuranReadingStyle.copy(color = textColor),
