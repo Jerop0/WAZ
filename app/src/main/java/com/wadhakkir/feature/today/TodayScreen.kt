@@ -142,6 +142,7 @@ private fun NotificationWelcomeCard(
     var promptLaunched by rememberSaveable { mutableStateOf(false) }
     var pursuingSettings by rememberSaveable { mutableStateOf(false) }
     var pursuingOverlay by rememberSaveable { mutableStateOf(false) }
+    var optionalOpen by rememberSaveable { mutableStateOf(false) }
     var notificationsOn by remember { mutableStateOf(NotificationAccess.areNotificationsEnabled(context)) }
     var overlayGranted by remember { mutableStateOf(OverlayAccess.canDrawOverlays(context)) }
     var batteryUnrestricted by remember {
@@ -234,33 +235,43 @@ private fun NotificationWelcomeCard(
             },
         )
 
-        ThinSetupDivider()
-        PermissionRow(
-            title = "التذكيرات العائمة",
-            essential = false,
-            state = if (overlayGranted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
-            stateText = if (overlayGranted) "مسموح" else "غير مفعّل",
-            description = "بطاقة صغيرة هادئة تنزلق من يمين الشاشة فوق التطبيقات الأخرى بدل إشعار الأعلى المزعج. " +
-                "هذا إذن خاص يُمنح من إعدادات النظام، وهو اختياري، ويمكنك إيقافه متى شئت.",
-            actionLabel = if (overlayGranted) null else "تفعيل التذكيرات العائمة",
-            onAction = {
-                pursuingOverlay = true
-                viewModel.markOverlayOffered()
-                OverlayAccess.openOverlaySettings(context)
-            },
-        )
+        // Once notifications are on, the two optional capabilities stay one tap away instead of
+        // filling the first screen; until then the whole setup is shown.
+        val showOptional = optionalOpen || !notificationsOn
+        if (notificationsOn) {
+            TextButton(onClick = { optionalOpen = !optionalOpen }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (optionalOpen) "إخفاء الخيارات الإضافية" else "خيارات إضافية: التذكيرات العائمة والعمل في الخلفية")
+            }
+        }
+        if (showOptional) {
+            ThinSetupDivider()
+            PermissionRow(
+                title = "التذكيرات العائمة",
+                essential = false,
+                state = if (overlayGranted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+                stateText = if (overlayGranted) "مسموح" else "غير مفعّل",
+                description = "بطاقة صغيرة هادئة تنزلق من يمين الشاشة فوق التطبيقات الأخرى بدل إشعار الأعلى المزعج. " +
+                    "هذا إذن خاص يُمنح من إعدادات النظام، وهو اختياري، ويمكنك إيقافه متى شئت.",
+                actionLabel = if (overlayGranted) null else "تفعيل التذكيرات العائمة",
+                onAction = {
+                    pursuingOverlay = true
+                    viewModel.markOverlayOffered()
+                    OverlayAccess.openOverlaySettings(context)
+                },
+            )
 
-        ThinSetupDivider()
-        PermissionRow(
-            title = "العمل في الخلفية",
-            essential = false,
-            state = if (batteryUnrestricted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
-            stateText = if (batteryUnrestricted) "غير مقيّد" else "مقيّد بتوفير البطارية",
-            description = "السماح بالعمل في الخلفية يساعد التذكيرات على الوصول وأنت خارج التطبيق. " +
-                "هو إعداد تتحكم فيه أنت، وفتحه لا يعني تفعيله تلقائيًا، ولا يضمن Android التوقيت الدقيق على كل الأجهزة.",
-            actionLabel = if (batteryUnrestricted) null else "السماح بالتذكيرات في الخلفية",
-            onAction = { BackgroundRestrictions.openBatteryOptimizationSettings(context) },
-        )
+            ThinSetupDivider()
+            PermissionRow(
+                title = "العمل في الخلفية",
+                essential = false,
+                state = if (batteryUnrestricted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+                stateText = if (batteryUnrestricted) "غير مقيّد" else "مقيّد بتوفير البطارية",
+                description = "السماح بالعمل في الخلفية يساعد التذكيرات على الوصول وأنت خارج التطبيق. " +
+                    "هو إعداد تتحكم فيه أنت، وفتحه لا يعني تفعيله تلقائيًا، ولا يضمن Android التوقيت الدقيق على كل الأجهزة.",
+                actionLabel = if (batteryUnrestricted) null else "السماح بالتذكيرات في الخلفية",
+                onAction = { BackgroundRestrictions.openBatteryOptimizationSettings(context) },
+            )
+        }
 
         Spacer(Modifier.height(WaTheme.spacing.sm))
         TextButton(onClick = { viewModel.dismissNotificationWelcome() }, modifier = Modifier.fillMaxWidth()) {
