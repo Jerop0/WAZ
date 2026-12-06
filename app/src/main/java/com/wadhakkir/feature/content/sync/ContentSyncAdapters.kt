@@ -19,6 +19,9 @@ class RoomSyncStore(private val repository: ContentLibraryRepository) : SyncStor
     override suspend fun existingItems(remoteIds: List<String>): Map<String, ContentItemEntity> =
         repository.itemsByRemoteIds(remoteIds).mapNotNull { row -> row.remoteId?.let { it to row } }.toMap()
 
+    override suspend fun legacyItems(localIds: List<Long>): Map<Long, ContentItemEntity> =
+        repository.legacyItems(localIds).associateBy { it.id }
+
     override suspend fun existingTopics(): Map<String, ContentTopicEntity> =
         repository.allTopics().associateBy { it.id }
 

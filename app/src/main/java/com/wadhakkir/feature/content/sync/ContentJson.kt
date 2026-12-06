@@ -68,6 +68,7 @@ object ContentJson {
             expiresAtMs = p.str("expiresAt")?.let { instant(it) },
             sortOrder = p.optInt("sortOrder", 0),
             postRevision = p.getInt("postRevision"),
+            legacyLocalId = p.lng("legacyLocalId"),
         )
         EntityType.TOPIC -> RemoteTopic(
             topicId = p.getString("topicId"),

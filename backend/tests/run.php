@@ -30,7 +30,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -565,6 +565,43 @@ test('media metadata travels in the change feed (thumbnail + video) with verifia
     check($post['payload']['thumbnailUrl'] !== null, 'post references the thumbnail by url');
     @unlink($png);
     @unlink($mp4);
+});
+
+// ---------------------------------------------------------------- hadith, topic codes, legacy import
+test('topic code is generated automatically and never has to be typed', function () use ($app) {
+    $t = $app->content->saveTopic(['title' => 'موضوع جديد', 'section' => 'POSTS'], null, true);
+    check((bool) preg_match('/^topic_[0-9a-f]{32}$/', $t['topic_id']), 'generated uuid-style code');
+});
+
+test('hadith: publish raises revision with a checksum, archive writes a tombstone, grade is never inferred', function () use ($app) {
+    $c = $app->content;
+    $id = $c->saveHadith(null, ['collection' => 'الأربعون النووية', 'number_text' => '1', 'text' => 'إنما الأعمال بالنيات'], null);
+    $rev0 = $c->manifest()['revision'];
+    $c->publishHadith($id, null);
+    $ch = $c->changesSince($rev0, 10)['changes'][0];
+    same('hadith', $ch['entityType']);
+    same(1, $ch['entityRevision']);
+    same(null, $ch['payload']['grade'], 'empty grade stays empty');
+    same(Checksum::post($id, 1, 'الأربعون النووية', 'إنما الأعمال بالنيات'), $ch['checksum']);
+    $c->saveHadith($id, ['collection' => 'الأربعون النووية', 'text' => 'نص معدّل للحديث', 'grade' => 'صحيح'], null);
+    $c->publishHadith($id, null);
+    same(2, (int) $c->hadithRow($id)['revision']);
+    $c->archiveHadith($id, null);
+    $last = end($c->changesSince(0, 100)['changes']);
+    same('tombstone', $last['operation']);
+    throws(ValidationError::class, function () use ($c) { $c->saveHadith(null, ['collection' => 'x', 'text' => 'قصير'], null); }, 'short');
+});
+
+test('legacy import loads every bundled post and hadith once, with legacy ids for app adoption', function () use ($app) {
+    $out = shell_exec('WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath']) . ' php ' . escapeshellarg(__DIR__ . '/../bin/import-legacy.php') . ' --assets=' . escapeshellarg(__DIR__ . '/../../app/src/main/assets') . ' 2>&1');
+    check(strpos((string) $out, '"posts":23') !== false && strpos((string) $out, '"hadith":82') !== false, 'first run imports everything: ' . $out);
+    $again = shell_exec('WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath']) . ' php ' . escapeshellarg(__DIR__ . '/../bin/import-legacy.php') . ' --assets=' . escapeshellarg(__DIR__ . '/../../app/src/main/assets') . ' 2>&1');
+    check(strpos((string) $again, '"posts":0') !== false && strpos((string) $again, '"hadith":0') !== false, 'second run imports nothing: ' . $again);
+    same(23, (int) $app->pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'PUBLISHED'")->fetchColumn());
+    same(23, (int) $app->pdo->query('SELECT COUNT(DISTINCT legacy_local_id) FROM posts')->fetchColumn());
+    $p = $app->content->changesSince(0, 500);
+    $legacy = array_filter($p['changes'], function ($ch) { return $ch['entityType'] === 'post' && ($ch['payload']['legacyLocalId'] ?? null) === 1001; });
+    same(1, count($legacy), 'post 1001 carries its legacy id');
 });
 
 // ---------------------------------------------------------------- portability

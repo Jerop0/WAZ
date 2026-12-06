@@ -231,6 +231,24 @@ class ContentSyncTest {
         assertEquals("NOT_DOWNLOADED", store.media.getValue("m1").state)
     }
 
+    @Test
+    fun serverCopyOfBundledContentAdoptsTheLocalRowInsteadOfDuplicatingIt() {
+        val bundled = ContentItemEntity(
+            id = 1001L, section = "POSTS", topicId = "death_hereafter", type = "ARTICLE", titleAr = "قديم",
+            bodyAr = "نص قديم", notifyEligible = true, videoAssetPath = "videos/x.mp4",
+        )
+        val change = upsert(1, post("11111111-1111-4111-8111-111111111111", 1).copy(legacyLocalId = 1001L))
+        val result = ContentChangePlanner.plan(
+            set(0, 1, change), 0L, emptyMap(), emptyMap(), emptyMap(), 1_000L, legacyItems = mapOf(1001L to bundled),
+        )
+        val row = result.plan.items.single()
+        assertEquals(1001L, row.id) // same Room row: no duplicate
+        assertEquals("11111111-1111-4111-8111-111111111111", row.remoteId)
+        assertEquals("videos/x.mp4", row.videoAssetPath) // local-only fields survive
+        assertEquals("local-1001", row.stablePostId) // notification history identity is preserved
+        assertTrue("adopting existing content must not re-notify", result.freshKeys.isEmpty())
+    }
+
     // --- validation: nothing is written for an invalid change set ----------------------------------
 
     private fun assertRejected(set: ChangeSet, store: FakeSyncStore = FakeSyncStore()) {

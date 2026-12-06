@@ -155,6 +155,30 @@ final class Dashboard
             }
             return Response::redirect('/admin/posts/' . $m[1]);
         }
+        if ($path === '/admin/hadith/new') {
+            return $this->hadithForm(null);
+        }
+        if ($path === '/admin/hadith' && $req->method === 'POST') {
+            return Response::redirect('/admin/hadith/' . $this->content->saveHadith(null, $req->post, $uid));
+        }
+        if ($path === '/admin/hadith') {
+            return $this->hadithPage((string) ($req->query['collection'] ?? ''));
+        }
+        if (preg_match('#^/admin/hadith/([0-9a-f-]{36})$#', $path, $m)) {
+            if ($req->method === 'POST') {
+                $this->content->saveHadith($m[1], $req->post, $uid);
+                return Response::redirect('/admin/hadith/' . $m[1]);
+            }
+            return $this->hadithForm($this->content->hadithRow($m[1]));
+        }
+        if (preg_match('#^/admin/hadith/([0-9a-f-]{36})/(publish|archive)$#', $path, $m) && $req->method === 'POST') {
+            if ($m[2] === 'publish') {
+                $this->content->publishHadith($m[1], $uid);
+            } else {
+                $this->content->archiveHadith($m[1], $uid);
+            }
+            return Response::redirect('/admin/hadith/' . $m[1]);
+        }
         if ($path === '/admin/media') {
             if ($req->method === 'POST' && isset($req->files['file']) && is_array($req->files['file'])) {
                 $this->media->upload($req->files['file'], $uid);
@@ -185,20 +209,32 @@ final class Dashboard
                 . '<p><a href="/admin/topics/' . self::h($t['topic_id']) . '/edit">تحرير</a> · <a href="/admin?topic=' . self::h($t['topic_id']) . '">منشوراته</a>'
                 . ' · <a href="/admin/posts/new?topic=' . self::h($t['topic_id']) . '">+ منشور</a></p></div>';
         }
-        $out .= '</div><h2>المنشورات</h2>'
-            . '<form method="get" class="inline"><input name="topic" placeholder="معرّف الموضوع" value="' . self::h($topicFilter) . '">'
+        $out .= '</div><h2>المنشورات حسب الموضوع</h2>'
+            . '<form method="get" class="inline">' . $this->topicSelect('topic', $topicFilter, true)
             . '<select name="status"><option value="">كل الحالات</option>';
         foreach (['DRAFT', 'PUBLISHED', 'ARCHIVED'] as $s) {
             $out .= '<option value="' . $s . '"' . ($statusFilter === $s ? ' selected' : '') . '>' . self::h($this->statusAr($s)) . '</option>';
         }
-        $out .= '</select><button>تصفية</button></form><div class="table-wrap"><table><tr><th>العنوان</th><th>الموضوع</th><th>الحالة</th><th>الإصدار</th><th>آخر تعديل</th></tr>';
+        $out .= '</select><button>تصفية</button></form>';
+        $byTopic = [];
         foreach ($this->content->posts($topicFilter, $statusFilter) as $p) {
-            $pending = $p['draft_payload'] ? ' <span class="tag">مسودة معلّقة</span>' : '';
-            $out .= '<tr><td><a href="/admin/posts/' . self::h($p['post_id']) . '">' . self::h($p['title']) . '</a>' . $pending . '</td><td>'
-                . self::h($p['topic_id']) . '</td><td>' . self::h($this->statusAr((string) $p['status'])) . '</td><td>' . (int) $p['post_revision']
-                . '</td><td>' . self::h($p['updated_at']) . '</td></tr>';
+            $byTopic[(string) $p['topic_id']][] = $p;
         }
-        $out .= '</table></div>';
+        $titles = $this->topicTitles();
+        foreach ($byTopic as $tid => $rows) {
+            $out .= '<h3>' . self::h($titles[$tid] ?? $tid) . ' <small>(' . count($rows) . ')</small></h3>'
+                . '<div class="table-wrap"><table><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>الإصدار</th><th>آخر تعديل</th></tr>';
+            foreach ($rows as $p) {
+                $pending = $p['draft_payload'] ? ' <span class="tag">مسودة معلّقة</span>' : '';
+                $out .= '<tr><td><a href="/admin/posts/' . self::h($p['post_id']) . '">' . self::h($p['title']) . '</a>' . $pending . '</td><td>'
+                    . self::h($p['type']) . '</td><td>' . self::h($this->statusAr((string) $p['status'])) . '</td><td>' . (int) $p['post_revision']
+                    . '</td><td>' . self::h($p['updated_at']) . '</td></tr>';
+            }
+            $out .= '</table></div>';
+        }
+        if (!$byTopic) {
+            $out .= '<p>لا توجد منشورات.</p>';
+        }
         return $this->page('لوحة المحتوى', $out);
     }
 
@@ -209,7 +245,6 @@ final class Dashboard
         $t = $t ?? ['topic_id' => '', 'title' => '', 'description' => '', 'section' => 'POSTS', 'sort_order' => 0, 'current_version' => '1.0', 'status' => 'DRAFT'];
         $action = $isNew ? '/admin/topics' : '/admin/topics/' . self::h($t['topic_id']);
         $f = '<form method="post" action="' . $action . '" class="card">' . $this->csrf()
-            . '<label>معرّف الموضوع (إنجليزي)<input name="topic_id" value="' . self::h($t['topic_id']) . '" ' . ($isNew ? 'required' : 'readonly') . ' pattern="[a-z0-9_]{2,64}"></label>'
             . '<label>العنوان<input name="title" value="' . self::h($t['title']) . '" required maxlength="200"></label>'
             . '<label>الوصف<textarea name="description" rows="3">' . self::h($t['description']) . '</textarea></label>'
             . '<label>القسم' . $this->select('section', Validation::SECTIONS, (string) $t['section']) . '</label>'
@@ -243,7 +278,7 @@ final class Dashboard
             $f .= '<p class="note">يوجد تعديل معلّق (مسودة) لم يُنشر بعد. المنشور الحي لم يتغيّر.</p>';
         }
         $f .= '<form method="post" action="' . $action . '" class="card" id="postform">' . $this->csrf()
-            . '<label>معرّف الموضوع<input name="topic_id" value="' . self::h($v['topic_id']) . '" required pattern="[a-z0-9_]{2,64}"></label>'
+            . '<label>الموضوع ' . $this->topicSelect('topic_id', (string) $v['topic_id'], false) . '</label>'
             . '<label>القسم' . $this->select('section', Validation::SECTIONS, (string) $v['section']) . '</label>'
             . '<label>النوع' . $this->select('type', Validation::TYPES, (string) $v['type']) . '</label>'
             . '<label>العنوان<input name="title" id="f-title" value="' . self::h($v['title']) . '" required maxlength="300"></label>'
@@ -327,6 +362,67 @@ final class Dashboard
         return $this->page('سجل التدقيق', $f . '</table></div>');
     }
 
+    /** @return array<string,string> topic_id => Arabic title */
+    private function topicTitles(): array
+    {
+        $out = [];
+        foreach ($this->content->topics() as $t) {
+            $out[(string) $t['topic_id']] = (string) $t['title'];
+        }
+        return $out;
+    }
+
+    /** A dropdown of topic NAMES; the internal code is never shown or typed. */
+    private function topicSelect(string $name, string $selected, bool $allowAll): string
+    {
+        $o = '<select name="' . self::h($name) . '">' . ($allowAll ? '<option value="">كل المواضيع</option>' : '<option value="">— اختر الموضوع —</option>');
+        foreach ($this->topicTitles() as $id => $title) {
+            $o .= '<option value="' . self::h($id) . '"' . ($id === $selected ? ' selected' : '') . '>' . self::h($title) . '</option>';
+        }
+        return $o . '</select>';
+    }
+
+    private function hadithPage(string $collection): Response
+    {
+        $f = '<p><a class="btn" href="/admin/hadith/new">+ حديث جديد</a></p><form method="get" class="inline"><select name="collection"><option value="">كل المجموعات</option>';
+        foreach ($this->content->hadithCollections() as $c) {
+            $f .= '<option value="' . self::h($c) . '"' . ($c === $collection ? ' selected' : '') . '>' . self::h($c) . '</option>';
+        }
+        $f .= '</select><button>تصفية</button></form><div class="table-wrap"><table><tr><th>المجموعة</th><th>الرقم</th><th>النص</th><th>الدرجة</th><th>الحالة</th></tr>';
+        foreach ($this->content->hadithList($collection) as $h) {
+            $snippet = mb_substr((string) $h['text'], 0, 90, 'UTF-8') . '…';
+            $f .= '<tr><td>' . self::h($h['collection']) . '</td><td>' . self::h($h['number_text']) . '</td><td><a href="/admin/hadith/' . self::h($h['hadith_id']) . '">'
+                . self::h($snippet) . '</a></td><td>' . self::h($h['grade']) . '</td><td>' . self::h($this->statusAr((string) $h['status'])) . '</td></tr>';
+        }
+        return $this->page('الأحاديث', $f . '</table></div>');
+    }
+
+    /** @param array<string,mixed>|null $h */
+    private function hadithForm(?array $h): Response
+    {
+        $isNew = $h === null;
+        $h = $h ?? ['hadith_id' => '', 'collection' => '', 'number_text' => '', 'text' => '', 'grade' => '', 'narrator' => '', 'source' => '', 'explanation' => '', 'topic_id' => '', 'sort_order' => 0, 'status' => 'DRAFT', 'revision' => 0];
+        $f = '<p class="note">لا تُدخل درجة الحديث إلا من مصدرها؛ تُترك فارغة إن لم تكن معلومة ولا تُستنتج.</p>'
+            . '<form method="post" action="' . ($isNew ? '/admin/hadith' : '/admin/hadith/' . self::h($h['hadith_id'])) . '" class="card">' . $this->csrf()
+            . '<label>الكتاب / المجموعة<input name="collection" value="' . self::h($h['collection']) . '" required maxlength="200"></label>'
+            . '<label>رقم الحديث<input name="number_text" value="' . self::h($h['number_text']) . '" maxlength="40"></label>'
+            . '<label>نص الحديث<textarea name="text" rows="8" required>' . self::h($h['text']) . '</textarea></label>'
+            . '<label>الراوي<input name="narrator" value="' . self::h($h['narrator']) . '" maxlength="300"></label>'
+            . '<label>المصدر<input name="source" value="' . self::h($h['source']) . '" maxlength="500"></label>'
+            . '<label>الدرجة (من المصدر فقط)<input name="grade" value="' . self::h($h['grade']) . '" maxlength="300"></label>'
+            . '<label>الشرح المعتمد (إن وُجد)<textarea name="explanation" rows="4">' . self::h($h['explanation']) . '</textarea></label>'
+            . '<label>الموضوع ' . $this->topicSelect('topic_id', (string) $h['topic_id'], false) . '</label>'
+            . '<label>الترتيب<input type="number" name="sort_order" value="' . (int) $h['sort_order'] . '"></label>'
+            . '<button>حفظ</button></form>';
+        if (!$isNew) {
+            $id = self::h($h['hadith_id']);
+            $f .= '<div class="card"><p>الحالة: <b>' . self::h($this->statusAr((string) $h['status'])) . '</b> · الإصدار ' . (int) $h['revision'] . '</p>'
+                . '<form method="post" action="/admin/hadith/' . $id . '/publish" class="inline">' . $this->csrf() . '<button>نشر</button></form>'
+                . '<form method="post" action="/admin/hadith/' . $id . '/archive" onsubmit="return confirm(\'أرشفة الحديث؟\')">' . $this->csrf() . '<button class="danger">أرشفة</button></form></div>';
+        }
+        return $this->page($isNew ? 'حديث جديد' : 'تحرير حديث', $f);
+    }
+
     // ---- helpers --------------------------------------------------------------------------------
 
     private function csrf(): string
@@ -353,7 +449,7 @@ final class Dashboard
     {
         $menu = '';
         if ($nav) {
-            $menu = '<nav><a href="/admin">الرئيسية</a><a href="/admin/media">الوسائط</a><a href="/admin/audit">السجل</a>'
+            $menu = '<nav><a href="/admin">الرئيسية</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/audit">السجل</a>'
                 . '<form method="post" action="/admin/logout" class="inline">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
         }
         $css = 'body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f3f6f8;color:#12303f;margin:0}'

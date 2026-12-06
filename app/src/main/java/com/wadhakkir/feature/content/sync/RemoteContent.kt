@@ -25,6 +25,8 @@ data class RemotePost(
     val expiresAtMs: Long?,
     val sortOrder: Int,
     val postRevision: Int,
+    /** Set for content that already ships in the APK: the app adopts its local row instead of duplicating. */
+    val legacyLocalId: Long? = null,
 ) : RemotePayload
 
 data class RemoteTopic(

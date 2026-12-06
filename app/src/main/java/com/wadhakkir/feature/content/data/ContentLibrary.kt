@@ -80,7 +80,14 @@ data class ContentItemEntity(
     val videoSizeBytes: Long? = null,
 ) {
     /** Identity used by notification history; stable across edits and archiving. */
-    val stablePostId: String get() = remoteId ?: "local-$id"
+    val stablePostId: String
+        get() = if (remoteId == null || id in LEGACY_SEED_IDS) "local-$id" else remoteId
+
+    companion object {
+        /** Ids of the rows the app has always shipped. They keep their notification-history identity
+         *  after the server copy is adopted, so already-delivered posts are not delivered again. */
+        val LEGACY_SEED_IDS: Set<Long> = (1001L..1014L).toSet() + (1101L..1108L).toSet() + setOf(1301L)
+    }
 
     val typeEnum: ContentType get() = runCatching { ContentType.valueOf(type) }.getOrDefault(ContentType.ARTICLE)
 }
@@ -167,6 +174,9 @@ abstract class ContentLibraryDao {
 
     @Query("SELECT * FROM content_item WHERE remoteId IN (:ids)")
     abstract suspend fun itemsByRemoteIds(ids: List<String>): List<ContentItemEntity>
+
+    @Query("SELECT * FROM content_item WHERE id IN (:ids) AND remoteId IS NULL")
+    abstract suspend fun legacyItemsByIds(ids: List<Long>): List<ContentItemEntity>
 
     @Query("SELECT id FROM content_topic")
     abstract suspend fun topicIds(): List<String>
@@ -262,6 +272,8 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
 
     suspend fun itemsByRemoteIds(ids: List<String>): List<ContentItemEntity> =
         if (ids.isEmpty()) emptyList() else ids.chunked(500).flatMap { dao.itemsByRemoteIds(it) }
+    suspend fun legacyItems(ids: List<Long>): List<ContentItemEntity> =
+        if (ids.isEmpty()) emptyList() else dao.legacyItemsByIds(ids)
     suspend fun topicIds(): Set<String> = dao.topicIds().toSet()
     suspend fun allTopics(): List<ContentTopicEntity> = dao.allTopics()
     suspend fun syncState(): ContentSyncStateEntity = dao.syncState() ?: ContentSyncStateEntity()

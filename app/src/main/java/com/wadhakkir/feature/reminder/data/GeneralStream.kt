@@ -156,7 +156,8 @@ class GeneralStream(
             val body = shortBody(item)
             if (title.isBlank() || body.isBlank()) return@mapNotNull null
             val postId = item.stablePostId
-            val thumb = media[postId].orEmpty()
+            val serverId = item.remoteId // reposts and media are keyed by the server id
+            val thumb = serverId?.let { media[it] }.orEmpty()
                 .firstOrNull { it.kind == "THUMBNAIL" && it.state == MediaState.DOWNLOADED }?.localPath
             RotationCandidate(
                 ref = "CONTENT:${item.id}",
@@ -168,7 +169,7 @@ class GeneralStream(
                 body = body,
                 route = "content/${item.id}",
                 actionLabel = if (item.typeEnum == ContentType.VIDEO) "مشاهدة" else "مشاهدة المنشور",
-                repostEventId = reposts[postId],
+                repostEventId = serverId?.let { reposts[it] },
                 expiresAtMs = item.expiresAtMs,
                 hasVideo = item.typeEnum == ContentType.VIDEO || !item.videoUrl.isNullOrBlank() || !item.videoAssetPath.isNullOrBlank(),
                 thumbnailPath = thumb,

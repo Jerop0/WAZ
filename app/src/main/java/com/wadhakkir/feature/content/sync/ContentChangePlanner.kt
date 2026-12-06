@@ -35,6 +35,7 @@ object ContentChangePlanner {
         existingTopics: Map<String, ContentTopicEntity>,
         existingMedia: Map<String, ContentMediaEntity>,
         nowMs: Long,
+        legacyItems: Map<Long, ContentItemEntity> = emptyMap(),
     ): PlanResult {
         validate(set, localRevision)
 
@@ -53,7 +54,9 @@ object ContentChangePlanner {
                         val p = change.payload as? RemotePost
                             ?: throw InvalidChangeSetException("post ${change.entityId}: missing payload")
                         requirePost(change, p)
+                        // A bundled row (no remote id yet) with the same legacy id is adopted, never duplicated.
                         val before = current(p.postId)
+                            ?: p.legacyLocalId?.let { legacyItems[it] }?.takeIf { it.remoteId == null }
                         if (before != null && p.postRevision < before.postRevision) continue // stale
                         val row = toItem(p, before)
                         items[p.postId] = row

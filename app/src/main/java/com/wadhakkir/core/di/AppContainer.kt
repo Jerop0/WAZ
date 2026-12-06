@@ -173,10 +173,7 @@ class AppContainer(context: Context) {
         root = File(context.applicationContext.filesDir, "content_media"),
         index = RoomMediaIndex(contentLibraryRepository),
         fetcher = HttpMediaFetcher(),
-        isUnmetered = {
-            val cm = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            !cm.isActiveNetworkMetered
-        },
+        isUnmetered = { isUnmeteredNetwork(context.applicationContext) },
         wifiOnly = { contentSyncPrefs.wifiOnlyMediaOnce() },
     )
 
@@ -189,4 +186,9 @@ class AppContainer(context: Context) {
         prayerScheduler = prayerReminderScheduler,
         adhkarScheduler = adhkarReminderScheduler,
     )
+
+    private fun isUnmeteredNetwork(appContext: Context): Boolean {
+        val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        return !connectivity.isActiveNetworkMetered
+    }
 }

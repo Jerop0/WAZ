@@ -180,7 +180,9 @@ final class ContentService
     /** @param array<string,mixed> $in @return array<string,mixed> */
     public function saveTopic(array $in, ?int $editorId, bool $create): array
     {
-        $id = Validation::topicId((string) ($in['topic_id'] ?? ''));
+        $rawId = trim((string) ($in['topic_id'] ?? ''));
+        // The code is internal and permanent; editors may leave it empty and one is generated.
+        $id = Validation::topicId($rawId === '' && $create ? 'topic_' . str_replace('-', '', Uuid::v4()) : $rawId);
         $title = Validation::text($in['title'] ?? '', 'عنوان الموضوع', 2, 200);
         $desc = Validation::optionalText($in['description'] ?? '', 'الوصف', 2000);
         $section = Validation::oneOf($in['section'] ?? 'POSTS', Validation::SECTIONS, 'القسم');
@@ -365,11 +367,14 @@ final class ContentService
     }
 
     /** @param array<string,mixed> $in */
-    public function createPost(array $in, ?int $editorId): string
+    public function createPost(array $in, ?int $editorId, ?string $forcedId = null, ?int $legacyLocalId = null): string
     {
         $f = $this->validatePostInput($in);
-        $id = Uuid::v4();
+        $id = $forcedId ?? Uuid::v4();
         $now = $this->now();
+        if ($legacyLocalId !== null) {
+            $f['legacy_local_id'] = $legacyLocalId;
+        }
         $cols = array_keys($f);
         $sql = 'INSERT INTO posts (post_id, status, post_revision, created_by, created_at, updated_at, ' . implode(', ', $cols) . ')
                 VALUES (?, ?, 0, ?, ?, ?, ' . implode(', ', array_fill(0, count($cols), '?')) . ')';
@@ -588,6 +593,8 @@ final class ContentService
             'expiresAt' => self::iso($p['expires_at'] ?? null),
             'sortOrder' => (int) $p['sort_order'],
             'postRevision' => (int) $p['post_revision'],
+            // Lets an app that already ships this post adopt the server copy instead of duplicating it.
+            'legacyLocalId' => isset($p['legacy_local_id']) && $p['legacy_local_id'] !== null ? (int) $p['legacy_local_id'] : null,
         ];
     }
 
@@ -613,6 +620,112 @@ final class ContentService
                 'contentType' => $m['mime'],
             ]);
         }
+    }
+
+    // ---- hadith ---------------------------------------------------------------------------------
+
+    /** @return array<string,mixed>|null */
+    public function hadithRow(string $id, bool $lock = false): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM hadith WHERE hadith_id = ?' . ($lock ? ' FOR UPDATE' : ''));
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function hadithList(?string $collection = null): array
+    {
+        if ($collection !== null && $collection !== '') {
+            $stmt = $this->pdo->prepare('SELECT * FROM hadith WHERE collection = ? ORDER BY sort_order, hadith_id LIMIT 1000');
+            $stmt->execute([$collection]);
+            return $stmt->fetchAll();
+        }
+        return $this->pdo->query('SELECT * FROM hadith ORDER BY collection, sort_order LIMIT 1000')->fetchAll();
+    }
+
+    /** @return array<int,string> */
+    public function hadithCollections(): array
+    {
+        return $this->pdo->query('SELECT DISTINCT collection FROM hadith ORDER BY collection')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Source and grade are stored exactly as supplied. They are never inferred: an empty grade stays empty.
+     *
+     * @param array<string,mixed> $in
+     */
+    public function saveHadith(?string $id, array $in, ?int $editorId, ?string $forcedId = null): string
+    {
+        $f = [
+            'collection' => Validation::text($in['collection'] ?? '', 'الكتاب/المجموعة', 2, 200),
+            'number_text' => Validation::optionalText($in['number_text'] ?? '', 'رقم الحديث', 40),
+            'text' => Validation::text($in['text'] ?? '', 'نص الحديث', 5, 20000),
+            'grade' => Validation::optionalText($in['grade'] ?? '', 'الدرجة', 300),
+            'narrator' => Validation::optionalText($in['narrator'] ?? '', 'الراوي', 300),
+            'source' => Validation::optionalText($in['source'] ?? '', 'المصدر', 500),
+            'explanation' => Validation::optionalText($in['explanation'] ?? '', 'الشرح', 20000),
+            'topic_id' => Validation::optionalText($in['topic_id'] ?? '', 'الموضوع', 64),
+            'sort_order' => (int) ($in['sort_order'] ?? 0),
+        ];
+        $now = $this->now();
+        return $this->transaction(function () use ($id, $f, $editorId, $forcedId, $now): string {
+            if ($id === null) {
+                $id = $forcedId ?? Uuid::v4();
+                $cols = array_keys($f);
+                $this->pdo->prepare('INSERT INTO hadith (hadith_id, status, revision, created_at, updated_at, ' . implode(', ', $cols) . ')
+                    VALUES (?, ?, 0, ?, ?, ' . implode(', ', array_fill(0, count($cols), '?')) . ')')
+                    ->execute(array_merge([$id, 'DRAFT', $now, $now], array_values($f)));
+            } else {
+                if ($this->hadithRow($id, true) === null) {
+                    throw new ValidationError('الحديث غير موجود.');
+                }
+                $sets = implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($f)));
+                $this->pdo->prepare("UPDATE hadith SET $sets, updated_at = ? WHERE hadith_id = ?")
+                    ->execute(array_merge(array_values($f), [$now, $id]));
+            }
+            $this->audit($editorId, 'hadith.save', 'hadith', $id, (string) $f['collection']);
+            return $id;
+        });
+    }
+
+    public function publishHadith(string $id, ?int $editorId): int
+    {
+        return $this->transaction(function () use ($id, $editorId): int {
+            $h = $this->hadithRow($id, true);
+            if ($h === null) {
+                throw new ValidationError('الحديث غير موجود.');
+            }
+            $rev = (int) $h['revision'] + 1;
+            $checksum = Checksum::post($id, $rev, (string) $h['collection'], (string) $h['text']);
+            $this->pdo->prepare('UPDATE hadith SET status = ?, revision = ?, checksum = ?, updated_at = ? WHERE hadith_id = ?')
+                ->execute(['PUBLISHED', $rev, $checksum, $this->now(), $id]);
+            $h = $this->hadithRow($id) ?? $h;
+            $change = $this->recordChange('hadith', $id, 'upsert', $rev, $checksum, [
+                'hadithId' => $id, 'collection' => $h['collection'], 'number' => $h['number_text'], 'text' => $h['text'],
+                'grade' => $h['grade'], 'narrator' => $h['narrator'], 'source' => $h['source'], 'explanation' => $h['explanation'],
+                'topicId' => $h['topic_id'], 'sortOrder' => (int) $h['sort_order'], 'revision' => $rev,
+            ]);
+            $this->audit($editorId, 'hadith.publish', 'hadith', $id, "rev $rev");
+            return $change;
+        });
+    }
+
+    public function archiveHadith(string $id, ?int $editorId): int
+    {
+        return $this->transaction(function () use ($id, $editorId): int {
+            $h = $this->hadithRow($id, true);
+            if ($h === null) {
+                throw new ValidationError('الحديث غير موجود.');
+            }
+            $this->pdo->prepare('UPDATE hadith SET status = ?, updated_at = ? WHERE hadith_id = ?')->execute(['ARCHIVED', $this->now(), $id]);
+            if ((int) $h['revision'] === 0) {
+                return 0;
+            }
+            $rev = $this->recordChange('hadith', $id, 'tombstone', (int) $h['revision'], null, null);
+            $this->audit($editorId, 'hadith.archive', 'hadith', $id, null);
+            return $rev;
+        });
     }
 
     /** @return array<int,array<string,mixed>> */

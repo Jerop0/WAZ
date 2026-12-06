@@ -11,6 +11,8 @@ import java.io.IOException
 interface SyncStore {
     suspend fun state(): ContentSyncStateEntity
     suspend fun existingItems(remoteIds: List<String>): Map<String, ContentItemEntity>
+    /** Bundled rows (remoteId == null) by local id, for adoption of imported content. */
+    suspend fun legacyItems(localIds: List<Long>): Map<Long, ContentItemEntity> = emptyMap()
     suspend fun existingTopics(): Map<String, ContentTopicEntity>
     suspend fun existingMedia(): Map<String, ContentMediaEntity>
     /** All-or-nothing: either every row and the new manifest revision are stored, or none. */
@@ -94,6 +96,9 @@ class ContentSyncEngine(
                 existingTopics = store.existingTopics(),
                 existingMedia = store.existingMedia(),
                 nowMs = now,
+                legacyItems = store.legacyItems(
+                    set.changes.mapNotNull { (it.payload as? RemotePost)?.legacyLocalId },
+                ),
             )
             store.apply(result.plan) // atomic; the stored revision advances inside the same transaction
             if (set.hasMore && set.revision <= local) throw InvalidChangeSetException("no progress")

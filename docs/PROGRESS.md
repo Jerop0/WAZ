@@ -101,3 +101,24 @@ Compose-token audit before editing (D8): 0 raw hex, 0 @Preview composables, 3 ex
 - Reminder tasks: TASK-023 through TASK-029, in dependency order, once the core archive is recovered or replaced.
 - Reminder reference archive located (original Reminder app, 100 sentences + engine + tests), but it is not the missing Claude-generated WAZ implementation and its source has no confirmed reuse license. PD2 persistence is still not recovered.
 - Remote main at inspection: e4f8de5 app source; Room v8; WAZ-035 pure domain core only; no Reminder source files on remote.
+
+## Owner reports and task list — notification / content platform (2026-12-06)
+
+### Reports from the owner (last five, in order, with outcome)
+1. **"all old posts must be in the database even the local one"** — bundled posts, intentions, character items and bundled videos must be in the server database. *Outcome:* `tools/extract_legacy_content.py` → `backend/data/*.json`; `backend/bin/import-legacy.php` (idempotent, deterministic ids). IMPLEMENTED, TESTED on the test DB; production import pending deploy.
+2. **"also for hadith another page / quran can be as it offline no need to edit"** — hadith get their own dashboard page and table; the Quran stays offline only. *Outcome:* `hadith` table, `/admin/hadith`, 82 hadith imported with grade only where the source has one. IMPLEMENTED, TESTED (test DB). App-side hadith sync is NOT built (backlog H1).
+3. **"posts -> there must be a subject like death or the category … in the dashboard"** — posts grouped by subject. *Outcome:* dashboard lists posts under each topic title; topic/section are dropdowns of names. IMPLEMENTED.
+4. **"معرّف الموضوع (إنجليزي) what is this" / "make it uuid … users no need of it"** — the internal topic code must not be typed. *Outcome:* generated automatically (`topic_<uuid>`), field removed from the form. IMPLEMENTED.
+5. **CI failure** `AppContainer.kt:178 Unexpected token` (KSP). *Root cause:* `val cm = … as ConnectivityManager` followed by a line starting with `!cm…` was parsed as one expression. *Fix:* moved into a private `isUnmeteredNetwork()` function. IMPLEMENTED; CI result NOT VERIFIED until the next run.
+
+### Task list
+| ID | Task | Status |
+|---|---|---|
+| T1 | Fix CI compile error (AppContainer) | IMPLEMENTED — CI NOT VERIFIED |
+| T2 | Dashboard: auto topic code, grouped by subject, dropdowns | IMPLEMENTED, TESTED (HTTP e2e earlier; unit tests 30/30) |
+| T3 | Import bundled posts + hadith; hadith dashboard page | IMPLEMENTED, TESTED on test DB; production import pending |
+| T4 | App adopts imported posts by `legacyLocalId` (no duplicates, history identity kept) | IMPLEMENTED, TESTED (JVM, not run locally) — CI NOT VERIFIED |
+| T5 | Record reports + task list | DONE (this section) |
+| T6 | Commit, push, deploy release, run production import | PENDING |
+| H1 | App-side hadith sync (Room table changes + planner for `hadith` entities) | BACKLOG |
+| H2 | Queue key for reposts of adopted posts uses the server id (cosmetic: they are not deferred) | BACKLOG |
