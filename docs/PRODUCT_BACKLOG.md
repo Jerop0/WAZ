@@ -246,3 +246,12 @@ E23 → 004.
 
 ## OpenCode continuation rule
 TASK-022 through TASK-029 are the physical task files for this handoff. Their status follows tasks → progress → review → done in workflow/WORKFLOW.md. Do not duplicate local PD2 or reminder-core work; reconcile first.
+
+## Notification & content platform follow-ups (added after the overlay / rotation / sync work)
+Not started or not verified — do not treat as done:
+- **Physical-device checks:** floating card on real devices/OEM ROMs; background delivery after hours in Doze; Android 13–15 permission flow; reproduce and confirm the Notifications-screen crash on the affected phone.
+- **Make the backend public (owner decisions):** pick the sub-domain + DNS record, TLS certificate, install the proposed nginx block and (preferably) a dedicated PHP-FPM pool, cron for `publish-scheduled.php`, create the first editor, then set `ContentApiConfig.BASE_URL`.
+- **Dashboard:** in-browser media picker (currently pasted media ids), editing the 100-sentence catalog categories, per-editor audit filters.
+- **App:** in-app (foreground) presentation of the floating card, explicit "download video" button in the post detail screen (the cache + Wi-Fi-only rule exist), per-category weight sliders, diagnostics screen for the rotation history.
+- **Play:** disclose `SYSTEM_ALERT_WINDOW` for the floating reminder in the Data safety / permissions declaration.
+- **Retention:** prune old `content_revisions` and `rate_limits` rows on the server by policy.
