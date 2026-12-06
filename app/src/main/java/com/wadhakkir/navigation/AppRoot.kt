@@ -11,7 +11,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -122,9 +124,22 @@ fun AppRoot(
     initialRouteNonce: Int = 0,
 ) {
     val navController = rememberNavController()
-    // The nonce re-navigates when the user taps the same notification route more than once.
-    androidx.compose.runtime.LaunchedEffect(initialRoute, initialRouteNonce) {
-        if (initialRoute != null) runCatching { navController.navigate(initialRoute) }
+    val backStackEntry by navController.currentBackStackEntryAsState()
+
+    // Deep-link from a notification tap. On a COLD start the NavHost graph is not set yet when this
+    // first composes, so navigating immediately throws "no graph set" and the runCatching below
+    // would silently drop the deep link — the tap would land on the default screen instead of the
+    // intended item. Hold the requested route and consume it only once the graph is ready (the back
+    // stack has a current entry). The nonce re-arms it so the same route can be reopened on a later
+    // tap, and warm starts (onNewIntent bumps the nonce) navigate at once because the graph is set.
+    val pendingDeepLink = remember { mutableStateOf(initialRoute) }
+    LaunchedEffect(initialRoute, initialRouteNonce) { pendingDeepLink.value = initialRoute }
+    LaunchedEffect(backStackEntry, pendingDeepLink.value) {
+        val route = pendingDeepLink.value ?: return@LaunchedEffect
+        if (backStackEntry != null) {
+            runCatching { navController.navigate(route) }
+            pendingDeepLink.value = null
+        }
     }
     // Captured once: changing NavHost's start destination later would reset navigation.
     val start = remember { if (startOnboarding) Routes.ONBOARDING else TopDestination.TODAY.route }
@@ -143,7 +158,6 @@ fun AppRoot(
     val reminderNotifier = container.reminderNotifier
     val settingsFlow = container.appPrefs.settings
     val scope = rememberCoroutineScope()
-    val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
     Scaffold(
