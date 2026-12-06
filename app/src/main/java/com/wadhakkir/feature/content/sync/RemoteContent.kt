@@ -1,0 +1,89 @@
+package com.wadhakkir.feature.content.sync
+
+/** Wire model of the versioned content API (schemaVersion 1). Independent of any database. */
+sealed interface RemotePayload
+
+data class RemotePost(
+    val postId: String,
+    val topicId: String?,
+    val section: String,
+    val type: String,
+    val title: String,
+    val body: String,
+    val category: String?,
+    val language: String,
+    val source: String?,
+    val author: String?,
+    val reference: String?,
+    val grade: String?,
+    val thumbnailUrl: String?,
+    val videoUrl: String?,
+    val videoSha256: String?,
+    val videoSizeBytes: Long?,
+    val notificationEligible: Boolean,
+    val publishedAtMs: Long,
+    val expiresAtMs: Long?,
+    val sortOrder: Int,
+    val postRevision: Int,
+) : RemotePayload
+
+data class RemoteTopic(
+    val topicId: String,
+    val section: String,
+    val title: String,
+    val currentVersion: String?,
+    val description: String?,
+    val status: String,
+    val sortOrder: Int,
+    val updatedAtMs: Long,
+) : RemotePayload
+
+data class RemoteRepost(
+    val eventId: String,
+    val postId: String,
+    val reason: String,
+    val createdAtMs: Long,
+) : RemotePayload
+
+data class RemoteMedia(
+    val mediaId: String,
+    val postId: String,
+    val kind: String,
+    val url: String,
+    val sha256: String,
+    val sizeBytes: Long,
+) : RemotePayload
+
+object EntityType {
+    const val POST = "post"
+    const val TOPIC = "topic"
+    const val REPOST = "repost"
+    const val MEDIA = "media"
+}
+
+object Operation {
+    const val UPSERT = "upsert"
+    const val TOMBSTONE = "tombstone"
+}
+
+data class RemoteChange(
+    /** Position in the global, monotonically increasing change log. */
+    val revision: Long,
+    val entityType: String,
+    val entityId: String,
+    val operation: String,
+    val entityRevision: Int,
+    val checksum: String?,
+    val payload: RemotePayload?,
+)
+
+data class ChangeSet(
+    val schemaVersion: Int,
+    val since: Long,
+    /** Highest revision this response covers; the local manifest advances to it only after apply. */
+    val revision: Long,
+    val hasMore: Boolean,
+    val changes: List<RemoteChange>,
+)
+
+data class Manifest(val schemaVersion: Int, val revision: Long, val updatedAt: String)

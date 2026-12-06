@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.wadhakkir.core.notifications.NotificationGate
-import com.wadhakkir.feature.reminder.domain.NotificationContentSelector
+import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +32,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         receiverScope.launch {
             try {
                 when (action) {
-                    ACTION_REMINDER -> deliverReminder(repository, notifier, scheduler)
+                    ACTION_REMINDER -> deliverReminder(app, repository, notifier, scheduler)
                     ACTION_PAUSE -> {
                         repository.pauseUntil(System.currentTimeMillis() + 60 * 60 * 1000L)
                         notifier.cancelReminder()
@@ -49,6 +49,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     }
 
     private suspend fun deliverReminder(
+        appContext: Context,
         repository: ReminderRepository,
         notifier: ReminderNotifier,
         scheduler: ReminderAlarmScheduler,
@@ -75,49 +76,47 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 ReminderMode.INTERVAL -> ReminderNotifier.CHANNEL_REPEATING
             }
 
-            // Blend opted-in content with the separate 100-sentence catalog. Sentence rotation is
-            // touched only on a sentence tick; prayer and adhkar use independent alarms/channels.
-            val contentSettings = repository.contentNotificationSettings()
-            val tick = repository.nextTickIndex()
-            var shownContent = false
-            val provider = ReminderDependencies.contentProvider
-            if (contentSettings.includeContent && tick % contentSettings.everyN == 0) {
-                val enabledTypes = contentSettings.enabledTypes()
-                val contentCandidates = runCatching { provider?.candidates().orEmpty() }
-                    .getOrDefault(emptyList())
-                    .filter { it.type in enabledTypes }
-                val ayahCandidates = runCatching {
-                    ReminderDependencies.quranProvider?.candidates().orEmpty()
-                }.getOrDefault(emptyList())
-                val candidates = ayahCandidates + contentCandidates
-                if (candidates.isNotEmpty()) {
-                    val history = repository.contentReminderHistory()
-                    val pick = NotificationContentSelector.next(
-                        pool = candidates,
-                        recentRefs = history.recentRefs,
-                        lastType = history.lastType,
-                        lastTopicId = history.lastTopicId,
-                    )
-                    val route = pick?.route
-                    if (pick != null && !route.isNullOrBlank()) {
-                        shownContent = notifier.showContentReminder(
-                            title = pick.title,
-                            body = pick.body,
-                            route = route,
-                            actionLabel = contentActionLabel(pick.type),
-                            channel = channel,
-                        )
-                        if (shownContent) {
-                            repository.recordContentShown(pick.ref, pick.type, pick.topicId)
-                        }
-                    }
-                }
-            }
+            val presenter = ReminderDependencies.presenter ?: ReminderPresenter(appContext, AppPrefs(appContext), notifier)
+            val stream = ReminderDependencies.generalStream
 
-            if (!shownContent) {
+            // The general stream (weighted categories, history, cooldowns, deferred queue) chooses what
+            // to show. Prayer alerts and morning/evening/sleep adhkar are separate alarms and are
+            // never displaced by it.
+            var delivered = false
+            val selection = stream?.next(now)
+            if (stream != null && selection != null) {
+                val c = selection.candidate
+                delivered = presenter.present(
+                    ReminderPayload(
+                        title = c.title,
+                        body = c.body,
+                        categoryLabel = c.category.labelAr,
+                        route = c.route,
+                        actionLabel = c.actionLabel,
+                        channel = channel,
+                        hasVideo = c.hasVideo,
+                        thumbnailPath = c.thumbnailPath,
+                    ),
+                )
+                // History is written only for what the user was actually shown.
+                if (delivered) stream.recordDelivered(c, now)
+            } else {
+                // No stream yet (cold alarm before app init) or nothing deliverable: never lose the reminder.
                 val state = repository.rotationState.first()
                 val sentence = repository.nextSentence(settings, state)
-                notifier.showReminder(sentence, channel = channel)
+                presenter.present(
+                    ReminderPayload(
+                        title = when (sentence.category) {
+                            com.wadhakkir.feature.reminder.domain.SentenceCategory.INTENTION -> "تذكير بالنية"
+                            com.wadhakkir.feature.reminder.domain.SentenceCategory.HEREAFTER -> "تذكير بالآخرة"
+                        },
+                        body = sentence.text,
+                        categoryLabel = "تذكير",
+                        route = "reminder",
+                        actionLabel = "فتح",
+                        channel = channel,
+                    ),
+                )
             }
             // Record the alarm tick even when Android currently blocks display. This preserves the
             // selected interval/daily cadence and prevents a tight retry loop while denied.
@@ -132,12 +131,5 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         const val ACTION_PAUSE = "com.wadhakkir.action.REMINDER_PAUSE"
 
         private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-        private fun contentActionLabel(type: String): String = when (type) {
-            "AYAH" -> "فتح المصحف"
-            "INTENTION" -> "عرض النية"
-            "CHARACTER" -> "عرض المحتوى"
-            else -> "مشاهدة المنشور"
-        }
     }
 }

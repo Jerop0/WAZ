@@ -375,11 +375,50 @@ val MIGRATION_18_19 = object : Migration(18, 19) {
     }
 }
 
+/**
+ * v20 — versioned content platform. Purely additive: new nullable/defaulted columns and three new
+ * tables. Existing rows keep working: bundled posts have `remoteId = NULL` (stable id `local-<id>`),
+ * revision 1 and status PUBLISHED. Nothing is dropped or rewritten, so notification history and all
+ * bundled content survive the upgrade.
+ */
+val MIGRATION_19_20 = object : Migration(19, 20) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `content_topic` ADD COLUMN `currentVersion` TEXT")
+        db.execSQL("ALTER TABLE `content_topic` ADD COLUMN `description` TEXT")
+        db.execSQL("ALTER TABLE `content_topic` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'PUBLISHED'")
+        db.execSQL("ALTER TABLE `content_topic` ADD COLUMN `updatedAtMs` INTEGER NOT NULL DEFAULT 0")
+
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `remoteId` TEXT")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `postRevision` INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `checksum` TEXT")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `notifyCategory` TEXT")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `thumbnailUrl` TEXT")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `expiresAtMs` INTEGER")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'PUBLISHED'")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `videoSha256` TEXT")
+        db.execSQL("ALTER TABLE `content_item` ADD COLUMN `videoSizeBytes` INTEGER")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `content_sync_state` (`id` INTEGER NOT NULL, `revision` INTEGER NOT NULL, " +
+                "`lastCheckedAtMs` INTEGER NOT NULL, `lastSuccessAtMs` INTEGER NOT NULL, `lastError` TEXT, PRIMARY KEY(`id`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `content_repost` (`eventId` TEXT NOT NULL, `postId` TEXT NOT NULL, " +
+                "`reason` TEXT NOT NULL, `createdAtMs` INTEGER NOT NULL, PRIMARY KEY(`eventId`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `content_media` (`mediaId` TEXT NOT NULL, `postId` TEXT NOT NULL, " +
+                "`kind` TEXT NOT NULL, `url` TEXT NOT NULL, `sha256` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, " +
+                "`state` TEXT NOT NULL, `localPath` TEXT, `updatedAtMs` INTEGER NOT NULL, PRIMARY KEY(`mediaId`))",
+        )
+    }
+}
+
 /** All migrations, in order, for the database builder. */
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-    MIGRATION_18_19,
+    MIGRATION_18_19, MIGRATION_19_20,
 )

@@ -35,6 +35,14 @@ object ReminderDependencies {
     @Volatile
     var quranProvider: com.wadhakkir.feature.quran.data.QuranNotificationProvider? = null
 
+    /** The general rotating stream (adhkar / prayer / hereafter / work-rizq / intention + posts). */
+    @Volatile
+    var generalStream: GeneralStream? = null
+
+    /** Single delivery seam: floating card or ordinary notification. */
+    @Volatile
+    var presenter: ReminderPresenter? = null
+
     /**
      * Initialise once per process. Called by the integration layer; safe to call
      * multiple times because the first call wins.

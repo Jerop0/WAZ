@@ -4,6 +4,10 @@
     <!-- Notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Content sync (HTTPS only) and the Wi-Fi-only media preference -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Exact/inexact alarms. We request only the user-grantable SCHEDULE_EXACT_ALARM special
          access and always fall back to inexact delivery when it is not granted. USE_EXACT_ALARM
          is deliberately NOT declared: Google Play restricts it to alarm-clock / timer / calendar
@@ -21,7 +25,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- Blocking overlay (optional fallback if activity blocking needs overlay) -->
+    <!-- Optional floating reminder card (user-approved) and the Protected Day blocking overlay. This is
+         special app access: the user grants it in system settings and can revoke it at any time; without
+         it every reminder is delivered as an ordinary notification. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- AccessibilityService opt-in enhanced detection -->

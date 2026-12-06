@@ -1,6 +1,8 @@
 package com.wadhakkir.core.di
 
 import android.content.Context
+import android.net.ConnectivityManager
+import java.io.File
 import androidx.room.Room
 import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
@@ -33,7 +35,18 @@ import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManage
 import com.wadhakkir.feature.protectedday.platform.UnlockReminderManager
 import com.wadhakkir.feature.purpose.data.PurposeRepository
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
+import com.wadhakkir.feature.content.sync.ContentSyncEngine
+import com.wadhakkir.feature.content.sync.ContentSyncPrefs
+import com.wadhakkir.feature.content.sync.HttpContentApi
+import com.wadhakkir.feature.content.sync.HttpMediaFetcher
+import com.wadhakkir.feature.content.sync.MediaCache
+import com.wadhakkir.feature.content.sync.RoomMediaIndex
+import com.wadhakkir.feature.content.sync.RoomSyncStore
+import com.wadhakkir.feature.reminder.data.GeneralStream
+import com.wadhakkir.feature.reminder.data.NotificationHistoryStore
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
+import com.wadhakkir.feature.reminder.data.ReminderDependencies
+import com.wadhakkir.feature.reminder.data.ReminderPresenter
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
 import com.wadhakkir.feature.reminder.data.ReminderRepository
@@ -120,14 +133,52 @@ class AppContainer(context: Context) {
 
     val reminderSentenceDao: com.wadhakkir.feature.reminder.data.ReminderSentenceDao = database.reminderSentenceDao()
 
+    val reminderPrefs: ReminderPreferencesRepository = ReminderPreferencesRepository(context)
+
     val reminderRepository: ReminderRepository = ReminderRepository(
-        ReminderPreferencesRepository(context),
+        reminderPrefs,
         reminderSentenceDao,
     )
 
     val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context, reminderRepository)
 
     val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
+
+    /** Local-only delivery history, deferred queue and category switches of the general stream. */
+    val notificationHistoryStore: NotificationHistoryStore = NotificationHistoryStore(context)
+
+    val generalStream: GeneralStream = GeneralStream(
+        history = notificationHistoryStore,
+        content = contentLibraryRepository,
+        azkar = azkarRepository,
+        prayerLearning = prayerLearningRepository,
+        reminders = reminderRepository,
+        quran = { ReminderDependencies.quranProvider },
+        prefs = reminderPrefs,
+    )
+
+    val reminderPresenter: ReminderPresenter = ReminderPresenter(context, appPrefs, reminderNotifier)
+
+    // --- versioned content platform (offline-first; the network is only touched by sync) ---------
+    val contentSyncPrefs: ContentSyncPrefs = ContentSyncPrefs(context)
+
+    val contentSyncEngine: ContentSyncEngine = ContentSyncEngine(
+        store = RoomSyncStore(contentLibraryRepository),
+        api = HttpContentApi(),
+        etags = contentSyncPrefs,
+        onFreshContent = { keys -> generalStream.enqueueFresh(keys, System.currentTimeMillis()) },
+    )
+
+    val mediaCache: MediaCache = MediaCache(
+        root = File(context.applicationContext.filesDir, "content_media"),
+        index = RoomMediaIndex(contentLibraryRepository),
+        fetcher = HttpMediaFetcher(),
+        isUnmetered = {
+            val cm = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            !cm.isActiveNetworkMetered
+        },
+        wifiOnly = { contentSyncPrefs.wifiOnlyMediaOnce() },
+    )
 
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,

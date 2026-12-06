@@ -41,6 +41,15 @@ data class AppSettings(
     val notificationWelcomeSeen: Boolean = false,
     /** Persisted before launching the system prompt so it can never become an onboarding loop. */
     val notificationPermissionAsked: Boolean = false,
+    /** Whether reminders appear as a floating card (when the special access is granted) or as notifications. */
+    val presentationMode: com.wadhakkir.core.notifications.PresentationMode =
+        com.wadhakkir.core.notifications.PresentationMode.NOTIFICATION,
+    /** How long a floating card stays on screen, in seconds. */
+    val overlayDurationSec: Int = 10,
+    /** The first-launch setup offered the floating-card step already (never forced again). */
+    val overlayOffered: Boolean = false,
+    /** The user dismissed the background-reminder hint; the settings screen still shows the real state. */
+    val backgroundHintDismissed: Boolean = false,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -59,6 +68,10 @@ class AppPrefs(context: Context) {
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val NOTIF_WELCOME_SEEN = booleanPreferencesKey("notification_welcome_seen")
         val NOTIF_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
+        val PRESENTATION = stringPreferencesKey("presentation_mode")
+        val OVERLAY_DURATION = intPreferencesKey("overlay_duration_sec")
+        val OVERLAY_OFFERED = booleanPreferencesKey("overlay_offered")
+        val BACKGROUND_HINT_DISMISSED = booleanPreferencesKey("background_hint_dismissed")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -73,6 +86,12 @@ class AppPrefs(context: Context) {
             notificationsEnabled = p[Keys.NOTIFICATIONS_ENABLED] ?: true,
             notificationWelcomeSeen = p[Keys.NOTIF_WELCOME_SEEN] ?: false,
             notificationPermissionAsked = p[Keys.NOTIF_PERMISSION_ASKED] ?: false,
+            presentationMode = com.wadhakkir.core.notifications.PresentationMode.entries
+                .firstOrNull { it.name == p[Keys.PRESENTATION] }
+                ?: com.wadhakkir.core.notifications.PresentationMode.NOTIFICATION,
+            overlayDurationSec = (p[Keys.OVERLAY_DURATION] ?: 10).coerceIn(4, 60),
+            overlayOffered = p[Keys.OVERLAY_OFFERED] ?: false,
+            backgroundHintDismissed = p[Keys.BACKGROUND_HINT_DISMISSED] ?: false,
         )
     }
 
@@ -87,4 +106,10 @@ class AppPrefs(context: Context) {
     suspend fun setNotificationsEnabled(enabled: Boolean) { store.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled } }
     suspend fun setNotificationWelcomeSeen(seen: Boolean) { store.edit { it[Keys.NOTIF_WELCOME_SEEN] = seen } }
     suspend fun setNotificationPermissionAsked(asked: Boolean) { store.edit { it[Keys.NOTIF_PERMISSION_ASKED] = asked } }
+    suspend fun setPresentationMode(mode: com.wadhakkir.core.notifications.PresentationMode) {
+        store.edit { it[Keys.PRESENTATION] = mode.name }
+    }
+    suspend fun setOverlayDurationSec(sec: Int) { store.edit { it[Keys.OVERLAY_DURATION] = sec.coerceIn(4, 60) } }
+    suspend fun setOverlayOffered(offered: Boolean) { store.edit { it[Keys.OVERLAY_OFFERED] = offered } }
+    suspend fun setBackgroundHintDismissed(v: Boolean) { store.edit { it[Keys.BACKGROUND_HINT_DISMISSED] = v } }
 }

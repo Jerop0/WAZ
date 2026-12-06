@@ -29,7 +29,19 @@ data class ContentTopicEntity(
     val titleAr: String,
     val sortOrder: Int,
     val enabled: Boolean = true,
+    /** Editorial display version of the topic ("1.0", "1.1", "2.0"). Never replaces post revisions. */
+    val currentVersion: String? = null,
+    val description: String? = null,
+    /** PUBLISHED or ARCHIVED (an archived topic is also `enabled = false`). */
+    val status: String = ContentStatus.PUBLISHED,
+    val updatedAtMs: Long = 0,
 )
+
+/** Publication state of a topic or post. Rows are never deleted: history must survive archiving. */
+object ContentStatus {
+    const val PUBLISHED = "PUBLISHED"
+    const val ARCHIVED = "ARCHIVED"
+}
 
 @Entity(tableName = "content_item")
 data class ContentItemEntity(
@@ -52,19 +64,85 @@ data class ContentItemEntity(
     /** Per-item opt-in: may this item be chosen for a general content notification? Independent of
      *  the 100-sentence catalog. Defaults false; the seeder enables articles/intentions only. */
     val notifyEligible: Boolean = false,
+    /** Server-assigned stable post id (UUID). Null for bundled rows, whose stable id is `local-<id>`. */
+    val remoteId: String? = null,
+    /** Per-post revision. A normal edit raises it; it is NOT the topic version or the manifest revision. */
+    val postRevision: Int = 1,
+    /** SHA-256 verified when the row was synced (see ContentChecksum). */
+    val checksum: String? = null,
+    /** Rotation category name (ADHKAR / PRAYER / HEREAFTER / WORK_RIZQ / INTENTION) or null to derive it. */
+    val notifyCategory: String? = null,
+    val thumbnailUrl: String? = null,
+    /** Time-sensitive content stops being notification-eligible after this instant. */
+    val expiresAtMs: Long? = null,
+    val status: String = ContentStatus.PUBLISHED,
+    val videoSha256: String? = null,
+    val videoSizeBytes: Long? = null,
 ) {
+    /** Identity used by notification history; stable across edits and archiving. */
+    val stablePostId: String get() = remoteId ?: "local-$id"
+
     val typeEnum: ContentType get() = runCatching { ContentType.valueOf(type) }.getOrDefault(ContentType.ARTICLE)
 }
+
+/** Single-row sync bookkeeping: the last manifest revision that was fully and atomically applied. */
+@Entity(tableName = "content_sync_state")
+data class ContentSyncStateEntity(
+    @PrimaryKey val id: Int = 1,
+    val revision: Long = 0,
+    val lastCheckedAtMs: Long = 0,
+    val lastSuccessAtMs: Long = 0,
+    val lastError: String? = null,
+)
+
+/** Explicit repost / re-notify event: the only way an already delivered post becomes deliverable again. */
+@Entity(tableName = "content_repost")
+data class ContentRepostEntity(
+    @PrimaryKey val eventId: String,
+    val postId: String,
+    val reason: String,
+    val createdAtMs: Long,
+)
+
+/** Media metadata and local cache state. Video bytes are never part of text sync. */
+@Entity(tableName = "content_media")
+data class ContentMediaEntity(
+    @PrimaryKey val mediaId: String,
+    val postId: String,
+    val kind: String,          // THUMBNAIL or VIDEO
+    val url: String,
+    val sha256: String,
+    val sizeBytes: Long,
+    val state: String,         // NOT_DOWNLOADED, DOWNLOADED, FAILED
+    val localPath: String?,
+    val updatedAtMs: Long,
+)
+
+object MediaState {
+    const val NOT_DOWNLOADED = "NOT_DOWNLOADED"
+    const val DOWNLOADED = "DOWNLOADED"
+    const val FAILED = "FAILED"
+}
+
+/** Everything one verified change set writes, applied in a single transaction. */
+data class ContentWritePlan(
+    val topics: List<ContentTopicEntity>,
+    val items: List<ContentItemEntity>,
+    val archivedPostIds: List<String>,
+    val reposts: List<ContentRepostEntity>,
+    val media: List<ContentMediaEntity>,
+    val newState: ContentSyncStateEntity,
+)
 
 @Dao
 abstract class ContentLibraryDao {
     @Query("SELECT * FROM content_topic WHERE section = :section AND enabled = 1 ORDER BY sortOrder")
     abstract fun observeTopics(section: String): Flow<List<ContentTopicEntity>>
 
-    @Query("SELECT * FROM content_item WHERE section = :section ORDER BY sortOrder, publishedAtMs DESC")
+    @Query("SELECT * FROM content_item WHERE section = :section AND status = 'PUBLISHED' ORDER BY sortOrder, publishedAtMs DESC")
     abstract fun observeItems(section: String): Flow<List<ContentItemEntity>>
 
-    @Query("SELECT * FROM content_item WHERE section = :section AND topicId = :topicId ORDER BY sortOrder, publishedAtMs DESC")
+    @Query("SELECT * FROM content_item WHERE section = :section AND topicId = :topicId AND status = 'PUBLISHED' ORDER BY sortOrder, publishedAtMs DESC")
     abstract fun observeItemsByTopic(section: String, topicId: String): Flow<List<ContentItemEntity>>
 
     @Query("SELECT * FROM content_item WHERE id = :id")
@@ -73,19 +151,59 @@ abstract class ContentLibraryDao {
     @Query("SELECT * FROM content_item WHERE id = :id")
     abstract suspend fun getItem(id: Long): ContentItemEntity?
 
-    @Query("SELECT * FROM content_item WHERE section = :section")
+    @Query("SELECT * FROM content_item WHERE section = :section AND status = 'PUBLISHED'")
     abstract suspend fun itemsOf(section: String): List<ContentItemEntity>
 
     /** All items opted-in for general content notifications, across sections. */
-    @Query("SELECT * FROM content_item WHERE notifyEligible = 1 ORDER BY section, sortOrder")
+    @Query("SELECT * FROM content_item WHERE notifyEligible = 1 AND status = 'PUBLISHED' ORDER BY section, sortOrder")
     abstract suspend fun notifyEligibleItems(): List<ContentItemEntity>
 
     /** Items the user can toggle for notifications (text articles in the three content sections). */
-    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND type = :type ORDER BY section, sortOrder")
+    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND type = :type AND status = 'PUBLISHED' ORDER BY section, sortOrder")
     abstract fun observeNotifiableItems(sections: List<String>, type: String): Flow<List<ContentItemEntity>>
 
     @Query("UPDATE content_item SET notifyEligible = :eligible WHERE id = :id")
     abstract suspend fun setNotifyEligible(id: Long, eligible: Boolean)
+
+    @Query("SELECT * FROM content_item WHERE remoteId IN (:ids)")
+    abstract suspend fun itemsByRemoteIds(ids: List<String>): List<ContentItemEntity>
+
+    @Query("SELECT id FROM content_topic")
+    abstract suspend fun topicIds(): List<String>
+
+    @Query("SELECT * FROM content_topic")
+    abstract suspend fun allTopics(): List<ContentTopicEntity>
+
+    @Query("SELECT * FROM content_sync_state WHERE id = 1")
+    abstract suspend fun syncState(): ContentSyncStateEntity?
+
+    @Query("SELECT * FROM content_repost ORDER BY createdAtMs")
+    abstract suspend fun reposts(): List<ContentRepostEntity>
+
+    @Query("SELECT * FROM content_media WHERE postId = :postId")
+    abstract suspend fun mediaOf(postId: String): List<ContentMediaEntity>
+
+    @Query("SELECT * FROM content_media WHERE mediaId = :mediaId")
+    abstract suspend fun media(mediaId: String): ContentMediaEntity?
+
+    @Query("SELECT * FROM content_media")
+    abstract suspend fun allMedia(): List<ContentMediaEntity>
+
+    @Query("UPDATE content_media SET state = :state, localPath = :localPath, updatedAtMs = :now WHERE mediaId = :mediaId")
+    abstract suspend fun setMediaState(mediaId: String, state: String, localPath: String?, now: Long)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertSyncState(state: ContentSyncStateEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertRepost(event: ContentRepostEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertMedia(media: ContentMediaEntity)
+
+    /** Tombstone: keep the row (history, deep links) but hide it and remove it from notifications. */
+    @Query("UPDATE content_item SET status = 'ARCHIVED', notifyEligible = 0 WHERE remoteId = :remoteId")
+    abstract suspend fun archiveByRemoteId(remoteId: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertTopic(topic: ContentTopicEntity)
@@ -94,13 +212,32 @@ abstract class ContentLibraryDao {
     abstract suspend fun upsertItem(item: ContentItemEntity): Long
 
     /**
+     * Apply one verified change set atomically. Any exception rolls the whole transaction back, so
+     * the stored manifest revision only ever advances together with the rows it describes.
+     */
+    @Transaction
+    open suspend fun applyWritePlan(plan: ContentWritePlan) {
+        plan.topics.forEach { upsertTopic(it) }
+        plan.items.forEach { upsertItem(it) }
+        plan.archivedPostIds.forEach { archiveByRemoteId(it) }
+        plan.reposts.forEach { upsertRepost(it) }
+        plan.media.forEach { upsertMedia(it) }
+        upsertSyncState(plan.newState)
+    }
+
+    /**
      * Upsert every seed topic and item in ONE transaction so a crash mid-seed never leaves a
      * partially written library: either all rows land or none do. Stable ids + REPLACE make it
      * idempotent and duplicate-free, and repair any rows missing from an interrupted attempt.
      */
     @Transaction
     open suspend fun upsertSeed(topics: List<ContentTopicEntity>, items: List<ContentItemEntity>) {
-        topics.forEach { upsertTopic(it) }
+        // A topic that the content platform has already versioned keeps its remote state.
+        val existing = allTopics().associateBy { it.id }
+        topics.forEach { seeded ->
+            val current = existing[seeded.id]
+            upsertTopic(if (current != null && (current.currentVersion != null || current.updatedAtMs > 0)) current else seeded)
+        }
         items.forEach { upsertItem(it) }
     }
 }
@@ -122,6 +259,20 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
         ContentType.ARTICLE.name,
     )
     suspend fun setNotifyEligible(id: Long, eligible: Boolean) = dao.setNotifyEligible(id, eligible)
+
+    suspend fun itemsByRemoteIds(ids: List<String>): List<ContentItemEntity> =
+        if (ids.isEmpty()) emptyList() else ids.chunked(500).flatMap { dao.itemsByRemoteIds(it) }
+    suspend fun topicIds(): Set<String> = dao.topicIds().toSet()
+    suspend fun allTopics(): List<ContentTopicEntity> = dao.allTopics()
+    suspend fun syncState(): ContentSyncStateEntity = dao.syncState() ?: ContentSyncStateEntity()
+    suspend fun recordSyncAttempt(state: ContentSyncStateEntity) = dao.upsertSyncState(state)
+    suspend fun reposts(): List<ContentRepostEntity> = dao.reposts()
+    suspend fun mediaOf(postId: String): List<ContentMediaEntity> = dao.mediaOf(postId)
+    suspend fun media(mediaId: String): ContentMediaEntity? = dao.media(mediaId)
+    suspend fun allMedia(): List<ContentMediaEntity> = dao.allMedia()
+    suspend fun setMediaState(mediaId: String, state: String, localPath: String?, now: Long) =
+        dao.setMediaState(mediaId, state, localPath, now)
+    suspend fun applyWritePlan(plan: ContentWritePlan) = dao.applyWritePlan(plan)
 
     suspend fun addTopic(topic: ContentTopicEntity) = dao.upsertTopic(topic)
     suspend fun addItem(item: ContentItemEntity): Long = dao.upsertItem(item)

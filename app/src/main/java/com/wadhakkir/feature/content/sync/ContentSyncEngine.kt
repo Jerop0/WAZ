@@ -1,0 +1,113 @@
+package com.wadhakkir.feature.content.sync
+
+import com.wadhakkir.feature.content.data.ContentItemEntity
+import com.wadhakkir.feature.content.data.ContentMediaEntity
+import com.wadhakkir.feature.content.data.ContentSyncStateEntity
+import com.wadhakkir.feature.content.data.ContentTopicEntity
+import com.wadhakkir.feature.content.data.ContentWritePlan
+import java.io.IOException
+
+/** Persistence seam of the sync engine. The Room implementation applies a plan in one transaction. */
+interface SyncStore {
+    suspend fun state(): ContentSyncStateEntity
+    suspend fun existingItems(remoteIds: List<String>): Map<String, ContentItemEntity>
+    suspend fun existingTopics(): Map<String, ContentTopicEntity>
+    suspend fun existingMedia(): Map<String, ContentMediaEntity>
+    /** All-or-nothing: either every row and the new manifest revision are stored, or none. */
+    suspend fun apply(plan: ContentWritePlan)
+    suspend fun recordAttempt(state: ContentSyncStateEntity)
+}
+
+sealed interface SyncResult {
+    data object Disabled : SyncResult
+    data object UpToDate : SyncResult
+    data class Updated(val changes: Int, val revision: Long) : SyncResult
+    data class Failed(val reason: String, val retryable: Boolean) : SyncResult
+}
+
+/**
+ * Incremental synchronisation:
+ * manifest -> compare revisions -> request only the missing changes -> validate -> apply atomically
+ * -> advance the local revision only after a successful apply. Any failure leaves local data as it was.
+ */
+class ContentSyncEngine(
+    private val store: SyncStore,
+    private val api: ContentApi,
+    private val etags: EtagStore,
+    private val onFreshContent: suspend (List<String>) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    interface EtagStore {
+        suspend fun etag(): String?
+        suspend fun saveEtag(etag: String?)
+    }
+
+    suspend fun sync(): SyncResult {
+        if (!api.isConfigured) return SyncResult.Disabled
+        val now = clock()
+        val state = store.state()
+        return try {
+            val knownEtag = if (state.revision > 0) etags.etag() else null
+            when (val m = api.manifest(knownEtag)) {
+                ManifestResponse.NotModified -> {
+                    store.recordAttempt(state.copy(lastCheckedAtMs = now, lastError = null))
+                    SyncResult.UpToDate
+                }
+                is ManifestResponse.Fresh -> {
+                    if (m.manifest.schemaVersion != ContentChangePlanner.SUPPORTED_SCHEMA) {
+                        throw InvalidChangeSetException("unsupported schemaVersion ${m.manifest.schemaVersion}")
+                    }
+                    if (m.manifest.revision <= state.revision) {
+                        etags.saveEtag(m.etag)
+                        store.recordAttempt(state.copy(lastCheckedAtMs = now, lastError = null))
+                        SyncResult.UpToDate
+                    } else {
+                        val applied = pull(state.revision, now)
+                        etags.saveEtag(m.etag)
+                        applied
+                    }
+                }
+            }
+        } catch (e: InvalidChangeSetException) {
+            // Re-read: earlier pages of this run may already have advanced the stored revision.
+            store.recordAttempt(store.state().copy(lastCheckedAtMs = now, lastError = "invalid: ${e.message}"))
+            SyncResult.Failed("invalid content payload", retryable = false)
+        } catch (e: IOException) {
+            store.recordAttempt(store.state().copy(lastCheckedAtMs = now, lastError = "network: ${e.javaClass.simpleName}"))
+            SyncResult.Failed("network unavailable", retryable = true)
+        }
+    }
+
+    private suspend fun pull(startRevision: Long, now: Long): SyncResult {
+        var local = startRevision
+        var total = 0
+        val fresh = ArrayList<String>()
+        var pages = 0
+        while (true) {
+            if (++pages > MAX_PAGES) throw InvalidChangeSetException("too many pages")
+            val set = api.changes(local, PAGE_SIZE)
+            val postIds = set.changes.filter { it.entityType == EntityType.POST }.map { it.entityId }
+            val result = ContentChangePlanner.plan(
+                set = set,
+                localRevision = local,
+                existingItems = store.existingItems(postIds),
+                existingTopics = store.existingTopics(),
+                existingMedia = store.existingMedia(),
+                nowMs = now,
+            )
+            store.apply(result.plan) // atomic; the stored revision advances inside the same transaction
+            if (set.hasMore && set.revision <= local) throw InvalidChangeSetException("no progress")
+            local = set.revision
+            total += set.changes.size
+            fresh += result.freshKeys
+            if (!set.hasMore) break
+        }
+        if (fresh.isNotEmpty()) onFreshContent(fresh)
+        return SyncResult.Updated(total, local)
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 200
+        const val MAX_PAGES = 50
+    }
+}

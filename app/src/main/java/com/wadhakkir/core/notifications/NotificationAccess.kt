@@ -32,22 +32,21 @@ object NotificationAccess {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return false
-        val channel = runCatching { manager.getNotificationChannel(channelId) }.getOrNull()
-            ?: return false
+        val channel = manager.getNotificationChannel(channelId) ?: return false
         return channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
-        return runCatching { manager.canScheduleExactAlarms() }.getOrDefault(false)
+        return manager.canScheduleExactAlarms()
     }
 
     /** Android's own background-restriction state, separate from battery-optimization exemption. */
     fun isBackgroundRestricted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
-        return runCatching { manager.isBackgroundRestricted }.getOrDefault(false)
+        return manager.isBackgroundRestricted
     }
 
     fun openAppNotificationSettings(context: Context): Boolean {
@@ -68,6 +67,5 @@ object NotificationAccess {
         return start(context, intent) || BackgroundRestrictions.openAppDetailsSettings(context)
     }
 
-    private fun start(context: Context, intent: Intent): Boolean =
-        runCatching { context.startActivity(intent); true }.getOrDefault(false)
+    private fun start(context: Context, intent: Intent): Boolean = SettingsLauncher.start(context, intent)
 }

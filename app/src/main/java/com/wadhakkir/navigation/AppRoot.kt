@@ -350,6 +350,11 @@ fun AppRoot(
                             adhkarPrefs = container.adhkarReminderPrefs,
                             adhkarScheduler = container.adhkarReminderScheduler,
                             notificationCoordinator = container.notificationCoordinator,
+                            reminderPrefs = container.reminderPrefs,
+                            historyStore = container.notificationHistoryStore,
+                            generalStream = container.generalStream,
+                            contentRepository = container.contentLibraryRepository,
+                            syncPrefs = container.contentSyncPrefs,
                         )
                     }
                     com.wadhakkir.feature.reminder.ui.NotificationsScreen(

@@ -26,7 +26,7 @@ object BackgroundRestrictions {
     /** True when the app is exempt from battery optimization (more reliable background delivery). */
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
-        return runCatching { pm.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(false)
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     /**
@@ -52,8 +52,7 @@ object BackgroundRestrictions {
     /** Manufacturer guidance for the current device, or null for OEMs with no extra known limits. */
     fun oemGuidance(): OemGuidance? = oemGuidanceFor(Build.MANUFACTURER)
 
-    private fun start(context: Context, intent: Intent): Boolean =
-        runCatching { context.startActivity(intent); true }.getOrDefault(false)
+    private fun start(context: Context, intent: Intent): Boolean = SettingsLauncher.start(context, intent)
 
     /** Concise, device-specific manual steps shown alongside the generic app-settings shortcut. */
     data class OemGuidance(val label: String, val steps: List<String>)

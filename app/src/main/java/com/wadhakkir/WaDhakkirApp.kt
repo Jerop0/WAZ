@@ -54,6 +54,10 @@ class WaDhakkirApp : Application() {
             com.wadhakkir.feature.quran.data.QuranNotificationProvider(
                 container.quranNotifyPrefs, container.quranTextRepository,
             )
+        ReminderDependencies.generalStream = container.generalStream
+        ReminderDependencies.presenter = container.reminderPresenter
+        // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.
+        com.wadhakkir.feature.content.sync.ContentSyncScheduler.schedulePeriodic(this)
         ProtectedDayRestrictionManager(this, container.protectedDayRepository)
             .startMonitoring(container.appSelectionRepository.settings)
 

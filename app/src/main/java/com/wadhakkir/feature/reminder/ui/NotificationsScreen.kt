@@ -3,8 +3,10 @@ package com.wadhakkir.feature.reminder.ui
 import android.Manifest
 import android.app.Application
 import android.os.Build
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,11 +18,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -32,7 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -51,30 +54,43 @@ import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.OverlayAccess
+import com.wadhakkir.core.notifications.PresentationMode
+import com.wadhakkir.core.notifications.SetupStatus
+import com.wadhakkir.core.notifications.SetupStatusReader
 import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
+import com.wadhakkir.feature.content.data.ContentLibraryRepository
+import com.wadhakkir.feature.content.sync.ContentApiConfig
+import com.wadhakkir.feature.content.sync.ContentSyncPrefs
+import com.wadhakkir.feature.content.sync.ContentSyncScheduler
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
+import com.wadhakkir.feature.reminder.data.GeneralStream
+import com.wadhakkir.feature.reminder.data.NotificationHistoryStore
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
 import com.wadhakkir.feature.reminder.data.ReminderRepository
+import com.wadhakkir.feature.reminder.data.RotationPrefs
+import com.wadhakkir.feature.reminder.domain.ReminderMode
+import com.wadhakkir.feature.reminder.domain.RotationCategory
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * The single honest overall status of app notifications, in priority order.
- */
+/** The single honest overall status of app notifications, in priority order. */
 enum class NotificationStatus { ENABLED, NEEDS_PERMISSION, NEEDS_EXACT_ALARM, OFF }
 
 data class NotificationsUiState(
@@ -83,6 +99,7 @@ data class NotificationsUiState(
     val prayerEnabled: Boolean = false,
     val prayerConfigured: Boolean = false,
     val adhkarEnabled: Boolean = false,
+    /** "General posts": whether opted-in posts, character and intention items join the stream. */
     val contentEnabled: Boolean = true,
     val systemNotificationsEnabled: Boolean = true,
     val channelsEnabled: Boolean = true,
@@ -90,6 +107,21 @@ data class NotificationsUiState(
     val exactAlarmEnabled: Boolean = true,
     val batteryUnrestricted: Boolean = true,
     val backgroundRestricted: Boolean = false,
+    val overlayGranted: Boolean = false,
+    val presentationMode: PresentationMode = PresentationMode.NOTIFICATION,
+    val overlayDurationSec: Int = 10,
+    val rotation: RotationPrefs = RotationPrefs(),
+    val intervalMode: Boolean = false,
+    val intervalMinutes: Int = 5,
+    val quietHoursStart: Int? = null,
+    val quietHoursEnd: Int? = null,
+    val distribution: Map<RotationCategory, Double> = emptyMap(),
+    val wifiOnlyMedia: Boolean = true,
+    val syncConfigured: Boolean = false,
+    val syncRevision: Long = 0,
+    val lastSyncSuccessMs: Long = 0,
+    val lastSyncError: String? = null,
+    val errorMessage: String? = null,
 ) {
     val status: NotificationStatus
         get() = when {
@@ -101,10 +133,13 @@ data class NotificationsUiState(
 }
 
 /**
- * The simple, single notifications screen: an honest status line plus five plain on/off switches,
- * one per real notification source. Detailed timing lives in the existing screens (reminder timing,
- * content selection, adhkar windows, prayer settings) which this screen only links to — it never
- * duplicates or redesigns them.
+ * The Notifications screen: an honest status line, one row per Android capability (each re-read from
+ * the system on every resume), the presentation choice (floating card or notification), the
+ * rotating-stream categories, frequency, and content-update controls. Detailed timing lives in the
+ * existing screens, which this one only links to.
+ *
+ * Failures while saving a setting are logged with their stack trace and shown to the user; they are
+ * neither swallowed nor allowed to crash the screen.
  */
 class NotificationsViewModel(
     application: Application,
@@ -116,43 +151,62 @@ class NotificationsViewModel(
     private val adhkarPrefs: AdhkarReminderPrefs,
     private val adhkarScheduler: AdhkarReminderScheduler,
     private val notificationCoordinator: NotificationCoordinator,
+    private val reminderPrefs: ReminderPreferencesRepository,
+    private val historyStore: NotificationHistoryStore,
+    private val generalStream: GeneralStream,
+    private val contentRepository: ContentLibraryRepository,
+    private val syncPrefs: ContentSyncPrefs,
 ) : AndroidViewModel(application) {
 
-    private val reminderPrefs = ReminderPreferencesRepository(application)
     private val updateMutex = Mutex()
+    private val errorMessage = MutableStateFlow<String?>(null)
 
-    // System-level status (permission + exact-alarm access + battery optimization) is not a Flow:
-    // refresh it on open and every time the screen resumes (e.g. after returning from a system
-    // settings page). Opening a settings screen is never assumed to mean the user changed anything.
-    private data class SystemStatus(
-        val notifications: Boolean,
-        val channels: Boolean,
-        val exactAlarm: Boolean,
-        val batteryUnrestricted: Boolean,
-        val backgroundRestricted: Boolean,
+    private val failureHandler = CoroutineExceptionHandler { _, error ->
+        Log.e(TAG, "saving a notification setting failed", error)
+        errorMessage.value = "تعذّر حفظ الإعداد. حاول مرة أخرى."
+    }
+
+    private val channelIds = listOf(
+        ReminderNotifier.CHANNEL_SCHEDULED,
+        ReminderNotifier.CHANNEL_REPEATING,
+        PrayerNotifier.CHANNEL,
+        AdhkarReminderNotifier.CHANNEL,
     )
+
+    // System-level status is not a Flow: it is re-read on open and every time the screen resumes
+    // (for example after returning from a system settings page). Opening a settings page never counts
+    // as a grant.
     private val systemStatus = MutableStateFlow(readSystemStatus())
 
-    private fun readSystemStatus(): SystemStatus {
-        val app = getApplication<Application>()
-        return SystemStatus(
-            notifications = runCatching { NotificationAccess.areNotificationsEnabled(app) }.getOrDefault(false),
-            channels = runCatching {
-                listOf(
-                    ReminderNotifier.CHANNEL_SCHEDULED,
-                    ReminderNotifier.CHANNEL_REPEATING,
-                    PrayerNotifier.CHANNEL,
-                    AdhkarReminderNotifier.CHANNEL,
-                ).all { NotificationAccess.isChannelEnabled(app, it) }
-            }.getOrDefault(false),
-            exactAlarm = NotificationAccess.canScheduleExactAlarms(app),
-            batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(app),
-            backgroundRestricted = NotificationAccess.isBackgroundRestricted(app),
-        )
+    private fun readSystemStatus(): SetupStatus =
+        SetupStatusReader.read(getApplication<Application>(), channelIds)
+
+    private data class Extras(
+        val distribution: Map<RotationCategory, Double> = emptyMap(),
+        val syncRevision: Long = 0,
+        val lastSuccessMs: Long = 0,
+        val lastError: String? = null,
+    )
+
+    private val extras = MutableStateFlow(Extras())
+
+    init {
+        refreshExtras()
     }
 
     fun refreshStatus() {
-        runCatching { systemStatus.value = readSystemStatus() }
+        systemStatus.value = readSystemStatus()
+        refreshExtras()
+    }
+
+    private fun refreshExtras() {
+        viewModelScope.launch(Dispatchers.IO + failureHandler) {
+            val distribution = generalStream.distribution()
+            val state = contentRepository.syncState()
+            extras.update {
+                Extras(distribution, state.revision, state.lastSuccessAtMs, state.lastError)
+            }
+        }
     }
 
     /** Manufacturer-specific background guidance for this device, or null if none is known. */
@@ -173,23 +227,45 @@ class NotificationsViewModel(
             adhkarEnabled = adhkar.anyEnabled,
             contentEnabled = content.includeContent,
             notificationPermissionAsked = app.notificationPermissionAsked,
+            presentationMode = app.presentationMode,
+            overlayDurationSec = app.overlayDurationSec,
+            intervalMode = reminder.mode == ReminderMode.INTERVAL,
+            intervalMinutes = reminder.intervalMinutes,
+            quietHoursStart = reminder.quietHoursStart,
+            quietHoursEnd = reminder.quietHoursEnd,
+            syncConfigured = ContentApiConfig.BASE_URL.startsWith("https://"),
+        )
+    }.combine(historyStore.prefs) { base, rotation ->
+        base.copy(rotation = rotation)
+    }.combine(syncPrefs.wifiOnlyMedia) { base, wifi ->
+        base.copy(wifiOnlyMedia = wifi)
+    }.combine(extras) { base, x ->
+        base.copy(
+            distribution = x.distribution,
+            syncRevision = x.syncRevision,
+            lastSyncSuccessMs = x.lastSuccessMs,
+            lastSyncError = x.lastError,
         )
     }.combine(systemStatus) { base, sys ->
         base.copy(
-            systemNotificationsEnabled = sys.notifications,
-            channelsEnabled = sys.channels,
-            exactAlarmEnabled = sys.exactAlarm,
+            systemNotificationsEnabled = sys.notificationsAllowed,
+            channelsEnabled = sys.channelsEnabled,
+            exactAlarmEnabled = sys.exactAlarmAllowed,
             batteryUnrestricted = sys.batteryUnrestricted,
             backgroundRestricted = sys.backgroundRestricted,
+            overlayGranted = sys.overlayGranted,
         )
+    }.combine(errorMessage) { base, error ->
+        base.copy(errorMessage = error)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
 
-    /** A platform or scheduling failure must not crash the destination or its switches. */
     private fun launchUpdate(block: suspend () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            updateMutex.withLock { runCatching { block() } }
+        viewModelScope.launch(Dispatchers.IO + failureHandler) {
+            updateMutex.withLock { block() }
         }
     }
+
+    fun consumeError() { errorMessage.value = null }
 
     /** الإشعارات العامة — master switch over every scheduled notification. */
     fun setMaster(enabled: Boolean) = launchUpdate {
@@ -198,27 +274,55 @@ class NotificationsViewModel(
         notificationCoordinator.reconcile()
     }
 
-    /** الجمل والتذكيرات — the 100-sentence general reminder engine. */
+    /** The general rotating stream (adhkar, prayer, hereafter, work/rizq, posts, intentions). */
     fun setGeneral(enabled: Boolean) = launchUpdate {
         reminderRepository.updateSettings { it.copy(enabled = enabled) }
         if (enabled) reminderScheduler.scheduleNext() else reminderScheduler.cancel()
     }
 
-    /** تذكيرات الصلاة — pre-prayer reminders (needs a saved city to actually fire). */
     fun setPrayer(enabled: Boolean) = launchUpdate {
         prayerPrefs.setRemindersEnabled(enabled)
         prayerScheduler.scheduleNext()
     }
 
-    /** أذكار الصباح والمساء والنوم — all three periods together (granular control in the Adhkar screen). */
     fun setAdhkar(enabled: Boolean) = launchUpdate {
         adhkarPrefs.setAll(enabled)
         adhkarScheduler.scheduleNext()
     }
 
-    /** تذكيرات النية والمنشورات وحسن الخلق — blend opted-in content into the general reminders. */
+    /** "General posts": blend opted-in posts, character and intention items into the stream. */
     fun setContent(enabled: Boolean) = launchUpdate {
         reminderPrefs.setIncludeContentInReminders(enabled)
+    }
+
+    fun setCategory(category: RotationCategory, enabled: Boolean) = launchUpdate {
+        historyStore.setCategory(category, enabled)
+    }
+
+    /** Frequency: any of 1/3/5/10/15/30/60 minutes. Alarms (not WorkManager) drive these. */
+    fun setIntervalMinutes(minutes: Int) = launchUpdate {
+        reminderRepository.updateSettings { it.copy(mode = ReminderMode.INTERVAL, intervalMinutes = minutes) }
+        reminderScheduler.scheduleNext()
+    }
+
+    /**
+     * Choosing the floating card without the special access sends the user to the system page instead;
+     * the choice is stored only when access is actually granted, so the setting never lies.
+     */
+    fun setPresentation(mode: PresentationMode) {
+        if (mode == PresentationMode.OVERLAY && !OverlayAccess.canDrawOverlays(getApplication<Application>())) {
+            OverlayAccess.openOverlaySettings(getApplication<Application>())
+            return
+        }
+        launchUpdate { appPrefs.setPresentationMode(mode) }
+    }
+
+    fun setOverlayDuration(seconds: Int) = launchUpdate { appPrefs.setOverlayDurationSec(seconds) }
+
+    fun setWifiOnlyMedia(enabled: Boolean) = launchUpdate { syncPrefs.setWifiOnlyMedia(enabled) }
+
+    fun checkForUpdates() {
+        ContentSyncScheduler.syncNow(getApplication<Application>())
     }
 
     suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) {
@@ -243,6 +347,10 @@ class NotificationsViewModel(
         NotificationAccess.openExactAlarmSettings(getApplication<Application>())
     }
 
+    fun openOverlaySettings() {
+        OverlayAccess.openOverlaySettings(getApplication<Application>())
+    }
+
     /** Open the user-controlled battery-optimization settings (never the request dialog). */
     fun openBatterySettings() {
         BackgroundRestrictions.openBatteryOptimizationSettings(getApplication<Application>())
@@ -251,6 +359,10 @@ class NotificationsViewModel(
     /** Open this app's system settings page (where OEM battery/auto-start controls live). */
     fun openAppSettings() {
         BackgroundRestrictions.openAppDetailsSettings(getApplication<Application>())
+    }
+
+    private companion object {
+        const val TAG = "WaNotificationsUi"
     }
 }
 
@@ -270,8 +382,8 @@ fun NotificationsScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> viewModel.onNotificationPermissionResult(granted) }
 
-    // Re-check permission / exact-alarm status whenever the screen resumes, so returning from a
-    // system settings page shows the real state immediately — never a stale "enabled".
+    // Re-check every capability whenever the screen resumes, so returning from a system settings
+    // page shows the real state immediately - never a stale "enabled".
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -281,34 +393,39 @@ fun NotificationsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val requestPermission: () -> Unit = {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !NotificationAccess.hasRuntimePermission(context) &&
+            !state.notificationPermissionAsked
+        ) {
+            scope.launch {
+                viewModel.markNotificationPermissionAsked()
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else {
+            viewModel.openAppNotificationSettings()
+        }
+    }
+
     WaScreen(title = "الإشعارات", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, top = WaTheme.spacing.sm, bottom = WaTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            item {
-                StatusCard(
-                    state = state,
-                    viewModel = viewModel,
-                    onRequestPermission = {
-                        if (
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            !NotificationAccess.hasRuntimePermission(context) &&
-                            !state.notificationPermissionAsked
-                        ) {
-                            scope.launch {
-                                runCatching { viewModel.markNotificationPermissionAsked() }
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        } else {
-                            viewModel.openAppNotificationSettings()
-                        }
-                    },
-                )
+            state.errorMessage?.let { message ->
+                item(key = "error") {
+                    WaCard {
+                        Text(message, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.error)
+                        TextButton(onClick = viewModel::consumeError) { Text("حسنًا") }
+                    }
+                }
             }
 
-            item {
+            item(key = "status") { StatusCard(state, viewModel, onRequestPermission = requestPermission) }
+
+            item(key = "master") {
                 WaCard {
                     SwitchRow(
                         title = "الإشعارات العامة",
@@ -320,31 +437,24 @@ fun NotificationsScreen(
                 }
             }
 
-            item {
+            item(key = "capabilities") { CapabilitiesCard(state, viewModel, requestPermission) }
+
+            item(key = "presentation") { PresentationCard(state, viewModel) }
+
+            item(key = "stream") { StreamCard(state, viewModel, onOpenContentSettings) }
+
+            item(key = "frequency") { FrequencyCard(state, viewModel, onOpenReminderTiming) }
+
+            item(key = "fixed") {
                 WaCard {
-                    SectionHeader("أنواع التذكيرات")
+                    SectionHeader("التنبيهات المستقلة")
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    Text(
+                        "تنبيهات الصلاة وأذكار الصباح والمساء والنوم مستقلة عن تدوير المحتوى، ولا يزاحمها شيء.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WaTheme.colors.textSecondary,
+                    )
                     Spacer(Modifier.height(WaTheme.spacing.sm))
-
-                    SwitchRow(
-                        title = "الجمل والتذكيرات",
-                        subtitle = "جُمل التذكير بالنية والآخرة بحسب جدولك.",
-                        checked = state.generalEnabled,
-                        enabled = state.masterEnabled,
-                        onCheckedChange = viewModel::setGeneral,
-                    )
-                    LinkRow("ضبط التوقيت والفواصل", onOpenReminderTiming)
-                    ThinDivider()
-
-                    SwitchRow(
-                        title = "تذكيرات النية والمنشورات وحسن الخلق",
-                        subtitle = "تُدمج المنشورات المختارة ضمن تذكيراتك العامة.",
-                        checked = state.contentEnabled,
-                        enabled = state.masterEnabled && state.generalEnabled,
-                        onCheckedChange = viewModel::setContent,
-                    )
-                    LinkRow("اختيار المنشورات والنِّسبة", onOpenContentSettings)
-                    ThinDivider()
-
                     SwitchRow(
                         title = "تذكيرات الصلاة",
                         subtitle = if (state.prayerConfigured) "تذكير قبل دخول وقت كل صلاة." else "اختر مدينتك في شاشة الصلاة ليعمل التذكير.",
@@ -354,7 +464,6 @@ fun NotificationsScreen(
                     )
                     LinkRow("إعدادات الصلاة والمدينة", onOpenPrayer)
                     ThinDivider()
-
                     SwitchRow(
                         title = "أذكار الصباح والمساء والنوم",
                         subtitle = "تذكير بأذكار الصباح بعد الفجر، والمساء بعد العصر، والنوم.",
@@ -366,12 +475,228 @@ fun NotificationsScreen(
                 }
             }
 
-            item { BackgroundReliabilityCard(state, viewModel) }
+            item(key = "updates") { UpdatesCard(state, viewModel) }
 
-            item { HonestNoteCard() }
+            item(key = "background") { BackgroundReliabilityCard(state, viewModel) }
+
+            item(key = "note") { HonestNoteCard() }
         }
     }
 }
+
+@Composable
+private fun CapabilitiesCard(state: NotificationsUiState, viewModel: NotificationsViewModel, requestPermission: () -> Unit) {
+    WaCard {
+        SectionHeader("حالة الأذونات")
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        PermissionRow(
+            title = "إذن الإشعارات",
+            essential = true,
+            state = if (state.systemNotificationsEnabled) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+            stateText = if (state.systemNotificationsEnabled) "مفعّل" else "غير مفعّل",
+            description = "ضروري لوصول التذكيرات بشكل طبيعي.",
+            actionLabel = if (state.systemNotificationsEnabled) "إعدادات الإشعارات" else "تفعيل الإشعارات",
+            onAction = if (state.systemNotificationsEnabled) viewModel::openAppNotificationSettings else requestPermission,
+        )
+        ThinDivider()
+        PermissionRow(
+            title = "التذكيرات العائمة (العرض فوق التطبيقات)",
+            essential = false,
+            state = if (state.overlayGranted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+            stateText = if (state.overlayGranted) "مسموح" else "غير مسموح",
+            description = "اختياري. إذن خاص يُمنح من إعدادات النظام. بدونه تصلك التذكيرات كإشعارات عادية.",
+            actionLabel = "فتح إعدادات العرض فوق التطبيقات",
+            onAction = viewModel::openOverlaySettings,
+        )
+        ThinDivider()
+        PermissionRow(
+            title = "العمل في الخلفية (البطارية)",
+            essential = false,
+            state = if (state.batteryUnrestricted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+            stateText = if (state.batteryUnrestricted) "غير مقيّد" else "مقيّد بتوفير البطارية",
+            description = "اختياري. يزيد ثبات وصول التذكيرات وأنت خارج التطبيق ولا يضمنها على كل جهاز.",
+            actionLabel = "فتح إعدادات البطارية",
+            onAction = viewModel::openBatterySettings,
+        )
+        ThinDivider()
+        PermissionRow(
+            title = "التنبيهات الدقيقة",
+            essential = false,
+            state = if (state.exactAlarmEnabled) PermissionRowState.GRANTED else PermissionRowState.UNAVAILABLE,
+            stateText = if (state.exactAlarmEnabled) "مسموح" else "غير مسموح — تعمل التذكيرات بتوقيت تقريبي",
+            description = "اختياري. بدونه قد تتأخر التذكيرات قليلًا؛ لا تتوقف.",
+            actionLabel = if (state.exactAlarmEnabled) null else "فتح إعدادات التنبيهات الدقيقة",
+            onAction = viewModel::openExactAlarmSettings,
+        )
+    }
+}
+
+@Composable
+private fun PresentationCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
+    WaCard {
+        SectionHeader("طريقة عرض التذكير")
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            "بطاقة عائمة هادئة تنزلق من يمين الشاشة بدل إشعار الأعلى، أو إشعار عادي. يصلك التذكير بإحدى الطريقتين فقط، ويعود إلى الإشعار العادي إن لم تتوفر البطاقة.",
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textSecondary,
+        )
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
+            FilterChip(
+                selected = state.presentationMode == PresentationMode.NOTIFICATION,
+                onClick = { viewModel.setPresentation(PresentationMode.NOTIFICATION) },
+                label = { Text("إشعار عادي") },
+            )
+            FilterChip(
+                selected = state.presentationMode == PresentationMode.OVERLAY && state.overlayGranted,
+                onClick = { viewModel.setPresentation(PresentationMode.OVERLAY) },
+                label = { Text("بطاقة عائمة") },
+            )
+        }
+        if (state.presentationMode == PresentationMode.OVERLAY && !state.overlayGranted) {
+            Spacer(Modifier.height(WaTheme.spacing.xs))
+            Text(
+                "إذن العرض فوق التطبيقات غير ممنوح حاليًا؛ تصلك التذكيرات كإشعارات عادية حتى تمنحه.",
+                style = MaterialTheme.typography.bodySmall,
+                color = WaTheme.colors.warning,
+            )
+        }
+        if (state.presentationMode == PresentationMode.OVERLAY && state.overlayGranted) {
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            Text("مدة بقاء البطاقة", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textPrimary)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
+                listOf(6, 10, 15, 30).forEach { sec ->
+                    FilterChip(
+                        selected = state.overlayDurationSec == sec,
+                        onClick = { viewModel.setOverlayDuration(sec) },
+                        label = { Text("${arabicNumber(sec)} ث") },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamCard(state: NotificationsUiState, viewModel: NotificationsViewModel, onOpenContentSettings: () -> Unit) {
+    WaCard {
+        SectionHeader("محتوى التذكيرات")
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        SwitchRow(
+            title = "التذكيرات المتجددة",
+            subtitle = "تدوير متوازن بين الأذكار والصلاة والآخرة والعمل والرزق، دون تكرار قريب.",
+            checked = state.generalEnabled,
+            enabled = state.masterEnabled,
+            onCheckedChange = viewModel::setGeneral,
+        )
+        val on = state.masterEnabled && state.generalEnabled
+        ThinDivider()
+        SwitchRow("الأذكار والتذكّر", "الأساس (٦٠٪ افتراضيًا).", state.rotation.adhkar, on) {
+            viewModel.setCategory(RotationCategory.ADHKAR, it)
+        }
+        SwitchRow("ما يتعلّق بالصلاة", "١٥٪ افتراضيًا.", state.rotation.prayer, on) {
+            viewModel.setCategory(RotationCategory.PRAYER, it)
+        }
+        SwitchRow("الموت والآخرة", "١٠٪ افتراضيًا.", state.rotation.hereafter, on) {
+            viewModel.setCategory(RotationCategory.HEREAFTER, it)
+        }
+        SwitchRow("العمل والرزق", "١٠٪ افتراضيًا.", state.rotation.workRizq, on) {
+            viewModel.setCategory(RotationCategory.WORK_RIZQ, it)
+        }
+        SwitchRow("النية المستقلة", "لا تتجاوز ٥٪ أبدًا.", state.rotation.intention, on) {
+            viewModel.setCategory(RotationCategory.INTENTION, it)
+        }
+        SwitchRow("المنشورات العامة", "المنشورات المختارة وحسن الخلق.", state.contentEnabled, on, viewModel::setContent)
+        LinkRow("اختيار المنشورات", onOpenContentSettings)
+        if (state.distribution.values.any { it > 0.0 }) {
+            ThinDivider()
+            Text("التوزيع الفعلي لآخر التذكيرات", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textPrimary)
+            Text(
+                RotationCategory.entries.joinToString(" • ") { cat ->
+                    "${cat.labelAr} ${arabicNumber(Math.round(state.distribution[cat] ?: 0.0).toInt())}٪"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = WaTheme.colors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FrequencyCard(state: NotificationsUiState, viewModel: NotificationsViewModel, onOpenReminderTiming: () -> Unit) {
+    WaCard {
+        SectionHeader("التكرار")
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
+            listOf(1, 3, 5, 10, 15, 30, 60).forEach { minutes ->
+                FilterChip(
+                    selected = state.intervalMode && state.intervalMinutes == minutes,
+                    onClick = { viewModel.setIntervalMinutes(minutes) },
+                    enabled = state.masterEnabled && state.generalEnabled,
+                    label = { Text(if (minutes == 60) "ساعة" else "${arabicNumber(minutes)} د") },
+                )
+            }
+        }
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            if (state.intervalMode && state.intervalMinutes == 1) {
+                "كل دقيقة خيار متاح لك، لكن Android قد يؤخّر التذكيرات أو يجمعها أثناء توفير الطاقة (Doze) أو قيود البطارية؛ لا نعد بدقة التوقيت."
+            } else {
+                "Android قد يؤخّر التذكيرات أثناء توفير الطاقة بحسب الجهاز."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textSecondary,
+        )
+        val quiet = if (state.quietHoursStart != null && state.quietHoursEnd != null) {
+            "ساعات الهدوء: ${clock(state.quietHoursStart)} – ${clock(state.quietHoursEnd)}"
+        } else {
+            "ساعات الهدوء غير مضبوطة"
+        }
+        Text(quiet, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        LinkRow("ضبط ساعات الهدوء والأوقات والحدّ اليومي", onOpenReminderTiming)
+    }
+}
+
+@Composable
+private fun UpdatesCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
+    WaCard {
+        SectionHeader("تحديث المحتوى")
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            if (!state.syncConfigured) {
+                "خادم المحتوى غير مفعّل في هذا الإصدار؛ يعمل التطبيق بالمحتوى المضمّن دون إنترنت."
+            } else if (state.lastSyncSuccessMs > 0) {
+                "آخر تحديث ناجح: رقم الإصدار ${arabicNumber(state.syncRevision.toInt())}."
+            } else {
+                "لم يتم التحديث بعد. يعمل التطبيق بالمحتوى المضمّن."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textSecondary,
+        )
+        if (state.lastSyncError != null) {
+            Text(
+                "تعذّر آخر تحديث؛ المحتوى المحفوظ سليم ولم يتغيّر.",
+                style = MaterialTheme.typography.bodySmall,
+                color = WaTheme.colors.warning,
+            )
+        }
+        TextButton(onClick = viewModel::checkForUpdates, enabled = state.syncConfigured) { Text("التحقق من وجود تحديثات") }
+        ThinDivider()
+        SwitchRow(
+            title = "تنزيل الفيديو عبر Wi-Fi فقط",
+            subtitle = "لا تُنزَّل الفيديوهات تلقائيًا؛ تنزّلها أنت عند الطلب.",
+            checked = state.wifiOnlyMedia,
+            enabled = true,
+            onCheckedChange = viewModel::setWifiOnlyMedia,
+        )
+    }
+}
+
+private fun arabicNumber(n: Int): String =
+    n.toString().map { c -> if (c in '0'..'9') ('٠' + (c - '0')) else c }.joinToString("")
+
+private fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
 /**
  * Background reliability: battery-optimization status (+ a shortcut to the user-controlled system

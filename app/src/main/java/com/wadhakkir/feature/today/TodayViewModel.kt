@@ -116,6 +116,17 @@ class TodayViewModel(
         }
     }
 
+    /** The user granted the floating-card special access during setup: use it for presentation. */
+    fun useFloatingReminders() {
+        viewModelScope.launch {
+            appPrefs.setPresentationMode(com.wadhakkir.core.notifications.PresentationMode.OVERLAY)
+        }
+    }
+
+    fun markOverlayOffered() {
+        viewModelScope.launch { appPrefs.setOverlayOffered(true) }
+    }
+
     /** Persist before every system-prompt launch so process death cannot re-trigger it forever. */
     suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) {
         appPrefs.setNotificationPermissionAsked(true)

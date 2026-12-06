@@ -58,6 +58,9 @@ import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.NotificationAccess
+import com.wadhakkir.core.notifications.OverlayAccess
+import com.wadhakkir.feature.reminder.ui.PermissionRow
+import com.wadhakkir.feature.reminder.ui.PermissionRowState
 import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.accountability.data.AccountabilityItem
@@ -122,9 +125,12 @@ fun TodayScreen(
 }
 
 /**
- * First-launch explanation followed immediately by Android's runtime permission request. The
- * request is persisted before launch and is never automatically repeated; denial leads to the
- * app's notification settings instead. Returning from settings re-reads the real grant state.
+ * First-launch setup for the three SEPARATE capabilities reminders rely on:
+ *  A. notification permission (essential) - requested immediately through the Activity Result API,
+ *     verified afterwards, never re-requested automatically;
+ *  B. floating reminder card (optional special access, granted only in system settings);
+ *  C. background operation / battery (optional reliability, user-controlled system setting).
+ * Every row shows the real state, re-read on resume. Declining optional rows never blocks the app.
  */
 @Composable
 private fun NotificationWelcomeCard(
@@ -133,25 +139,29 @@ private fun NotificationWelcomeCard(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var denied by rememberSaveable { mutableStateOf(false) }
-    var pursuing by rememberSaveable { mutableStateOf(false) }
     var promptLaunched by rememberSaveable { mutableStateOf(false) }
+    var pursuingSettings by rememberSaveable { mutableStateOf(false) }
+    var pursuingOverlay by rememberSaveable { mutableStateOf(false) }
+    var notificationsOn by remember { mutableStateOf(NotificationAccess.areNotificationsEnabled(context)) }
+    var overlayGranted by remember { mutableStateOf(OverlayAccess.canDrawOverlays(context)) }
     var batteryUnrestricted by remember {
         mutableStateOf(BackgroundRestrictions.isIgnoringBatteryOptimizations(context))
     }
 
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) viewModel.enableRemindersFromWelcome() else denied = true
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Verify the real state instead of trusting the callback boolean (the app-level switch also counts).
+        notificationsOn = NotificationAccess.areNotificationsEnabled(context)
+        if (notificationsOn) viewModel.enableRemindersFromWelcome()
     }
 
     LaunchedEffect(permissionAlreadyAsked) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !NotificationAccess.areNotificationsEnabled(context) &&
+            !NotificationAccess.hasRuntimePermission(context) &&
             !permissionAlreadyAsked && !promptLaunched
         ) {
             promptLaunched = true
-            runCatching { viewModel.markNotificationPermissionAsked() }
+            viewModel.markNotificationPermissionAsked()
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -160,12 +170,17 @@ private fun NotificationWelcomeCard(
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
+                notificationsOn = NotificationAccess.areNotificationsEnabled(context)
+                overlayGranted = OverlayAccess.canDrawOverlays(context)
                 batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(context)
-                val granted = NotificationAccess.areNotificationsEnabled(context)
-                if (pursuing && granted) {
+                if (pursuingSettings && notificationsOn) {
+                    pursuingSettings = false
                     viewModel.enableRemindersFromWelcome()
-                } else if (!granted && permissionAlreadyAsked) {
-                    denied = true
+                }
+                if (pursuingOverlay) {
+                    pursuingOverlay = false
+                    // Respect the decision: only switch to floating cards if the user really granted it.
+                    if (overlayGranted) viewModel.useFloatingReminders()
                 }
             }
         }
@@ -177,56 +192,89 @@ private fun NotificationWelcomeCard(
         Text("لا يفوتك التذكير", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            if (denied) {
-                "لا تصلك التذكيرات دون إذن الإشعارات. يمكنك تفعيله مباشرة من إعدادات النظام."
-            } else {
-                "وَذَكِّر يساعدك على تجديد نيتك، وتذكر الله، والاستعداد للآخرة. " +
-                    "فعّل الإشعارات حتى تصلك التذكيرات في أوقاتها."
-            },
+            "وَذَكِّر مصمَّم ليذكّرك على مدار يومك — لتذكر الله، وتجدّد نيتك، وتتذكّر غايتك، وتستعدّ للآخرة. " +
+                "ويُفترض أن تستمر هذه التذكيرات حتى بعد أن تغادر التطبيق.",
             style = MaterialTheme.typography.bodyMedium,
             color = WaTheme.colors.textSecondary,
         )
         Spacer(Modifier.height(WaTheme.spacing.md))
-        WaPrimaryButton(
-            text = if (denied) "فتح إعدادات الإشعارات" else "تفعيل الإشعارات",
-            onClick = {
-                when {
-                    NotificationAccess.areNotificationsEnabled(context) ->
-                        viewModel.enableRemindersFromWelcome()
+
+        PermissionRow(
+            title = "إذن الإشعارات",
+            essential = true,
+            state = if (notificationsOn) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+            stateText = if (notificationsOn) "مفعّل" else "غير مفعّل",
+            description = if (notificationsOn) {
+                "ستصلك التذكيرات في أوقاتها."
+            } else {
+                "دون هذا الإذن لا تصلك التذكيرات بشكل طبيعي، لكن يمكنك قراءة المحتوى بحرية."
+            },
+            actionLabel = when {
+                notificationsOn -> null
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !permissionAlreadyAsked && !promptLaunched -> "السماح بالإشعارات"
+                else -> "فتح إعدادات الإشعارات"
+            },
+            prominent = true,
+            onAction = {
+                if (
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        !permissionAlreadyAsked && !promptLaunched -> {
-                        promptLaunched = true
-                        scope.launch {
-                            runCatching { viewModel.markNotificationPermissionAsked() }
-                            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
+                    !NotificationAccess.hasRuntimePermission(context) &&
+                    !permissionAlreadyAsked && !promptLaunched
+                ) {
+                    promptLaunched = true
+                    scope.launch {
+                        viewModel.markNotificationPermissionAsked()
+                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    else -> {
-                        pursuing = true
-                        NotificationAccess.openAppNotificationSettings(context)
-                    }
+                } else {
+                    pursuingSettings = true
+                    NotificationAccess.openAppNotificationSettings(context)
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
         )
-        if (!batteryUnrestricted) {
-            Spacer(Modifier.height(WaTheme.spacing.sm))
-            Text(
-                "ولوصول أثبت للتذكيرات وأنت خارج التطبيق، اسمح لوَذَكِّر باستخدام البطارية دون قيود من إعدادات النظام.",
-                style = MaterialTheme.typography.bodySmall,
-                color = WaTheme.colors.textSecondary,
-            )
-            TextButton(
-                onClick = { BackgroundRestrictions.openBatteryOptimizationSettings(context) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("تحسين موثوقية التذكيرات (البطارية)")
-            }
-        }
+
+        ThinSetupDivider()
+        PermissionRow(
+            title = "التذكيرات العائمة",
+            essential = false,
+            state = if (overlayGranted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+            stateText = if (overlayGranted) "مسموح" else "غير مفعّل",
+            description = "بطاقة صغيرة هادئة تنزلق من يمين الشاشة فوق التطبيقات الأخرى بدل إشعار الأعلى المزعج. " +
+                "هذا إذن خاص يُمنح من إعدادات النظام، وهو اختياري، ويمكنك إيقافه متى شئت.",
+            actionLabel = if (overlayGranted) null else "تفعيل التذكيرات العائمة",
+            onAction = {
+                pursuingOverlay = true
+                viewModel.markOverlayOffered()
+                OverlayAccess.openOverlaySettings(context)
+            },
+        )
+
+        ThinSetupDivider()
+        PermissionRow(
+            title = "العمل في الخلفية",
+            essential = false,
+            state = if (batteryUnrestricted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
+            stateText = if (batteryUnrestricted) "غير مقيّد" else "مقيّد بتوفير البطارية",
+            description = "السماح بالعمل في الخلفية يساعد التذكيرات على الوصول وأنت خارج التطبيق. " +
+                "هو إعداد تتحكم فيه أنت، وفتحه لا يعني تفعيله تلقائيًا، ولا يضمن Android التوقيت الدقيق على كل الأجهزة.",
+            actionLabel = if (batteryUnrestricted) null else "السماح بالتذكيرات في الخلفية",
+            onAction = { BackgroundRestrictions.openBatteryOptimizationSettings(context) },
+        )
+
+        Spacer(Modifier.height(WaTheme.spacing.sm))
         TextButton(onClick = { viewModel.dismissNotificationWelcome() }, modifier = Modifier.fillMaxWidth()) {
-            Text("لاحقًا")
+            Text(if (notificationsOn) "تم" else "لاحقًا")
         }
     }
+}
+
+@Composable
+private fun ThinSetupDivider() {
+    androidx.compose.material3.HorizontalDivider(
+        color = WaTheme.colors.border,
+        modifier = Modifier.padding(vertical = WaTheme.spacing.sm),
+    )
 }
 
 @Composable

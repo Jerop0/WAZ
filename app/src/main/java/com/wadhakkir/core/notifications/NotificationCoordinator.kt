@@ -10,6 +10,8 @@ import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderRepository
+import com.wadhakkir.feature.reminder.platform.OverlayPresenter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -40,13 +42,14 @@ class NotificationCoordinator(
             AdhkarReminderNotifier.ensureChannel(appContext)
 
             // Each scheduler keeps its own saved on/off settings and cancels itself when disabled.
-            // Isolate failures so one family cannot prevent the other two from being restored.
-            runCatching { reminderScheduler.scheduleNext() }
-                .onFailure { Log.w(TAG, "General reminder scheduling failed: ${it.javaClass.simpleName}") }
-            runCatching { prayerScheduler.scheduleNext() }
-                .onFailure { Log.w(TAG, "Prayer reminder scheduling failed: ${it.javaClass.simpleName}") }
-            runCatching { adhkarScheduler.scheduleNext() }
-                .onFailure { Log.w(TAG, "Adhkar reminder scheduling failed: ${it.javaClass.simpleName}") }
+            // The three families are independent: one failing is logged with its stack trace and must
+            // not prevent the other two from being restored. Cancellation is never swallowed.
+            isolate("general") { reminderScheduler.scheduleNext() }
+            isolate("prayer") { prayerScheduler.scheduleNext() }
+            isolate("adhkar") { adhkarScheduler.scheduleNext() }
+
+            // A revoked "display over other apps" access must not leave a floating card behind.
+            OverlayPresenter.dismissIfNotPermitted(appContext)
         }
     }
 
@@ -56,6 +59,16 @@ class NotificationCoordinator(
         NotificationGate.masterEnabled = true
         reminderRepository.updateSettings { it.copy(enabled = true) }
         reconcile()
+    }
+
+    private inline fun isolate(family: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "$family reminder scheduling failed", e)
+        }
     }
 
     private companion object {

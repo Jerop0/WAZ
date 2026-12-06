@@ -12,6 +12,9 @@ import com.wadhakkir.feature.availability.data.AvailabilityEntity
 import com.wadhakkir.feature.content.data.ContentDao
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryDao
+import com.wadhakkir.feature.content.data.ContentMediaEntity
+import com.wadhakkir.feature.content.data.ContentRepostEntity
+import com.wadhakkir.feature.content.data.ContentSyncStateEntity
 import com.wadhakkir.feature.content.data.ContentTopicEntity
 import com.wadhakkir.feature.hadith.data.HadithDao
 import com.wadhakkir.feature.hadith.data.HadithEntity
@@ -52,7 +55,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite · v11 content library · v12 daily_accountability · v13 hadith · v14 quran text · v15 quran_bookmark · v16 prayer-learning topics · v17 character_neighbors topic · v18 +content_item.videoUrl · v19 +content_item.notifyEligible.
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite · v11 content library · v12 daily_accountability · v13 hadith · v14 quran text · v15 quran_bookmark · v16 prayer-learning topics · v17 character_neighbors topic · v18 +content_item.videoUrl · v19 +content_item.notifyEligible · v20 versioned content platform (+content_item post revision/status/media columns, +content_topic version columns, new content_sync_state, content_repost, content_media).
  */
 @Database(
     entities = [
@@ -80,8 +83,11 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         QuranSurahEntity::class,
         QuranAyahEntity::class,
         QuranBookmarkEntity::class,
+        ContentSyncStateEntity::class,
+        ContentRepostEntity::class,
+        ContentMediaEntity::class,
     ],
-    version = 19,
+    version = 20,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

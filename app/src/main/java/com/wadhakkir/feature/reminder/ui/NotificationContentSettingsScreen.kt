@@ -80,30 +80,10 @@ fun NotificationContentSettingsScreen(
                 WaCard {
                     SwitchRow(
                         title = "تضمين المنشورات في التذكيرات",
-                        subtitle = "إلى جانب جُمل التذكير المئة. لا يؤثر على تذكيرات الصلاة أو الأذكار.",
+                        subtitle = "تدخل المنشورات المختارة في التدوير المتوازن. لا يؤثر على تذكيرات الصلاة أو الأذكار.",
                         checked = s.includeContent,
                         onCheckedChange = viewModel::setIncludeContent,
                     )
-                }
-            }
-
-            item {
-                WaCard {
-                    Text("عدد التذكيرات لكل منشور", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
-                    Text(
-                        "يظهر منشور واحد تقريبًا كل ${arabicNum(s.everyN)} تذكيرات، والباقي جُمل.",
-                        style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-                    )
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-                        listOf(2, 3, 5, 7).forEach { n ->
-                            FilterChip(
-                                selected = s.everyN == n,
-                                onClick = { viewModel.setEveryN(n) },
-                                label = { Text("كل ${arabicNum(n)}") },
-                            )
-                        }
-                    }
                 }
             }
 
