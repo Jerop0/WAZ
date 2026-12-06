@@ -1,5 +1,6 @@
 package com.wadhakkir
 
+import android.Manifest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +26,17 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CoreFlowsUiTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    // Pre-grant POST_NOTIFICATIONS (API 33+) BEFORE the activity launches, so the first-run
+    // welcome card does not auto-open the system permission dialog. That dialog is a separate
+    // system window that steals focus from the app and makes the tab clicks/text assertions below
+    // time out. order = 0 makes this grant the outermost rule, applied before the compose rule
+    // (order = 1) starts MainActivity. This mirrors a user who has allowed notifications.
+    @get:Rule(order = 0)
+    val permission: GrantPermissionRule =
+        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+    @get:Rule(order = 1)
+    val rule = createAndroidComposeRule<MainActivity>()
 
     private fun textExists(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     private fun tagExists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
