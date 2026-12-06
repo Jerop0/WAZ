@@ -8,7 +8,7 @@ import java.net.URL
 /** Public, non-secret location of the content API. Blank until the backend is deployed and has DNS + HTTPS. */
 object ContentApiConfig {
     /** Example: "https://content.example.org/api/v1". Never put credentials or API secrets here. */
-    const val BASE_URL: String = ""
+    const val BASE_URL: String = "https://wazaker.amporia.net/api/v1"
 }
 
 sealed interface ManifestResponse {

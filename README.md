@@ -79,8 +79,8 @@ Fixed prayer alerts and morning/evening/sleep adhkar are **separate alarms** and
 | Floating card on a real phone | ⏳ **not tested on a device** — needs the physical-phone check below |
 | Notifications-screen crash | see "Crash investigation" |
 | PHP backend + 27 API tests | ✅ 🧪 27/27 pass locally (PHP 7.4, MariaDB 10.3) |
-| Backend on the VPS | 🚀 **staged, not public**: isolated `/srv/wadhakkir`, own database + user, migrated. No DNS, no TLS, no nginx vhost, no editor account yet. |
-| Content sync in the app | ⏳ code present but **disabled** until `ContentApiConfig.BASE_URL` is set to the public HTTPS URL |
+| Backend on the VPS | 🚀 **live at `https://wazaker.amporia.net`** (Cloudflare proxied, Full (strict) via a hostname-scoped rule, origin certificate, dedicated nginx site). Isolated `/srv/wadhakkir`, own database + user, migrated. No editor account yet. |
+| Content sync in the app | ✅ `ContentApiConfig.BASE_URL` = `https://wazaker.amporia.net/api/v1`; ⏳ not yet run on a device (content is empty until the first post is published) |
 
 **Crash investigation.** The Notifications screen could not be reproduced without a device. Static
 analysis found and fixed these concrete hazards: every setting change ran inside a blanket
