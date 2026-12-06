@@ -172,7 +172,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(19, db.openHelper.readableDatabase.version)
+            assertEquals(20, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -183,7 +183,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(19, db.openHelper.readableDatabase.version)
+            assertEquals(20, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
