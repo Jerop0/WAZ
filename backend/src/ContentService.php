@@ -1,0 +1,634 @@
+<?php
+declare(strict_types=1);
+
+namespace Wadhakkir;
+
+use PDO;
+
+/**
+ * The content domain: topics, posts, revisions, reposts and the global change log.
+ *
+ * Invariants (enforced here, tested in tests/run.php):
+ *  - post_id is a permanent UUID. Edits raise post_revision; they never create a new post.
+ *  - Every visible change is one row of content_changes with a strictly increasing global revision,
+ *    written in the SAME transaction as the data it describes, so a client that sees revision N can
+ *    rely on everything up to N being complete (atomic publication).
+ *  - A normal edit is NOT re-delivered to users. Only an explicit "notify" choice (or a repost)
+ *    creates a repost event, which is the only thing that makes an already-delivered post deliverable.
+ *  - Archiving writes a tombstone and keeps the row; nothing is deleted.
+ */
+final class ContentService
+{
+    public const SCHEMA_VERSION = 1;
+
+    /** @var PDO */
+    private $pdo;
+    /** @var string */
+    private $publicUrl;
+
+    public function __construct(PDO $pdo, string $publicUrl)
+    {
+        $this->pdo = $pdo;
+        $this->publicUrl = rtrim($publicUrl, '/');
+    }
+
+    // ---- time and transactions ---------------------------------------------------------------
+
+    private function now(): string
+    {
+        return gmdate('Y-m-d H:i:s');
+    }
+
+    public static function iso(?string $dt): ?string
+    {
+        if ($dt === null || $dt === '') {
+            return null;
+        }
+        return gmdate('Y-m-d\TH:i:s\Z', (int) strtotime($dt . ' UTC'));
+    }
+
+    /**
+     * @template T
+     * @param callable():T $fn
+     * @return T
+     */
+    public function transaction(callable $fn)
+    {
+        if ($this->pdo->inTransaction()) {
+            return $fn();
+        }
+        $this->pdo->beginTransaction();
+        try {
+            $result = $fn();
+            $this->pdo->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Allocate the next global revision. Must run inside a transaction (row lock serialises writers). */
+    private function nextRevision(): int
+    {
+        $row = $this->pdo->query('SELECT revision FROM content_manifest WHERE id = 1 FOR UPDATE')->fetch();
+        $next = (int) $row['revision'] + 1;
+        $stmt = $this->pdo->prepare('UPDATE content_manifest SET revision = ?, updated_at = ? WHERE id = 1');
+        $stmt->execute([$next, $this->now()]);
+        return $next;
+    }
+
+    /** @param array<string,mixed>|null $payload */
+    private function recordChange(string $type, string $id, string $op, int $entityRevision, ?string $checksum, ?array $payload): int
+    {
+        $rev = $this->nextRevision();
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO content_changes (revision, entity_type, entity_id, operation, entity_revision, checksum, payload, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $rev, $type, $id, $op, $entityRevision, $checksum,
+            $payload === null ? null : json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $this->now(),
+        ]);
+        return $rev;
+    }
+
+    public function audit(?int $editorId, string $action, ?string $type, ?string $id, ?string $details, ?string $ip = null): void
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO audit_logs (editor_id, action, entity_type, entity_id, details, ip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([$editorId, $action, $type, $id, $details === null ? null : mb_substr($details, 0, 1000, 'UTF-8'), $ip, $this->now()]);
+    }
+
+    // ---- public read API ------------------------------------------------------------------------
+
+    /** @return array{schemaVersion:int,revision:int,updatedAt:string} */
+    public function manifest(): array
+    {
+        $row = $this->pdo->query('SELECT revision, updated_at FROM content_manifest WHERE id = 1')->fetch();
+        return [
+            'schemaVersion' => self::SCHEMA_VERSION,
+            'revision' => (int) $row['revision'],
+            'updatedAt' => (string) self::iso((string) $row['updated_at']),
+        ];
+    }
+
+    /**
+     * Changes strictly after $since, ascending. `revision` is the highest revision this response covers:
+     * the last returned change, or the current manifest revision when nothing is pending.
+     *
+     * @return array<string,mixed>
+     */
+    public function changesSince(int $since, int $limit): array
+    {
+        $limit = max(1, min(500, $limit));
+        $since = max(0, $since);
+        $stmt = $this->pdo->prepare(
+            'SELECT revision, entity_type, entity_id, operation, entity_revision, checksum, payload
+             FROM content_changes WHERE revision > ? ORDER BY revision ASC LIMIT ' . ($limit + 1)
+        );
+        $stmt->execute([$since]);
+        $rows = $stmt->fetchAll();
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) {
+            array_pop($rows);
+        }
+        $changes = [];
+        foreach ($rows as $r) {
+            $changes[] = [
+                'revision' => (int) $r['revision'],
+                'entityType' => $r['entity_type'],
+                'entityId' => $r['entity_id'],
+                'operation' => $r['operation'],
+                'entityRevision' => (int) $r['entity_revision'],
+                'checksum' => $r['checksum'],
+                'payload' => $r['payload'] === null ? null : json_decode((string) $r['payload'], true),
+            ];
+        }
+        $covered = $changes ? (int) end($changes)['revision'] : max($since, $this->manifest()['revision']);
+        if (!$changes && $covered < $since) {
+            $covered = $since;
+        }
+        return [
+            'schemaVersion' => self::SCHEMA_VERSION,
+            'since' => $since,
+            'revision' => $covered,
+            'hasMore' => $hasMore,
+            'changes' => $changes,
+        ];
+    }
+
+    /** @return array<string,mixed>|null null when unknown; ['archived'=>true] for a tombstoned post */
+    public function publicPost(string $postId): ?array
+    {
+        $row = $this->postRow($postId);
+        if ($row === null || (int) $row['post_revision'] === 0) {
+            return null;
+        }
+        if ($row['status'] === 'ARCHIVED') {
+            return ['archived' => true, 'postId' => $postId];
+        }
+        return ['payload' => $this->postPayload($row), 'checksum' => $row['checksum']];
+    }
+
+    // ---- topics ---------------------------------------------------------------------------------
+
+    /** @param array<string,mixed> $in @return array<string,mixed> */
+    public function saveTopic(array $in, ?int $editorId, bool $create): array
+    {
+        $id = Validation::topicId((string) ($in['topic_id'] ?? ''));
+        $title = Validation::text($in['title'] ?? '', 'عنوان الموضوع', 2, 200);
+        $desc = Validation::optionalText($in['description'] ?? '', 'الوصف', 2000);
+        $section = Validation::oneOf($in['section'] ?? 'POSTS', Validation::SECTIONS, 'القسم');
+        $sort = (int) ($in['sort_order'] ?? 0);
+        $now = $this->now();
+
+        return $this->transaction(function () use ($id, $title, $desc, $section, $sort, $now, $editorId, $create) {
+            $existing = $this->topicRow($id);
+            if ($create) {
+                if ($existing !== null) {
+                    throw new ValidationError('معرّف الموضوع مستخدم من قبل.');
+                }
+                $stmt = $this->pdo->prepare(
+                    'INSERT INTO topics (topic_id, section, title, description, current_version, status, sort_order, created_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                );
+                $stmt->execute([$id, $section, $title, $desc, '1.0', 'DRAFT', $sort, $now, $now]);
+                $this->audit($editorId, 'topic.create', 'topic', $id, $title);
+            } else {
+                if ($existing === null) {
+                    throw new ValidationError('الموضوع غير موجود.');
+                }
+                $stmt = $this->pdo->prepare(
+                    'UPDATE topics SET section = ?, title = ?, description = ?, sort_order = ?, updated_at = ? WHERE topic_id = ?'
+                );
+                $stmt->execute([$section, $title, $desc, $sort, $now, $id]);
+                $this->audit($editorId, 'topic.update', 'topic', $id, $title);
+            }
+            return $this->topicRow($id) ?? [];
+        });
+    }
+
+    /**
+     * Publish a topic and its display version ("1.0" -> "1.1" -> "2.0"). The version is editorial and
+     * independent of every post revision and of the global manifest revision.
+     */
+    public function publishTopic(string $topicId, ?string $version, ?int $editorId): int
+    {
+        return $this->transaction(function () use ($topicId, $version, $editorId): int {
+            $topic = $this->topicRow($topicId, true);
+            if ($topic === null) {
+                throw new ValidationError('الموضوع غير موجود.');
+            }
+            $v = $version !== null && $version !== '' ? Validation::version($version) : (string) $topic['current_version'];
+            $now = $this->now();
+            $this->pdo->prepare('UPDATE topics SET status = ?, current_version = ?, updated_at = ? WHERE topic_id = ?')
+                ->execute(['PUBLISHED', $v, $now, $topicId]);
+            $topic = $this->topicRow($topicId) ?? $topic;
+            $rev = $this->recordChange('topic', $topicId, 'upsert', 0, null, $this->topicPayload($topic));
+            $this->audit($editorId, 'topic.publish', 'topic', $topicId, "version $v");
+            return $rev;
+        });
+    }
+
+    public function archiveTopic(string $topicId, ?int $editorId): int
+    {
+        return $this->transaction(function () use ($topicId, $editorId): int {
+            if ($this->topicRow($topicId, true) === null) {
+                throw new ValidationError('الموضوع غير موجود.');
+            }
+            $this->pdo->prepare('UPDATE topics SET status = ?, updated_at = ? WHERE topic_id = ?')
+                ->execute(['ARCHIVED', $this->now(), $topicId]);
+            $rev = $this->recordChange('topic', $topicId, 'tombstone', 0, null, null);
+            $this->audit($editorId, 'topic.archive', 'topic', $topicId, null);
+            return $rev;
+        });
+    }
+
+    /** @return array<string,mixed>|null */
+    public function topicRow(string $topicId, bool $lock = false): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM topics WHERE topic_id = ?' . ($lock ? ' FOR UPDATE' : ''));
+        $stmt->execute([$topicId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function topics(): array
+    {
+        return $this->pdo->query('SELECT * FROM topics ORDER BY sort_order, topic_id')->fetchAll();
+    }
+
+    /** @param array<string,mixed> $t @return array<string,mixed> */
+    private function topicPayload(array $t): array
+    {
+        return [
+            'topicId' => $t['topic_id'],
+            'section' => $t['section'],
+            'title' => $t['title'],
+            'description' => $t['description'],
+            'currentVersion' => $t['current_version'],
+            'status' => $t['status'],
+            'sortOrder' => (int) $t['sort_order'],
+            'updatedAt' => self::iso((string) $t['updated_at']),
+        ];
+    }
+
+    // ---- posts ----------------------------------------------------------------------------------
+
+    /** @return array<string,mixed>|null */
+    public function postRow(string $postId, bool $lock = false): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM posts WHERE post_id = ?' . ($lock ? ' FOR UPDATE' : ''));
+        $stmt->execute([$postId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function posts(?string $topicId = null, ?string $status = null): array
+    {
+        $sql = 'SELECT * FROM posts WHERE 1=1';
+        $args = [];
+        if ($topicId !== null && $topicId !== '') {
+            $sql .= ' AND topic_id = ?';
+            $args[] = $topicId;
+        }
+        if ($status !== null && $status !== '') {
+            $sql .= ' AND status = ?';
+            $args[] = $status;
+        }
+        $stmt = $this->pdo->prepare($sql . ' ORDER BY updated_at DESC LIMIT 500');
+        $stmt->execute($args);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Validate editable post fields. Returns a normalised array keyed by column name.
+     *
+     * @param array<string,mixed> $in @return array<string,mixed>
+     */
+    public function validatePostInput(array $in): array
+    {
+        $topic = Validation::topicId((string) ($in['topic_id'] ?? ''));
+        if ($this->topicRow($topic) === null) {
+            throw new ValidationError('الموضوع غير موجود.');
+        }
+        $category = trim((string) ($in['category'] ?? ''));
+        $thumb = $this->optionalMediaId($in['thumbnail_media_id'] ?? '', 'IMAGE', 'الصورة المصغّرة');
+        $video = $this->optionalMediaId($in['video_media_id'] ?? '', 'VIDEO', 'الفيديو');
+        $videoUrl = Validation::optionalUrl($in['video_url'] ?? '', 'رابط الفيديو');
+        $type = Validation::oneOf($in['type'] ?? 'ARTICLE', Validation::TYPES, 'النوع');
+        $bodyMin = ($type === 'VIDEO' && ($video !== null || $videoUrl !== null)) ? 0 : 1;
+        return [
+            'topic_id' => $topic,
+            'section' => Validation::oneOf($in['section'] ?? 'POSTS', Validation::SECTIONS, 'القسم'),
+            'type' => $type,
+            'title' => Validation::text($in['title'] ?? '', 'العنوان', 2, 300),
+            'body' => $bodyMin === 0 ? trim((string) ($in['body'] ?? '')) : Validation::text($in['body'] ?? '', 'النص', 1, 20000),
+            'category' => $category === '' ? null : Validation::oneOf($category, Validation::CATEGORIES, 'التصنيف'),
+            'language' => Validation::oneOf($in['language'] ?? 'ar', ['ar', 'en'], 'اللغة'),
+            'source' => Validation::optionalText($in['source'] ?? '', 'المصدر', 500),
+            'author' => Validation::optionalText($in['author'] ?? '', 'المؤلف', 200),
+            'reference_text' => Validation::optionalText($in['reference_text'] ?? '', 'المرجع', 500),
+            'grade' => Validation::optionalText($in['grade'] ?? '', 'الدرجة', 200),
+            'thumbnail_media_id' => $thumb,
+            'video_media_id' => $video,
+            'video_url' => $videoUrl,
+            'notification_eligible' => !empty($in['notification_eligible']) ? 1 : 0,
+            'sort_order' => (int) ($in['sort_order'] ?? 0),
+            'expires_at' => Validation::optionalDate($in['expires_at'] ?? '', 'تاريخ الانتهاء'),
+        ];
+    }
+
+    private function optionalMediaId($v, string $kind, string $label): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        if (!Uuid::isValid($v)) {
+            throw new ValidationError("$label: معرّف ملف غير صالح.");
+        }
+        $stmt = $this->pdo->prepare('SELECT kind FROM media_assets WHERE media_id = ?');
+        $stmt->execute([$v]);
+        $row = $stmt->fetch();
+        if ($row === false || $row['kind'] !== $kind) {
+            throw new ValidationError("$label: الملف غير موجود أو نوعه غير مناسب.");
+        }
+        return $v;
+    }
+
+    /** @param array<string,mixed> $in */
+    public function createPost(array $in, ?int $editorId): string
+    {
+        $f = $this->validatePostInput($in);
+        $id = Uuid::v4();
+        $now = $this->now();
+        $cols = array_keys($f);
+        $sql = 'INSERT INTO posts (post_id, status, post_revision, created_by, created_at, updated_at, ' . implode(', ', $cols) . ')
+                VALUES (?, ?, 0, ?, ?, ?, ' . implode(', ', array_fill(0, count($cols), '?')) . ')';
+        $this->transaction(function () use ($sql, $id, $editorId, $now, $f) {
+            $this->pdo->prepare($sql)->execute(array_merge([$id, 'DRAFT', $editorId, $now, $now], array_values($f)));
+            $this->audit($editorId, 'post.create', 'post', $id, (string) $f['title']);
+        });
+        return $id;
+    }
+
+    /**
+     * Save edits without publishing. A DRAFT row is edited in place; a PUBLISHED post keeps serving its
+     * live text and stores the pending edit in draft_payload until publishPost().
+     *
+     * @param array<string,mixed> $in
+     */
+    public function saveDraft(string $postId, array $in, ?int $editorId): void
+    {
+        $f = $this->validatePostInput($in);
+        $this->transaction(function () use ($postId, $f, $editorId) {
+            $row = $this->postRow($postId, true);
+            if ($row === null) {
+                throw new ValidationError('المنشور غير موجود.');
+            }
+            if ($row['status'] === 'PUBLISHED') {
+                $this->pdo->prepare('UPDATE posts SET draft_payload = ?, updated_at = ? WHERE post_id = ?')
+                    ->execute([json_encode($f, JSON_UNESCAPED_UNICODE), $this->now(), $postId]);
+            } else {
+                $sets = implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($f)));
+                $this->pdo->prepare("UPDATE posts SET $sets, updated_at = ? WHERE post_id = ?")
+                    ->execute(array_merge(array_values($f), [$this->now(), $postId]));
+            }
+            $this->audit($editorId, 'post.draft', 'post', $postId, (string) $f['title']);
+        });
+    }
+
+    /**
+     * Publish the current draft (or the current text) as the next post revision.
+     *
+     * @param bool $notify true = "notify users about this update": also records a repost event so the
+     *                     edited post becomes deliverable again. Ignored for the first publication.
+     * @return int global revision of the post change
+     */
+    public function publishPost(string $postId, ?int $editorId, string $summary = '', bool $notify = false): int
+    {
+        return $this->transaction(function () use ($postId, $editorId, $summary, $notify): int {
+            $row = $this->postRow($postId, true);
+            if ($row === null) {
+                throw new ValidationError('المنشور غير موجود.');
+            }
+            if ($row['draft_payload'] !== null && $row['draft_payload'] !== '') {
+                $draft = json_decode((string) $row['draft_payload'], true);
+                if (!is_array($draft)) {
+                    throw new ValidationError('المسودة تالفة.');
+                }
+                $f = $this->validatePostInput($draft);
+                $sets = implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($f)));
+                $this->pdo->prepare("UPDATE posts SET $sets WHERE post_id = ?")->execute(array_merge(array_values($f), [$postId]));
+                $row = $this->postRow($postId, true) ?? $row;
+            } else {
+                // Re-validate the stored row so an invalid draft can never be published.
+                $this->validatePostInput($row);
+            }
+
+            $previous = (int) $row['post_revision'];
+            $revision = $previous + 1;
+            $checksum = Checksum::post($postId, $revision, (string) $row['title'], (string) $row['body']);
+            $now = $this->now();
+            $this->pdo->prepare(
+                'UPDATE posts SET status = ?, post_revision = ?, checksum = ?, draft_payload = NULL, updated_at = ?,
+                 published_at = COALESCE(published_at, ?) WHERE post_id = ?'
+            )->execute(['PUBLISHED', $revision, $checksum, $now, $now, $postId]);
+
+            $this->pdo->prepare(
+                'INSERT INTO content_revisions (post_id, editor_id, change_summary, previous_revision, current_revision, notify_users, title, body, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$postId, $editorId, mb_substr($summary, 0, 500, 'UTF-8'), $previous, $revision, $notify ? 1 : 0, $row['title'], $row['body'], $now]);
+
+            $fresh = $this->postRow($postId) ?? $row;
+            $this->emitMedia($fresh);
+            $changeRev = $this->recordChange('post', $postId, 'upsert', $revision, $checksum, $this->postPayload($fresh));
+
+            if ($notify && $previous > 0) {
+                $this->recordRepost($postId, 'update', $editorId);
+            }
+            $this->audit($editorId, $previous === 0 ? 'post.publish' : 'post.revise', 'post', $postId, "rev $revision" . ($notify ? ' notify' : ''));
+            return $changeRev;
+        });
+    }
+
+    public function archivePost(string $postId, ?int $editorId): int
+    {
+        return $this->transaction(function () use ($postId, $editorId): int {
+            $row = $this->postRow($postId, true);
+            if ($row === null) {
+                throw new ValidationError('المنشور غير موجود.');
+            }
+            if ((int) $row['post_revision'] === 0) {
+                // Never published: nothing for clients to tombstone.
+                $this->pdo->prepare('UPDATE posts SET status = ?, updated_at = ? WHERE post_id = ?')->execute(['ARCHIVED', $this->now(), $postId]);
+                $this->audit($editorId, 'post.archive', 'post', $postId, 'unpublished draft');
+                return 0;
+            }
+            $this->pdo->prepare('UPDATE posts SET status = ?, updated_at = ? WHERE post_id = ?')->execute(['ARCHIVED', $this->now(), $postId]);
+            $this->pdo->prepare("UPDATE scheduled_publications SET status = 'cancelled' WHERE post_id = ? AND status = 'pending'")->execute([$postId]);
+            $rev = $this->recordChange('post', $postId, 'tombstone', (int) $row['post_revision'], null, null);
+            $this->audit($editorId, 'post.archive', 'post', $postId, null);
+            return $rev;
+        });
+    }
+
+    /** An explicit repost: a distinct event on the same stable post. */
+    public function repost(string $postId, ?int $editorId): string
+    {
+        return $this->transaction(function () use ($postId, $editorId): string {
+            $row = $this->postRow($postId, true);
+            if ($row === null || $row['status'] !== 'PUBLISHED') {
+                throw new ValidationError('يمكن إعادة نشر المنشورات المنشورة فقط.');
+            }
+            return $this->recordRepost($postId, 'repost', $editorId);
+        });
+    }
+
+    private function recordRepost(string $postId, string $reason, ?int $editorId): string
+    {
+        $eventId = Uuid::v4();
+        $now = $this->now();
+        $rev = $this->recordChange('repost', $eventId, 'upsert', 1, null, [
+            'eventId' => $eventId, 'postId' => $postId, 'reason' => $reason, 'createdAt' => self::iso($now),
+        ]);
+        $this->pdo->prepare(
+            'INSERT INTO repost_events (event_id, post_id, reason, editor_id, change_revision, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([$eventId, $postId, $reason, $editorId, $rev, $now]);
+        $this->audit($editorId, 'post.' . $reason, 'post', $postId, $eventId);
+        return $eventId;
+    }
+
+    // ---- scheduling -----------------------------------------------------------------------------
+
+    public function schedule(string $postId, string $publishAtUtc, bool $notify, ?int $editorId): int
+    {
+        if (strtotime($publishAtUtc . ' UTC') <= time()) {
+            throw new ValidationError('وقت النشر المجدول يجب أن يكون في المستقبل.');
+        }
+        if ($this->postRow($postId) === null) {
+            throw new ValidationError('المنشور غير موجود.');
+        }
+        $this->pdo->prepare(
+            'INSERT INTO scheduled_publications (post_id, publish_at, status, notify, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([$postId, $publishAtUtc, 'pending', $notify ? 1 : 0, $editorId, $this->now()]);
+        $id = (int) $this->pdo->lastInsertId();
+        $this->audit($editorId, 'post.schedule', 'post', $postId, $publishAtUtc);
+        return $id;
+    }
+
+    /** Publish everything that is due. Each post is its own transaction; one failure never blocks the rest. */
+    public function runScheduled(): int
+    {
+        $stmt = $this->pdo->prepare("SELECT id, post_id, notify FROM scheduled_publications WHERE status = 'pending' AND publish_at <= ? ORDER BY publish_at, id");
+        $stmt->execute([$this->now()]);
+        $done = 0;
+        foreach ($stmt->fetchAll() as $job) {
+            try {
+                $this->publishPost((string) $job['post_id'], null, 'نشر مجدول', (bool) $job['notify']);
+                $status = 'done';
+                $done++;
+            } catch (\Throwable $e) {
+                error_log('scheduled publication failed: ' . get_class($e));
+                $status = 'failed';
+            }
+            $this->pdo->prepare('UPDATE scheduled_publications SET status = ?, done_at = ? WHERE id = ?')->execute([$status, $this->now(), $job['id']]);
+        }
+        return $done;
+    }
+
+    // ---- payloads and media ---------------------------------------------------------------------
+
+    /** @return array<string,mixed>|null */
+    public function mediaRow(string $mediaId): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM media_assets WHERE media_id = ?');
+        $stmt->execute([$mediaId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function mediaUrl(string $mediaId): string
+    {
+        return $this->publicUrl . '/api/v1/media/' . $mediaId;
+    }
+
+    /** @param array<string,mixed> $p @return array<string,mixed> */
+    public function postPayload(array $p): array
+    {
+        $thumb = $p['thumbnail_media_id'] ? $this->mediaRow((string) $p['thumbnail_media_id']) : null;
+        $video = $p['video_media_id'] ? $this->mediaRow((string) $p['video_media_id']) : null;
+        return [
+            'postId' => $p['post_id'],
+            'topicId' => $p['topic_id'],
+            'section' => $p['section'],
+            'type' => $p['type'],
+            'title' => $p['title'],
+            'body' => $p['body'],
+            'category' => $p['category'],
+            'language' => $p['language'],
+            'source' => $p['source'],
+            'author' => $p['author'],
+            'reference' => $p['reference_text'],
+            'grade' => $p['grade'],
+            'thumbnailUrl' => $thumb ? $this->mediaUrl((string) $thumb['media_id']) : null,
+            'videoUrl' => $video ? $this->mediaUrl((string) $video['media_id']) : $p['video_url'],
+            'videoSha256' => $video ? $video['sha256'] : null,
+            'videoSizeBytes' => $video ? (int) $video['size_bytes'] : null,
+            'notificationEligible' => (bool) $p['notification_eligible'],
+            'publishedAt' => self::iso($p['published_at'] ?? null),
+            'expiresAt' => self::iso($p['expires_at'] ?? null),
+            'sortOrder' => (int) $p['sort_order'],
+            'postRevision' => (int) $p['post_revision'],
+        ];
+    }
+
+    /** Emit media metadata changes for the files attached to a post. Large bytes are never in the feed. */
+    private function emitMedia(array $post): void
+    {
+        foreach ([['thumbnail_media_id', 'THUMBNAIL'], ['video_media_id', 'VIDEO']] as $pair) {
+            $id = $post[$pair[0]];
+            if (!$id) {
+                continue;
+            }
+            $m = $this->mediaRow((string) $id);
+            if ($m === null) {
+                continue;
+            }
+            $this->recordChange('media', (string) $id, 'upsert', 1, (string) $m['sha256'], [
+                'mediaId' => $id,
+                'postId' => $post['post_id'],
+                'kind' => $pair[1],
+                'url' => $this->mediaUrl((string) $id),
+                'sha256' => $m['sha256'],
+                'sizeBytes' => (int) $m['size_bytes'],
+                'contentType' => $m['mime'],
+            ]);
+        }
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function revisions(string $postId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, editor_id, change_summary, previous_revision, current_revision, notify_users, created_at FROM content_revisions WHERE post_id = ? ORDER BY current_revision DESC');
+        $stmt->execute([$postId]);
+        return $stmt->fetchAll();
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function auditLog(int $limit = 100): array
+    {
+        $limit = max(1, min(500, $limit));
+        return $this->pdo->query(
+            'SELECT a.*, e.display_name FROM audit_logs a LEFT JOIN editor_accounts e ON e.id = a.editor_id ORDER BY a.id DESC LIMIT ' . $limit
+        )->fetchAll();
+    }
+}

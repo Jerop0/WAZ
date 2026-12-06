@@ -1,0 +1,196 @@
+<?php
+declare(strict_types=1);
+
+namespace Wadhakkir;
+
+/**
+ * Versioned REST API.
+ *
+ * Public (read-only, unauthenticated, cacheable):
+ *   GET /api/v1/manifest              {schemaVersion, revision, updatedAt}   (ETag / If-None-Match)
+ *   GET /api/v1/changes?since=&limit= changes strictly after `since`          (ETag / If-None-Match)
+ *   GET /api/v1/posts/{id}            one published post (410 + tombstone when archived)
+ *   GET /api/v1/media/{id}            media bytes (Range supported, content-addressed ETag)
+ *
+ * Admin (session cookie + X-CSRF-Token header; role checked per route):
+ *   POST /api/v1/admin/login | logout, GET /api/v1/admin/me
+ *   GET|POST /api/v1/admin/topics, POST /api/v1/admin/topics/{id}/publish|archive
+ *   GET|POST /api/v1/admin/posts, PUT /api/v1/admin/posts/{id}, POST .../publish|archive|repost|schedule
+ *   POST /api/v1/admin/media
+ *
+ * The JSON contract contains nothing MySQL-specific, so a Cloudflare Worker + D1 implementation can
+ * serve the same endpoints for the unchanged Android client.
+ */
+final class Api
+{
+    /** @var ContentService */
+    private $content;
+    /** @var Auth */
+    private $auth;
+    /** @var MediaService */
+    private $media;
+    /** @var RateLimiter */
+    private $limiter;
+    /** @var Env */
+    private $env;
+
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env)
+    {
+        $this->content = $content;
+        $this->auth = $auth;
+        $this->media = $media;
+        $this->limiter = $limiter;
+        $this->env = $env;
+    }
+
+    public function handle(Request $req): Response
+    {
+        try {
+            if (!$this->limiter->allow('api|' . $req->ip, 1200, 60)) {
+                return Response::json(429, ['error' => 'rate_limited'], ['Retry-After' => '60']);
+            }
+            $path = rtrim($req->path, '/');
+            if ($path === '/api/v1/health') {
+                return Response::json(200, ['status' => 'ok']);
+            }
+            if (strpos($path, '/api/v1/admin') === 0) {
+                return $this->admin($req, substr($path, strlen('/api/v1/admin')));
+            }
+            if ($req->method !== 'GET' && $req->method !== 'HEAD') {
+                return Response::json(405, ['error' => 'method_not_allowed'], ['Allow' => 'GET, HEAD']);
+            }
+            if ($path === '/api/v1/manifest') {
+                $m = $this->content->manifest();
+                return Response::json(200, $m)->withEtag('W/"rev-' . $m['revision'] . '"', $req);
+            }
+            if ($path === '/api/v1/changes') {
+                return $this->changes($req);
+            }
+            if (preg_match('#^/api/v1/posts/([0-9a-f-]{36})$#', $path, $m)) {
+                return $this->post($req, $m[1]);
+            }
+            if (preg_match('#^/api/v1/media/([0-9a-f-]{36})$#', $path, $m)) {
+                return $this->media->serve($m[1], $req);
+            }
+            return Response::json(404, ['error' => 'not_found']);
+        } catch (ValidationError $e) {
+            return Response::json(422, ['error' => 'validation', 'message' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            // Never leak internals; the class name is enough to find it in the server log.
+            error_log('api error: ' . get_class($e) . ' ' . $e->getMessage());
+            return Response::json(500, ['error' => 'server_error']);
+        }
+    }
+
+    private function changes(Request $req): Response
+    {
+        $sinceRaw = $req->query['since'] ?? '0';
+        $limitRaw = $req->query['limit'] ?? '200';
+        if (!ctype_digit((string) $sinceRaw) || !ctype_digit((string) $limitRaw)) {
+            return Response::json(400, ['error' => 'bad_request', 'message' => 'since and limit must be non-negative integers']);
+        }
+        $data = $this->content->changesSince((int) $sinceRaw, (int) $limitRaw);
+        $etag = 'W/"c-' . $data['since'] . '-' . $data['revision'] . '-' . count($data['changes']) . '"';
+        return Response::json(200, $data)->withEtag($etag, $req);
+    }
+
+    private function post(Request $req, string $id): Response
+    {
+        $p = $this->content->publicPost($id);
+        if ($p === null) {
+            return Response::json(404, ['error' => 'not_found']);
+        }
+        if (!empty($p['archived'])) {
+            return Response::json(410, ['error' => 'archived', 'postId' => $id, 'operation' => 'tombstone']);
+        }
+        return Response::json(200, ['payload' => $p['payload'], 'checksum' => $p['checksum']])
+            ->withEtag('"' . $p['checksum'] . '"', $req);
+    }
+
+    // ---- admin ----------------------------------------------------------------------------------
+
+    private function admin(Request $req, string $sub): Response
+    {
+        if (!$req->https && !$this->env->isLocal()) {
+            return Response::json(403, ['error' => 'https_required']);
+        }
+        $this->auth->startSession($req);
+
+        if ($sub === '/login' && $req->method === 'POST') {
+            $body = $req->json() ?? [];
+            $r = $this->auth->login((string) ($body['email'] ?? ''), (string) ($body['password'] ?? ''), $req->ip);
+            return $r['ok']
+                ? Response::json(200, ['ok' => true, 'csrfToken' => $this->auth->csrfToken()])
+                : Response::json(401, ['ok' => false, 'error' => $r['error']]);
+        }
+        $editor = $this->auth->editor();
+        if ($editor === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        if ($sub === '/me' && $req->method === 'GET') {
+            return Response::json(200, [
+                'id' => (int) $editor['id'], 'name' => $editor['display_name'], 'role' => $editor['role'],
+                'csrfToken' => $this->auth->csrfToken(),
+            ]);
+        }
+        if ($req->method !== 'GET' && !$this->auth->verifyCsrf($req->header('x-csrf-token'))) {
+            return Response::json(403, ['error' => 'csrf']);
+        }
+        $uid = (int) $editor['id'];
+        $body = $req->json() ?? [];
+
+        if ($sub === '/logout' && $req->method === 'POST') {
+            $this->auth->logout();
+            return Response::json(200, ['ok' => true]);
+        }
+        if ($sub === '/topics') {
+            if ($req->method === 'GET') {
+                return Response::json(200, ['topics' => $this->content->topics()]);
+            }
+            if ($req->method === 'POST') {
+                return Response::json(201, ['topic' => $this->content->saveTopic($body, $uid, true)]);
+            }
+        }
+        if (preg_match('#^/topics/([a-z0-9_]{2,64})/(publish|archive)$#', $sub, $m) && $req->method === 'POST') {
+            $rev = $m[2] === 'publish'
+                ? $this->content->publishTopic($m[1], isset($body['version']) ? (string) $body['version'] : null, $uid)
+                : $this->content->archiveTopic($m[1], $uid);
+            return Response::json(200, ['revision' => $rev]);
+        }
+        if ($sub === '/posts') {
+            if ($req->method === 'GET') {
+                return Response::json(200, ['posts' => $this->content->posts($req->query['topic'] ?? null, $req->query['status'] ?? null)]);
+            }
+            if ($req->method === 'POST') {
+                return Response::json(201, ['postId' => $this->content->createPost($body, $uid)]);
+            }
+        }
+        if (preg_match('#^/posts/([0-9a-f-]{36})$#', $sub, $m) && $req->method === 'PUT') {
+            $this->content->saveDraft($m[1], $body, $uid);
+            return Response::json(200, ['ok' => true]);
+        }
+        if (preg_match('#^/posts/([0-9a-f-]{36})/(publish|archive|repost|schedule)$#', $sub, $m) && $req->method === 'POST') {
+            switch ($m[2]) {
+                case 'publish':
+                    return Response::json(200, ['revision' => $this->content->publishPost($m[1], $uid, (string) ($body['summary'] ?? ''), !empty($body['notify']))]);
+                case 'archive':
+                    return Response::json(200, ['revision' => $this->content->archivePost($m[1], $uid)]);
+                case 'repost':
+                    return Response::json(200, ['eventId' => $this->content->repost($m[1], $uid)]);
+                default:
+                    $at = Validation::optionalDate((string) ($body['publishAt'] ?? ''), 'وقت النشر');
+                    if ($at === null) {
+                        throw new ValidationError('وقت النشر مطلوب.');
+                    }
+                    return Response::json(201, ['scheduleId' => $this->content->schedule($m[1], $at, !empty($body['notify']), $uid)]);
+            }
+        }
+        if ($sub === '/media' && $req->method === 'POST') {
+            if (!isset($req->files['file']) || !is_array($req->files['file'])) {
+                throw new ValidationError('الملف مطلوب.');
+            }
+            return Response::json(201, ['mediaId' => $this->media->upload($req->files['file'], $uid)]);
+        }
+        return Response::json(404, ['error' => 'not_found']);
+    }
+}

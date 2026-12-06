@@ -1,0 +1,2 @@
+# PROPOSED cron entry (not installed): publish scheduled posts every minute.
+* * * * * www-data WADHAKKIR_ENV=/srv/wadhakkir/.env /usr/bin/php /srv/wadhakkir/app/bin/publish-scheduled.php >> /var/log/wadhakkir-cron.log 2>&1

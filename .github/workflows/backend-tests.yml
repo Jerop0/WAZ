@@ -1,0 +1,51 @@
+name: Backend tests
+
+# PHP/API tests for the content backend. Uses only GitHub-authored actions and the PHP + MySQL that
+# ship on ubuntu-latest, so it matches the org policy used by the Android workflow. It needs no secrets:
+# the database exists only for the lifetime of the runner.
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend-tests.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: PHP API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the runner's MySQL and create a throwaway test database
+        run: |
+          sudo systemctl start mysql.service
+          mysql -uroot -proot -e "CREATE DATABASE wadhakkir_content_test CHARACTER SET utf8mb4; CREATE USER 'wdk_ci'@'localhost' IDENTIFIED BY 'ci-only-password'; GRANT ALL ON wadhakkir_content_test.* TO 'wdk_ci'@'localhost';"
+
+      - name: Write a CI-only env file (no real secrets)
+        run: |
+          mkdir -p "$RUNNER_TEMP/wdk/media" "$RUNNER_TEMP/wdk/sessions"
+          cat > "$RUNNER_TEMP/wdk/.env" <<EOF2
+          APP_ENV=local
+          APP_PUBLIC_URL=http://127.0.0.1:8090
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_NAME=wadhakkir_content_test
+          DB_USER=wdk_ci
+          DB_PASS=ci-only-password
+          MEDIA_DIR=$RUNNER_TEMP/wdk/media
+          SESSION_DIR=$RUNNER_TEMP/wdk/sessions
+          EOF2
+          sed -i 's/^ *//' "$RUNNER_TEMP/wdk/.env"
+
+      - name: Migrate and run the test suite
+        run: |
+          php -v
+          WADHAKKIR_ENV="$RUNNER_TEMP/wdk/.env" php backend/bin/migrate.php
+          WADHAKKIR_ENV="$RUNNER_TEMP/wdk/.env" WADHAKKIR_TEST_ENV="$RUNNER_TEMP/wdk/.env" php backend/tests/run.php

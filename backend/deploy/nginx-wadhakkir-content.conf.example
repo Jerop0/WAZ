@@ -1,0 +1,50 @@
+# PROPOSED nginx server block for the WADHAKKIR content API + dashboard.
+# NOT INSTALLED. Installing it changes the shared nginx configuration (a new file in sites-available +
+# symlink in sites-enabled + `nginx -s reload`) and needs a DNS record plus a TLS certificate first.
+# Impact if applied: a new virtual host only; existing server blocks are untouched. A syntax error would
+# make `nginx -t` fail, in which case nothing is reloaded - always run `nginx -t` before reloading.
+#
+# Replace content.example.org with the real sub-domain once DNS points at this server.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name content.example.org;
+    # Redirect everything to HTTPS (the admin dashboard refuses plain HTTP anyway).
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name content.example.org;
+
+    # Issued with certbot (certonly --webroot or --nginx) for content.example.org only.
+    ssl_certificate     /etc/letsencrypt/live/content.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/content.example.org/privkey.pem;
+
+    root /srv/wadhakkir/app/public;
+    index index.php;
+
+    # Only the front controller is executable; uploads never live under this root.
+    client_max_body_size 110m;   # >= MAX_VIDEO_BYTES; PHP upload_max_filesize/post_max_size must match
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        try_files $uri /index.php?$query_string;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param WADHAKKIR_ENV /srv/wadhakkir/.env;
+        # A dedicated pool (see php-fpm-pool.conf.example) is preferred over the shared www pool.
+        fastcgi_pass unix:/run/php/php7.4-fpm-wadhakkir.sock;
+    }
+
+    # No other PHP file is ever executed, and dotfiles are never served.
+    location ~ \.php$ { return 404; }
+    location ~ /\. { deny all; }
+}

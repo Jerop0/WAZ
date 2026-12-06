@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+
+namespace Wadhakkir;
+
+use PDO;
+
+/** Wires the object graph once so the web entry point, CLI tools and tests build it identically. */
+final class App
+{
+    /** @var Env */
+    public $env;
+    /** @var PDO */
+    public $pdo;
+    /** @var ContentService */
+    public $content;
+    /** @var Auth */
+    public $auth;
+    /** @var MediaService */
+    public $media;
+    /** @var RateLimiter */
+    public $limiter;
+
+    public static function build(Env $env, ?PDO $pdo = null, ?MediaStorage $storage = null): self
+    {
+        $app = new self();
+        $app->env = $env;
+        $app->pdo = $pdo ?? Db::connect($env);
+        $app->content = new ContentService($app->pdo, $env->get('APP_PUBLIC_URL'));
+        $app->auth = new Auth($app->pdo, $env);
+        $app->limiter = new RateLimiter($app->pdo);
+        $app->media = new MediaService(
+            $app->pdo,
+            $storage ?? new LocalMediaStorage($env->get('MEDIA_DIR')),
+            $env->int('MAX_IMAGE_BYTES', 5 * 1024 * 1024),
+            $env->int('MAX_VIDEO_BYTES', 100 * 1024 * 1024)
+        );
+        return $app;
+    }
+
+    public function api(): Api
+    {
+        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env);
+    }
+
+    public function dashboard(): Dashboard
+    {
+        return new Dashboard($this->content, $this->auth, $this->media, $this->env);
+    }
+}

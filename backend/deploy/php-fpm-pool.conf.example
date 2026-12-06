@@ -1,0 +1,20 @@
+; PROPOSED dedicated PHP-FPM pool for WADHAKKIR (isolates it from other sites on the shared PHP-FPM).
+; NOT INSTALLED: adding a file to /etc/php/7.4/fpm/pool.d/ and reloading php7.4-fpm touches shared
+; infrastructure (a bad pool file makes the reload fail; run `php-fpm7.4 -t` first). Impact: one new
+; socket and worker group; other pools are not modified.
+[wadhakkir]
+user = www-data
+group = www-data
+listen = /run/php/php7.4-fpm-wadhakkir.sock
+listen.owner = www-data
+listen.group = www-data
+pm = ondemand
+pm.max_children = 8
+pm.process_idle_timeout = 30s
+env[WADHAKKIR_ENV] = /srv/wadhakkir/.env
+php_admin_value[upload_max_filesize] = 100M
+php_admin_value[post_max_size] = 110M
+php_admin_value[open_basedir] = /srv/wadhakkir:/tmp
+php_admin_value[session.save_path] = /srv/wadhakkir/sessions
+php_admin_flag[display_errors] = off
+php_admin_value[error_log] = /var/log/php-wadhakkir.log

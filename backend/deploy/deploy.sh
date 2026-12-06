@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stages a release of the backend inside the isolated /srv/wadhakkir tree and migrates its database.
+# It never touches nginx, PHP-FPM, DNS, or any other site. Idempotent; safe to re-run.
+#   usage: backend/deploy/deploy.sh            (run from a checkout, as a user that can write /srv/wadhakkir)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="${WADHAKKIR_ROOT:-/srv/wadhakkir}"
+ENV_FILE="${WADHAKKIR_ENV:-$ROOT/.env}"
+[ -f "$ENV_FILE" ] || { echo "missing $ENV_FILE (copy backend/.env.example there and fill it in)"; exit 1; }
+STAMP="$(date -u +%Y%m%d%H%M%S)"
+REL="$ROOT/releases/$STAMP"
+mkdir -p "$REL" "$ROOT/media" "$ROOT/sessions"
+# Code only: no tests, no .env, no uploads.
+tar -C "$HERE" --exclude='./tests' --exclude='./.env*' -cf - . | tar -C "$REL" -xf -
+WADHAKKIR_ENV="$ENV_FILE" php "$REL/bin/migrate.php"
+ln -sfn "$REL" "$ROOT/app.next" && mv -Tf "$ROOT/app.next" "$ROOT/app"   # atomic switch
+# Keep the 5 most recent releases for rollback; older ones are removed.
+ls -1dt "$ROOT"/releases/* | tail -n +6 | xargs -r rm -rf
+echo "deployed $STAMP -> $ROOT/app (not publicly served until the nginx block is installed)"

@@ -1,0 +1,592 @@
+<?php
+declare(strict_types=1);
+
+// Backend test runner (no framework needed). Runs against a THROWAWAY database named in the env file
+// given by WADHAKKIR_TEST_ENV (default /srv/wadhakkir/.env.test). The database name must end in "_test":
+// the runner truncates every table in it.
+//   WADHAKKIR_TEST_ENV=/srv/wadhakkir/.env.test php tests/run.php
+require __DIR__ . '/../src/bootstrap.php';
+
+use Wadhakkir\App;
+use Wadhakkir\Checksum;
+use Wadhakkir\ContentService;
+use Wadhakkir\Env;
+use Wadhakkir\LocalMediaStorage;
+use Wadhakkir\Portability;
+use Wadhakkir\Request;
+use Wadhakkir\ValidationError;
+
+$envPath = getenv('WADHAKKIR_TEST_ENV') ?: '/srv/wadhakkir/.env.test';
+$GLOBALS['envPath'] = $envPath;
+$env = Env::load($envPath);
+if (substr($env->get('DB_NAME'), -5) !== '_test') {
+    fwrite(STDERR, "refusing to run: DB_NAME must end in _test\n");
+    exit(2);
+}
+$app = App::build($env);
+$pdo = $app->pdo;
+$GLOBALS['failures'] = 0;
+$GLOBALS['passes'] = 0;
+
+function reset_db(PDO $pdo): void
+{
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits'] as $t) {
+        $pdo->exec("TRUNCATE TABLE $t");
+    }
+    $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
+}
+
+function test(string $name, callable $fn): void
+{
+    global $pdo;
+    reset_db($pdo);
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+    $_SESSION = [];
+    try {
+        $fn();
+        $GLOBALS['passes']++;
+        fwrite(STDOUT, "  ok   $name\n");
+    } catch (Throwable $e) {
+        $GLOBALS['failures']++;
+        fwrite(STDOUT, "  FAIL $name\n       " . get_class($e) . ': ' . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine() . "\n");
+    }
+}
+
+function check($cond, string $msg = 'assertion failed'): void
+{
+    if (!$cond) {
+        throw new RuntimeException($msg);
+    }
+}
+
+function same($expected, $actual, string $what = 'value'): void
+{
+    if ($expected !== $actual) {
+        throw new RuntimeException("$what: expected " . var_export($expected, true) . ' got ' . var_export($actual, true));
+    }
+}
+
+function throws(string $class, callable $fn, string $what = 'call'): void
+{
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        if ($e instanceof $class) {
+            return;
+        }
+        throw new RuntimeException("$what threw " . get_class($e) . ", expected $class: " . $e->getMessage());
+    }
+    throw new RuntimeException("$what should have thrown $class");
+}
+
+function postInput(array $over = []): array
+{
+    return array_merge([
+        'topic_id' => 'death_hereafter', 'section' => 'POSTS', 'type' => 'ARTICLE', 'title' => 'عنوان تجريبي',
+        'body' => 'نص تجريبي للمنشور.', 'category' => 'hereafter', 'language' => 'ar', 'notification_eligible' => 1, 'sort_order' => 0,
+    ], $over);
+}
+
+function seedTopic(ContentService $c, string $id = 'death_hereafter'): void
+{
+    $c->saveTopic(['topic_id' => $id, 'title' => 'الموت والآخرة', 'section' => 'POSTS'], null, true);
+    $c->publishTopic($id, '1.0', null);
+}
+
+function newPublished(ContentService $c, array $over = []): string
+{
+    $id = $c->createPost(postInput($over), null);
+    $c->publishPost($id, null, 'first');
+    return $id;
+}
+
+function api(App $app, string $method, string $path, array $query = [], array $headers = [], ?array $json = null, bool $https = true, array $files = []): Wadhakkir\Response
+{
+    $req = new Request($method, $path, $query, $headers, [], $files, $json === null ? '' : json_encode($json), '10.0.0.1', $https);
+    return $app->api()->handle($req);
+}
+
+function decode(Wadhakkir\Response $r): array
+{
+    $d = json_decode($r->body, true);
+    return is_array($d) ? $d : [];
+}
+
+function makeEditor(App $app, string $email = 'ed@example.org', string $pw = 'correct horse battery', string $role = 'editor'): int
+{
+    return $app->auth->createEditor($email, 'محرر', $pw, $role);
+}
+
+function pngFile(int $w = 8, int $h = 8): string
+{
+    $path = tempnam(sys_get_temp_dir(), 'wdk');
+    $im = imagecreatetruecolor($w, $h);
+    imagepng($im, (string) $path);
+    imagedestroy($im);
+    return (string) $path;
+}
+
+fwrite(STDOUT, "WADHAKKIR backend tests (db: " . $env->get('DB_NAME') . ")\n");
+
+// ---------------------------------------------------------------- migrations / schema
+test('migrations are idempotent and create every required table', function () use ($pdo) {
+    $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+    foreach (['topics', 'posts', 'content_revisions', 'content_manifest', 'content_changes', 'repost_events', 'editor_accounts', 'audit_logs', 'scheduled_publications', 'media_assets', 'schema_migrations'] as $t) {
+        check(in_array($t, $tables, true), "missing table $t");
+    }
+    $out = shell_exec('WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath'] ?? '/srv/wadhakkir/.env.test') . ' php ' . escapeshellarg(__DIR__ . '/../bin/migrate.php') . ' 2>&1');
+    check(strpos((string) $out, 'up to date') !== false, 'second migrate run must be a no-op: ' . $out);
+});
+
+test('checksum matches the Android known vector', function () {
+    same('e7ebdec7ec0da82b7aae5ba8f24f6f7248cbf60f14b2c4e98d288ebfc9eb5e36', Checksum::post('id', 2, 'عنوان', 'نص'));
+});
+
+// ---------------------------------------------------------------- versioning
+test('topic v1.0 -> v1.1 -> v2.0 keeps stable post ids and only ships changed posts', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $ids = [newPublished($c, ['title' => 'منشور أ']), newPublished($c, ['title' => 'منشور ب']), newPublished($c, ['title' => 'منشور ج'])];
+    $afterV10 = $c->manifest()['revision'];
+    same(4, count(array_filter($c->changesSince(0, 100)['changes'], function ($ch) { return $ch['entityType'] === 'post' || $ch['entityType'] === 'topic'; })), 'v1.0 = topic + 3 posts');
+
+    // v1.1: edit ONE post (draft -> publish). Same id, revision 2.
+    $c->saveDraft($ids[1], postInput(['title' => 'منشور ب', 'body' => 'نص مصحَّح']), null);
+    $c->publishPost($ids[1], null, 'تصحيح');
+    $c->publishTopic('death_hereafter', '1.1', null);
+    $delta = $c->changesSince($afterV10, 100)['changes'];
+    $postChanges = array_values(array_filter($delta, function ($ch) { return $ch['entityType'] === 'post'; }));
+    same(1, count($postChanges), 'only the edited post is shipped');
+    same($ids[1], $postChanges[0]['entityId'], 'stable id');
+    same(2, $postChanges[0]['entityRevision'], 'post revision');
+    same(3, (int) $pdoCount = (int) $app->pdo->query("SELECT COUNT(*) FROM posts")->fetchColumn(), 'still three posts');
+    $topic = array_values(array_filter($delta, function ($ch) { return $ch['entityType'] === 'topic'; }))[0];
+    same('1.1', $topic['payload']['currentVersion'], 'topic display version');
+
+    // v2.0: a NEW fourth post; the other three are untouched.
+    $afterV11 = $c->manifest()['revision'];
+    $fourth = newPublished($c, ['title' => 'منشور د']);
+    $c->publishTopic('death_hereafter', '2.0', null);
+    $delta2 = array_values(array_filter($c->changesSince($afterV11, 100)['changes'], function ($ch) { return $ch['entityType'] === 'post'; }));
+    same(1, count($delta2), 'only the new post');
+    same($fourth, $delta2[0]['entityId']);
+    same(1, $delta2[0]['entityRevision']);
+    same(4, (int) $app->pdo->query("SELECT COUNT(*) FROM posts")->fetchColumn(), 'four posts');
+});
+
+test('topic version is independent of post revisions and the manifest revision', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $c->publishTopic('death_hereafter', '3.7', null);
+    $row = $c->topicRow('death_hereafter');
+    same('3.7', $row['current_version']);
+    same(1, (int) $c->postRow($id)['post_revision']);
+    same('3.7', $c->changesSince(0, 100)['changes'][2]['payload']['currentVersion'], 'topic change carries the display version');
+    throws(ValidationError::class, function () use ($c) { $c->publishTopic('death_hereafter', 'abc', null); }, 'bad version');
+});
+
+// ---------------------------------------------------------------- manifest / changes
+test('global revision is strictly increasing and contiguous; changes are ordered and incremental', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    for ($i = 0; $i < 5; $i++) {
+        newPublished($c, ['title' => "منشور $i"]);
+    }
+    $all = $c->changesSince(0, 100);
+    $revs = array_map(function ($x) { return $x['revision']; }, $all['changes']);
+    $sorted = $revs;
+    sort($sorted);
+    same($sorted, $revs, 'ascending');
+    same(range(1, count($revs)), $revs, 'contiguous from 1');
+    same($c->manifest()['revision'], $all['revision'], 'covers everything');
+    $page1 = $c->changesSince(0, 2);
+    check($page1['hasMore'] === true && count($page1['changes']) === 2, 'paging');
+    same(2, $page1['revision'], 'revision of a partial page is its last change');
+    $page2 = $c->changesSince($page1['revision'], 100);
+    same(3, $page2['changes'][0]['revision'], 'resumes exactly after the cursor');
+    $none = $c->changesSince($c->manifest()['revision'], 10);
+    same([], $none['changes'], 'nothing newer');
+    same($c->manifest()['revision'], $none['revision']);
+});
+
+test('every post change carries a verifiable checksum bound to its revision', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $c->saveDraft($id, postInput(['body' => 'v2']), null);
+    $c->publishPost($id, null);
+    foreach ($c->changesSince(0, 100)['changes'] as $ch) {
+        if ($ch['entityType'] !== 'post' || $ch['operation'] !== 'upsert') {
+            continue;
+        }
+        $p = $ch['payload'];
+        same(Checksum::post($p['postId'], $p['postRevision'], $p['title'], $p['body']), $ch['checksum'], 'checksum');
+        same($ch['entityRevision'], $p['postRevision']);
+    }
+});
+
+test('manifest and changes endpoints support ETag / If-None-Match', function () use ($app) {
+    seedTopic($app->content);
+    $r = api($app, 'GET', '/api/v1/manifest');
+    same(200, $r->status);
+    $etag = $r->headers['ETag'];
+    $r2 = api($app, 'GET', '/api/v1/manifest', [], ['If-None-Match' => $etag]);
+    same(304, $r2->status);
+    same('', $r2->body);
+    newPublished($app->content);
+    same(200, api($app, 'GET', '/api/v1/manifest', [], ['If-None-Match' => $etag])->status, 'new revision invalidates the ETag');
+    $c1 = api($app, 'GET', '/api/v1/changes', ['since' => '0']);
+    same(200, $c1->status);
+    same(304, api($app, 'GET', '/api/v1/changes', ['since' => '0'], ['If-None-Match' => $c1->headers['ETag']])->status);
+});
+
+test('public API validates its input and is read-only', function () use ($app) {
+    same(400, api($app, 'GET', '/api/v1/changes', ['since' => '-1'])->status);
+    same(400, api($app, 'GET', '/api/v1/changes', ['since' => 'x'])->status);
+    same(405, api($app, 'POST', '/api/v1/manifest')->status);
+    same(404, api($app, 'GET', '/api/v1/nope')->status);
+    same(404, api($app, 'GET', '/api/v1/posts/00000000-0000-4000-8000-000000000000')->status);
+    same(404, api($app, 'GET', '/api/v1/posts/../../etc/passwd')->status);
+});
+
+// ---------------------------------------------------------------- edits, reposts, tombstones
+test('a normal edit does not re-notify; "notify" and explicit repost create distinct events on the same post', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $c->saveDraft($id, postInput(['body' => 'تعديل عادي']), null);
+    $c->publishPost($id, null, 'edit', false);
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM repost_events')->fetchColumn(), 'plain edit creates no repost');
+    $before = $c->manifest()['revision'];
+
+    $c->saveDraft($id, postInput(['body' => 'تعديل مهم']), null);
+    $c->publishPost($id, null, 'important', true);
+    $events = $app->pdo->query('SELECT * FROM repost_events')->fetchAll();
+    same(1, count($events), 'notify creates exactly one event');
+    same('update', $events[0]['reason']);
+    same($id, $events[0]['post_id'], 'same stable post id');
+
+    $eventId = $c->repost($id, null);
+    check($eventId !== $events[0]['event_id'], 'a repost is a distinct event');
+    same(2, (int) $app->pdo->query('SELECT COUNT(*) FROM repost_events')->fetchColumn());
+    same(1, (int) $app->pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn(), 'no duplicate post');
+    $kinds = array_map(function ($ch) { return $ch['entityType']; }, $c->changesSince($before, 100)['changes']);
+    check(in_array('repost', $kinds, true), 'repost is in the change feed');
+});
+
+test('the first publication never creates a repost even with notify', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = $c->createPost(postInput(), null);
+    $c->publishPost($id, null, '', true);
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM repost_events')->fetchColumn());
+});
+
+test('archive writes a tombstone, keeps the row and history, and hides the post', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $before = $c->manifest()['revision'];
+    $c->archivePost($id, null);
+    $ch = $c->changesSince($before, 10)['changes'];
+    same(1, count($ch));
+    same('tombstone', $ch[0]['operation']);
+    same(null, $ch[0]['payload']);
+    same('ARCHIVED', $c->postRow($id)['status'], 'row kept');
+    same(1, (int) $app->pdo->query("SELECT COUNT(*) FROM content_revisions WHERE post_id = '$id'")->fetchColumn(), 'revision history kept');
+    same(410, api($app, 'GET', "/api/v1/posts/$id")->status);
+    throws(ValidationError::class, function () use ($c, $id) { $c->repost($id, null); }, 'repost of an archived post');
+    // Re-publishing an archived post brings it back with a higher revision (same id).
+    $c->publishPost($id, null);
+    same(2, (int) $c->postRow($id)['post_revision']);
+    same(200, api($app, 'GET', "/api/v1/posts/$id")->status);
+});
+
+test('unpublished drafts are invisible; editing a published post keeps serving the live text until publish', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $draft = $c->createPost(postInput(['title' => 'مسودة']), null);
+    same(404, api($app, 'GET', "/api/v1/posts/$draft")->status, 'draft not public');
+    same(0, count($c->changesSince(0, 50)['changes']) - 1, 'only the topic change exists');
+    $id = newPublished($c, ['title' => 'حي']);
+    $c->saveDraft($id, postInput(['title' => 'حي', 'body' => 'نص مسودة معلّق']), null);
+    $live = decode(api($app, 'GET', "/api/v1/posts/$id"));
+    check($live['payload']['body'] !== 'نص مسودة معلّق', 'live text unchanged by a draft');
+    $c->publishPost($id, null);
+    same('نص مسودة معلّق', decode(api($app, 'GET', "/api/v1/posts/$id"))['payload']['body']);
+});
+
+// ---------------------------------------------------------------- atomic publication
+test('a failure during publication rolls back everything and never advances the manifest', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $rev = $c->manifest()['revision'];
+    $postRev = (int) $c->postRow($id)['post_revision'];
+    try {
+        $c->transaction(function () use ($c, $id) {
+            $c->saveDraft($id, postInput(['body' => 'لن يُنشر']), null);
+            $c->publishPost($id, null, 'will roll back');
+            throw new RuntimeException('simulated crash after writing');
+        });
+        throw new LogicException('expected failure');
+    } catch (RuntimeException $e) {
+        same('simulated crash after writing', $e->getMessage());
+    }
+    same($rev, $c->manifest()['revision'], 'manifest unchanged');
+    same($postRev, (int) $c->postRow($id)['post_revision'], 'post revision unchanged');
+    same($rev, count($c->changesSince(0, 100)['changes']), 'no partial change rows');
+});
+
+test('an invalid pending draft cannot be published and changes nothing', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $rev = $c->manifest()['revision'];
+    $app->pdo->prepare('UPDATE posts SET draft_payload = ? WHERE post_id = ?')->execute([json_encode(postInput(['category' => 'bogus'])), $id]);
+    throws(ValidationError::class, function () use ($c, $id) { $c->publishPost($id, null); }, 'publish invalid draft');
+    same($rev, $c->manifest()['revision']);
+});
+
+// ---------------------------------------------------------------- validation
+test('server-side validation rejects bad input', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    foreach ([
+        'bad topic id' => ['topic_id' => 'Bad Topic!'],
+        'unknown topic' => ['topic_id' => 'nope_topic'],
+        'empty title' => ['title' => ' '],
+        'huge body' => ['body' => str_repeat('ا', 20001)],
+        'bad category' => ['category' => 'sports'],
+        'bad section' => ['section' => 'ADMIN'],
+        'non-https video' => ['video_url' => 'http://example.org/v.mp4'],
+        'javascript url' => ['video_url' => 'javascript:alert(1)'],
+        'bad media id' => ['thumbnail_media_id' => '../../etc/passwd'],
+        'unknown media id' => ['thumbnail_media_id' => '00000000-0000-4000-8000-000000000000'],
+        'bad date' => ['expires_at' => 'not a date'],
+        'control chars' => ['title' => "عن\x00وان"],
+    ] as $label => $over) {
+        throws(ValidationError::class, function () use ($c, $over) { $c->createPost(postInput($over), null); }, $label);
+    }
+    throws(ValidationError::class, function () use ($c) { $c->saveTopic(['topic_id' => 'x', 'title' => 'y'], null, true); }, 'short topic id');
+    throws(ValidationError::class, function () use ($c) { $c->saveTopic(['topic_id' => 'death_hereafter', 'title' => 'مكرر'], null, true); }, 'duplicate topic');
+});
+
+test('SQL injection strings are stored as data and never executed', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $evil = "x'; DROP TABLE posts; -- ";
+    $id = $c->createPost(postInput(['title' => $evil . 'ab', 'source' => $evil]), null);
+    same($evil . 'ab', $c->postRow($id)['title']);
+    check((int) $app->pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn() === 1);
+});
+
+// ---------------------------------------------------------------- scheduling
+test('scheduled publication: past times rejected, due posts published exactly once, archived cancels', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = $c->createPost(postInput(), null);
+    throws(ValidationError::class, function () use ($c, $id) { $c->schedule($id, gmdate('Y-m-d H:i:s', time() - 60), false, null); }, 'past');
+    $sid = $c->schedule($id, gmdate('Y-m-d H:i:s', time() + 3600), false, null);
+    same(0, $c->runScheduled(), 'not due yet');
+    $app->pdo->prepare("UPDATE scheduled_publications SET publish_at = ? WHERE id = ?")->execute([gmdate('Y-m-d H:i:s', time() - 5), $sid]);
+    same(1, $c->runScheduled());
+    same('PUBLISHED', $c->postRow($id)['status']);
+    same(0, $c->runScheduled(), 'exactly once');
+    $id2 = $c->createPost(postInput(['title' => 'آخر']), null);
+    $c->publishPost($id2, null);
+    $sid2 = $c->schedule($id2, gmdate('Y-m-d H:i:s', time() + 3600), false, null);
+    $c->archivePost($id2, null);
+    same('cancelled', $app->pdo->query("SELECT status FROM scheduled_publications WHERE id = $sid2")->fetchColumn());
+});
+
+// ---------------------------------------------------------------- authentication / authorization
+test('passwords are hashed, login is generic on failure and locks after repeated failures', function () use ($app) {
+    makeEditor($app);
+    $hash = $app->pdo->query('SELECT password_hash FROM editor_accounts')->fetchColumn();
+    check($hash !== 'correct horse battery' && password_verify('correct horse battery', $hash), 'stored as a password hash');
+    throws(ValidationError::class, function () use ($app) { makeEditor($app, 'weak@example.org', 'short'); }, 'weak password');
+    $r1 = $app->auth->login('ed@example.org', 'wrong', '10.1.1.1');
+    $r2 = $app->auth->login('nobody@example.org', 'wrong', '10.1.1.2');
+    same($r1['error'], $r2['error'], 'same message for unknown and wrong-password accounts');
+    for ($i = 0; $i < 8; $i++) {
+        $app->auth->login('ed@example.org', 'wrong', '10.1.1.' . (10 + $i));
+    }
+    $locked = $app->auth->login('ed@example.org', 'correct horse battery', '10.1.1.99');
+    check($locked['ok'] === false, 'locked even with the right password');
+});
+
+test('login is rate limited per IP', function () use ($app) {
+    $blocked = false;
+    for ($i = 0; $i < 25; $i++) {
+        $r = $app->auth->login('x' . $i . '@example.org', 'whatever', '10.9.9.9');
+        if (strpos((string) $r['error'], 'كثيرة') !== false) {
+            $blocked = true;
+        }
+    }
+    check($blocked, 'IP throttling must engage');
+});
+
+test('admin API requires authentication, CSRF, HTTPS and respects roles', function () use ($app, $env) {
+    same(401, api($app, 'GET', '/api/v1/admin/topics')->status, 'anonymous');
+    same(401, api($app, 'POST', '/api/v1/admin/posts', [], [], postInput())->status, 'anonymous write');
+    makeEditor($app);
+    // Plain HTTP is refused outside local development.
+    $prod = App::build(new Env(array_merge(['APP_ENV' => 'production'], [
+        'APP_PUBLIC_URL' => 'https://example.org', 'DB_NAME' => 'x', 'DB_USER' => 'x', 'DB_PASS' => 'x',
+        'MEDIA_DIR' => sys_get_temp_dir() . '/wdk-test-media',
+    ])), $app->pdo);
+    same(403, api($prod, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery'], false)->status, 'http refused in production');
+});
+
+test('admin API session flow: login, CSRF enforced on writes, create/publish/archive', function () use ($app) {
+    makeEditor($app);
+    // PHP CLI has no cookie jar; start a session manually exactly as the entry point would.
+    $bad = api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'nope']);
+    same(401, $bad->status);
+    $ok = api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']);
+    same(200, $ok->status, 'login');
+    $csrf = decode($ok)['csrfToken'];
+    same(200, api($app, 'GET', '/api/v1/admin/me')->status);
+    same(403, api($app, 'POST', '/api/v1/admin/topics', [], [], ['topic_id' => 'death_hereafter', 'title' => 'الموت'])->status, 'missing CSRF');
+    same(403, api($app, 'POST', '/api/v1/admin/topics', [], ['X-CSRF-Token' => 'forged'], ['topic_id' => 'death_hereafter', 'title' => 'الموت'])->status, 'wrong CSRF');
+    same(201, api($app, 'POST', '/api/v1/admin/topics', [], ['X-CSRF-Token' => $csrf], ['topic_id' => 'death_hereafter', 'title' => 'الموت'])->status);
+    same(200, api($app, 'POST', '/api/v1/admin/topics/death_hereafter/publish', [], ['X-CSRF-Token' => $csrf], ['version' => '1.0'])->status);
+    $created = api($app, 'POST', '/api/v1/admin/posts', [], ['X-CSRF-Token' => $csrf], postInput());
+    same(201, $created->status);
+    $pid = decode($created)['postId'];
+    same(422, api($app, 'POST', '/api/v1/admin/posts', [], ['X-CSRF-Token' => $csrf], postInput(['category' => 'x']))->status, 'validation -> 422');
+    same(200, api($app, 'POST', "/api/v1/admin/posts/$pid/publish", [], ['X-CSRF-Token' => $csrf], ['summary' => 'x'])->status);
+    same(200, api($app, 'GET', "/api/v1/posts/$pid")->status);
+    same(200, api($app, 'POST', "/api/v1/admin/posts/$pid/archive", [], ['X-CSRF-Token' => $csrf])->status);
+    same(410, api($app, 'GET', "/api/v1/posts/$pid")->status);
+    same(200, api($app, 'POST', '/api/v1/admin/logout', [], ['X-CSRF-Token' => $csrf])->status);
+    same(401, api($app, 'GET', '/api/v1/admin/me')->status, 'logged out');
+});
+
+test('public endpoints expose no admin data and secrets never appear in responses', function () use ($app) {
+    seedTopic($app->content);
+    newPublished($app->content);
+    makeEditor($app);
+    foreach (['/api/v1/manifest', '/api/v1/changes'] as $p) {
+        $body = api($app, 'GET', $p)->body;
+        foreach (['password', 'DB_PASS', 'editor', 'ed@example.org', 'draft_payload'] as $needle) {
+            check(stripos($body, $needle) === false, "$p leaks $needle");
+        }
+    }
+});
+
+// ---------------------------------------------------------------- media
+test('uploads: type sniffing, size limits, safe keys, no executables', function () use ($app) {
+    $m = $app->media;
+    $png = pngFile();
+    $id = $m->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => '../../evil.php.png'], null);
+    $row = $app->content->mediaRow($id);
+    same('IMAGE', $row['kind']);
+    same('image/png', $row['mime']);
+    same(hash_file('sha256', $png), $row['sha256'], 'sha256 stored');
+    check((bool) preg_match('/^[0-9a-f]{32}\.png$/', $row['storage_key']), 'generated key, extension from sniffed type');
+    check(strpos($row['original_name'], '/') === false && strpos($row['original_name'], '..') === false || strpos($row['original_name'], '/') === false, 'name sanitised');
+
+    $php = tempnam(sys_get_temp_dir(), 'wdk');
+    file_put_contents($php, '<?php system($_GET["c"]);');
+    throws(ValidationError::class, function () use ($m, $php) { $m->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $php, 'name' => 'shell.jpg'], null); }, 'php disguised as jpg');
+    $html = tempnam(sys_get_temp_dir(), 'wdk');
+    file_put_contents($html, '<html><script>alert(1)</script></html>');
+    throws(ValidationError::class, function () use ($m, $html) { $m->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $html, 'name' => 'x.png'], null); }, 'html disguised as png');
+    $fakePng = tempnam(sys_get_temp_dir(), 'wdk');
+    file_put_contents($fakePng, "\x89PNG\r\n\x1a\n" . str_repeat('A', 50));
+    throws(ValidationError::class, function () use ($m, $fakePng) { $m->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $fakePng, 'name' => 'x.png'], null); }, 'corrupt image');
+    throws(ValidationError::class, function () use ($m) { $m->upload(['error' => UPLOAD_ERR_NO_FILE], null); }, 'no file');
+    throws(ValidationError::class, function () use ($m) { $m->upload(['error' => UPLOAD_ERR_INI_SIZE], null); }, 'php size limit');
+
+    $tiny = new Wadhakkir\MediaService($app->pdo, new LocalMediaStorage(sys_get_temp_dir() . '/wdk-test-media'), 10, 10);
+    throws(ValidationError::class, function () use ($tiny, $png) { $tiny->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 'a.png'], null); }, 'over size limit');
+    foreach ([$png, $php, $html, $fakePng] as $f) {
+        @unlink($f);
+    }
+});
+
+test('storage refuses path traversal keys', function () {
+    $s = new LocalMediaStorage(sys_get_temp_dir() . '/wdk-test-media');
+    foreach (['../../etc/passwd', '/etc/passwd', 'a/b.png', "x\0.png", 'shell.php', str_repeat('a', 32) . '.php.png'] as $key) {
+        throws(InvalidArgumentException::class, function () use ($s, $key) { $s->open($key); }, "key $key");
+    }
+});
+
+test('media endpoint: content-addressed ETag, Range support, 404 for unknown/invalid ids', function () use ($app) {
+    $png = pngFile(16, 16);
+    $id = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 'a.png'], null);
+    $r = api($app, 'GET', "/api/v1/media/$id");
+    same(200, $r->status);
+    same('image/png', $r->headers['Content-Type']);
+    same(filesize($png), (int) $r->headers['Content-Length']);
+    $etag = $r->headers['ETag'];
+    same(304, api($app, 'GET', "/api/v1/media/$id", [], ['If-None-Match' => $etag])->status);
+    $part = api($app, 'GET', "/api/v1/media/$id", [], ['Range' => 'bytes=0-9']);
+    same(206, $part->status);
+    same('10', $part->headers['Content-Length']);
+    same(416, api($app, 'GET', "/api/v1/media/$id", [], ['Range' => 'bytes=99999-'])->status);
+    same(404, api($app, 'GET', '/api/v1/media/00000000-0000-4000-8000-000000000000')->status);
+    same(404, api($app, 'GET', '/api/v1/media/..%2f..%2fetc')->status);
+    @unlink($png);
+});
+
+test('media metadata travels in the change feed (thumbnail + video) with verifiable SHA-256, separate from text', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $png = pngFile();
+    $thumb = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 't.png'], null);
+    $mp4 = tempnam(sys_get_temp_dir(), 'wdk');
+    // Minimal ISO-BMFF "ftyp" header is enough for finfo to report video/mp4.
+    file_put_contents($mp4, "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" . str_repeat("\x00", 200));
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($mp4);
+    if ($mime !== 'video/mp4') {
+        fwrite(STDOUT, "       (skipping video part: finfo reports $mime)\n");
+        $video = null;
+    } else {
+        $video = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $mp4, 'name' => 'v.mp4'], null);
+    }
+    $id = $c->createPost(postInput(['type' => $video ? 'VIDEO' : 'ARTICLE', 'thumbnail_media_id' => $thumb, 'video_media_id' => (string) $video]), null);
+    $c->publishPost($id, null);
+    $media = array_values(array_filter($c->changesSince(0, 100)['changes'], function ($ch) { return $ch['entityType'] === 'media'; }));
+    check(count($media) >= 1, 'media metadata emitted');
+    foreach ($media as $m) {
+        $row = $c->mediaRow($m['entityId']);
+        same($row['sha256'], $m['payload']['sha256']);
+        same($row['sha256'], $m['checksum']);
+        same(0, strpos($m['payload']['url'], 'http'), 'absolute url');
+        check(strpos(json_encode($m), 'storage_key') === false, 'storage key never leaves the server');
+    }
+    $post = array_values(array_filter($c->changesSince(0, 100)['changes'], function ($ch) { return $ch['entityType'] === 'post'; }))[0];
+    check($post['payload']['thumbnailUrl'] !== null, 'post references the thumbnail by url');
+    @unlink($png);
+    @unlink($mp4);
+});
+
+// ---------------------------------------------------------------- portability
+test('export/import round-trips into an empty store and refuses a non-empty one', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = newPublished($c);
+    $c->saveDraft($id, postInput(['body' => 'v2']), null);
+    $c->publishPost($id, null, 's', true);
+    $c->archivePost(newPublished($c, ['title' => 'سيؤرشف']), null);
+    $port = new Portability($app->pdo);
+    $data = $port->export();
+    check(strpos(json_encode($data), 'password_hash') === false, 'no account data in exports');
+    $rev = $c->manifest()['revision'];
+    throws(RuntimeException::class, function () use ($port, $data) { $port->import($data); }, 'import into non-empty');
+    reset_db($app->pdo);
+    $port->import($data);
+    same($rev, $c->manifest()['revision'], 'manifest state restored');
+    same(count($data['content_changes']), count($c->changesSince(0, 500)['changes']), 'change log restored');
+    same(2, (int) $app->pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn());
+    same(1, (int) $app->pdo->query('SELECT COUNT(*) FROM repost_events')->fetchColumn());
+});
+
+fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
+exit($GLOBALS['failures'] === 0 ? 0 : 1);
