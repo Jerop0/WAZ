@@ -4,7 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.notifications.NotificationAccess
+import com.wadhakkir.feature.reminder.data.GeneralStream
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
+import com.wadhakkir.feature.reminder.data.ReminderPayload
+import com.wadhakkir.feature.reminder.data.ReminderPresenter
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
@@ -41,6 +44,8 @@ class ReminderViewModel(
     private val repository: ReminderRepository,
     private val scheduler: ReminderAlarmScheduler,
     private val notifier: ReminderNotifier,
+    private val stream: GeneralStream? = null,
+    private val presenter: ReminderPresenter? = null,
 ) : AndroidViewModel(application) {
 
     private val _message = MutableStateFlow<String?>(null)
@@ -218,13 +223,20 @@ class ReminderViewModel(
     fun testPreview() {
         viewModelScope.launch {
             try {
-                val settings = repository.settings.first()
-                val state = repository.rotationState.first()
-                val sentence = repository.nextSentence(settings, state)
-                val shown = notifier.showReminder(
-                    sentence,
-                    channel = ReminderNotifier.CHANNEL_REPEATING,
-                    isPreview = true,
+                // Preview the post the general stream would choose next (posts only; never a sentence).
+                // Nothing is recorded as delivered, so the real rotation is unaffected.
+                val c = stream?.next(System.currentTimeMillis())?.candidate
+                if (c == null || presenter == null) {
+                    _message.value = "لا يوجد منشور منشور متاح للمعاينة بعد. زامن المحتوى أولًا."
+                    return@launch
+                }
+                val shown = presenter.present(
+                    ReminderPayload(
+                        title = c.title, body = c.body, categoryLabel = c.category.labelAr, route = c.route,
+                        actionLabel = c.actionLabel, channel = ReminderNotifier.CHANNEL_REPEATING,
+                        hasVideo = c.hasVideo, thumbnailPath = c.thumbnailPath, fullBody = c.fullBody,
+                        videoPath = c.videoPath, videoPending = c.videoPending,
+                    ),
                 )
                 _message.value = if (shown) "تم إرسال معاينة التذكير." else "تعذّر إرسال المعاينة. تحقق من إذن الإشعارات والقناة."
             } catch (e: Exception) {

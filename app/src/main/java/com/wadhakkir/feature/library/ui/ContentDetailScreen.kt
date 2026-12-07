@@ -156,11 +156,11 @@ private fun LocalDeliveryCard(d: LocalDeliveryInfo, item: ContentItemEntity) {
                         "تكرار ${WaDates.formatFullDate(r.atMs)}: " + when (r.reason) {
                             RepeatReason.EXPLICIT_REPOST -> "أعاد المحرر إرساله (حدث إرسال جديد)."
                             RepeatReason.RECYCLED_AFTER_COOLDOWN -> "لم يتوفر محتوى جديد فأُعيد بعد انتهاء فترة التهدئة."
-                            RepeatReason.LAST_RESORT_REPEAT -> "المحتوى المتاح قليل فأُعيد كحلّ أخير بعد الحد الأدنى من الفاصل."
+                            RepeatReason.LAST_RESORT_REPEAT -> "أُعيد قبل انتهاء فترة التهدئة (سلوك إصدار سابق من التطبيق؛ لم يعد يحدث)."
                         },
                     )
                 }
-                if (s.historyMayBeTruncated) add("يحتفظ الجهاز بآخر ٤٠٠ إشعار فقط؛ قد تكون مرات أقدم غير مسجّلة.")
+                if (s.historyMayBeTruncated) add("سجلّ هذا الجهاز غير مكتمل لما قبل تاريخ معيّن (إصدار سابق كان يحتفظ بآخر ٤٠٠ إشعار فقط، أو مضت سنة)؛ قد تكون مرات أقدم غير مسجّلة.")
             }
             lines.forEach { line -> Text(line, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary) }
         }

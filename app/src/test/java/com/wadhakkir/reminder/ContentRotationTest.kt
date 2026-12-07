@@ -190,10 +190,8 @@ class ContentRotationTest {
     fun recyclesOnlyAfterTheUnseenPoolIsExhaustedAndOnlyAfterTheLongCooldown() {
         val items = listOf(cand("a", RotationCategory.ADHKAR), cand("b", RotationCategory.ADHKAR))
         val history = listOf(record(items[1], 2 * day), record(items[0], 1 * day))
-        // Both seen, but only 3 days ago: still inside the 14-day recycle cooldown. With the last-resort
-        // fallback disabled (huge minimum gap) nothing is recycled yet.
-        val noFallback = RotationConfig(minRepeatGapMs = 1000 * day)
-        assertNull(ContentRotation.select(items, history, 4 * day, noFallback, Random(1)))
+        // Both seen, but only 3 days ago: still inside the 14-day recycle cooldown, so nothing is recycled.
+        assertNull(ContentRotation.select(items, history, 4 * day, random = Random(1)))
         // After the cooldown, one is recycled (never the most recent delivery).
         val sel = ContentRotation.select(items, history, 20 * day, random = Random(1))!!
         assertTrue(sel.recycled)
@@ -201,16 +199,15 @@ class ContentRotationTest {
     }
 
     @Test
-    fun neverGoesSilentWhenTheWholeLibraryWasShownRecently() {
+    fun staysSilentRatherThanRepeatingInsideTheRecycleCooldown() {
         val items = (1..6).map { cand("a$it", RotationCategory.ADHKAR) }
-        // All six delivered 1..6 days ago (inside the 14-day cooldown) - the oldest half is reused.
+        // All six delivered 1..6 days ago (inside the 14-day cooldown): no short "last resort" repeat.
         val history = items.mapIndexed { i, c -> record(c, 30 * day - (6 - i) * day) }.reversed()
-        val sel = ContentRotation.select(items, history, 30 * day, random = Random(5))!!
+        assertNull(ContentRotation.select(items, history, 30 * day, random = Random(5)))
+        // Once the oldest passes the cooldown it may return, and only that one.
+        val sel = ContentRotation.select(items, history, 30 * day - 6 * day + 14 * day, random = Random(5))!!
         assertTrue(sel.recycled)
-        assertTrue(sel.candidate.postId in setOf("a1", "a2", "a3"))
-        // But never within the minimum repeat gap.
-        val tooFresh = listOf(record(items[0], 30 * day - minute), record(items[1], 30 * day - 2 * minute))
-        assertNull(ContentRotation.select(items.take(2), tooFresh, 30 * day, random = Random(5)))
+        assertEquals("a1", sel.candidate.postId)
     }
 
     @Test

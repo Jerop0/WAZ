@@ -27,15 +27,7 @@ object ReminderDependencies {
     @Volatile
     var contentProvider: ContentNotificationProvider? = null
 
-    /**
-     * Optional bridge to the user's preferred Quran ayat ("أولوية التذكير"). When set and the
-     * user has marked any ayah, those coherent passages are blended into the reminder pool with a
-     * higher chance than ordinary content. Null simply means no ayah is offered.
-     */
-    @Volatile
-    var quranProvider: com.wadhakkir.feature.quran.data.QuranNotificationProvider? = null
-
-    /** The general rotating stream (adhkar / prayer / hereafter / work-rizq / intention + posts). */
+    /** The general rotating stream: published posts only in this release. */
     @Volatile
     var generalStream: GeneralStream? = null
 

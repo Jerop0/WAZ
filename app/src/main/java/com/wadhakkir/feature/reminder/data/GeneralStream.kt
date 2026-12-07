@@ -4,48 +4,37 @@ import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentSection
-import com.wadhakkir.feature.content.data.ContentType
 import com.wadhakkir.feature.content.data.MediaState
-import com.wadhakkir.feature.quran.data.QuranNotificationProvider
-import com.wadhakkir.feature.reminder.domain.ContentCategoryMapper
 import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryQueue
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
 import com.wadhakkir.feature.reminder.domain.RotationCategory
 import com.wadhakkir.feature.reminder.domain.RotationSelection
-import com.wadhakkir.feature.reminder.domain.SentenceCategory
-import kotlinx.coroutines.flow.first
 import kotlin.random.Random
 
 /**
- * The GENERAL rotating notification stream. It gathers candidates and lets [ContentRotation] choose
- * with weighted categories (published posts 60% by default), persistent history, cooldowns and a
- * deferred queue.
+ * The GENERAL rotating notification stream.
  *
- * Sources, all local:
- * - Room content items (posts, intentions, good character), synced from the content platform.
- * - Ayat the user explicitly prioritised for reminders (opt-in, bundled Quran text, verbatim).
- * - The legacy 100-sentence catalog, only when the user explicitly enables it.
+ * In this release its ONLY source is published, notification-eligible posts from the local Room
+ * content library (synced from the content platform; every post has a stable post id). There are no
+ * sentence, Quran-ayah, adhkar or prayer-lesson candidates here, whatever older settings say: the
+ * legacy sentence catalog and the preferred-ayat list are preserved on the device but never read by
+ * this stream. Prayer alerts and morning/evening/sleep adhkar are separate, fixed alarms.
  *
- * Deliberately NOT sources: raw adhkar (they are recited in the adhkar reader and announced by the
- * contextual morning/evening/sleep alarms) and prayer lessons (shown only with the matching
- * pre-prayer alert). It never queries the network.
+ * Selection is 100% posts: rotation by topic, no repeat inside the recycle cooldown, deferred queue
+ * after bulk syncs, history in Room. It never queries the network.
  */
 class GeneralStream(
     private val history: NotificationHistoryStore,
     private val content: ContentLibraryRepository,
-    private val reminders: ReminderRepository,
-    private val quran: () -> QuranNotificationProvider?,
     private val prefs: ReminderPreferencesRepository,
 ) {
+    /** Published, eligible posts only. */
     suspend fun candidates(nowMs: Long): List<RotationCandidate> {
         val settings = prefs.contentNotificationSettingsOnce()
-        val out = ArrayList<RotationCandidate>()
-        out += quranCandidates()
-        if (history.prefsOnce().legacySentences) out += sentenceCandidates()
-        if (settings.includeContent) out += contentCandidates(settings.enabledTypes(), nowMs)
-        return out
+        if (!settings.includeContent) return emptyList()
+        return contentCandidates(settings.enabledTypes(), nowMs)
     }
 
     /** The next item to deliver, or null when nothing at all is deliverable. */
@@ -53,7 +42,7 @@ class GeneralStream(
         val rotationPrefs = history.prefsOnce()
         val queue = history.queue()
         val pool = DeliveryQueue.applyGates(candidates(nowMs), queue)
-        val selection = ContentRotation.select(pool, history.history(), nowMs, rotationPrefs.toConfig(), random)
+        val selection = ContentRotation.select(pool, history.history(nowMs), nowMs, rotationPrefs.toPostsOnlyConfig(), random)
         if (queue.isNotEmpty()) history.saveQueue(DeliveryQueue.prune(queue, nowMs))
         return selection
     }
@@ -76,7 +65,7 @@ class GeneralStream(
         if (freshKeys.isEmpty()) return
         val keys = freshKeys.toSet()
         val fresh = candidates(nowMs).filter { it.dedupeKey in keys }
-        val planned = DeliveryQueue.plan(fresh, history.queue(), history.history(), nowMs)
+        val planned = DeliveryQueue.plan(fresh, history.queue(), history.history(nowMs), nowMs)
         history.saveQueue(planned)
     }
 
@@ -94,12 +83,13 @@ class GeneralStream(
 
     /** Local delivery facts of one post (all its keys, reposts included), with why it was repeated. */
     suspend fun deliverySummaryOf(postId: String): com.wadhakkir.feature.reminder.domain.PostDeliverySummary {
-        val all = history.history()
+        val records = history.historyOf(postId)
+        val incompleteBefore = history.incompleteBeforeMs()
         return com.wadhakkir.feature.reminder.domain.DeliveryExplanation.summarize(
-            records = all.filter { it.postId == postId },
-            config = history.prefsOnce().toConfig(),
-            historyCapacity = NotificationHistoryStore.MAX_HISTORY,
-            totalHistorySize = all.size,
+            records = records,
+            config = history.prefsOnce().toPostsOnlyConfig(),
+            // Only honest when nothing older could have been dropped.
+            historyMayBeTruncated = incompleteBefore != null,
         )
     }
 
@@ -111,35 +101,6 @@ class GeneralStream(
     suspend fun distribution(): Map<RotationCategory, Double> = ContentRotation.distribution(history.history())
 
     // --- sources -------------------------------------------------------------------------------
-
-    private suspend fun quranCandidates(): List<RotationCandidate> =
-        quran()?.candidates().orEmpty().map { c ->
-            RotationCandidate(
-                ref = c.ref,
-                postId = c.ref, // "AYAH:surah:ayah" is already stable
-                category = RotationCategory.ADHKAR, // remembrance the user explicitly prioritised
-                title = c.title,
-                body = c.body,
-                route = c.route.orEmpty().ifBlank { "daily_quran" },
-                actionLabel = "فتح المصحف",
-            )
-        }
-
-    private suspend fun sentenceCandidates(): List<RotationCandidate> {
-        val filter = reminders.settings.first().categoryFilter
-        return reminders.eligiblePool(filter).map { s ->
-            val intention = s.category == SentenceCategory.INTENTION
-            RotationCandidate(
-                ref = "SENTENCE:${s.ref}",
-                postId = "sentence-${s.ref}",
-                category = if (intention) RotationCategory.INTENTION else RotationCategory.HEREAFTER,
-                title = if (intention) "تذكير بالنية" else "تذكير بالآخرة",
-                body = s.text,
-                route = "reminder",
-                actionLabel = "فتح",
-            )
-        }
-    }
 
     private suspend fun contentCandidates(enabledTypes: Set<String>, nowMs: Long): List<RotationCandidate> {
         val reposts = content.reposts().groupBy { it.postId }.mapValues { (_, v) -> v.maxBy { it.createdAtMs }.eventId }
@@ -166,7 +127,8 @@ class GeneralStream(
                 postId = postId,
                 revision = item.postRevision,
                 topicId = item.topicId,
-                category = ContentCategoryMapper.categoryOf(item.section, item.topicId, item.notifyCategory),
+                // One source, one category: topic rotation does the variety, not a 60/40 category split.
+                category = RotationCategory.POST,
                 title = title,
                 body = body,
                 route = "content/${item.id}",

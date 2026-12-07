@@ -19,7 +19,7 @@ data class PostDeliverySummary(
     val lastRevision: Int?,
     val lastRepostEventId: String?,
     val repeats: List<RepeatExplanation>,
-    /** The local history keeps only the most recent deliveries, so older ones may be missing. */
+    /** Older deliveries may be missing (the retired 400-entry history, or the 365-day retention). */
     val historyMayBeTruncated: Boolean,
 )
 
@@ -31,8 +31,7 @@ object DeliveryExplanation {
     fun summarize(
         records: List<DeliveryRecord>,
         config: RotationConfig = RotationConfig(),
-        historyCapacity: Int = 400,
-        totalHistorySize: Int = records.size,
+        historyMayBeTruncated: Boolean = false,
     ): PostDeliverySummary {
         val ordered = records.sortedBy { it.deliveredAtMs }
         val repeats = ordered.zipWithNext().map { (prev, next) ->
@@ -50,7 +49,7 @@ object DeliveryExplanation {
             lastRevision = last?.revision,
             lastRepostEventId = last?.repostEventId,
             repeats = repeats,
-            historyMayBeTruncated = totalHistorySize >= historyCapacity,
+            historyMayBeTruncated = historyMayBeTruncated,
         )
     }
 }

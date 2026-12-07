@@ -171,13 +171,11 @@ class AppContainer(context: Context) {
     val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
 
     /** Local-only delivery history, deferred queue and category switches of the general stream. */
-    val notificationHistoryStore: NotificationHistoryStore = NotificationHistoryStore(context)
+    val notificationHistoryStore: NotificationHistoryStore = NotificationHistoryStore(context, database.deliveryHistoryDao())
 
     val generalStream: GeneralStream = GeneralStream(
         history = notificationHistoryStore,
         content = contentLibraryRepository,
-        reminders = reminderRepository,
-        quran = { ReminderDependencies.quranProvider },
         prefs = reminderPrefs,
     )
 

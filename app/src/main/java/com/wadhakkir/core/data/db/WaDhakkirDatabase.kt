@@ -54,7 +54,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
  * for every schema change. Destructive fallback is never enabled.
  *
  * History: v1 purpose · v2 +isArchived +sortOrder · v3 +priority +targetDateMs
- * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite · v11 content library · v12 daily_accountability · v13 hadith · v14 quran text · v15 quran_bookmark · v16 prayer-learning topics · v17 character_neighbors topic · v18 +content_item.videoUrl · v19 +content_item.notifyEligible · v20 versioned content platform (+content_item post revision/status/media columns, +content_topic version columns, new content_sync_state, content_repost, content_media) · v21 hadith provenance (+hadithKey, isnad, book/chapter, takhrij, grader, grading reference, variant group, verification status/date/reviewer) · v22 drop quran_ayah (the Quran is read only from the official Mushaf pages; sura names, bookmarks and reading position are kept).
+ * +isCompleted +completedAtMs, new purpose_reflection table · v4 new task, task_completion · v5 +task.untilEpochDay +task.seriesParentId, new task_skip · v6 new saved_ayah · v7 new focus_session · v8 new availability · v9 new protected_day tables · v10 new prayer_time, daily_quran, dhikr, learning_resource, reminder_user_sentence, reminder_favorite · v11 content library · v12 daily_accountability · v13 hadith · v14 quran text · v15 quran_bookmark · v16 prayer-learning topics · v17 character_neighbors topic · v18 +content_item.videoUrl · v19 +content_item.notifyEligible · v20 versioned content platform (+content_item post revision/status/media columns, +content_topic version columns, new content_sync_state, content_repost, content_media) · v21 hadith provenance (+hadithKey, isnad, book/chapter, takhrij, grader, grading reference, variant group, verification status/date/reviewer) · v22 drop quran_ayah (the Quran is read only from the official Mushaf pages; sura names, bookmarks and reading position are kept) · v23 notification_delivery (general-stream delivery history moved from a 400-entry DataStore string to Room).
  */
 @Database(
     entities = [
@@ -81,11 +81,12 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         HadithEntity::class,
         QuranSurahEntity::class,
         QuranBookmarkEntity::class,
+        com.wadhakkir.feature.reminder.data.DeliveryHistoryEntity::class,
         ContentSyncStateEntity::class,
         ContentRepostEntity::class,
         ContentMediaEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -107,6 +108,7 @@ abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun hadithDao(): HadithDao
     abstract fun quranTextDao(): QuranTextDao
     abstract fun quranBookmarkDao(): QuranBookmarkDao
+    abstract fun deliveryHistoryDao(): com.wadhakkir.feature.reminder.data.DeliveryHistoryDao
 
     companion object {
         const val NAME = "wadhakkir.db"

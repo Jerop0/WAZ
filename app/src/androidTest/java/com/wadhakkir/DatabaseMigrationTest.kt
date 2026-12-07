@@ -167,12 +167,19 @@ class DatabaseMigrationTest {
                 listOf(com.wadhakkir.feature.quran.data.QuranSurahEntity(1, "الفاتحة", 7)),
             )
             assertEquals(1, db.quranTextDao().surahCount())
+            // v23 delivery history (Room).
+            db.deliveryHistoryDao().insert(
+                com.wadhakkir.feature.reminder.data.DeliveryHistoryEntity(
+                    postId = "p1", revision = 1, topicId = "t", category = "POST", deliveredAtMs = 5, repostEventId = null, dedupeKey = "p1",
+                ),
+            )
+            assertEquals(1, db.deliveryHistoryDao().latestPerKey().size)
             // v15 quran bookmarks.
             db.quranBookmarkDao().insert(
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(22, db.openHelper.readableDatabase.version)
+            assertEquals(23, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -209,7 +216,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(22, db.openHelper.readableDatabase.version)
+            assertEquals(23, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -248,7 +255,7 @@ class DatabaseMigrationTest {
             db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type='table' AND name='quran_ayah'").use {
                 assertEquals(0, it.count)
             }
-            assertEquals(22, db.openHelper.readableDatabase.version)
+            assertEquals(23, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -259,7 +266,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(22, db.openHelper.readableDatabase.version)
+            assertEquals(23, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

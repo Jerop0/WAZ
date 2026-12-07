@@ -13,7 +13,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
-import com.wadhakkir.feature.reminder.domain.Sentence
 
 /**
  * Creates notification channels and displays reminder notifications.
@@ -57,76 +56,8 @@ class ReminderNotifier(private val context: Context) {
         manager.createNotificationChannels(channels)
     }
 
-    /**
-     * Display a reminder notification for [sentence]. [channel] selects which channel
-     * to use based on the triggering mode.
-     */
-    fun showReminder(
-        sentence: Sentence,
-        channel: String = CHANNEL_REPEATING,
-        showTextOnLockScreen: Boolean = false,
-        isPreview: Boolean = false,
-    ): Boolean {
-        if (!NotificationGate.masterEnabled || !areNotificationsEnabled() || !isChannelEnabled(channel)) return false
-
-        val title = when (sentence.category) {
-            com.wadhakkir.feature.reminder.domain.SentenceCategory.INTENTION -> "تذكير بالنية"
-            com.wadhakkir.feature.reminder.domain.SentenceCategory.HEREAFTER -> "تذكير بالآخرة"
-        }
-
-        val contentIntent = PendingIntent.getActivity(
-            appContext,
-            REQUEST_CODE_OPEN,
-            Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(EXTRA_OPEN_SCREEN, OPEN_SCREEN_REMINDER)
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, "reminder")
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val pauseIntent = PendingIntent.getBroadcast(
-            appContext,
-            REQUEST_CODE_PAUSE,
-            Intent(appContext, ReminderAlarmReceiver::class.java).apply {
-                action = ReminderAlarmReceiver.ACTION_PAUSE
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val builder = NotificationCompat.Builder(appContext, channel)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(sentence.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(sentence.text))
-            .setPriority(if (channel == CHANNEL_SCHEDULED) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(contentIntent)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(!isPreview)
-            .setVisibility(
-                if (showTextOnLockScreen) NotificationCompat.VISIBILITY_PUBLIC
-                else NotificationCompat.VISIBILITY_PRIVATE
-            )
-            .addAction(android.R.drawable.ic_media_pause, "إيقاف مؤقت", pauseIntent)
-
-        if (!showTextOnLockScreen) {
-            builder.setPublicVersion(
-                NotificationCompat.Builder(appContext, channel)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle("وَذَكِّر")
-                    .setContentText("تذكير جديد")
-                    .build()
-            )
-        }
-
-        return try {
-            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
-            true
-        } catch (_: SecurityException) {
-            // Permission may be revoked between the state check and notify(); never crash the receiver.
-            false
-        }
-    }
+    // The sentence notification was removed: in this release the general
+    // reminder shows published posts only, through showContentReminder.
 
     /**
      * Display a general CONTENT reminder (an opted-in Post / Intention / Good-Character item).
@@ -134,7 +65,7 @@ class ReminderNotifier(private val context: Context) {
      * It carries the item's own [title] and short [body], a `مشاهدة المنشور` action, and taps/deep-
      * links straight to the item's detail route via [MainActivity.EXTRA_OPEN_ROUTE] — never a bare
      * home screen. It reuses the repeating notification id so the "current reminder" is replaced,
-     * not accumulated, and it shares channels with sentence reminders (same general family). It
+     * not accumulated, and it is the only general reminder in this release. It
      * never touches prayer or adhkar notifications.
      */
     fun showContentReminder(

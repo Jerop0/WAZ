@@ -95,12 +95,6 @@ data class RotationConfig(
     /** Max consecutive deliveries of the dominant [POST] category when another is available. */
     val runLimitPost: Int = 3,
     val runLimitOther: Int = 1,
-    /**
-     * Last-resort recycling: when even the long-cooldown pool is empty (small library, high
-     * frequency) the reminder repeats one of the least recently delivered items, never one shown
-     * within this gap, instead of going silent for days.
-     */
-    val minRepeatGapMs: Long = 12 * HOUR_MS,
 ) {
     companion object {
         const val HOUR_MS = 60 * 60 * 1000L
@@ -154,28 +148,9 @@ object ContentRotation {
         selectWith(candidates, history, nowMs, config, random, config.topicCooldownMs)?.let { return it }
         // Every candidate was blocked only by the topic cooldown: relax it rather than go silent.
         selectWith(candidates, history, nowMs, config, random, 0L)?.let { return it }
-        return selectOldest(candidates, history, nowMs, config, random)
-    }
-
-    /** Never silent: repeat from the older half of already delivered items, honoring a minimum gap. */
-    private fun selectOldest(
-        candidates: List<RotationCandidate>,
-        history: List<DeliveryRecord>,
-        nowMs: Long,
-        config: RotationConfig,
-        random: Random,
-    ): RotationSelection? {
-        val lastDelivered = history.groupBy { it.dedupeKey }.mapValues { (_, v) -> v.maxOf { it.deliveredAtMs } }
-        val lastKey = history.firstOrNull()?.dedupeKey
-        val old = candidates.filter {
-            it.category in config.enabled && it.notBeforeMs <= nowMs &&
-                (it.expiresAtMs == null || it.expiresAtMs > nowMs) &&
-                it.dedupeKey != lastKey &&
-                lastDelivered[it.dedupeKey]?.let { at -> nowMs - at >= config.minRepeatGapMs } == true
-        }.sortedBy { lastDelivered.getValue(it.dedupeKey) }
-        if (old.isEmpty()) return null
-        val olderHalf = old.take(maxOf(1, old.size / 2))
-        return RotationSelection(olderHalf[random.nextInt(olderHalf.size)], recycled = true, fellBackFrom = null)
+        // Nothing unseen and nothing past the recycle cooldown: stay silent. A short "last resort"
+        // repeat would silently bypass the cooldown and make the same post appear again and again.
+        return null
     }
 
     private fun selectWith(

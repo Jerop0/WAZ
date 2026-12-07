@@ -468,6 +468,8 @@ fun AppRoot(
                             repository = reminder,
                             scheduler = reminderScheduler,
                             notifier = reminderNotifier,
+                            stream = container.generalStream,
+                            presenter = container.reminderPresenter,
                         )
                     }
                     ReminderScreen(

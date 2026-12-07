@@ -126,7 +126,8 @@ fun ReminderScreen(
             item { ModeCard(state, viewModel) }
             item { TimesCard(state, viewModel) }
             item { WeekdaysCard(state, viewModel) }
-            item { FilterCard(state, viewModel) }
+            // Sentence filter / rotation settings are hidden: sentences are not a notification source
+            // in this release (their saved values are kept for a later one).
             item { IntervalCard(state, viewModel) }
             item { QuietHoursCard(state, viewModel) }
             item { ActiveHoursCard(state, viewModel) }
@@ -596,10 +597,11 @@ private fun PreviewCard(viewModel: ReminderViewModel, onOpenSentenceLibrary: () 
     }
 
     WaCard {
-        SectionHeader("معاينة ومكتبة الجمل")
+        SectionHeader("معاينة")
         Spacer(Modifier.height(WaTheme.spacing.sm))
         Text(
-            "أرسل تذكيرًا واحدًا الآن لترى كيف يظهر. لا يُحتسب ضمن الحد اليومي.",
+            "أرسل الآن المنشور التالي الذي سيُختار لترى كيف يظهر. لا يُحتسب ضمن الحد اليومي ولا يُسجَّل كتذكير مُرسَل. " +
+                "التذكيرات العامة في هذا الإصدار من المنشورات المنشورة فقط.",
             style = MaterialTheme.typography.bodyMedium,
             color = WaTheme.colors.textSecondary,
         )
@@ -616,7 +618,7 @@ private fun PreviewCard(viewModel: ReminderViewModel, onOpenSentenceLibrary: () 
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(WaTheme.spacing.sm))
-        WaSecondaryButton(text = "مكتبة الجمل والمفضلة", onClick = onOpenSentenceLibrary, modifier = Modifier.fillMaxWidth())
+        WaSecondaryButton(text = "مكتبة الجمل (للقراءة فقط — لا تُرسل كإشعارات)", onClick = onOpenSentenceLibrary, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -625,7 +627,7 @@ private fun HonestNotesCard() {
     WaCard {
         SectionHeader("ملاحظات")
         Text(
-            "هذه الجمل تذكيرات تحريرية (editorial reflections) وليست قرآنًا ولا حديثًا. " +
+            "التذكيرات العامة منشورات من منصة المحتوى فقط؛ تذكيرات الصلاة والأذكار منفصلة. " +
                 "Android لا يضمن توصيل التذكير بالدقيقة على كل جهاز بسبب Doze والمصنّعين؛ " +
                 "نستخدم AlarmManager مع fallback غير دقيق عند الحاجة.",
             style = MaterialTheme.typography.bodySmall,

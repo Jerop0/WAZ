@@ -48,12 +48,17 @@ class WaDhakkirApp : Application() {
         // simply keeps the sentence-only behaviour.
         ReminderDependencies.contentProvider =
             com.wadhakkir.feature.reminder.data.ContentNotificationProvider(container.contentLibraryRepository)
-        // Blend the user's preferred ayat ("أولوية التذكير") into the reminder pool, biased higher
-        // than ordinary content. Null-safe: no preferred ayah simply offers none.
-        ReminderDependencies.quranProvider =
-            com.wadhakkir.feature.quran.data.QuranNotificationProvider(
-                container.quranNotifyPrefs, container.quranTextRepository, { container.mushafIndex },
-            )
+        // Preferred ayat are NOT a general reminder source in this release (posts only); the user's
+        // choices stay saved in QuranNotifyPrefs.
+        // One-time on upgrade to the posts-only release: remove a sentence/ayah reminder that an older
+        // version may still have in the tray (same notification id). The cadence alarm is kept; from
+        // now on it can only deliver posts.
+        getSharedPreferences("release_migrations", MODE_PRIVATE).let { p ->
+            if (!p.getBoolean("posts_only_general_stream", false)) {
+                runCatching { container.reminderNotifier.cancelReminder() }
+                p.edit().putBoolean("posts_only_general_stream", true).apply()
+            }
+        }
         ReminderDependencies.generalStream = container.generalStream
         ReminderDependencies.presenter = container.reminderPresenter
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.

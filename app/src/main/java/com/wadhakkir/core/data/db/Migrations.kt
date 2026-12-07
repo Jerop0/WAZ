@@ -450,10 +450,27 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
     }
 }
 
+/**
+ * v22 -> v23: general-stream delivery history moves into Room. Additive only; the old DataStore
+ * history is copied in by NotificationHistoryStore on first use and is not deleted.
+ */
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `notification_delivery` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`postId` TEXT NOT NULL, `revision` INTEGER NOT NULL, `topicId` TEXT, `category` TEXT NOT NULL, " +
+                "`deliveredAtMs` INTEGER NOT NULL, `repostEventId` TEXT, `dedupeKey` TEXT NOT NULL)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_delivery_dedupeKey_deliveredAtMs` ON `notification_delivery` (`dedupeKey`, `deliveredAtMs`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_delivery_deliveredAtMs` ON `notification_delivery` (`deliveredAtMs`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_delivery_postId` ON `notification_delivery` (`postId`)")
+    }
+}
+
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-    MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
+    MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
 )
