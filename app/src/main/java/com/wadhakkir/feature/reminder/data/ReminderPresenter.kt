@@ -19,6 +19,9 @@ data class ReminderPayload(
     val channel: String,
     val hasVideo: Boolean = false,
     val thumbnailPath: String? = null,
+    val fullBody: String = body,
+    val videoPath: String? = null,
+    val videoPending: Boolean = false,
 )
 
 /**
@@ -47,6 +50,9 @@ class ReminderPresenter(
                     route = payload.route,
                     hasVideo = payload.hasVideo,
                     thumbnailPath = payload.thumbnailPath,
+                    fullBody = payload.fullBody,
+                    videoPath = payload.videoPath,
+                    videoPending = payload.videoPending,
                 ),
                 settings.overlayDurationSec,
             )
@@ -59,6 +65,7 @@ class ReminderPresenter(
             route = payload.route,
             actionLabel = payload.actionLabel,
             channel = payload.channel,
+            fullBody = payload.fullBody,
         )
     }
 }

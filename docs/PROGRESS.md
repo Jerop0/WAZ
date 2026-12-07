@@ -151,13 +151,25 @@ Compose-token audit before editing (D8): 0 raw hex, 0 @Preview composables, 3 ex
 - Pre-prayer alerts carry one sourced line from the prayer lessons (school + source), rotating so the
   five alerts of a day never repeat and all lines are used before any repeats.
 
+### Overlay (T4)
+- Compact card up to 440dp wide (screen minus margins on phones): title, 4-line preview, video poster,
+  "قراءة المنشور / ▶ مشاهدة" (expands in place), "فتح في التطبيق" (explicit), 44dp close button.
+- Expanded viewer in the same window (screen width minus margins, 80% height): full title and text in a
+  scroll area, Media3 player for the cached uploaded or bundled video (aspect ratio from the video, no
+  autoplay, controller with progress/play/pause, poster until the first frame, error message on failure).
+- Drag by the header, snap to the nearer left/right edge, edge + y persisted (`wa_overlay_position`).
+- Auto-dismiss (user duration 4–60 s) only for an untouched compact card. A new reminder never replaces a
+  viewer in use: it falls back to the normal notification (which now carries the full text).
+- External video URLs are no longer notification content; posts with an uploaded video that is not yet
+  cached show "الفيديو قيد التنزيل".
+
 ### Task list
 | ID | Task | Status |
 |---|---|---|
 | T1 | Audit notification selection and daily limits | DONE (above) |
 | T2 | Cadence + 60% post distribution | IMPLEMENTED, TESTED (JVM tests written, not run locally) — CI NOT VERIFIED |
 | T3 | Contextual adhkar and prayer notifications | IMPLEMENTED — verified virtues BLOCKED on content review; CI/DEVICE NOT VERIFIED |
-| T4 | Overlay post viewer | TODO |
+| T4 | Overlay post viewer | IMPLEMENTED (geometry JVM-tested; overlay/video/drag DEVICE NOT VERIFIED) |
 | T5 | 604-page Mushaf | TODO |
 | T6 | Full Hisn al-Muslim | TODO |
 | T7 | Hadith provenance | TODO |

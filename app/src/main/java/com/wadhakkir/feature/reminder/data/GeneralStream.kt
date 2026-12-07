@@ -126,8 +126,14 @@ class GeneralStream(
             if (title.isBlank() || body.isBlank()) return@mapNotNull null
             val postId = item.stablePostId
             val serverId = item.remoteId // reposts and media are keyed by the server id
-            val thumb = serverId?.let { media[it] }.orEmpty()
+            val itemMedia = serverId?.let { media[it] }.orEmpty()
+            val thumb = itemMedia
                 .firstOrNull { it.kind == "THUMBNAIL" && it.state == MediaState.DOWNLOADED }?.localPath
+            val uploadedVideo = itemMedia.firstOrNull { it.kind == "VIDEO" }
+            val cachedVideo = uploadedVideo?.takeIf { it.state == MediaState.DOWNLOADED }?.localPath
+                ?.takeIf { java.io.File(it).isFile }
+            // Only uploaded (cached) or bundled videos are playable; external links are never content.
+            val videoPath = cachedVideo ?: item.videoAssetPath?.takeIf { it.isNotBlank() }?.let { "asset:///$it" }
             RotationCandidate(
                 ref = "CONTENT:${item.id}",
                 postId = postId,
@@ -137,11 +143,14 @@ class GeneralStream(
                 title = title,
                 body = body,
                 route = "content/${item.id}",
-                actionLabel = if (item.typeEnum == ContentType.VIDEO) "مشاهدة" else "مشاهدة المنشور",
+                actionLabel = if (videoPath != null) "مشاهدة" else "قراءة المنشور",
                 repostEventId = serverId?.let { reposts[it] },
                 expiresAtMs = item.expiresAtMs,
-                hasVideo = item.typeEnum == ContentType.VIDEO || !item.videoUrl.isNullOrBlank() || !item.videoAssetPath.isNullOrBlank(),
+                hasVideo = videoPath != null || uploadedVideo != null,
                 thumbnailPath = thumb,
+                fullBody = item.bodyAr?.trim()?.takeIf { it.isNotBlank() } ?: body,
+                videoPath = videoPath,
+                videoPending = videoPath == null && uploadedVideo != null,
             )
         }
     }

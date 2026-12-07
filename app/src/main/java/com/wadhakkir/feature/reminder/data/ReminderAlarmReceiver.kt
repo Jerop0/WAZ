@@ -96,6 +96,9 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         channel = channel,
                         hasVideo = c.hasVideo,
                         thumbnailPath = c.thumbnailPath,
+                        fullBody = c.fullBody,
+                        videoPath = c.videoPath,
+                        videoPending = c.videoPending,
                     ),
                 )
                 // History is written only for what the user was actually shown.

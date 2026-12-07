@@ -144,6 +144,7 @@ class ReminderNotifier(private val context: Context) {
         actionLabel: String = "مشاهدة المنشور",
         channel: String = CHANNEL_REPEATING,
         showTextOnLockScreen: Boolean = false,
+        fullBody: String = body,
     ): Boolean {
         if (title.isBlank() || body.isBlank() || route.isBlank()) return false
         if (!NotificationGate.masterEnabled || !areNotificationsEnabled() || !isChannelEnabled(channel)) return false
@@ -173,7 +174,7 @@ class ReminderNotifier(private val context: Context) {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(fullBody.ifBlank { body }))
             .setPriority(if (channel == CHANNEL_SCHEDULED) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openIntent)
             .setAutoCancel(true)

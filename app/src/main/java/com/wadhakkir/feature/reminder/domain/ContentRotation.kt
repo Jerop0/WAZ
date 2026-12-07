@@ -50,6 +50,12 @@ data class RotationCandidate(
     val hasVideo: Boolean = false,
     /** Absolute path of an already cached thumbnail; never a remote URL. */
     val thumbnailPath: String? = null,
+    /** Complete text for the expanded overlay viewer ([body] is only the preview). */
+    val fullBody: String = body,
+    /** Playable LOCAL video: an app-private file path or an `asset:///` URI. Never a remote URL. */
+    val videoPath: String? = null,
+    /** The post has an uploaded video that is not cached on the device yet. */
+    val videoPending: Boolean = false,
 ) {
     val dedupeKey: String get() = DeliveryRecord.keyOf(postId, repostEventId)
 }
