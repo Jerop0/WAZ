@@ -198,6 +198,7 @@ class AppContainer(context: Context) {
         fetcher = HttpMediaFetcher(),
         isUnmetered = { isUnmeteredNetwork(context.applicationContext) },
         wifiOnly = { contentSyncPrefs.wifiOnlyMediaOnce() },
+        isConnected = { isConnectedNetwork(context.applicationContext) },
     )
 
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
@@ -209,6 +210,14 @@ class AppContainer(context: Context) {
         prayerScheduler = prayerReminderScheduler,
         adhkarScheduler = adhkarReminderScheduler,
     )
+
+    /** True only with a validated internet connection: no transfer is ever attempted offline. */
+    private fun isConnectedNetwork(appContext: Context): Boolean {
+        val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
 
     private fun isUnmeteredNetwork(appContext: Context): Boolean {
         val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

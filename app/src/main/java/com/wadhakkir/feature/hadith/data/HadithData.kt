@@ -84,6 +84,22 @@ class HadithRepository(private val dao: HadithDao) {
     fun observe(id: Long): Flow<HadithEntity?> = dao.observe(id)
     suspend fun count(): Int = dao.count()
 
+    /** Rewrites rows whose text still carries markup (see ArabicTextNormalizer). Returns rows changed. */
+    suspend fun normalizeStoredText(): Int {
+        val n = com.wadhakkir.core.text.ArabicTextNormalizer
+        var changed = 0
+        for (h in dao.all()) {
+            val clean = h.copy(
+                textAr = n.normalize(h.textAr),
+                narratorAr = n.normalizeOrNull(h.narratorAr),
+                sourceAr = n.normalizeOrNull(h.sourceAr),
+                gradeAr = n.normalizeOrNull(h.gradeAr),
+            )
+            if (clean != h) { dao.insert(clean); changed++ }
+        }
+        return changed
+    }
+
     /** Deterministic daily hadith: same day -> same hadith. Null when none seeded. */
     suspend fun hadithForDay(epochDay: Long): HadithEntity? {
         val all = dao.all()

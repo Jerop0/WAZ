@@ -99,6 +99,8 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         fullBody = c.fullBody,
                         videoPath = c.videoPath,
                         videoPending = c.videoPending,
+                        videoMediaId = c.videoMediaId,
+                        videoDownloading = c.videoDownloading,
                     ),
                 )
                 // History is written only for what the user was actually shown.
@@ -110,6 +112,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             // Record the alarm tick even when Android currently blocks display. This preserves the
             // selected interval/daily cadence and prevents a tight retry loop while denied.
             repository.recordShown(now)
+            // Keep deletions and edits flowing to this phone: queue a background content check at most
+            // every 10 minutes (runs only when online; never blocks this delivery).
+            runCatching {
+                (appContext as? com.wadhakkir.WaDhakkirApp)?.container?.contentSyncPrefs?.let {
+                    com.wadhakkir.feature.content.sync.ContentSyncScheduler.refreshIfStale(appContext, it, now)
+                }
+            }
         } finally {
             scheduler.scheduleNext()
         }

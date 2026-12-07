@@ -140,6 +140,8 @@ class GeneralStream(
                 fullBody = item.bodyAr?.trim()?.takeIf { it.isNotBlank() } ?: body,
                 videoPath = videoPath,
                 videoPending = videoPath == null && uploadedVideo != null,
+                videoMediaId = uploadedVideo?.mediaId,
+                videoDownloading = videoPath == null && uploadedVideo?.state == MediaState.DOWNLOADING,
             )
         }
     }

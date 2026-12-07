@@ -32,14 +32,16 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoPlayer(assetPath: String, modifier: Modifier = Modifier) {
+fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePath: String? = null) {
+    // A verified app-private file (downloaded post video) or a bundled asset. Never a remote URL.
+    val source = filePath?.let { android.net.Uri.fromFile(java.io.File(it)).toString() } ?: "asset:///$assetPath"
     val context = LocalContext.current
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val player = remember(assetPath) {
+    val player = remember(source) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri("asset:///$assetPath"))
+            setMediaItem(MediaItem.fromUri(source))
             addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
                     loading = state == Player.STATE_BUFFERING
@@ -53,7 +55,7 @@ fun VideoPlayer(assetPath: String, modifier: Modifier = Modifier) {
         }
     }
 
-    DisposableEffect(assetPath) {
+    DisposableEffect(source) {
         onDispose { player.release() }
     }
 

@@ -254,7 +254,12 @@ fun AppRoot(
                     arguments = listOf(navArgument("id") { type = NavType.LongType }),
                 ) { entry ->
                     val id = entry.arguments?.getLong("id") ?: 0L
-                    val vm = rememberVm { ContentDetailViewModel(container.contentLibraryRepository, id, container.generalStream) }
+                    val appCtx = navController.context.applicationContext
+                    val vm = rememberVm {
+                        ContentDetailViewModel(container.contentLibraryRepository, id, container.generalStream) { mediaId ->
+                            com.wadhakkir.feature.content.sync.MediaDownloadScheduler.downloadNow(appCtx, mediaId)
+                        }
+                    }
                     ContentDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
@@ -350,6 +355,7 @@ fun AppRoot(
                             generalStream = container.generalStream,
                             contentRepository = container.contentLibraryRepository,
                             syncPrefs = container.contentSyncPrefs,
+                            mediaCache = container.mediaCache,
                         )
                     }
                     com.wadhakkir.feature.reminder.ui.NotificationsScreen(

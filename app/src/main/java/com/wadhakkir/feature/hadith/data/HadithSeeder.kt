@@ -2,6 +2,7 @@ package com.wadhakkir.feature.hadith.data
 
 import android.content.Context
 import com.wadhakkir.feature.hadith.domain.HadithProvenance
+import com.wadhakkir.core.text.ArabicTextNormalizer
 import org.json.JSONArray
 
 /**
@@ -27,10 +28,11 @@ class HadithSeeder(context: Context, private val repository: HadithRepository) {
             HadithEntity(
                 collectionAr = o.getString("collectionAr"),
                 numberAr = o.optString("numberAr").ifEmpty { null },
-                textAr = o.getString("textAr"),
-                gradeAr = if (o.isNull("gradeAr")) null else o.optString("gradeAr").ifEmpty { null },
-                narratorAr = if (o.isNull("narratorAr")) null else o.optString("narratorAr").ifEmpty { null },
-                sourceAr = o.optString("sourceAr").ifEmpty { null },
+                // Markup in the source (e.g. "<br>") becomes plain line breaks; the wording is unchanged.
+                textAr = ArabicTextNormalizer.normalize(o.getString("textAr")),
+                gradeAr = if (o.isNull("gradeAr")) null else ArabicTextNormalizer.normalize(o.optString("gradeAr")).ifEmpty { null },
+                narratorAr = if (o.isNull("narratorAr")) null else ArabicTextNormalizer.normalize(o.optString("narratorAr")).ifEmpty { null },
+                sourceAr = ArabicTextNormalizer.normalize(o.optString("sourceAr")).ifEmpty { null },
                 hadithKey = HadithProvenance.keyOf(o.getString("collectionAr"), o.optString("numberAr").ifEmpty { null }),
             )
         }

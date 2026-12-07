@@ -28,7 +28,9 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.media.VideoPlayer
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
+import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentStatus
+import com.wadhakkir.feature.content.data.MediaState
 import com.wadhakkir.feature.content.data.ContentType
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.reminder.data.GeneralStream
@@ -36,6 +38,7 @@ import com.wadhakkir.feature.reminder.domain.PostDeliverySummary
 import com.wadhakkir.feature.reminder.domain.RepeatReason
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -50,9 +53,17 @@ class ContentDetailViewModel(
     repo: ContentLibraryRepository,
     id: Long,
     private val stream: GeneralStream? = null,
+    private val onDownloadVideo: ((String) -> Unit)? = null,
 ) : ViewModel() {
     val item: StateFlow<ContentItemEntity?> =
         repo.item(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** This post's uploaded video (metadata + local state), observed so a finished download shows at once. */
+    val video: StateFlow<ContentMediaEntity?> = combine(item, repo.observeMedia()) { row, media ->
+        row?.remoteId?.let { rid -> media.firstOrNull { it.postId == rid && it.kind == "VIDEO" } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun downloadVideo(mediaId: String) { onDownloadVideo?.invoke(mediaId) }
 
     private val _delivery = MutableStateFlow<LocalDeliveryInfo?>(null)
     val delivery: StateFlow<LocalDeliveryInfo?> = _delivery.asStateFlow()
@@ -72,6 +83,7 @@ class ContentDetailViewModel(
 fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
     val item by viewModel.item.collectAsStateWithLifecycle()
     val delivery by viewModel.delivery.collectAsStateWithLifecycle()
+    val video by viewModel.video.collectAsStateWithLifecycle()
     WaScreen(title = item?.titleAr ?: "", onBack = onBack) { padding ->
         val it = item
         if (it == null) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
@@ -95,7 +107,10 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
         ) {
             Text(it.titleAr, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary)
 
-            if (it.typeEnum == ContentType.VIDEO) {
+            val uploaded = video
+            if (uploaded != null) {
+                UploadedVideo(uploaded, onDownload = { viewModel.downloadVideo(uploaded.mediaId) })
+            } else if (it.typeEnum == ContentType.VIDEO) {
                 val assetPath = it.videoAssetPath
                 val url = it.videoUrl
                 when {
@@ -128,6 +143,33 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
             }
             Text(typeLabel(it.typeEnum), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
             delivery?.let { d -> LocalDeliveryCard(d, it) }
+        }
+    }
+}
+
+/** The post's uploaded video: plays from the verified local file, otherwise shows its real state. */
+@Composable
+private fun UploadedVideo(media: ContentMediaEntity, onDownload: () -> Unit) {
+    val path = media.localPath
+    if (media.state == MediaState.DOWNLOADED && path != null && java.io.File(path).isFile) {
+        VideoPlayer(filePath = path)
+        return
+    }
+    WaCard {
+        Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+            Text(
+                when (media.state) {
+                    MediaState.DOWNLOADING -> "جارٍ تنزيل الفيديو… النص متاح الآن."
+                    MediaState.FAILED -> "تعذّر تنزيل الفيديو. يمكنك المحاولة مرة أخرى."
+                    else -> "الفيديو غير منزَّل على هذا الجهاز. النص متاح دون اتصال."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = WaTheme.colors.textSecondary,
+            )
+            if (media.state != MediaState.DOWNLOADING) {
+                WaPrimaryButton(text = "تنزيل الآن (${(media.sizeBytes / 1_000_000).coerceAtLeast(1)} م.ب تقريبًا)", onClick = onDownload)
+                Text("يبدأ التنزيل عند وجود اتصال بالإنترنت.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            }
         }
     }
 }

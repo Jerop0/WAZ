@@ -102,7 +102,9 @@ class ContentSyncEngine(
                 existingMedia = store.existingMedia(),
                 nowMs = now,
                 legacyItems = store.legacyItems(
-                    set.changes.mapNotNull { (it.payload as? RemotePost)?.legacyLocalId },
+                    set.changes.mapNotNull { c ->
+                        (c.payload as? RemotePost)?.legacyLocalId ?: (c.payload as? RemoteTombstone)?.legacyLocalId
+                    },
                 ),
             )
             store.apply(result.plan) // atomic; the stored revision advances inside the same transaction

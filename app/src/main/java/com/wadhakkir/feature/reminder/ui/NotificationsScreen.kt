@@ -117,6 +117,10 @@ data class NotificationsUiState(
     val quietHoursEnd: Int? = null,
     val distribution: Map<RotationCategory, Double> = emptyMap(),
     val wifiOnlyMedia: Boolean = true,
+    val autoVideoDownloads: Boolean = true,
+    val downloadControl: com.wadhakkir.feature.content.sync.DownloadControl = com.wadhakkir.feature.content.sync.DownloadControl.ACTIVE,
+    /** Uploaded videos on this device by state: offline / downloading / not downloaded / failed. */
+    val videoCounts: VideoCounts = VideoCounts(),
     val syncConfigured: Boolean = false,
     val syncRevision: Long = 0,
     val lastSyncSuccessMs: Long = 0,
@@ -156,6 +160,7 @@ class NotificationsViewModel(
     private val generalStream: GeneralStream,
     private val contentRepository: ContentLibraryRepository,
     private val syncPrefs: ContentSyncPrefs,
+    private val mediaCache: com.wadhakkir.feature.content.sync.MediaCache? = null,
 ) : AndroidViewModel(application) {
 
     private val updateMutex = Mutex()
@@ -239,6 +244,12 @@ class NotificationsViewModel(
         base.copy(rotation = rotation)
     }.combine(syncPrefs.wifiOnlyMedia) { base, wifi ->
         base.copy(wifiOnlyMedia = wifi)
+    }.combine(syncPrefs.autoVideoDownloads) { base, auto ->
+        base.copy(autoVideoDownloads = auto)
+    }.combine(syncPrefs.downloadControl) { base, control ->
+        base.copy(downloadControl = control)
+    }.combine(contentRepository.observeMedia()) { base, media ->
+        base.copy(videoCounts = VideoCounts.of(media))
     }.combine(extras) { base, x ->
         base.copy(
             distribution = x.distribution,
@@ -320,6 +331,26 @@ class NotificationsViewModel(
     fun setOverlayDuration(seconds: Int) = launchUpdate { appPrefs.setOverlayDurationSec(seconds) }
 
     fun setWifiOnlyMedia(enabled: Boolean) = launchUpdate { syncPrefs.setWifiOnlyMedia(enabled) }
+
+    /** Off: no automatic video downloads (queued automatic ones are cancelled); cached videos stay. */
+    fun setAutoVideoDownloads(enabled: Boolean) = launchUpdate {
+        syncPrefs.setAutoVideoDownloads(enabled)
+        val app = getApplication<Application>()
+        if (enabled) com.wadhakkir.feature.content.sync.MediaDownloadScheduler.enqueueAutoIfAllowed(app, syncPrefs)
+        else com.wadhakkir.feature.content.sync.MediaDownloadScheduler.cancelAll(app)
+    }
+
+    fun pauseDownloads() = launchUpdate {
+        mediaCache?.let { com.wadhakkir.feature.content.sync.MediaDownloadScheduler.pause(getApplication<Application>(), syncPrefs, it) }
+    }
+
+    fun stopDownloads() = launchUpdate {
+        mediaCache?.let { com.wadhakkir.feature.content.sync.MediaDownloadScheduler.stop(getApplication<Application>(), syncPrefs, it) }
+    }
+
+    fun resumeDownloads() = launchUpdate {
+        com.wadhakkir.feature.content.sync.MediaDownloadScheduler.resume(getApplication<Application>(), syncPrefs)
+    }
 
     fun checkForUpdates() {
         ContentSyncScheduler.syncNow(getApplication<Application>())
@@ -666,13 +697,68 @@ private fun UpdatesCard(state: NotificationsUiState, viewModel: NotificationsVie
         }
         TextButton(onClick = viewModel::checkForUpdates, enabled = state.syncConfigured) { Text("التحقق من وجود تحديثات") }
         ThinDivider()
+        Text(
+            "نصوص المنشورات تُحدَّث عند الاتصال بالإنترنت وتبقى محفوظة للقراءة دون اتصال.",
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textSecondary,
+        )
+        ThinDivider()
+        SectionHeader("تنزيل الفيديو")
         SwitchRow(
-            title = "تنزيل الفيديو عبر Wi-Fi فقط",
-            subtitle = "لا تُنزَّل الفيديوهات تلقائيًا؛ تنزّلها أنت عند الطلب.",
-            checked = state.wifiOnlyMedia,
+            title = "تنزيل فيديو المنشورات تلقائيًا",
+            subtitle = "يُنزَّل بعد التحديث عند وجود اتصال فقط. إيقافه لا يحذف ما نُزِّل.",
+            checked = state.autoVideoDownloads,
             enabled = true,
+            onCheckedChange = viewModel::setAutoVideoDownloads,
+        )
+        SwitchRow(
+            title = "عبر Wi-Fi فقط",
+            subtitle = "للتنزيل التلقائي. «تنزيل الآن» من صفحة المنشور يستخدم أي اتصال.",
+            checked = state.wifiOnlyMedia,
+            enabled = state.autoVideoDownloads,
             onCheckedChange = viewModel::setWifiOnlyMedia,
         )
+        val c = state.videoCounts
+        Text(
+            "متاح دون اتصال: ${arabicNumber(c.offline)} • قيد التنزيل: ${arabicNumber(c.downloading)} • " +
+                "غير منزَّل: ${arabicNumber(c.notDownloaded)} • تعذّر: ${arabicNumber(c.failed)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textSecondary,
+        )
+        Text(
+            when (state.downloadControl) {
+                com.wadhakkir.feature.content.sync.DownloadControl.ACTIVE -> "حالة التنزيل: نشط."
+                com.wadhakkir.feature.content.sync.DownloadControl.PAUSED -> "حالة التنزيل: متوقف مؤقتًا. يُستأنف الملف الحالي من بدايته."
+                com.wadhakkir.feature.content.sync.DownloadControl.STOPPED -> "حالة التنزيل: متوقف. أُلغيت التنزيلات الجارية والمنتظرة وحُذفت الملفات الناقصة."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = WaTheme.colors.textPrimary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
+            if (state.downloadControl == com.wadhakkir.feature.content.sync.DownloadControl.ACTIVE) {
+                TextButton(onClick = viewModel::pauseDownloads) { Text("إيقاف مؤقت") }
+            } else {
+                TextButton(onClick = viewModel::resumeDownloads) { Text("استئناف") }
+            }
+            if (state.downloadControl != com.wadhakkir.feature.content.sync.DownloadControl.STOPPED) {
+                TextButton(onClick = viewModel::stopDownloads) { Text("إيقاف وإلغاء كل التنزيلات") }
+            }
+        }
+    }
+}
+
+/** Counts of uploaded videos by local state. */
+data class VideoCounts(val offline: Int = 0, val downloading: Int = 0, val notDownloaded: Int = 0, val failed: Int = 0) {
+    companion object {
+        fun of(media: List<com.wadhakkir.feature.content.data.ContentMediaEntity>): VideoCounts {
+            val videos = media.filter { it.kind == "VIDEO" }
+            return VideoCounts(
+                offline = videos.count { it.state == com.wadhakkir.feature.content.data.MediaState.DOWNLOADED },
+                downloading = videos.count { it.state == com.wadhakkir.feature.content.data.MediaState.DOWNLOADING },
+                notDownloaded = videos.count { it.state == com.wadhakkir.feature.content.data.MediaState.NOT_DOWNLOADED },
+                failed = videos.count { it.state == com.wadhakkir.feature.content.data.MediaState.FAILED },
+            )
+        }
     }
 }
 

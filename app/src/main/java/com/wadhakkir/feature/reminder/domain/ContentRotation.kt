@@ -56,6 +56,10 @@ data class RotationCandidate(
     val videoPath: String? = null,
     /** The post has an uploaded video that is not cached on the device yet. */
     val videoPending: Boolean = false,
+    /** Media id of the uploaded video (for a "download now" action); never a URL. */
+    val videoMediaId: String? = null,
+    /** The pending video is being downloaded right now. */
+    val videoDownloading: Boolean = false,
 ) {
     val dedupeKey: String get() = DeliveryRecord.keyOf(postId, repostEventId)
 }

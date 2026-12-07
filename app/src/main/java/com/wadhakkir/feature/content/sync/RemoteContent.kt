@@ -60,7 +60,11 @@ data class RemoteMedia(
  * Payload of a tombstone. [reason] is "deleted" for a permanent deletion (the content never returns
  * under this id), "unpublished" for a post sent back to draft, and null for an archive.
  */
-data class RemoteTombstone(val reason: String?) : RemotePayload {
+data class RemoteTombstone(
+    val reason: String?,
+    /** Set when the hidden post was adopted from the app's bundled content (see RemotePost.legacyLocalId). */
+    val legacyLocalId: Long? = null,
+) : RemotePayload {
     val isPermanent: Boolean get() = reason == REASON_DELETED
 
     companion object {

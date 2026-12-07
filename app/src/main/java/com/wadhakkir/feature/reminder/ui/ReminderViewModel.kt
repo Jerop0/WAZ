@@ -236,6 +236,7 @@ class ReminderViewModel(
                         actionLabel = c.actionLabel, channel = ReminderNotifier.CHANNEL_REPEATING,
                         hasVideo = c.hasVideo, thumbnailPath = c.thumbnailPath, fullBody = c.fullBody,
                         videoPath = c.videoPath, videoPending = c.videoPending,
+                        videoMediaId = c.videoMediaId, videoDownloading = c.videoDownloading,
                     ),
                 )
                 _message.value = if (shown) "تم إرسال معاينة التذكير." else "تعذّر إرسال المعاينة. تحقق من إذن الإشعارات والقناة."

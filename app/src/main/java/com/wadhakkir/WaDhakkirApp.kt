@@ -26,7 +26,10 @@ class WaDhakkirApp : Application() {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private companion object { const val SEED_TAG = "WaSeed" }
+    private companion object {
+        const val TEXT_CLEANUP_KEY = "stored_text_cleanup_v1"
+        const val SEED_TAG = "WaSeed"
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -110,6 +113,16 @@ class WaDhakkirApp : Application() {
             runCatching {
                 com.wadhakkir.feature.content.data.ContentSeeder(this@WaDhakkirApp, container.contentLibraryRepository).seedIfNeeded()
             }.onFailure { android.util.Log.e(SEED_TAG, "Content seed failed: ${it.javaClass.simpleName}", it) }
+            // One-time cleanup of text stored by earlier versions (literal "<br>" etc. in hadith and
+            // content). Idempotent; the marker is written only after both passes succeed.
+            val marker = getSharedPreferences("release_migrations", MODE_PRIVATE)
+            if (!marker.getBoolean(TEXT_CLEANUP_KEY, false)) {
+                runCatching {
+                    container.hadithRepository.normalizeStoredText()
+                    container.contentLibraryRepository.normalizeStoredText()
+                    marker.edit().putBoolean(TEXT_CLEANUP_KEY, true).apply()
+                }.onFailure { android.util.Log.e(SEED_TAG, "Text cleanup failed: ${it.javaClass.simpleName}", it) }
+            }
         }
     }
 }

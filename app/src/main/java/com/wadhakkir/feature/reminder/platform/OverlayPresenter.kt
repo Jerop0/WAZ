@@ -32,6 +32,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.wadhakkir.MainActivity
@@ -58,6 +64,10 @@ data class OverlayCard(
     val videoPath: String? = null,
     /** An uploaded video exists but is not cached on the device yet. */
     val videoPending: Boolean = false,
+    /** Media id of that uploaded video, for the in-overlay "download" action. Never a remote URL. */
+    val videoMediaId: String? = null,
+    /** The pending video is downloading right now. */
+    val videoDownloading: Boolean = false,
 )
 
 /**
@@ -97,6 +107,8 @@ object OverlayPresenter {
     private var autoDismiss: Runnable? = null
     private var callbacks: ComponentCallbacks? = null
     private var appContext: Context? = null
+    private val watchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var watchJob: Job? = null
 
     /** True while an overlay is attached. Main thread only. */
     val isShowing: Boolean get() = root != null
@@ -208,10 +220,13 @@ object OverlayPresenter {
             },
             matchWidth(app, topMarginDp = 4),
         )
-        if (c.videoPending) view.addView(text(app, "الفيديو قيد التنزيل — النص متاح الآن.", 12f, MUTED, bold = false), matchWidth(app, 4))
+        if (c.videoPending) view.addView(text(app, pendingVideoText(c), 12f, MUTED, bold = false), matchWidth(app, 4))
 
         val actions = row(app)
         actions.addView(pill(app, if (c.videoPath != null) "▶ مشاهدة" else "قراءة المنشور", primary = true) { expand() })
+        if (c.videoPending && !c.videoDownloading && c.videoMediaId != null) {
+            actions.addView(pill(app, "⬇ تنزيل الفيديو", primary = false) { requestVideo() })
+        }
         actions.addView(pill(app, "فتح في التطبيق", primary = false) { openInApp() })
         view.addView(actions, matchWidth(app, topMarginDp = 10))
     }
@@ -244,16 +259,68 @@ object OverlayPresenter {
             text(app, c.fullBody, 16f, TEXT, bold = false).apply { setLineSpacing(0f, 1.35f) },
             matchWidth(app, topMarginDp = 8),
         )
-        if (c.videoPending) column.addView(text(app, "الفيديو قيد التنزيل وسيتوفر دون اتصال بعد اكتماله.", 12f, MUTED, bold = false), matchWidth(app, 8))
+        if (c.videoPending) {
+            column.addView(text(app, pendingVideoText(c), 12f, MUTED, bold = false), matchWidth(app, 8))
+            watchPendingVideo()
+        }
         scroll.addView(column)
         view.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(app, 8) })
 
         val actions = row(app)
+        if (c.videoPending && !c.videoDownloading && c.videoMediaId != null) {
+            actions.addView(pill(app, "⬇ تنزيل الفيديو", primary = false) { requestVideo() })
+        }
         actions.addView(pill(app, "فتح في التطبيق", primary = false) { openInApp() })
         actions.addView(pill(app, "إغلاق", primary = true) { removeOnMain() })
         view.addView(actions, matchWidth(app, topMarginDp = 8))
 
         relayout()
+    }
+
+    private fun pendingVideoText(c: OverlayCard): String =
+        if (c.videoDownloading) "جارٍ تنزيل الفيديو… يمكنك قراءة النص الآن، وسيعمل الفيديو هنا عند اكتماله."
+        else "الفيديو غير منزَّل على هذا الجهاز بعد. النص متاح الآن."
+
+    /**
+     * Queue this post's video ("download now"); it runs only with a connection. The overlay stays open
+     * (the app is not opened) and switches to the player when the verified file is ready.
+     */
+    private fun requestVideo() {
+        val app = appContext ?: return
+        val c = content ?: return
+        val mediaId = c.videoMediaId ?: return
+        com.wadhakkir.feature.content.sync.MediaDownloadScheduler.downloadNow(app, mediaId)
+        content = c.copy(videoDownloading = true)
+        touched = true
+        cancelAutoDismiss()
+        val wasExpanded = expanded
+        expanded = false
+        if (wasExpanded) expand() else root?.let { fillCompact(app, it, content!!) }
+    }
+
+    /** While the expanded viewer waits for a video, check the local cache every few seconds. */
+    private fun watchPendingVideo() {
+        val mediaId = content?.videoMediaId ?: return
+        watchJob?.cancel()
+        watchJob = watchScope.launch {
+            while (true) {
+                delay(3_000)
+                val app = appContext ?: return@launch
+                val row = runCatching {
+                    (app as com.wadhakkir.WaDhakkirApp).container.contentLibraryRepository.media(mediaId)
+                }.getOrNull()
+                val path = row?.takeIf { it.state == com.wadhakkir.feature.content.data.MediaState.DOWNLOADED }?.localPath
+                if (path != null && File(path).isFile) {
+                    val c = content ?: return@launch
+                    content = c.copy(videoPath = path, videoPending = false, videoDownloading = false)
+                    expanded = false
+                    expand() // rebuilds the viewer with the Media3 player for the local file
+                    return@launch
+                }
+                val downloading = row?.state == com.wadhakkir.feature.content.data.MediaState.DOWNLOADING
+                content?.let { if (it.videoDownloading != downloading) content = it.copy(videoDownloading = downloading) }
+            }
+        }
     }
 
     // --- building blocks ---------------------------------------------------------------------------
@@ -539,6 +606,8 @@ object OverlayPresenter {
 
     /** Releases the player and every reference; does not touch the window manager. */
     private fun clearState() {
+        watchJob?.cancel()
+        watchJob = null
         player?.let { p ->
             runCatching { p.stop() }
             p.release()

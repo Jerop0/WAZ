@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.content.sync
 
+import com.wadhakkir.core.text.ArabicTextNormalizer
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentRepostEntity
@@ -71,7 +72,13 @@ object ContentChangePlanner {
                         if (wasHidden && row.notifyEligible) fresh += p.postId
                     }
                     Operation.TOMBSTONE -> {
-                        val before = current(change.entityId) ?: continue // nothing local to hide
+                        val tomb = change.payload as? RemoteTombstone
+                        // A bundled copy not yet adopted (fresh install) is hidden too and takes the
+                        // server id, so neither the seeder nor a later sync can bring it back.
+                        val before = current(change.entityId)
+                            ?: tomb?.legacyLocalId?.let { legacyItems[it] }?.takeIf { it.remoteId == null }
+                                ?.copy(remoteId = change.entityId)
+                            ?: continue // nothing local to hide
                         val permanent = (change.payload as? RemoteTombstone)?.isPermanent == true
                         // The tombstone's revision is remembered, so a replayed or cached older upsert
                         // can never bring the post back; only a genuinely newer revision restores it.
@@ -213,13 +220,14 @@ object ContentChangePlanner {
         section = p.section,
         topicId = p.topicId,
         type = p.type,
-        titleAr = p.title,
-        bodyAr = p.body.ifBlank { null },
+        // The checksum was verified on the raw text; what is stored for display is markup-free.
+        titleAr = ArabicTextNormalizer.normalize(p.title),
+        bodyAr = ArabicTextNormalizer.normalize(p.body).ifBlank { null },
         coverAssetPath = before?.coverAssetPath,
-        authorAr = p.author,
-        sourceAr = p.source,
-        referenceAr = p.reference,
-        gradeAr = p.grade,
+        authorAr = ArabicTextNormalizer.normalizeOrNull(p.author),
+        sourceAr = ArabicTextNormalizer.normalizeOrNull(p.source),
+        referenceAr = ArabicTextNormalizer.normalizeOrNull(p.reference),
+        gradeAr = ArabicTextNormalizer.normalizeOrNull(p.grade),
         videoAssetPath = before?.videoAssetPath,
         videoThumbAssetPath = before?.videoThumbAssetPath,
         videoUrl = p.videoUrl,

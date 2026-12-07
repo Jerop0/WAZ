@@ -2,8 +2,13 @@ package com.wadhakkir.feature.content.sync
 
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.MediaState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import kotlin.coroutines.coroutineContext
 import java.io.InputStream
 
 /** Persistence seam for media metadata (Room in the app, a map in tests). */
@@ -23,6 +28,8 @@ sealed interface MediaResult {
     data class Ready(val file: File) : MediaResult
     data object NeedsUnmeteredNetwork : MediaResult
     data object Unknown : MediaResult
+    /** No network connection: nothing is attempted offline. */
+    data object Offline : MediaResult
     data class Failed(val reason: String) : MediaResult
 }
 
@@ -42,16 +49,22 @@ class MediaCache(
     private val isUnmetered: () -> Boolean,
     private val wifiOnly: suspend () -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val isConnected: () -> Boolean = { true },
 ) {
     private val files: File get() = File(root, "files")
     private val tmp: File get() = File(root, "tmp")
 
-    /** Explicit user action (video) or small-thumbnail fetch. */
-    suspend fun download(mediaId: String): MediaResult {
+    /**
+     * Fetch one file. [explicit] = the user asked for this one video now ("تنزيل الآن"), which may use
+     * any connected network; automatic downloads respect the Wi-Fi-only preference. Cancellation (stop
+     * or pause) interrupts the transfer and removes the partial file.
+     */
+    suspend fun download(mediaId: String, explicit: Boolean = false): MediaResult {
         val media = index.media(mediaId) ?: return MediaResult.Unknown
         cachedFile(media)?.let { return MediaResult.Ready(it) }
         if (!media.url.startsWith("https://")) return fail(media, "insecure url")
-        if (media.kind == KIND_VIDEO && wifiOnly() && !isUnmetered()) return MediaResult.NeedsUnmeteredNetwork
+        if (!isConnected()) return MediaResult.Offline
+        if (media.kind == KIND_VIDEO && !explicit && wifiOnly() && !isUnmetered()) return MediaResult.NeedsUnmeteredNetwork
         if (media.sizeBytes > MAX_BYTES) return fail(media, "too large")
 
         files.mkdirs()
@@ -63,12 +76,14 @@ class MediaCache(
             index.setState(media.mediaId, MediaState.DOWNLOADED, target.absolutePath, clock())
             return MediaResult.Ready(target)
         }
+        index.setState(media.mediaId, MediaState.DOWNLOADING, null, clock())
         try {
             fetcher.open(media.url).use { input ->
                 part.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
                     while (true) {
+                        coroutineContext.ensureActive() // stop/pause interrupts the transfer here
                         val n = input.read(buffer)
                         if (n < 0) break
                         total += n
@@ -94,6 +109,21 @@ class MediaCache(
         } catch (e: IOException) {
             part.delete()
             return fail(media, "download failed")
+        } catch (e: CancellationException) {
+            part.delete()
+            withContext(NonCancellable) { index.setState(media.mediaId, MediaState.NOT_DOWNLOADED, null, clock()) }
+            throw e
+        }
+    }
+
+    /**
+     * After stop/pause: no file is mid-transfer any more. Removes every partial file and resets rows
+     * left in DOWNLOADING; verified files and their rows are never touched.
+     */
+    suspend fun clearInterrupted(removePartials: Boolean) {
+        if (removePartials) tmp.listFiles()?.forEach { it.delete() }
+        for (m in index.allMedia()) {
+            if (m.state == MediaState.DOWNLOADING) index.setState(m.mediaId, MediaState.NOT_DOWNLOADED, null, clock())
         }
     }
 
@@ -146,7 +176,7 @@ class MediaCache(
             if (m.kind != KIND_VIDEO || m.state == MediaState.DOWNLOADED) continue
             when (download(m.mediaId)) {
                 is MediaResult.Ready -> fetched++
-                MediaResult.NeedsUnmeteredNetwork -> return fetched
+                MediaResult.NeedsUnmeteredNetwork, MediaResult.Offline -> return fetched
                 else -> Unit
             }
         }

@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
             try {
                 appContainer.notificationCoordinator.reconcile()
                 // App-open content check, throttled so repeatedly resuming never hammers the server.
-                if (appContainer.contentSyncPrefs.shouldCheckOnOpen(System.currentTimeMillis(), 30 * 60 * 1000L)) {
+                if (appContainer.contentSyncPrefs.shouldCheckOnOpen(System.currentTimeMillis(), 5 * 60 * 1000L)) {
                     com.wadhakkir.feature.content.sync.ContentSyncScheduler.syncNow(applicationContext)
                 }
             } catch (e: java.io.IOException) {

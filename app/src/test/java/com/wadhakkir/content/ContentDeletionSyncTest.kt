@@ -151,6 +151,35 @@ class ContentDeletionSyncTest {
     }
 
     @Test
+    fun aFreshInstallHidesTheBundledCopyOfADeletedPostAndNeverRevivesIt() {
+        // Fresh install: the bundled copy (local id 5, no server id yet) was seeded before the first sync.
+        val bundled = com.wadhakkir.feature.content.data.ContentItemEntity(
+            id = 5, section = "POSTS", topicId = "death_hereafter", type = "ARTICLE", titleAr = "قديم", bodyAr = "نص",
+            notifyEligible = true,
+        )
+        val store = FakeSyncStore()
+        val tomb = RemoteChange(1, EntityType.POST, "srv-5", Operation.TOMBSTONE, 2, null, RemoteTombstone("deleted", legacyLocalId = 5))
+        val r = ContentChangePlanner.plan(set(0, 1, tomb), 0, store.items, store.topics, store.media, 1_000L, legacyItems = mapOf(5L to bundled))
+        val row = r.plan.items.single()
+        assertEquals(5L, row.id)                      // the same local row is updated, not duplicated
+        assertEquals("srv-5", row.remoteId)           // now owned by the server: the seeder skips it
+        assertEquals(ContentStatus.DELETED, row.status)
+        assertFalse(row.notifyEligible)
+        assertEquals("", row.titleAr)
+        assertTrue(r.removedPostIds.isNotEmpty())
+        runBlocking { store.apply(r.plan) }
+        apply(store, set(1, 2, upsert(2, post("srv-5", 1))))
+        assertEquals(ContentStatus.DELETED, store.items.getValue("srv-5").status)
+    }
+
+    @Test
+    fun syncedTextIsStoredWithoutMarkupWhileTheChecksumIsVerifiedOnTheRawText() {
+        val store = FakeSyncStore()
+        apply(store, set(0, 1, upsert(1, post("p1", 1, body = "سطر<br>آخر&nbsp;هنا"))))
+        assertEquals("سطر\nآخر هنا", store.items.getValue("p1").bodyAr)
+    }
+
+    @Test
     fun tombstoneReasonIsParsedAndOldTombstonesWithoutPayloadStillMeanArchive() {
         val json = """{"schemaVersion":1,"since":0,"revision":2,"hasMore":false,"changes":[
             {"revision":1,"entityType":"post","entityId":"p1","operation":"tombstone","entityRevision":2,"checksum":null,"payload":{"reason":"deleted"}},

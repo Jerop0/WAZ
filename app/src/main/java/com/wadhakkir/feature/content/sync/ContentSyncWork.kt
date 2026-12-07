@@ -24,11 +24,11 @@ class ContentSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         return when (val r = container.contentSyncEngine.sync()) {
             SyncResult.Disabled -> Result.success()
             SyncResult.UpToDate, is SyncResult.Updated -> {
-                // Thumbnails, then each post's uploaded video (Wi-Fi-only preference respected), then
-                // an integrity pass. A video that cannot be fetched now stays pending; text is unaffected.
+                // Text is stored. Small thumbnails follow, then an integrity pass. Videos are a SEPARATE
+                // job the user can pause or stop (MediaDownloadScheduler); stopping it never stops this.
                 container.mediaCache.cacheThumbnails()
-                container.mediaCache.cacheVideos()
                 container.mediaCache.verifyIntegrity()
+                MediaDownloadScheduler.enqueueAutoIfAllowed(applicationContext, container.contentSyncPrefs)
                 Result.success()
             }
             is SyncResult.Failed -> if (r.retryable) Result.retry() else Result.failure()
@@ -42,14 +42,30 @@ object ContentSyncScheduler {
 
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    /** Roughly every 6 hours while connected; Android may defer it further under Doze. */
+    /**
+     * Every 15 minutes while connected (WorkManager's minimum), so a deletion or edit reaches a
+     * connected phone soon. Each run is one conditional manifest request (ETag / 304) unless content
+     * changed. Android may still defer it under Doze; offline phones catch up on reconnection.
+     */
     fun schedulePeriodic(context: Context) {
-        val request = PeriodicWorkRequestBuilder<ContentSyncWorker>(6, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<ContentSyncWorker>(15, TimeUnit.MINUTES)
             .setConstraints(online)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
+        // UPDATE replaces the previous 6-hour period on upgraded installs.
         WorkManager.getInstance(context.applicationContext)
-            .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+            .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    /**
+     * Non-blocking freshness check from background events (the reminder alarm): queues a sync at most
+     * once per [minGapMs]; it runs when a connection exists. The caller never waits on the network.
+     */
+    suspend fun refreshIfStale(context: Context, prefs: ContentSyncPrefs, nowMs: Long, minGapMs: Long = 10 * 60 * 1000L) {
+        if (prefs.shouldRefreshStale(nowMs, minGapMs)) {
+            val request = OneTimeWorkRequestBuilder<ContentSyncWorker>().setConstraints(online).build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(ONCE, ExistingWorkPolicy.KEEP, request)
+        }
     }
 
     /** Manual "check for updates" and the throttled app-open check. */

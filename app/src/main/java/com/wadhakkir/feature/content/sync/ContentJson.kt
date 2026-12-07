@@ -42,7 +42,10 @@ object ContentJson {
             entityRevision = o.optInt("entityRevision", 0),
             checksum = o.str("checksum"),
             payload = when {
-                operation == Operation.TOMBSTONE -> RemoteTombstone(payload?.str("reason"))
+                operation == Operation.TOMBSTONE -> RemoteTombstone(
+                    reason = payload?.str("reason"),
+                    legacyLocalId = payload?.takeIf { it.has("legacyLocalId") && !it.isNull("legacyLocalId") }?.optLong("legacyLocalId"),
+                )
                 payload == null -> null
                 else -> parsePayload(type, payload)
             },

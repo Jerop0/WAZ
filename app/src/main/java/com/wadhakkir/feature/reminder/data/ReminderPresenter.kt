@@ -22,6 +22,8 @@ data class ReminderPayload(
     val fullBody: String = body,
     val videoPath: String? = null,
     val videoPending: Boolean = false,
+    val videoMediaId: String? = null,
+    val videoDownloading: Boolean = false,
 )
 
 /**
@@ -53,6 +55,8 @@ class ReminderPresenter(
                     fullBody = payload.fullBody,
                     videoPath = payload.videoPath,
                     videoPending = payload.videoPending,
+                    videoMediaId = payload.videoMediaId,
+                    videoDownloading = payload.videoDownloading,
                 ),
                 settings.overlayDurationSec,
             )

@@ -132,6 +132,8 @@ data class ContentMediaEntity(
 
 object MediaState {
     const val NOT_DOWNLOADED = "NOT_DOWNLOADED"
+    /** Transfer in progress. Reset to NOT_DOWNLOADED when stopped, paused or interrupted. */
+    const val DOWNLOADING = "DOWNLOADING"
     const val DOWNLOADED = "DOWNLOADED"
     const val FAILED = "FAILED"
 }
@@ -209,6 +211,12 @@ abstract class ContentLibraryDao {
 
     @Query("SELECT * FROM content_media")
     abstract suspend fun allMedia(): List<ContentMediaEntity>
+
+    @Query("SELECT * FROM content_media")
+    abstract fun observeMedia(): Flow<List<ContentMediaEntity>>
+
+    @Query("SELECT * FROM content_item")
+    abstract suspend fun allItems(): List<ContentItemEntity>
 
     @Query("UPDATE content_media SET state = :state, localPath = :localPath, updatedAtMs = :now WHERE mediaId = :mediaId")
     abstract suspend fun setMediaState(mediaId: String, state: String, localPath: String?, now: Long)
@@ -306,6 +314,25 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     suspend fun mediaOf(postId: String): List<ContentMediaEntity> = dao.mediaOf(postId)
     suspend fun media(mediaId: String): ContentMediaEntity? = dao.media(mediaId)
     suspend fun allMedia(): List<ContentMediaEntity> = dao.allMedia()
+    fun observeMedia(): Flow<List<ContentMediaEntity>> = dao.observeMedia()
+
+    /** Rewrites stored items whose text still carries markup. Wording is unchanged. Returns rows changed. */
+    suspend fun normalizeStoredText(): Int {
+        val n = com.wadhakkir.core.text.ArabicTextNormalizer
+        var changed = 0
+        for (item in dao.allItems()) {
+            val clean = item.copy(
+                titleAr = n.normalize(item.titleAr),
+                bodyAr = n.normalizeOrNull(item.bodyAr),
+                authorAr = n.normalizeOrNull(item.authorAr),
+                sourceAr = n.normalizeOrNull(item.sourceAr),
+                referenceAr = n.normalizeOrNull(item.referenceAr),
+                gradeAr = n.normalizeOrNull(item.gradeAr),
+            )
+            if (clean != item) { dao.upsertItem(clean); changed++ }
+        }
+        return changed
+    }
     suspend fun setMediaState(mediaId: String, state: String, localPath: String?, now: Long) =
         dao.setMediaState(mediaId, state, localPath, now)
     suspend fun applyWritePlan(plan: ContentWritePlan) = dao.applyWritePlan(plan)
