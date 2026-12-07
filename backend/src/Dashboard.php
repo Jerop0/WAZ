@@ -20,10 +20,17 @@ final class Dashboard
     private $env;
     /** @var ContentLifecycle */
     private $life;
+    /** @var UploadService|null */
+    private $uploads;
+    /** @var string per-response CSP nonce for the dashboard's own small scripts */
+    private $nonce = '';
+    /** @var string script for the current page (run under the nonce), empty when none */
+    private $script = '';
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null)
     {
         $this->life = $lifecycle;
+        $this->uploads = $uploads;
         $this->content = $content;
         $this->auth = $auth;
         $this->media = $media;
@@ -43,7 +50,9 @@ final class Dashboard
         $this->auth->startSession($req);
         $path = rtrim($req->path, '/');
         $path = $path === '' ? '/admin' : $path;
-        $csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+        $this->nonce = base64_encode(random_bytes(16));
+        $csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; "
+            . "script-src 'nonce-" . $this->nonce . "'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
         try {
             if ($path === '/admin/login') {
@@ -90,6 +99,9 @@ final class Dashboard
     private function route(Request $req, string $path, int $uid): Response
     {
         $m = [];
+        if ($this->uploads !== null && preg_match('#^/admin/uploads(?:/([0-9a-f-]{36})(/complete)?)?$#', $path, $m)) {
+            return $this->uploadRoute($req, $uid, $m[1] ?? '', !empty($m[2]));
+        }
         if ($path === '/admin' && $req->method === 'GET') {
             return $this->home($req);
         }
@@ -597,9 +609,9 @@ final class Dashboard
             $poster = !empty($v['thumbnail_media_id']) ? ' poster="/api/v1/media/' . self::h($v['thumbnail_media_id']) . '"' : '';
             $f .= '<video controls preload="metadata" src="/api/v1/media/' . $vid . '"' . $poster . '></video>'
                 . '<label class="check"><input type="checkbox" name="remove_video" value="1"> إزالة الفيديو</label>'
-                . '<label class="file">استبدال الفيديو<input type="file" name="video" accept="video/mp4,video/webm"></label>';
+                . '<span class="flabel">استبدال الفيديو</span>' . $this->videoUploader();
         } else {
-            $f .= '<label class="file">اختر ملف فيديو (MP4 أو WebM)<input type="file" name="video" accept="video/mp4,video/webm"></label>';
+            $f .= $this->videoUploader();
         }
         $f .= '<small class="hint">يُرفع الفيديو إلى خادم وَذَكِّر ويُجهَّز للتشغيل على الهواتف دون رفع دقته. لا تُقبل روابط خارجية.</small></div>'
             . '<div class="actions"><button name="action" value="publish">نشر</button><button name="action" value="draft" class="secondary">حفظ كمسودة</button></div></form>';
@@ -643,6 +655,11 @@ final class Dashboard
     /** The optional uploaded video of the post form, stored and validated; null when none was chosen. */
     private function uploadedVideo(Request $req, int $uid): ?string
     {
+        // Normal path: a chunked upload that finished processing in the background.
+        $uploadId = trim((string) ($req->post['video_upload_id'] ?? ''));
+        if ($uploadId !== '' && $this->uploads !== null) {
+            return $this->uploads->readyMediaId($uploadId, $uid);
+        }
         $file = $req->files['video'] ?? null;
         if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return null;
@@ -655,11 +672,134 @@ final class Dashboard
         return $id;
     }
 
+    /**
+     * JSON endpoints of the chunked uploader. POST start / complete carry the form CSRF field (checked in
+     * handle()); a PUT chunk carries it in the X-CSRF-Token header, checked here.
+     */
+    private function uploadRoute(Request $req, int $uid, string $id, bool $complete): Response
+    {
+        try {
+            if ($id === '' && $req->method === 'POST') {
+                return Response::json(201, $this->uploads->start($uid, (string) ($req->post['name'] ?? ''), (int) ($req->post['size'] ?? 0)));
+            }
+            if ($id !== '' && $complete && $req->method === 'POST') {
+                return Response::json(200, $this->uploads->complete($id, $uid));
+            }
+            if ($id !== '' && !$complete && $req->method === 'PUT') {
+                if (!$this->auth->verifyCsrf($req->header('x-csrf-token'))) {
+                    return Response::json(403, ['error' => 'انتهت صلاحية الجلسة. أعد تحميل الصفحة.']);
+                }
+                $r = $this->uploads->appendChunk($id, $uid, (int) ($req->query['offset'] ?? -1), $req->rawBody);
+                return Response::json($r['accepted'] ? 200 : 409, $r);
+            }
+            if ($id !== '' && !$complete && $req->method === 'GET') {
+                return Response::json(200, $this->uploads->status($id, $uid));
+            }
+            return Response::json(405, ['error' => 'طلب غير مسموح.']);
+        } catch (ValidationError $e) {
+            return Response::json(422, ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** The video field of the post editor: chunked upload with progress, resumable, processed on the server. */
+    private function videoUploader(): string
+    {
+        if ($this->uploads === null) {
+            return '<label class="file">اختر ملف فيديو (MP4 أو WebM)<input type="file" name="video" accept="video/mp4,video/webm"></label>';
+        }
+        $max = $this->uploads->maxBytes();
+        $this->script = $this->uploaderScript();
+        return '<div class="uploader" id="uploader" data-max="' . $max . '" data-csrf="' . self::h($this->auth->csrfToken()) . '">'
+            . '<input type="hidden" name="video_upload_id" id="video_upload_id">'
+            . '<label class="file">اختر ملف الفيديو<input type="file" id="video_file" accept="video/mp4,video/webm"></label>'
+            . '<div class="progress" hidden><div class="bar" id="upload_bar"></div></div>'
+            . '<small class="hint" id="upload_status">الحد الأقصى ' . UploadService::mb($max) . ' ميغابايت • MP4 أو WebM • يُرفع على أجزاء، ويُستأنف إن انقطع الاتصال، ثم يُجهَّز للتشغيل على الهواتف.</small>'
+            . '</div>';
+    }
+
+    private function uploaderScript(): string
+    {
+        return <<<'JS'
+(function () {
+  var box = document.getElementById('uploader'); if (!box) return;
+  var input = document.getElementById('video_file'), hidden = document.getElementById('video_upload_id');
+  var bar = document.getElementById('upload_bar'), status = document.getElementById('upload_status');
+  var max = parseInt(box.dataset.max, 10), csrf = box.dataset.csrf;
+  var form = box.closest('form'), buttons = form ? form.querySelectorAll('button') : [];
+  function lock(on) { for (var i = 0; i < buttons.length; i++) buttons[i].disabled = on; }
+  function say(t, bad) { status.textContent = t; status.className = bad ? 'hint err' : 'hint'; }
+  function mb(b) { return (b / 1048576).toFixed(1); }
+  function post(url, data) {
+    var fd = new FormData(); fd.append('_csrf', csrf); for (var k in data) fd.append(k, data[k]);
+    return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'تعذّر الرفع.'); return j; });
+    });
+  }
+  function getStatus(id) {
+    return fetch('/admin/uploads/' + id, { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+  }
+  function sendFrom(file, id, offset, chunk, tries) {
+    if (offset >= file.size) return Promise.resolve();
+    var end = Math.min(file.size, offset + chunk);
+    return fetch('/admin/uploads/' + id + '?offset=' + offset, {
+      method: 'PUT', body: file.slice(offset, end), credentials: 'same-origin',
+      headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/octet-stream' }
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (r.status === 409) return sendFrom(file, id, j.received, chunk, 0); // resume where the server is
+        if (!r.ok) throw new Error(j.error || 'تعذّر الرفع.');
+        bar.style.width = (100 * j.received / file.size).toFixed(1) + '%';
+        say('جارٍ الرفع: ' + mb(j.received) + ' من ' + mb(file.size) + ' ميغابايت');
+        return sendFrom(file, id, j.received, chunk, 0);
+      });
+    }, function () {
+      if (tries >= 5) throw new Error('انقطع الاتصال أثناء الرفع. أعد المحاولة.');
+      say('انقطع الاتصال، جارٍ الاستئناف…');
+      return new Promise(function (ok) { setTimeout(ok, 2000 * (tries + 1)); })
+        .then(function () { return getStatus(id); })
+        .then(function (s) { return sendFrom(file, id, s.received, chunk, tries + 1); });
+    });
+  }
+  function waitReady(id) {
+    return getStatus(id).then(function (s) {
+      if (s.status === 'ready') return s;
+      if (s.status === 'failed') throw new Error(s.error || 'تعذّر تجهيز الفيديو.');
+      say('اكتمل الرفع. جارٍ تجهيز الفيديو للتشغيل على الهواتف…');
+      return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return waitReady(id); });
+    });
+  }
+  input.addEventListener('change', function () {
+    var file = input.files[0]; if (!file) return;
+    hidden.value = '';
+    if (!/\.(mp4|webm)$/i.test(file.name)) { say('صيغة غير مدعومة. المسموح: MP4 أو WebM.', true); return; }
+    if (file.size > max) { say('حجم الملف ' + mb(file.size) + ' ميغابايت، والحد الأقصى ' + mb(max) + ' ميغابايت.', true); return; }
+    lock(true); box.querySelector('.progress').hidden = false; bar.style.width = '0%';
+    post('/admin/uploads', { name: file.name, size: file.size })
+      .then(function (st) { return sendFrom(file, st.uploadId, 0, st.chunkBytes, 0).then(function () { return st.uploadId; }); })
+      .then(function (id) { return post('/admin/uploads/' + id + '/complete', {}).then(function () { return waitReady(id); }); })
+      .then(function (s) {
+        hidden.value = s.uploadId; bar.style.width = '100%';
+        say('الفيديو جاهز ✓ احفظ المنشور أو انشره.');
+        if (s.mediaId) {
+          var v = document.createElement('video'); v.controls = true; v.preload = 'metadata';
+          v.src = '/api/v1/media/' + s.mediaId; if (s.posterId) v.poster = '/api/v1/media/' + s.posterId;
+          box.appendChild(v);
+        }
+      })
+      .catch(function (e) { say(e.message, true); hidden.value = ''; })
+      .then(function () { lock(false); });
+  });
+})();
+JS;
+    }
+
     private function mediaPage(string $done): Response
     {
         $f = ($done === 'deleted' ? '<p class="ok">حُذف الملف نهائيًا.</p>' : '')
             . '<form method="post" enctype="multipart/form-data" class="card">' . $this->csrf()
-            . '<label>رفع صورة أو فيديو (JPEG/PNG/WebP/MP4/WebM)<input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><button>رفع</button></form>'
+            . '<label>رفع صورة (JPEG/PNG/WebP)<input type="file" name="file" required accept="image/jpeg,image/png,image/webp"></label>'
+            . '<small class="hint">الصور هنا حتى ٢ ميغابايت (حد رفع الملفات في خادم PHP المشترك). الفيديو يُرفع من صفحة المنشور على أجزاء حتى '
+            . ($this->uploads ? UploadService::mb($this->uploads->maxBytes()) : '100') . ' ميغابايت.</small><button>رفع</button></form>'
             . '<p class="sub">لا يُحذف ملف ما دام منشور أو مسودة يستخدمه. يُستبدل فيديو المنشور أو يُزال من صفحة تحرير المنشور، ويُحذف الملف القديم تلقائيًا عند النشر إن لم يعد مستخدمًا.</p>'
             . '<div class="table-wrap"><table><tr><th>الاسم</th><th>النوع</th><th>الحجم</th><th>الاستخدام</th><th>التاريخ</th><th></th></tr>';
         $kinds = ['IMAGE' => 'صورة', 'VIDEO' => 'فيديو', 'SOURCE' => 'الملف الأصلي'];
@@ -806,6 +946,8 @@ final class Dashboard
             . 'blockquote{margin:10px 0;padding:10px 14px;background:#fafcfd;border-inline-start:3px solid var(--danger);border-radius:8px}'
             . '.mini{background:none;border:0;padding:2px 6px;color:var(--navy);font-size:.8rem;font-weight:600;text-decoration:none;cursor:pointer}.mini:hover{background:none;text-decoration:underline}'
             . '.mini.danger{color:var(--danger)}form.rowform{display:inline-flex;gap:4px;margin:0;align-items:center}form.rowform select{margin:0;padding:3px;width:auto;font-size:.8rem}'
+            . '.progress{height:8px;background:#e6edf1;border-radius:999px;overflow:hidden;margin:8px 0}.progress .bar{height:100%;width:0;background:var(--accent2);transition:width .2s}'
+            . '.uploader video{margin-top:10px}.hint.err{color:var(--danger)}'
             . 'fieldset.choice{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 14px}fieldset.choice legend{font-weight:600}button.link{background:none;color:var(--muted);padding:12px 8px}'
             . 'a.quiet{color:var(--muted);font-size:.85rem;text-decoration:none}a.quiet:hover{color:var(--navy)}'
             . '.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}.editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}'
@@ -833,6 +975,8 @@ final class Dashboard
         return Response::html($status,
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><style>' . $css . '</style></head><body>'
-            . '<header><h1><span class="brand">وَذَكِّر</span> · إدارة المحتوى</h1></header>' . $menu . '<main>' . ($heading ? '<h2>' . self::h($title) . '</h2>' : '') . $body . '</main></body></html>');
+            . '<header><h1><span class="brand">وَذَكِّر</span> · إدارة المحتوى</h1></header>' . $menu . '<main>' . ($heading ? '<h2>' . self::h($title) . '</h2>' : '') . $body . '</main>'
+            . ($this->script !== '' ? '<script nonce="' . self::h($this->nonce) . '">' . $this->script . '</script>' : '')
+            . '</body></html>');
     }
 }

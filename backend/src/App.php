@@ -22,6 +22,8 @@ final class App
     public $limiter;
     /** @var ContentLifecycle */
     public $lifecycle;
+    /** @var UploadService */
+    public $uploads;
 
     public static function build(Env $env, ?PDO $pdo = null, ?MediaStorage $storage = null): self
     {
@@ -37,10 +39,26 @@ final class App
             $app->pdo,
             $storage,
             $env->int('MAX_IMAGE_BYTES', 5 * 1024 * 1024),
-            $env->int('MAX_VIDEO_BYTES', 100 * 1024 * 1024),
+            self::videoLimitBytes($env),
             new VideoProcessor($env->get('FFMPEG_BIN', '/usr/bin/ffmpeg'), $env->get('FFPROBE_BIN', '/usr/bin/ffprobe'))
         );
+        $app->uploads = new UploadService(
+            $app->pdo,
+            $app->media,
+            rtrim($env->get('MEDIA_DIR'), '/') . '-incoming',
+            self::videoLimitBytes($env)
+        );
         return $app;
+    }
+
+    /**
+     * The one video upload limit (dashboard display, upload start, every chunk, final processing).
+     * VIDEO_UPLOAD_LIMIT_MB, default 500. Videos arrive in 8 MB chunks, so the 2 MB PHP multipart limit,
+     * the 100 MB Cloudflare request limit and the 110 MB nginx body limit do not cap the file size.
+     */
+    public static function videoLimitBytes(Env $env): int
+    {
+        return max(1, $env->int('VIDEO_UPLOAD_LIMIT_MB', 500)) * 1024 * 1024;
     }
 
     public function api(): Api
@@ -50,6 +68,6 @@ final class App
 
     public function dashboard(): Dashboard
     {
-        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle);
+        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads);
     }
 }

@@ -12,6 +12,7 @@ use Wadhakkir\Checksum;
 use Wadhakkir\ContentService;
 use Wadhakkir\Env;
 use Wadhakkir\ContentLifecycle;
+use Wadhakkir\UploadService;
 use Wadhakkir\LocalMediaStorage;
 use Wadhakkir\Portability;
 use Wadhakkir\Request;
@@ -31,7 +32,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -957,6 +958,83 @@ test('tombstones of posts adopted from bundled app content carry the legacy id',
     $before = $c->manifest()['revision'];
     $c->archivePost($b, null);
     same(null, $c->changesSince($before, 5)['changes'][0]['payload']);
+});
+
+// ---------------------------------------------------------------- chunked video upload
+
+function uploadSvc(App $app, int $max = 50 * 1024 * 1024): UploadService
+{
+    $dir = sys_get_temp_dir() . '/wdk_up_' . bin2hex(random_bytes(3));
+    $svc = null;
+    $svc = new UploadService($app->pdo, $app->media, $dir, $max, function (string $id) use (&$svc) { $svc->process($id); });
+    return $svc;
+}
+
+test('chunked upload: format and size limits, resumable offsets, per-editor isolation', function () use ($app) {
+    $u = uploadSvc($app, 1024);
+    throws(ValidationError::class, function () use ($u) { $u->start(1, 'clip.avi', 10); }, 'unsupported extension');
+    throws(ValidationError::class, function () use ($u) { $u->start(1, 'clip.mp4', 2048); }, 'over the limit');
+    throws(ValidationError::class, function () use ($u) { $u->start(1, 'clip.mp4', 0); }, 'empty');
+    $s = $u->start(1, 'clip.mp4', 10);
+    same(UploadService::CHUNK_BYTES, $s['chunkBytes']);
+    same(1024, $s['maxBytes']);
+    $id = $s['uploadId'];
+    same(['received' => 4, 'total' => 10, 'accepted' => true], $u->appendChunk($id, 1, 0, 'abcd'));
+    // A repeated or out-of-order chunk is not written; the client resumes from the server's count.
+    same(['received' => 4, 'total' => 10, 'accepted' => false], $u->appendChunk($id, 1, 0, 'abcd'));
+    throws(ValidationError::class, function () use ($u, $id) { $u->appendChunk($id, 1, 4, str_repeat('x', 7)); }, 'beyond the declared size');
+    throws(ValidationError::class, function () use ($u, $id) { $u->appendChunk($id, 2, 4, 'efgh'); }, 'another editor');
+    throws(ValidationError::class, function () use ($u, $id) { $u->complete($id, 1); }, 'incomplete upload');
+    $u->appendChunk($id, 1, 4, 'efghij');
+    throws(ValidationError::class, function () use ($u, $id) { $u->complete($id, 1); }, 'not a real video');
+    same('failed', $u->status($id, 1)['status']);
+    throws(ValidationError::class, function () use ($u) { $u->appendChunk('../../etc/passwd', 1, 0, 'x'); }, 'traversal id');
+});
+
+test('chunked upload: a real video is assembled, checked, processed in the background and becomes attachable', function () use ($app) {
+    $mp4 = tempnam(sys_get_temp_dir(), 'wdk') . '.mp4';
+    exec('ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=10 -t 1 -c:v libx264 -pix_fmt yuv420p ' . escapeshellarg($mp4), $o, $code);
+    if ($code !== 0) {
+        fwrite(STDOUT, "       (skipped: ffmpeg unavailable)\n");
+        return;
+    }
+    $bytes = file_get_contents($mp4);
+    $u = uploadSvc($app);
+    $id = $u->start(7, 'مقطع.mp4', strlen($bytes))['uploadId'];
+    throws(ValidationError::class, function () use ($u, $id) { $u->readyMediaId($id, 7); }, 'not ready yet');
+    foreach (str_split($bytes, 1000) as $i => $part) {
+        $u->appendChunk($id, 7, $i * 1000, $part);
+    }
+    $st = $u->complete($id, 7);
+    same('ready', $st['status'], 'processed (synchronously in tests)');
+    $mediaId = $u->readyMediaId($id, 7);
+    $row = $app->media->row($mediaId);
+    same('VIDEO', $row['kind']);
+    same(hash('sha256', $bytes), $row['sha256'], 'stored bytes are the uploaded bytes');
+    check($st['posterId'] !== null, 'poster generated');
+    // The ready video attaches to a post through the normal editor input.
+    seedTopic($app->content);
+    $in = $app->content->simplePostInput('death_hereafter', ['title' => 'مع فيديو', 'body' => ''], null, $mediaId, false);
+    same('VIDEO', $in['type']);
+    @unlink($mp4);
+});
+
+test('dashboard upload endpoints: chunk PUT needs the CSRF header; limit and format are shown in the editor', function () use ($app) {
+    makeEditor($app);
+    seedTopic($app->content);
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $dash = function (string $method, string $path, array $post = [], array $headers = [], string $raw = '', array $query = []) use ($app) {
+        return $app->dashboard()->handle(new Request($method, $path, $query, $headers, $post, [], $raw, '10.0.0.1', true));
+    };
+    $start = $dash('POST', '/admin/uploads', ['_csrf' => $csrf, 'name' => 'a.mp4', 'size' => '4']);
+    same(201, $start->status);
+    $id = decode($start)['uploadId'];
+    same(403, $dash('PUT', "/admin/uploads/$id", [], [], 'abcd', ['offset' => '0'])->status, 'no CSRF header');
+    same(200, $dash('PUT', "/admin/uploads/$id", [], ['X-CSRF-Token' => $csrf], 'abcd', ['offset' => '0'])->status);
+    same(4, decode($dash('GET', "/admin/uploads/$id"))['received']);
+    $editor = $dash('GET', '/admin/posts/new', [], [], '', ['topic' => 'death_hereafter']);
+    check(strpos($editor->body, 'الحد الأقصى 500 ميغابايت') !== false, 'limit shown');
+    check(strpos($editor->body, '<script nonce=') !== false && strpos($editor->headers['Content-Security-Policy'], "script-src 'nonce-") !== false, 'script allowed only by nonce');
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
