@@ -1,6 +1,8 @@
 package com.wadhakkir.feature.azkar.data
 
 import android.content.Context
+import com.wadhakkir.feature.azkar.domain.AdhkarBenefit
+import com.wadhakkir.feature.azkar.domain.BenefitVerification
 import org.json.JSONArray
 
 /** One supplication with its source-stated repeat count. Text is verbatim from حصن المسلم. */
@@ -50,4 +52,38 @@ class AzkarRepository(context: Context) {
     }
 
     fun section(id: String): AzkarSection? = sections().firstOrNull { it.id == id }
+
+    @Volatile private var benefitCache: List<AdhkarBenefit>? = null
+
+    /**
+     * Sourced adhkar virtues from `assets/adhkar/benefits.json`. Ships empty until each record is
+     * reviewed against its source; malformed or unverified rows are never presented as virtues.
+     */
+    fun benefits(): List<AdhkarBenefit> {
+        benefitCache?.let { return it }
+        val loaded = runCatching {
+            val json = appContext.assets.open("adhkar/benefits.json").bufferedReader().use { it.readText() }
+            val arr = JSONArray(json)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                fun opt(k: String) = o.optString(k).takeIf { it.isNotBlank() && it != "null" }
+                AdhkarBenefit(
+                    id = opt("id") ?: return@mapNotNull null,
+                    adhkarId = opt("adhkarId") ?: return@mapNotNull null,
+                    sectionId = opt("sectionId") ?: return@mapNotNull null,
+                    benefitAr = opt("benefitAr") ?: return@mapNotNull null,
+                    sourceAr = opt("sourceAr") ?: return@mapNotNull null,
+                    hadithId = opt("hadithId"),
+                    narratorAr = opt("narratorAr"),
+                    collectionAr = opt("collectionAr"),
+                    hadithNumber = opt("hadithNumber"),
+                    gradingAr = opt("gradingAr"),
+                    graderAr = opt("graderAr"),
+                    verification = if (opt("verification") == "VERIFIED") BenefitVerification.VERIFIED else BenefitVerification.UNVERIFIED,
+                )
+            }
+        }.getOrDefault(emptyList())
+        benefitCache = loaded
+        return loaded
+    }
 }

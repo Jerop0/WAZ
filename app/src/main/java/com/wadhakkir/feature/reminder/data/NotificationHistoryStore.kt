@@ -20,14 +20,21 @@ private val Context.notificationRotationStore: DataStore<Preferences> by prefere
 
 /** Which categories of the general stream the user allows, plus the topic cooldown. */
 data class RotationPrefs(
+    val posts: Boolean = true,
     val adhkar: Boolean = true,
     val prayer: Boolean = true,
     val hereafter: Boolean = true,
     val workRizq: Boolean = true,
     val intention: Boolean = true,
     val topicCooldownHours: Int = 6,
+    /**
+     * The legacy 100-sentence catalog is preserved but no longer a random source of the general
+     * stream; it joins only when the user explicitly enables it.
+     */
+    val legacySentences: Boolean = false,
 ) {
     fun enabledCategories(): Set<RotationCategory> = buildSet {
+        if (posts) add(RotationCategory.POST)
         if (adhkar) add(RotationCategory.ADHKAR)
         if (prayer) add(RotationCategory.PRAYER)
         if (hereafter) add(RotationCategory.HEREAFTER)
@@ -51,6 +58,8 @@ class NotificationHistoryStore(context: Context) {
     private object K {
         val HISTORY = stringPreferencesKey("history")
         val QUEUE = stringPreferencesKey("queue")
+        val POSTS = booleanPreferencesKey("cat_posts")
+        val LEGACY_SENTENCES = booleanPreferencesKey("legacy_sentences")
         val ADHKAR = booleanPreferencesKey("cat_adhkar")
         val PRAYER = booleanPreferencesKey("cat_prayer")
         val HEREAFTER = booleanPreferencesKey("cat_hereafter")
@@ -77,12 +86,14 @@ class NotificationHistoryStore(context: Context) {
 
     val prefs: Flow<RotationPrefs> = store.data.map { p ->
         RotationPrefs(
+            posts = p[K.POSTS] ?: true,
             adhkar = p[K.ADHKAR] ?: true,
             prayer = p[K.PRAYER] ?: true,
             hereafter = p[K.HEREAFTER] ?: true,
             workRizq = p[K.WORK] ?: true,
             intention = p[K.INTENTION] ?: true,
             topicCooldownHours = p[K.COOLDOWN] ?: 6,
+            legacySentences = p[K.LEGACY_SENTENCES] ?: false,
         )
     }
 
@@ -91,6 +102,7 @@ class NotificationHistoryStore(context: Context) {
     suspend fun setCategory(category: RotationCategory, enabled: Boolean) {
         store.edit { p ->
             when (category) {
+                RotationCategory.POST -> p[K.POSTS] = enabled
                 RotationCategory.ADHKAR -> p[K.ADHKAR] = enabled
                 RotationCategory.PRAYER -> p[K.PRAYER] = enabled
                 RotationCategory.HEREAFTER -> p[K.HEREAFTER] = enabled
@@ -98,6 +110,10 @@ class NotificationHistoryStore(context: Context) {
                 RotationCategory.INTENTION -> p[K.INTENTION] = enabled
             }
         }
+    }
+
+    suspend fun setLegacySentences(enabled: Boolean) {
+        store.edit { it[K.LEGACY_SENTENCES] = enabled }
     }
 
     suspend fun setTopicCooldownHours(hours: Int) {

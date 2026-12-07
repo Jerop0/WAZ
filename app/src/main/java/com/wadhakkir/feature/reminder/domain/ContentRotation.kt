@@ -7,9 +7,15 @@ import kotlin.random.Random
  *
  * Fixed prayer alerts, morning/evening adhkar and sleep adhkar are independent alarms and never
  * pass through this stream. This enum only classifies the rotating reminders.
+ *
+ * [POST] is the editorial-post SOURCE (any published post from the content platform), independent
+ * of the post's own subject topic, which stays in [RotationCandidate.topicId]. [ADHKAR] no longer
+ * carries raw supplications: the adhkar reader is where they are recited; here it only holds
+ * remembrance content the user explicitly chose (e.g. preferred ayat).
  */
 enum class RotationCategory(val labelAr: String) {
-    ADHKAR("ذكر"),
+    POST("المنشورات"),
+    ADHKAR("الذكر والتذكّر"),
     PRAYER("الصلاة"),
     HEREAFTER("الموت والآخرة"),
     WORK_RIZQ("العمل والرزق"),
@@ -80,8 +86,8 @@ data class RotationConfig(
     val topicCooldownMs: Long = 6 * HOUR_MS,
     /** A delivered item may be recycled only after this long. */
     val recycleCooldownMs: Long = 14 * DAY_MS,
-    /** Max consecutive deliveries of one category when another is available. */
-    val runLimitAdhkar: Int = 3,
+    /** Max consecutive deliveries of the dominant [POST] category when another is available. */
+    val runLimitPost: Int = 3,
     val runLimitOther: Int = 1,
     /**
      * Last-resort recycling: when even the long-cooldown pool is empty (small library, high
@@ -93,11 +99,17 @@ data class RotationConfig(
     companion object {
         const val HOUR_MS = 60 * 60 * 1000L
         const val DAY_MS = 24 * HOUR_MS
+        /**
+         * Approved default: published posts are 60% of the general stream over a rolling window;
+         * the remaining 40% is contextual reminders. Standalone intentions are additionally
+         * hard-capped by [maxIntentionShare]. These are shares, never a daily quota.
+         */
         val DEFAULT_WEIGHTS: Map<RotationCategory, Int> = mapOf(
-            RotationCategory.ADHKAR to 60,
-            RotationCategory.PRAYER to 15,
-            RotationCategory.HEREAFTER to 10,
-            RotationCategory.WORK_RIZQ to 10,
+            RotationCategory.POST to 60,
+            RotationCategory.HEREAFTER to 12,
+            RotationCategory.WORK_RIZQ to 12,
+            RotationCategory.ADHKAR to 6,
+            RotationCategory.PRAYER to 5,
             RotationCategory.INTENTION to 5,
         )
     }
@@ -256,7 +268,7 @@ object ContentRotation {
         val runCat = recent.firstOrNull()?.category
         if (runCat != null && scored.size > 1) {
             val run = recent.takeWhile { it.category == runCat }.size
-            val limit = if (runCat == RotationCategory.ADHKAR) config.runLimitAdhkar else config.runLimitOther
+            val limit = if (runCat == RotationCategory.POST) config.runLimitPost else config.runLimitOther
             if (run >= limit) return scored.filter { it != runCat } + scored.filter { it == runCat }
         }
         return scored

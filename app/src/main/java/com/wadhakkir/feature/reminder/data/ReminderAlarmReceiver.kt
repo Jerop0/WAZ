@@ -100,24 +100,10 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 )
                 // History is written only for what the user was actually shown.
                 if (delivered) stream.recordDelivered(c, now)
-            } else {
-                // No stream yet (cold alarm before app init) or nothing deliverable: never lose the reminder.
-                val state = repository.rotationState.first()
-                val sentence = repository.nextSentence(settings, state)
-                presenter.present(
-                    ReminderPayload(
-                        title = when (sentence.category) {
-                            com.wadhakkir.feature.reminder.domain.SentenceCategory.INTENTION -> "تذكير بالنية"
-                            com.wadhakkir.feature.reminder.domain.SentenceCategory.HEREAFTER -> "تذكير بالآخرة"
-                        },
-                        body = sentence.text,
-                        categoryLabel = "تذكير",
-                        route = "reminder",
-                        actionLabel = "فتح",
-                        channel = channel,
-                    ),
-                )
             }
+            // Nothing deliverable (empty library, everything cooling down, or a cold alarm before
+            // app init): show nothing rather than an unrelated or fabricated reminder. The next
+            // alarm is still scheduled below, so the cadence resumes as soon as content exists.
             // Record the alarm tick even when Android currently blocks display. This preserves the
             // selected interval/daily cadence and prevents a tight retry loop while denied.
             repository.recordShown(now)

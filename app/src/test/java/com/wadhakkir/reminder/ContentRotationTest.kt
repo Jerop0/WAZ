@@ -58,10 +58,44 @@ class ContentRotationTest {
     fun defaultDistributionTracksTheTargetShares() {
         val history = simulate(pool(2000), 1500)
         val d = ContentRotation.distribution(history, window = history.size)
-        assertTrue("adhkar ${d[RotationCategory.ADHKAR]}", d.getValue(RotationCategory.ADHKAR) in 55.0..66.0)
-        assertTrue("prayer ${d[RotationCategory.PRAYER]}", d.getValue(RotationCategory.PRAYER) in 12.0..19.0)
-        assertTrue("hereafter", d.getValue(RotationCategory.HEREAFTER) in 7.0..13.0)
-        assertTrue("work", d.getValue(RotationCategory.WORK_RIZQ) in 7.0..13.0)
+        assertTrue("posts ${d[RotationCategory.POST]}", d.getValue(RotationCategory.POST) in 57.0..63.0)
+        assertTrue("hereafter", d.getValue(RotationCategory.HEREAFTER) in 9.0..15.0)
+        assertTrue("work", d.getValue(RotationCategory.WORK_RIZQ) in 9.0..15.0)
+        assertTrue("adhkar", d.getValue(RotationCategory.ADHKAR) in 4.0..8.0)
+        assertTrue("prayer", d.getValue(RotationCategory.PRAYER) in 3.0..7.0)
+    }
+
+    @Test
+    fun postsStayNearSixtyPercentInEveryRollingWindow() {
+        val chronological = simulate(pool(2000), 1000).reversed()
+        for (start in 0..chronological.size - 50 step 10) {
+            val posts = chronological.subList(start, start + 50).count { it.category == RotationCategory.POST }
+            assertTrue("window at $start had $posts posts", posts in 27..33)
+        }
+    }
+
+    @Test
+    fun postsFillTheStreamWhenOtherCategoriesHaveNoContent() {
+        val onlyPosts = (0 until 300).map { cand("p$it", RotationCategory.POST) }
+        val history = simulate(onlyPosts, 200)
+        assertEquals(200, history.size)
+        assertTrue(history.all { it.category == RotationCategory.POST })
+    }
+
+    @Test
+    fun aOneMinuteCadenceIsNeverCappedByTheRotation() {
+        // A full day at one reminder per minute: every tick gets content, far beyond 20 or 60.
+        val history = simulate(pool(1000), 24 * 60)
+        assertEquals(24 * 60, history.size)
+    }
+
+    @Test
+    fun consecutiveDeliveriesAvoidTheSameTopic() {
+        val items = (0 until 200).map { cand("p$it", RotationCategory.POST, topic = "t${it % 4}") }
+        val chronological = simulate(items, 100, RotationConfig(topicCooldownMs = 0L)).reversed()
+        for (i in 1 until chronological.size) {
+            assertFalse("repeat topic at $i", chronological[i].topicId == chronological[i - 1].topicId)
+        }
     }
 
     @Test
@@ -82,7 +116,7 @@ class ContentRotationTest {
         var run = 1
         for (i in 1 until chronological.size) {
             run = if (chronological[i].category == chronological[i - 1].category) run + 1 else 1
-            val limit = if (chronological[i].category == RotationCategory.ADHKAR) 3 else 1
+            val limit = if (chronological[i].category == RotationCategory.POST) 3 else 1
             assertTrue("run $run of ${chronological[i].category}", run <= limit)
         }
     }
@@ -254,6 +288,7 @@ class ContentRotationTest {
         val p = cand("p", RotationCategory.PRAYER)
         val history = listOf(record(a, 3), record(a, 2), record(a, 1), record(p, 0))
         val d = ContentRotation.distribution(history)
+        assertEquals(0.0, d.getValue(RotationCategory.POST), 0.001)
         assertEquals(75.0, d.getValue(RotationCategory.ADHKAR), 0.001)
         assertEquals(25.0, d.getValue(RotationCategory.PRAYER), 0.001)
         assertEquals(0.0, d.getValue(RotationCategory.INTENTION), 0.001)

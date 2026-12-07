@@ -16,6 +16,8 @@ import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.PrayerContextContent
+import com.wadhakkir.feature.prayer.domain.PrayerContextLine
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,11 +58,21 @@ class PrayerNotifier(context: Context) {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val body = "بعد ${WaDates.formatNumber(minutesBefore.toLong())} دقيقة يدخل وقت ${prayer.labelAr}."
+        val lead = PrayerContextContent.lead(prayer, WaDates.formatNumber(minutesBefore.toLong()))
+        val lines = runCatching {
+            PrayerLearningRepository(appContext).lessons().flatMap { lesson ->
+                lesson.items.filter { it.isNotBlank() }.map { PrayerContextLine(lesson.title, it, lesson.school, lesson.source) }
+            }
+        }.getOrDefault(emptyList())
+        val line = PrayerContextContent.lineFor(
+            lines, prayer, WaDates.epochDayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault()),
+        )
+        val big = if (line == null) lead else lead + "\n\n" + PrayerContextContent.lessonText(line)
         val n = NotificationCompat.Builder(appContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("اقترب وقت ${prayer.labelAr}")
-            .setContentText(body)
+            .setContentTitle(PrayerContextContent.title(prayer))
+            .setContentText(lead)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(open)

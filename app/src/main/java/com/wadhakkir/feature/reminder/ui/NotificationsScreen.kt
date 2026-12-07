@@ -299,6 +299,11 @@ class NotificationsViewModel(
         historyStore.setCategory(category, enabled)
     }
 
+    /** Opt-in only: the preserved legacy 100-sentence catalog as an extra general-stream source. */
+    fun setLegacySentences(enabled: Boolean) = launchUpdate {
+        historyStore.setLegacySentences(enabled)
+    }
+
     /** Frequency: any of 1/3/5/10/15/30/60 minutes. Alarms (not WorkManager) drive these. */
     fun setIntervalMinutes(minutes: Int) = launchUpdate {
         reminderRepository.updateSettings { it.copy(mode = ReminderMode.INTERVAL, intervalMinutes = minutes) }
@@ -585,29 +590,33 @@ private fun StreamCard(state: NotificationsUiState, viewModel: NotificationsView
         Spacer(Modifier.height(WaTheme.spacing.xs))
         SwitchRow(
             title = "التذكيرات المتجددة",
-            subtitle = "تدوير متوازن بين الأذكار والصلاة والآخرة والعمل والرزق، دون تكرار قريب.",
+            subtitle = "المنشورات المنشورة هي الأساس، مع تذكيرات متنوعة دون تكرار قريب.",
             checked = state.generalEnabled,
             enabled = state.masterEnabled,
             onCheckedChange = viewModel::setGeneral,
         )
         val on = state.masterEnabled && state.generalEnabled
         ThinDivider()
-        SwitchRow("الأذكار والتذكّر", "الأساس (٦٠٪ افتراضيًا).", state.rotation.adhkar, on) {
-            viewModel.setCategory(RotationCategory.ADHKAR, it)
+        SwitchRow("المنشورات", "الأساس: نحو ٦٠٪ من التذكيرات المتجددة.", state.rotation.posts, on) {
+            viewModel.setCategory(RotationCategory.POST, it)
         }
-        SwitchRow("ما يتعلّق بالصلاة", "١٥٪ افتراضيًا.", state.rotation.prayer, on) {
-            viewModel.setCategory(RotationCategory.PRAYER, it)
-        }
-        SwitchRow("الموت والآخرة", "١٠٪ افتراضيًا.", state.rotation.hereafter, on) {
+        SwitchRow("الموت والآخرة", "١٢٪ افتراضيًا.", state.rotation.hereafter, on) {
             viewModel.setCategory(RotationCategory.HEREAFTER, it)
         }
-        SwitchRow("العمل والرزق", "١٠٪ افتراضيًا.", state.rotation.workRizq, on) {
+        SwitchRow("العمل والرزق وحسن الخلق", "١٢٪ افتراضيًا.", state.rotation.workRizq, on) {
             viewModel.setCategory(RotationCategory.WORK_RIZQ, it)
+        }
+        SwitchRow("الذكر والتذكّر", "الآيات التي اخترتها للتذكير (٦٪). نصوص الأذكار تُقرأ في قسم الأذكار.", state.rotation.adhkar, on) {
+            viewModel.setCategory(RotationCategory.ADHKAR, it)
+        }
+        SwitchRow("ما يتعلّق بالصلاة", "٥٪ افتراضيًا. دروس الصلاة تأتي مع تنبيه الصلاة القادمة فقط.", state.rotation.prayer, on) {
+            viewModel.setCategory(RotationCategory.PRAYER, it)
         }
         SwitchRow("النية المستقلة", "لا تتجاوز ٥٪ أبدًا.", state.rotation.intention, on) {
             viewModel.setCategory(RotationCategory.INTENTION, it)
         }
-        SwitchRow("المنشورات العامة", "المنشورات المختارة وحسن الخلق.", state.contentEnabled, on, viewModel::setContent)
+        SwitchRow("محتوى المكتبة", "المنشورات والنية وحسن الخلق من المكتبة.", state.contentEnabled, on, viewModel::setContent)
+        SwitchRow("جمل التذكير المئة", "مصدر إضافي اختياري (متوقف افتراضيًا).", state.rotation.legacySentences, on, viewModel::setLegacySentences)
         LinkRow("اختيار المنشورات", onOpenContentSettings)
         if (state.distribution.values.any { it > 0.0 }) {
             ThinDivider()

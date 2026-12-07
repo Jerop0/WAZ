@@ -175,7 +175,7 @@ class ReminderViewModel(
 
     fun setDailyMax(max: Int) {
         viewModelScope.launch {
-            val next = repository.settings.first().copy(dailyMax = max.coerceAtLeast(1))
+            val next = repository.settings.first().copy(dailyMax = max.coerceAtLeast(0))
             repository.updateSettings { next }
             if (next.enabled) scheduler.scheduleNext()
         }

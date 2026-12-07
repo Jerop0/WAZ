@@ -2,6 +2,7 @@
 
 package com.wadhakkir.feature.reminder.ui
 
+import kotlin.math.roundToInt
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -173,7 +174,11 @@ private fun StatusCard(state: ReminderUiState, viewModel: ReminderViewModel) {
         }
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            "أُرسل اليوم: ${WaDates.formatNumber(state.todayShownCount.toLong())} من ${WaDates.formatNumber(state.settings.dailyMax.toLong())}",
+            if (state.settings.dailyMax <= 0) {
+                "أُرسل اليوم: ${WaDates.formatNumber(state.todayShownCount.toLong())} (بلا حد يومي)"
+            } else {
+                "أُرسل اليوم: ${WaDates.formatNumber(state.todayShownCount.toLong())} من ${WaDates.formatNumber(state.settings.dailyMax.toLong())}"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
         )
@@ -531,20 +536,36 @@ private fun ActiveHoursCard(state: ReminderUiState, viewModel: ReminderViewModel
 
 @Composable
 private fun DailyCapCard(state: ReminderUiState, viewModel: ReminderViewModel) {
+    val unlimited = state.settings.dailyMax <= 0
     WaCard {
         SectionHeader("الحد اليومي")
-        Text(
-            "أقصى عدد تذكيرات في اليوم: ${WaDates.formatNumber(state.settings.dailyMax.toLong())}",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Slider(
-            value = state.settings.dailyMax.toFloat(),
-            onValueChange = { viewModel.setDailyMax(it.toInt()) },
-            valueRange = 1f..60f,
-            steps = 59,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "بلا حد يومي — الفاصل الزمني المختار يحدد الإيقاع",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = unlimited,
+                onCheckedChange = { on -> viewModel.setDailyMax(if (on) 0 else DEFAULT_USER_CAP) },
+            )
+        }
+        if (!unlimited) {
+            Text(
+                "أقصى عدد تذكيرات في اليوم: ${WaDates.formatNumber(state.settings.dailyMax.toLong())}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Slider(
+                value = state.settings.dailyMax.coerceIn(10, MAX_USER_CAP).toFloat(),
+                onValueChange = { viewModel.setDailyMax((it / 10f).roundToInt() * 10) },
+                valueRange = 10f..MAX_USER_CAP.toFloat(),
+            )
+        }
     }
 }
+
+private const val DEFAULT_USER_CAP = 100
+private const val MAX_USER_CAP = 1000
 
 @Composable
 private fun PauseCard(state: ReminderUiState, viewModel: ReminderViewModel) {

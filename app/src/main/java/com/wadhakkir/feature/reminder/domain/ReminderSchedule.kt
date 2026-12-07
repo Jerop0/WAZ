@@ -41,7 +41,8 @@ data class ReminderSettings(
     val quietHoursEnd: Int? = null,
     val activeHoursStart: Int? = null,
     val activeHoursEnd: Int? = null,
-    val dailyMax: Int = 20,
+    /** Optional user-chosen daily cap. 0 = unlimited (default); the interval drives the cadence. */
+    val dailyMax: Int = 0,
     val pausedUntilEpochMs: Long? = null,
     val lastReminderEpochMs: Long? = null,
     val todayShownCount: Int = 0,
@@ -82,8 +83,9 @@ object ReminderSchedule {
         }
     }
 
-    /** True when today's shown count has reached the daily maximum. */
+    /** True when the user set a daily cap (> 0) and today's shown count has reached it. */
     fun isDailyCapReached(settings: ReminderSettings, nowEpochMs: Long, zone: ZoneId): Boolean {
+        if (settings.dailyMax <= 0) return false
         val today = WaDates.epochDayOf(nowEpochMs, zone)
         return settings.todayCountEpochDay == today && settings.todayShownCount >= settings.dailyMax
     }
@@ -223,5 +225,30 @@ object ReminderSchedule {
             d = d.plusDays(1)
         }
         return null
+    }
+}
+
+/**
+ * One-time reading rule for the daily cap. Older builds persisted `reminder_daily_max` on every
+ * settings write (default 20) and the only control was a 1..60 slider, so 20 and 60 were the
+ * values users ended up with without ever choosing a limit - the reported hidden "60 a day" cap.
+ * The new key holds the resolved value; until it exists the legacy value is mapped:
+ * absent, 20 (old silent default) or >= 60 (old slider ceiling) -> unlimited (0); any other
+ * legacy value was moved deliberately and is preserved.
+ */
+object DailyCapMigration {
+    const val UNLIMITED = 0
+    private const val LEGACY_DEFAULT = 20
+    private const val LEGACY_CEILING = 60
+
+    fun resolve(current: Int?, legacy: Int?): Int {
+        if (current != null) return current.coerceAtLeast(0)
+        return when {
+            legacy == null -> UNLIMITED
+            legacy == LEGACY_DEFAULT -> UNLIMITED
+            legacy >= LEGACY_CEILING -> UNLIMITED
+            legacy <= 0 -> UNLIMITED
+            else -> legacy
+        }
     }
 }

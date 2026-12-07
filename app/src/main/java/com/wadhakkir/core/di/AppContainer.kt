@@ -150,8 +150,6 @@ class AppContainer(context: Context) {
     val generalStream: GeneralStream = GeneralStream(
         history = notificationHistoryStore,
         content = contentLibraryRepository,
-        azkar = azkarRepository,
-        prayerLearning = prayerLearningRepository,
         reminders = reminderRepository,
         quran = { ReminderDependencies.quranProvider },
         prefs = reminderPrefs,

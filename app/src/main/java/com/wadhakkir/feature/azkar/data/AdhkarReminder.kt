@@ -21,6 +21,7 @@ import com.wadhakkir.R
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.azkar.domain.AdhkarReminderContent
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.PrayerName
@@ -102,6 +103,12 @@ object AdhkarReminderNotifier {
     }
 
     fun show(context: Context, sectionId: String, title: String): Boolean {
+        val message = AdhkarReminderContent.message(
+            sectionId = sectionId,
+            sectionTitle = title,
+            benefits = runCatching { AzkarRepository(context).benefits() }.getOrDefault(emptyList()),
+            epochDay = WaDates.epochDayOf(System.currentTimeMillis(), ZoneId.systemDefault()),
+        )
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(context) ||
             !NotificationAccess.isChannelEnabled(context, CHANNEL)
         ) return false
@@ -109,14 +116,15 @@ object AdhkarReminderNotifier {
             context, 0x0471,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, "adhkar/$sectionId")
+                putExtra(MainActivity.EXTRA_OPEN_ROUTE, message.route)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText("حان وقت $title — اضغط للقراءة.")
+            .setContentTitle(message.title)
+            .setContentText(message.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message.bigText))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(open)

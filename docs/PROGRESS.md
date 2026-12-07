@@ -122,3 +122,45 @@ Compose-token audit before editing (D8): 0 raw hex, 0 @Preview composables, 3 ex
 | T6 | Commit, push, deploy release, run production import | PENDING |
 | H1 | App-side hadith sync (Room table changes + planner for `hadith` entities) | BACKLOG |
 | H2 | Queue key for reposts of adopted posts uses the server id (cosmetic: they are not deferred) | BACKLOG |
+
+## Notification engine, overlay, offline Quran/Adhkar, dashboard (2026-12-07)
+
+### Root cause of the "60 notifications a day" limit (T1)
+- `ReminderSchedule.isDailyCapReached` stopped scheduling for the day once `todayShownCount >= dailyMax`.
+- `dailyMax` defaulted to **20**, and `ReminderPreferencesRepository.updateSettings` wrote it on *every*
+  settings change, so the default became a stored value without the user choosing it.
+- The only control (`ReminderScreen.DailyCapCard`) was a slider limited to **1..60**, and the ViewModel
+  coerced it to `>= 1`: "unlimited" could not be expressed, so 60 was the highest possible cap.
+- Not delivery caps (left as they are, documented): deferred-queue intake budget (3 new items/day released
+  per sync batch), delivery-history retention (400 records), overlay display duration (4–60 s), server
+  `/changes` page size (500 per page, paginated).
+
+### Fix (T2/T3)
+- `dailyMax = 0` means unlimited and is the default. New key `reminder_daily_cap_v2`; `DailyCapMigration`
+  maps the legacy key once: absent / 20 / >= 60 → unlimited, any other value (deliberately moved) is kept.
+  UI: "بلا حد يومي" switch (default on), optional cap 10–1000.
+- New `RotationCategory.POST` for every published post (subject topic kept separately for cooldowns).
+  Default shares: posts 60, hereafter 12, work/rizq/character 12, remembrance 6, prayer 5, intention 5
+  (intention also hard-capped at 5% of any 50-delivery window).
+- General stream sources: Room content items, opt-in preferred ayat, and the legacy 100 sentences only
+  when the user enables "جمل التذكير المئة" (default off). Raw adhkar and prayer lessons are removed from it.
+  When nothing is deliverable, nothing is shown (no fabricated fallback); the next alarm is still scheduled.
+- Morning/evening/sleep alarms now say a labelled "نية مقترحة" (owner wording) and open the exact section;
+  a "فضل ثابت بدليل" line appears only from `assets/adhkar/benefits.json` records that are VERIFIED with
+  collection, number, grading and grader. The file ships empty pending content review.
+- Pre-prayer alerts carry one sourced line from the prayer lessons (school + source), rotating so the
+  five alerts of a day never repeat and all lines are used before any repeats.
+
+### Task list
+| ID | Task | Status |
+|---|---|---|
+| T1 | Audit notification selection and daily limits | DONE (above) |
+| T2 | Cadence + 60% post distribution | IMPLEMENTED, TESTED (JVM tests written, not run locally) — CI NOT VERIFIED |
+| T3 | Contextual adhkar and prayer notifications | IMPLEMENTED — verified virtues BLOCKED on content review; CI/DEVICE NOT VERIFIED |
+| T4 | Overlay post viewer | TODO |
+| T5 | 604-page Mushaf | TODO |
+| T6 | Full Hisn al-Muslim | TODO |
+| T7 | Hadith provenance | TODO |
+| T8 | Dashboard redesign + 3-field editor | TODO |
+| T9 | Sync/versioning/media cache | TODO |
+| T10 | Migrations, tests, docs | IN PROGRESS |

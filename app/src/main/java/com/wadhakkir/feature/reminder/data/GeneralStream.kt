@@ -1,13 +1,11 @@
 package com.wadhakkir.feature.reminder.data
 
-import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.content.data.ContentType
 import com.wadhakkir.feature.content.data.MediaState
-import com.wadhakkir.feature.prayer.data.PrayerLearningRepository
 import com.wadhakkir.feature.quran.data.QuranNotificationProvider
 import com.wadhakkir.feature.reminder.domain.ContentCategoryMapper
 import com.wadhakkir.feature.reminder.domain.ContentRotation
@@ -21,17 +19,22 @@ import kotlinx.coroutines.flow.first
 import kotlin.random.Random
 
 /**
- * The GENERAL rotating notification stream. It gathers candidates from every offline source and lets
- * [ContentRotation] choose with weighted categories, persistent history, cooldowns and a deferred queue.
+ * The GENERAL rotating notification stream. It gathers candidates and lets [ContentRotation] choose
+ * with weighted categories (published posts 60% by default), persistent history, cooldowns and a
+ * deferred queue.
  *
- * It never queries the network: remote content reaches it only through Room after a sync.
- * Fixed prayer alerts and morning/evening/sleep adhkar are separate alarms and never pass through here.
+ * Sources, all local:
+ * - Room content items (posts, intentions, good character), synced from the content platform.
+ * - Ayat the user explicitly prioritised for reminders (opt-in, bundled Quran text, verbatim).
+ * - The legacy 100-sentence catalog, only when the user explicitly enables it.
+ *
+ * Deliberately NOT sources: raw adhkar (they are recited in the adhkar reader and announced by the
+ * contextual morning/evening/sleep alarms) and prayer lessons (shown only with the matching
+ * pre-prayer alert). It never queries the network.
  */
 class GeneralStream(
     private val history: NotificationHistoryStore,
     private val content: ContentLibraryRepository,
-    private val azkar: AzkarRepository,
-    private val prayerLearning: PrayerLearningRepository,
     private val reminders: ReminderRepository,
     private val quran: () -> QuranNotificationProvider?,
     private val prefs: ReminderPreferencesRepository,
@@ -39,10 +42,8 @@ class GeneralStream(
     suspend fun candidates(nowMs: Long): List<RotationCandidate> {
         val settings = prefs.contentNotificationSettingsOnce()
         val out = ArrayList<RotationCandidate>()
-        out += adhkarCandidates()
-        out += prayerCandidates()
         out += quranCandidates()
-        out += sentenceCandidates()
+        if (history.prefsOnce().legacySentences) out += sentenceCandidates()
         if (settings.includeContent) out += contentCandidates(settings.enabledTypes(), nowMs)
         return out
     }
@@ -83,38 +84,6 @@ class GeneralStream(
     suspend fun distribution(): Map<RotationCategory, Double> = ContentRotation.distribution(history.history())
 
     // --- sources -------------------------------------------------------------------------------
-
-    private fun adhkarCandidates(): List<RotationCandidate> = azkar.sections().flatMap { section ->
-        val category = if (section.id.startsWith("mosque")) RotationCategory.PRAYER else RotationCategory.ADHKAR
-        val title = if (category == RotationCategory.PRAYER) "من أذكار المسجد" else "ذكر وتذكير"
-        section.items.mapIndexedNotNull { index, item ->
-            // Verbatim only: a supplication that does not fit a notification is skipped, never shortened.
-            if (item.text.isBlank() || item.text.length > MAX_VERBATIM) return@mapIndexedNotNull null
-            RotationCandidate(
-                ref = "ADHKAR:${section.id}:$index",
-                postId = "adhkar-${section.id}-$index",
-                topicId = null,
-                category = category,
-                title = title,
-                body = item.text.trim(),
-                route = "adhkar/${section.id}",
-                actionLabel = "فتح الأذكار",
-            )
-        }
-    }
-
-    private fun prayerCandidates(): List<RotationCandidate> = prayerLearning.lessons().mapNotNull { lesson ->
-        if (lesson.note.isBlank()) return@mapNotNull null
-        RotationCandidate(
-            ref = "PRAYER_LESSON:${lesson.id}",
-            postId = "prayer-lesson-${lesson.id}",
-            category = RotationCategory.PRAYER,
-            title = lesson.title,
-            body = "${lesson.note.trim()} (${lesson.school})",
-            route = "prayer_learning/${lesson.id}",
-            actionLabel = "تعلّم الصلاة",
-        )
-    }
 
     private suspend fun quranCandidates(): List<RotationCandidate> =
         quran()?.candidates().orEmpty().map { c ->
@@ -196,6 +165,5 @@ class GeneralStream(
     private companion object {
         val WHITESPACE = Regex("\\s+")
         const val MAX_BODY = 140
-        const val MAX_VERBATIM = 260
     }
 }

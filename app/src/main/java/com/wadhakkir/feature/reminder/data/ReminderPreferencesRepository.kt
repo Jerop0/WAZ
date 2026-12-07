@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
+import com.wadhakkir.feature.reminder.domain.DailyCapMigration
 import com.wadhakkir.feature.reminder.domain.NotificationContentSelector
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
@@ -77,7 +78,10 @@ class ReminderPreferencesRepository(context: Context) {
         val QUIET_END = intPreferencesKey("reminder_quiet_end")
         val ACTIVE_START = intPreferencesKey("reminder_active_start")
         val ACTIVE_END = intPreferencesKey("reminder_active_end")
+        /** Legacy key: read only through [DailyCapMigration]; never written again. */
         val DAILY_MAX = intPreferencesKey("reminder_daily_max")
+        /** Resolved daily cap, 0 = unlimited. */
+        val DAILY_CAP = intPreferencesKey("reminder_daily_cap_v2")
         val PAUSED_UNTIL = longPreferencesKey("reminder_paused_until")
         val LAST_REMINDER = longPreferencesKey("reminder_last_reminder")
         val TODAY_SHOWN_COUNT = intPreferencesKey("reminder_today_shown_count")
@@ -111,7 +115,7 @@ class ReminderPreferencesRepository(context: Context) {
             quietHoursEnd = p[Keys.QUIET_END],
             activeHoursStart = p[Keys.ACTIVE_START],
             activeHoursEnd = p[Keys.ACTIVE_END],
-            dailyMax = p[Keys.DAILY_MAX] ?: 20,
+            dailyMax = DailyCapMigration.resolve(p[Keys.DAILY_CAP], p[Keys.DAILY_MAX]),
             pausedUntilEpochMs = p[Keys.PAUSED_UNTIL],
             lastReminderEpochMs = p[Keys.LAST_REMINDER],
             todayShownCount = p[Keys.TODAY_SHOWN_COUNT] ?: 0,
@@ -142,7 +146,7 @@ class ReminderPreferencesRepository(context: Context) {
                 quietHoursEnd = prefs[Keys.QUIET_END],
                 activeHoursStart = prefs[Keys.ACTIVE_START],
                 activeHoursEnd = prefs[Keys.ACTIVE_END],
-                dailyMax = prefs[Keys.DAILY_MAX] ?: 20,
+                dailyMax = DailyCapMigration.resolve(prefs[Keys.DAILY_CAP], prefs[Keys.DAILY_MAX]),
                 pausedUntilEpochMs = prefs[Keys.PAUSED_UNTIL],
                 lastReminderEpochMs = prefs[Keys.LAST_REMINDER],
                 todayShownCount = prefs[Keys.TODAY_SHOWN_COUNT] ?: 0,
@@ -160,7 +164,7 @@ class ReminderPreferencesRepository(context: Context) {
             next.quietHoursEnd?.let { prefs[Keys.QUIET_END] = it } ?: prefs.remove(Keys.QUIET_END)
             next.activeHoursStart?.let { prefs[Keys.ACTIVE_START] = it } ?: prefs.remove(Keys.ACTIVE_START)
             next.activeHoursEnd?.let { prefs[Keys.ACTIVE_END] = it } ?: prefs.remove(Keys.ACTIVE_END)
-            prefs[Keys.DAILY_MAX] = next.dailyMax
+            prefs[Keys.DAILY_CAP] = next.dailyMax.coerceAtLeast(0)
             next.pausedUntilEpochMs?.let { prefs[Keys.PAUSED_UNTIL] = it } ?: prefs.remove(Keys.PAUSED_UNTIL)
             next.lastReminderEpochMs?.let { prefs[Keys.LAST_REMINDER] = it } ?: prefs.remove(Keys.LAST_REMINDER)
             prefs[Keys.TODAY_SHOWN_COUNT] = next.todayShownCount
