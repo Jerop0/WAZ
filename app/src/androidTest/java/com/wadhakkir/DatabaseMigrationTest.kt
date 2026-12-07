@@ -174,12 +174,15 @@ class DatabaseMigrationTest {
                 ),
             )
             assertEquals(1, db.deliveryHistoryDao().latestPerKey().size)
+            // v24 quran text table is back.
+            db.quranTextDao().insertAyat(listOf(com.wadhakkir.feature.quran.data.QuranAyahEntity("1:1", 1, 1, "ب")))
+            assertEquals(1, db.quranTextDao().ayahCount())
             // v15 quran bookmarks.
             db.quranBookmarkDao().insert(
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(23, db.openHelper.readableDatabase.version)
+            assertEquals(24, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -216,7 +219,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(23, db.openHelper.readableDatabase.version)
+            assertEquals(24, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -227,7 +230,7 @@ class DatabaseMigrationTest {
      * while the user's ayah bookmarks and the sura names used for navigation are kept unchanged.
      */
     @Test
-    fun v21QuranText_isDropped_bookmarksAndSuraNamesKept() = runTest {
+    fun v21QuranText_isDroppedThenRecreatedEmpty_bookmarksAndSuraNamesKept() = runTest {
         createV1WithData()
         val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
             androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
@@ -252,10 +255,12 @@ class DatabaseMigrationTest {
             assertEquals(listOf("2:255"), bookmarks.map { it.ref })
             assertEquals(7L, bookmarks.single().savedAtMs)
             assertEquals("البقرة", db.quranTextDao().surahOnce(2)?.nameAr)
-            db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type='table' AND name='quran_ayah'").use {
-                assertEquals(0, it.count)
+            // v22 dropped the old seeded text; v24 recreates the table empty (the seeder refills it).
+            db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM quran_ayah").use {
+                it.moveToFirst()
+                assertEquals(0, it.getInt(0))
             }
-            assertEquals(23, db.openHelper.readableDatabase.version)
+            assertEquals(24, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -266,7 +271,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(23, db.openHelper.readableDatabase.version)
+            assertEquals(24, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

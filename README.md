@@ -235,37 +235,24 @@ each post's uploaded video are cached (Wi-Fi-only by default — otherwise the v
 the text is readable), verified against the published SHA-256 and stored by hash, so unchanged or
 identical bytes are never downloaded twice; a failed download never touches post text.
 
-### Offline Quran Mushaf (604 pages)
+### Quran reader (text, offline)
 
-The Quran is read **only** from the official digital Madinah Mushaf (مصحف المدينة النبوية), Hafs 'an
-'Asim, published by the King Fahd Glorious Quran Printing Complex. There is no other Quran reader, font
-or bundled Quran text in the app. Full source and verification report: `docs/MUSHAF_VERIFICATION.md`.
+The Quran is read from the bundled Uthmani text (Hafs; Tanzil text via Al Quran Cloud `quran-uthmani`,
+6236 ayat, about 1.4 MB) in the Amiri Quran typeface. It is seeded into Room on first launch and works
+offline from then on. The page-image Mushaf (604 official KFGQPC pages, about 102 MB) was removed from the
+app on 2026-12-07 at the owner's request because it made the APK about 123 MB.
 
-- **Source:** https://qurancomplex.gov.sa/mushaf-printing → `1441-mushaf-hafs-ai.zip` (604 AI vector
-  pages, `NNN___Hafs39__DM.ai`, 443,825,492 bytes). Archive SHA-256
-  `C2FA8D93A7C4F689B58EB32756E1AE56CD1B7CE4826F63E09723BE8B092224FB`, matching the value published
-  beside the download.
-- **Usage and attribution:** free use in computer programs per the Complex's published usage rights;
-  the Quran text is never modified. Credit shown in the app: «مصحف المدينة النبوية — مجمع الملك فهد
-  لطباعة المصحف الشريف، المدينة المنورة، رواية حفص عن عاصم.» The app is not affiliated with the Complex.
-- **Package `kfgqpc-madinah-hafs-1441-v1`:** 604 whole official pages as WebP, 1440 px wide
-  (rasterised from the vectors; no crop, no edit, no upscaling), 101.6 MB in total. The page index
-  (page → first ayah, sura and juz starts) is derived from and verified against the official page
-  images. It deliberately does not use Tanzil's page index, which differs from this edition on 25 pages.
-- **Packaged in the app (no download):** all 604 pages ship in the APK under `assets/mushaf/pages/`
-  (101.6 MB of WebP, already compressed; the app's other assets and resources are about 8 MB). The
-  Quran opens offline immediately after installation and there is no download prompt. A unit test
-  checks every packaged page against the SHA-256 in the bundled manifest
-  (`assets/quran/mushaf_manifest.json`); the APK signature protects them on the device. A copy
-  downloaded by an earlier build is deleted on first launch. The `/api/v1/mushaf/...` endpoint is no
-  longer used by the app.
-- **Reader:** full official pages, right-to-left swipe, page/sura/juz display and navigation, page
-  bookmarks, last page restored, pinch and double-tap zoom, and controls hidden until tapped.
-- **Kept user data:** old ayah bookmarks are shown on their verified page and the old last-read ayah
-  is moved to its page. The `quran_ayah` text table is dropped in database v22.
-- **Updating the package:** see `docs/MUSHAF_VERIFICATION.md` §8 (build with the published hash →
-  verify with `--write-index` → copy `pages/` to `app/src/main/assets/mushaf/pages/` and `manifest.json`
-  to `app/src/main/assets/quran/mushaf_manifest.json`).
+- **Madinah page references kept:** a 6 KB index (`assets/quran/madinah_page_index.json`), verified
+  against the official page images (`docs/MUSHAF_VERIFICATION.md`), gives every ayah its Madinah page
+  number and powers page and juz navigation. Juz 4 starts at 3:92 as on the official page.
+- **Reader:** one sura at a time, laid out one Madinah page per list item (only visible pages are
+  composed), page number under each page, tap an ayah to bookmark it, position saved while reading.
+- **Basmala:** the dataset prefixes ayah 1 of every sura except al-Fatiha and at-Tawbah with the
+  basmala; the reader shows it once as the heading and ayah 1 after it, so it is never duplicated. The
+  stored text is not changed.
+- **User data:** ayah bookmarks (Room), the last-read ayah, and the page bookmarks / last page saved by
+  the retired page reader are all kept (page bookmarks open at the page's first ayah).
+- **API:** not used. The local text is complete, so no network source is needed for reading.
 
 ### Dashboard setup
 

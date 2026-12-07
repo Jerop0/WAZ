@@ -126,19 +126,13 @@ class AppContainer(context: Context) {
     val quranNotifyPrefs: QuranNotifyPrefs = QuranNotifyPrefs(context)
     val mushafPrefs: com.wadhakkir.feature.quran.data.MushafPrefs = com.wadhakkir.feature.quran.data.MushafPrefs(context)
     /**
-     * Verified index of the official Madinah Mushaf, pinned in the APK (assets/quran/mushaf_manifest.json).
-     * Parsed lazily on first use; callers touch it off the main thread.
+     * Madinah Mushaf page references (604 pages) for the text reader: page numbers and page/juz navigation.
+     * About 6 KB, parsed lazily on first use (off the main thread by its callers).
      */
-    private val mushafManifestJson: String by lazy {
-        context.applicationContext.assets.open(com.wadhakkir.feature.quran.domain.MushafIndex.ASSET_PATH)
-            .bufferedReader().use { it.readText() }
+    val madinahIndex: com.wadhakkir.feature.quran.domain.MadinahPageIndex by lazy {
+        context.applicationContext.assets.open(com.wadhakkir.feature.quran.domain.MadinahPageIndex.ASSET_PATH)
+            .bufferedReader().use { com.wadhakkir.feature.quran.domain.MadinahPageIndex.parse(it.readText()) }
     }
-    val mushafIndex: com.wadhakkir.feature.quran.domain.MushafIndex by lazy {
-        com.wadhakkir.feature.quran.domain.MushafIndex.parse(mushafManifestJson)
-    }
-    /** The 604 official pages packaged in the APK (assets/mushaf/pages). */
-    val mushafPages: com.wadhakkir.feature.quran.data.MushafPages =
-        com.wadhakkir.feature.quran.data.MushafPages(context.applicationContext.assets) { mushafIndex }
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 

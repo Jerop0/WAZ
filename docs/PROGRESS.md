@@ -254,3 +254,15 @@ Backlog added:
 |---|---|
 | N13 | FCM content invalidation: needs a Firebase project (app `google-services.json` + a service-account key kept only on the VPS); then a data-only message `{revision}` after publish/delete that triggers the existing sync. |
 | N14 | Server hadith table still stores 31 texts with `<br>` (shown cleanly in the dashboard); republish through the editor to store them normalized. |
+
+
+### Lightweight Quran reader restored (2026-12-07)
+| ID | Task | Status |
+|---|---|---|
+| R1 | Find the page-image change and the crash cause | DONE by inspection (see report); no crash log available |
+| R2 | Text reader + Uthmani text restored; Room v24 recreates quran_ayah; seeder refills it | IMPLEMENTED, tests written — CI pending |
+| R3 | Duplicate basmala fixed (display-only split, dataset's own basmala, stored text unchanged) | IMPLEMENTED, tests on all 114 suras — CI pending |
+| R4 | 604 page images (101.7 MB) + manifest removed from the app | DONE |
+| R5 | Verified Madinah page index kept (6 KB): page numbers, page/juz navigation | IMPLEMENTED, tests — CI pending |
+| R6 | Bookmarks, last read, page-reader bookmarks/last page preserved | IMPLEMENTED — DEVICE NOT VERIFIED |
+| R7 | Quran API via backend proxy | NOT IMPLEMENTED — local text is complete; Quran Foundation API needs client credentials (owner) |

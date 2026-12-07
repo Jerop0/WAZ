@@ -1,14 +1,20 @@
-Quran in WADHAKKIR — sources and attribution
-=============================================
+Qur'an text — attribution and license
+======================================
 
-The Quran is read only from the official digital Madinah Mushaf:
-  مصحف المدينة النبوية — مجمع الملك فهد لطباعة المصحف الشريف، المدينة المنورة، رواية حفص عن عاصم.
-  Source: https://qurancomplex.gov.sa/mushaf-printing (1441-mushaf-hafs-ai.zip,
-  SHA-256 C2FA8D93A7C4F689B58EB32756E1AE56CD1B7CE4826F63E09723BE8B092224FB).
-  Usage rights: free use in computer programs and other works as published by the Complex; the Quran
-  text is not modified. The page images are downloaded once and shown exactly as published.
-  WADHAKKIR is not affiliated with or endorsed by the Complex.
+quran_uthmani.json — the Uthmani (Hafs) Qur'an text published by the Tanzil Project (https://tanzil.net),
+as redistributed by the Al Quran Cloud API (https://alquran.cloud, edition "quran-uthmani"), from which it
+was obtained (tools/build_quran_assets.py). 114 suras, 6236 ayat.
+Tanzil Qur'an text — Copyright (C) 2007-2024 Tanzil Project. Terms: keep the text intact, do not modify
+any Qur'an character, keep this attribution and link back to Tanzil (https://tanzil.net/docs/download).
+WADHAKKIR stores and displays the text verbatim. The only display rule: in this dataset ayah 1 of every
+sura except al-Fatiha and at-Tawbah begins with the basmala; the reader shows that basmala once as the
+sura heading and ayah 1 after it (the stored text is unchanged).
 
-mushaf_manifest.json — pinned page hashes and the page/sura/juz index of that edition, derived from and
-  verified against the official page images (docs/MUSHAF_VERIFICATION.md).
-surahs.json — the 114 sura names and ayah counts used for navigation only (no Quran text).
+madinah_page_index.json — Madinah Mushaf page references (604 pages, Hafs): first ayah of every page,
+sura and juz start pages. Derived from and verified against the official King Fahd Glorious Quran
+Printing Complex page images (docs/MUSHAF_VERIFICATION.md). Used for page numbers and navigation only;
+no page images are shipped in the app.
+
+surahs.json — the 114 sura names, revelation places and ayah counts.
+
+Font: Amiri Quran (SIL Open Font License 1.1), license in assets/licenses/AmiriQuran-OFL.txt.

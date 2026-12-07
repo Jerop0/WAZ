@@ -88,20 +88,16 @@ official images:
 The duplicated Bismillah of the old text reader cannot occur, because that reader and its text no
 longer exist.
 
-## 5. Delivery and offline status
+## 5. Delivery status
 
-Since 2026-12-07 (owner decision) the package ships **inside the APK**: `app/src/main/assets/mushaf/pages/001..604.webp`
-(101,649,884 bytes), plus the verified manifest. Nothing is downloaded on the device.
+**2026-12-07 (later): the page images are no longer shipped.** At the owner's request the app returned to
+the lightweight text reader (the 604 WebP pages had made the APK about 123 MB). What remains in the app
+from this work is the verified page index, reduced to `app/src/main/assets/quran/madinah_page_index.json`
+(first ayah of each page, sura and juz start pages; about 6 KB). The text reader uses it for page numbers
+and page/juz navigation.
 
-| Check | Status |
-|---|---|
-| 604 packaged pages byte-identical to the verified manifest (`MushafPackagedAssetsTest`) | TEST WRITTEN — CI pending |
-| App opens the Mushaf from assets; no download prompt; incomplete package reported honestly | IMPLEMENTED |
-| Copy downloaded by an earlier build deleted on first launch | IMPLEMENTED |
-| Reading on a phone in airplane mode right after installation | **NOT VERIFIED — requires the phone check** |
-
-Phone check: install the APK, enable airplane mode before opening the app, open المزيد → القرآن, and turn
-pages 1, 2, 187, 342 and 604.
+The official archive, the 604 rendered pages and `verification.json` stay on the staging server, so the
+page reader can be brought back later (for example as an optional download) without re-doing this work.
 
 ## 6. User data
 

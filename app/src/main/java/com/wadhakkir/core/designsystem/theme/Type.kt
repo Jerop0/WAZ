@@ -13,13 +13,34 @@ import com.wadhakkir.R
  * assets/licenses/IBMPlexSansArabic-OFL.txt). Every text style routes through
  * [WaUiFontFamily], so screens never pick fonts themselves.
  *
- * The Quran is never typeset with a font: it is shown only as the official Madinah Mushaf page images.
+ * Quranic text must NOT use this UI font; it uses [WaQuranFontFamily] in the Quran reader.
  */
 val WaUiFontFamily: FontFamily = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
     Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
     Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+)
+
+/**
+ * Quran typeface: Amiri Quran (SIL Open Font License 1.1; license in assets/licenses/AmiriQuran-OFL.txt).
+ * It carries the Uthmani glyph set of the bundled Hafs text. Used ONLY for Quran text in the reader.
+ */
+val WaQuranFontFamily: FontFamily = FontFamily(
+    Font(R.font.amiri_quran_regular, FontWeight.Normal),
+)
+
+/**
+ * Quran reading style. Generous line height plus the font's own padding so the high Uthmani marks
+ * (shadda + vowel, small alef, sajda/waqf signs) are never clipped on the first or last line.
+ */
+@Suppress("DEPRECATION")
+val WaQuranReadingStyle: TextStyle = TextStyle(
+    fontFamily = WaQuranFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 26.sp,
+    lineHeight = 54.sp,
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = true),
 )
 
 /**
