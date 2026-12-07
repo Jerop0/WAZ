@@ -40,7 +40,7 @@ final class Dashboard
         $this->auth->startSession($req);
         $path = rtrim($req->path, '/');
         $path = $path === '' ? '/admin' : $path;
-        $csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+        $csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
         try {
             if ($path === '/admin/login') {
@@ -56,7 +56,7 @@ final class Dashboard
                 $r = $this->route($req, $path, (int) $editor['id']);
             }
         } catch (ValidationError $e) {
-            $r = $this->page('تعذّر الحفظ', '<p class="err">' . self::h($e->getMessage()) . '</p><p><a href="javascript:history.back()">رجوع</a></p>', 422);
+            $r = $this->page('تعذّر الحفظ', '<p class="err">' . self::h($e->getMessage()) . '</p><p><a href="/admin">العودة إلى لوحة المحتوى</a></p>', 422);
         } catch (\Throwable $e) {
             error_log('dashboard error: ' . get_class($e) . ' ' . $e->getMessage());
             $r = $this->page('خطأ', '<p class="err">حدث خطأ غير متوقع.</p>', 500);
@@ -104,6 +104,9 @@ final class Dashboard
         if (preg_match('#^/admin/topics/([a-z0-9_]{2,64})/edit$#', $path, $m)) {
             return $this->topicForm($this->content->topicRow($m[1]));
         }
+        if (preg_match('#^/admin/topics/([a-z0-9_]{2,64})$#', $path, $m) && $req->method === 'GET') {
+            return $this->topicPage($m[1], $req);
+        }
         if (preg_match('#^/admin/topics/([a-z0-9_]{2,64})$#', $path, $m) && $req->method === 'POST') {
             $in = $req->post;
             $in['topic_id'] = $m[1];
@@ -119,18 +122,37 @@ final class Dashboard
             return Response::redirect('/admin/topics/' . $m[1] . '/edit');
         }
         if ($path === '/admin/posts/new') {
-            return $this->postForm(null, $req->query['topic'] ?? '');
+            $topic = (string) ($req->query['topic'] ?? '');
+            if ($topic === '' || $this->content->topicRow($topic) === null) {
+                return Response::redirect('/admin');
+            }
+            return $this->postForm(null, $topic);
         }
         if ($path === '/admin/posts' && $req->method === 'POST') {
-            $id = $this->content->createPost($req->post, $uid);
-            return Response::redirect('/admin/posts/' . $id);
+            $video = $this->uploadedVideo($req, $uid);
+            $in = $this->content->simplePostInput((string) ($req->post['topic_id'] ?? ''), $req->post, null, $video, false);
+            $id = $this->content->createPost($in, $uid);
+            if (($req->post['action'] ?? '') === 'publish') {
+                $this->content->publishPost($id, $uid, 'نشر', false);
+            }
+            return Response::redirect('/admin/posts/' . $id . '?saved=' . (($req->post['action'] ?? '') === 'publish' ? 'published' : 'draft'));
         }
         if (preg_match('#^/admin/posts/([0-9a-f-]{36})$#', $path, $m)) {
-            if ($req->method === 'POST') {
-                $this->content->saveDraft($m[1], $req->post, $uid);
-                return Response::redirect('/admin/posts/' . $m[1]);
+            $row = $this->content->postRow($m[1]);
+            if ($row === null) {
+                return $this->page('غير موجود', '<p>المنشور غير موجود.</p>', 404);
             }
-            return $this->postForm($this->content->postRow($m[1]), '');
+            if ($req->method === 'POST') {
+                $video = $this->uploadedVideo($req, $uid);
+                $in = $this->content->simplePostInput('', $req->post, $this->merged($row), $video, !empty($req->post['remove_video']));
+                $this->content->saveDraft($m[1], $in, $uid);
+                $publish = ($req->post['action'] ?? '') === 'publish';
+                if ($publish) {
+                    $this->content->publishPost($m[1], $uid, 'تعديل', false);
+                }
+                return Response::redirect('/admin/posts/' . $m[1] . '?saved=' . ($publish ? 'published' : 'draft'));
+            }
+            return $this->postForm($row, '', (string) ($req->query['saved'] ?? ''));
         }
         if (preg_match('#^/admin/posts/([0-9a-f-]{36})/preview$#', $path, $m)) {
             return $this->preview($this->content->postRow($m[1]));
@@ -196,46 +218,75 @@ final class Dashboard
 
     private function home(Request $req): Response
     {
-        $topicFilter = (string) ($req->query['topic'] ?? '');
-        $statusFilter = (string) ($req->query['status'] ?? '');
-        $manifest = $this->content->manifest();
-        $out = '<div class="card"><b>رقم المحتوى الحالي:</b> ' . (int) $manifest['revision']
-            . ' &nbsp;·&nbsp; <small>آخر تحديث ' . self::h($manifest['updatedAt']) . '</small></div>';
-
-        $out .= '<h2>المواضيع</h2><p><a class="btn" href="/admin/topics/new">+ موضوع جديد</a></p><div class="grid">';
+        $counts = [];
+        foreach ($this->content->posts(null, null) as $p) {
+            $tid = (string) $p['topic_id'];
+            $counts[$tid] = $counts[$tid] ?? ['PUBLISHED' => 0, 'DRAFT' => 0, 'ARCHIVED' => 0];
+            $counts[$tid][(string) $p['status']] = ($counts[$tid][(string) $p['status']] ?? 0) + 1;
+        }
+        $out = '<div class="pagehead"><div><h2>المواضيع</h2><p class="sub">اختر موضوعًا لعرض منشوراته أو إضافة منشور جديد فيه.</p></div>'
+            . '<a class="btn ghost" href="/admin/topics/new">موضوع جديد</a></div><div class="topics">';
         foreach ($this->content->topics() as $t) {
-            $out .= '<div class="card"><h3>' . self::h($t['title']) . '</h3><small>' . self::h($t['topic_id'])
-                . ' · الإصدار ' . self::h($t['current_version']) . ' · ' . self::h($this->statusAr((string) $t['status'])) . '</small>'
-                . '<p><a href="/admin/topics/' . self::h($t['topic_id']) . '/edit">تحرير</a> · <a href="/admin?topic=' . self::h($t['topic_id']) . '">منشوراته</a>'
-                . ' · <a href="/admin/posts/new?topic=' . self::h($t['topic_id']) . '">+ منشور</a></p></div>';
+            $tid = (string) $t['topic_id'];
+            $c = $counts[$tid] ?? ['PUBLISHED' => 0, 'DRAFT' => 0, 'ARCHIVED' => 0];
+            $out .= '<article class="topic"><a class="topic-main" href="/admin/topics/' . self::h($tid) . '">'
+                . '<h3>' . self::h($t['title']) . '</h3>'
+                . ($t['description'] ? '<p>' . self::h($t['description']) . '</p>' : '')
+                . '<div class="stats"><span><b>' . (int) $c['PUBLISHED'] . '</b> منشور</span><span><b>' . (int) $c['DRAFT'] . '</b> مسودة</span>'
+                . ((string) $t['status'] !== 'PUBLISHED' ? '<span class="pill ' . self::h(strtolower((string) $t['status'])) . '">' . self::h($this->statusAr((string) $t['status'])) . '</span>' : '')
+                . '</div></a><div class="topic-actions"><a class="btn small" href="/admin/posts/new?topic=' . self::h($tid) . '">منشور جديد</a>'
+                . '<a class="quiet" href="/admin/topics/' . self::h($tid) . '/edit">إعدادات الموضوع</a></div></article>';
         }
-        $out .= '</div><h2>المنشورات حسب الموضوع</h2>'
-            . '<form method="get" class="inline">' . $this->topicSelect('topic', $topicFilter, true)
-            . '<select name="status"><option value="">كل الحالات</option>';
-        foreach (['DRAFT', 'PUBLISHED', 'ARCHIVED'] as $s) {
-            $out .= '<option value="' . $s . '"' . ($statusFilter === $s ? ' selected' : '') . '>' . self::h($this->statusAr($s)) . '</option>';
+        $out .= '</div>';
+        return $this->page('لوحة المحتوى', $out, 200, true, false);
+    }
+
+    private function topicPage(string $topicId, Request $req): Response
+    {
+        $topic = $this->content->topicRow($topicId);
+        if ($topic === null) {
+            return $this->page('غير موجود', '<p>الموضوع غير موجود.</p>', 404);
         }
-        $out .= '</select><button>تصفية</button></form>';
-        $byTopic = [];
-        foreach ($this->content->posts($topicFilter, $statusFilter) as $p) {
-            $byTopic[(string) $p['topic_id']][] = $p;
+        $status = (string) ($req->query['status'] ?? '');
+        if (!in_array($status, ['', 'PUBLISHED', 'DRAFT', 'ARCHIVED'], true)) {
+            $status = '';
         }
-        $titles = $this->topicTitles();
-        foreach ($byTopic as $tid => $rows) {
-            $out .= '<h3>' . self::h($titles[$tid] ?? $tid) . ' <small>(' . count($rows) . ')</small></h3>'
-                . '<div class="table-wrap"><table><tr><th>العنوان</th><th>النوع</th><th>الحالة</th><th>الإصدار</th><th>آخر تعديل</th></tr>';
-            foreach ($rows as $p) {
-                $pending = $p['draft_payload'] ? ' <span class="tag">مسودة معلّقة</span>' : '';
-                $out .= '<tr><td><a href="/admin/posts/' . self::h($p['post_id']) . '">' . self::h($p['title']) . '</a>' . $pending . '</td><td>'
-                    . self::h($p['type']) . '</td><td>' . self::h($this->statusAr((string) $p['status'])) . '</td><td>' . (int) $p['post_revision']
-                    . '</td><td>' . self::h($p['updated_at']) . '</td></tr>';
-            }
-            $out .= '</table></div>';
+        $q = trim((string) ($req->query['q'] ?? ''));
+        $rows = $this->content->posts($topicId, $status === '' ? null : $status);
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, function ($p) use ($q) {
+                return mb_stripos((string) $p['title'] . ' ' . (string) $p['body'], $q, 0, 'UTF-8') !== false;
+            }));
         }
-        if (!$byTopic) {
-            $out .= '<p>لا توجد منشورات.</p>';
+        $base = '/admin/topics/' . self::h($topicId);
+        $out = '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ ' . self::h($topic['title']) . '</p>'
+            . '<div class="pagehead"><div><h2>' . self::h($topic['title']) . '</h2>'
+            . ($topic['description'] ? '<p class="sub">' . self::h($topic['description']) . '</p>' : '') . '</div>'
+            . '<a class="btn" href="/admin/posts/new?topic=' . self::h($topicId) . '">منشور جديد</a></div>'
+            . '<div class="toolbar"><div class="tabs">';
+        foreach (['' => 'الكل', 'PUBLISHED' => 'منشور', 'DRAFT' => 'مسودة', 'ARCHIVED' => 'مؤرشف'] as $k => $label) {
+            $href = $base . '?status=' . $k . ($q !== '' ? '&q=' . rawurlencode($q) : '');
+            $out .= '<a class="tab' . ($k === $status ? ' on' : '') . '" href="' . self::h($href) . '">' . $label . '</a>';
         }
-        return $this->page('لوحة المحتوى', $out);
+        $out .= '</div><form method="get" class="search"><input type="hidden" name="status" value="' . self::h($status) . '">'
+            . '<input type="search" name="q" value="' . self::h($q) . '" placeholder="ابحث في العناوين والنصوص" aria-label="بحث"></form></div>';
+        if (!$rows) {
+            $out .= '<div class="empty"><p>' . ($q !== '' ? 'لا نتائج مطابقة.' : 'لا توجد منشورات بعد في هذا الموضوع.') . '</p>'
+                . '<a class="btn" href="/admin/posts/new?topic=' . self::h($topicId) . '">أضف أول منشور</a></div>';
+            return $this->page($topic['title'], $out, 200, true, false);
+        }
+        $out .= '<ul class="posts">';
+        foreach ($rows as $p) {
+            $snippet = mb_substr(preg_replace('/\s+/u', ' ', (string) $p['body']), 0, 140, 'UTF-8');
+            $out .= '<li><a href="/admin/posts/' . self::h($p['post_id']) . '"><div class="ptitle">' . self::h($p['title'])
+                . ($p['video_media_id'] ? ' <span class="pill video">فيديو</span>' : '') . '</div>'
+                . '<div class="psnip">' . self::h($snippet) . '</div></a>'
+                . '<div class="pmeta"><span class="pill ' . self::h(strtolower((string) $p['status'])) . '">' . self::h($this->statusAr((string) $p['status'])) . '</span>'
+                . ($p['draft_payload'] ? '<span class="pill draft">تعديل غير منشور</span>' : '')
+                . '<time>' . self::h(substr((string) $p['updated_at'], 0, 10)) . '</time></div></li>';
+        }
+        $out .= '</ul>';
+        return $this->page($topic['title'], $out, 200, true, false);
     }
 
     /** @param array<string,mixed>|null $t */
@@ -244,80 +295,87 @@ final class Dashboard
         $isNew = $t === null;
         $t = $t ?? ['topic_id' => '', 'title' => '', 'description' => '', 'section' => 'POSTS', 'sort_order' => 0, 'current_version' => '1.0', 'status' => 'DRAFT'];
         $action = $isNew ? '/admin/topics' : '/admin/topics/' . self::h($t['topic_id']);
-        $f = '<form method="post" action="' . $action . '" class="card">' . $this->csrf()
-            . '<label>العنوان<input name="title" value="' . self::h($t['title']) . '" required maxlength="200"></label>'
-            . '<label>الوصف<textarea name="description" rows="3">' . self::h($t['description']) . '</textarea></label>'
-            . '<label>القسم' . $this->select('section', Validation::SECTIONS, (string) $t['section']) . '</label>'
-            . '<label>الترتيب<input type="number" name="sort_order" value="' . (int) $t['sort_order'] . '"></label>'
-            . '<button>حفظ</button></form>';
-        if (!$isNew) {
-            $f .= '<div class="card"><h3>نشر إصدار الموضوع</h3><p>الحالة: ' . self::h($this->statusAr((string) $t['status'])) . ' · الإصدار الحالي ' . self::h($t['current_version'])
-                . '. إصدار الموضوع تسمية تحريرية مستقلة عن إصدارات المنشورات.</p>'
-                . '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/publish" class="inline">' . $this->csrf()
-                . '<input name="version" value="' . self::h($t['current_version']) . '" pattern="\d{1,3}\.\d{1,3}" size="6"><button>نشر الإصدار</button></form>'
-                . '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/archive" onsubmit="return confirm(\'أرشفة الموضوع؟\')">' . $this->csrf() . '<button class="danger">أرشفة الموضوع</button></form></div>';
+        $sections = ['POSTS' => 'المنشورات', 'CHARACTER' => 'حسن الخلق', 'INTENTION' => 'النية', 'PRAYER_LEARNING' => 'تعلّم الصلاة'];
+        $opts = '';
+        foreach ($sections as $k => $label) {
+            $opts .= '<option value="' . $k . '"' . ((string) $t['section'] === $k ? ' selected' : '') . '>' . $label . '</option>';
         }
-        return $this->page($isNew ? 'موضوع جديد' : 'تحرير موضوع', $f);
+        $f = ($isNew ? '' : '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ <a href="/admin/topics/' . self::h($t['topic_id']) . '">' . self::h($t['title']) . '</a> ‹ الإعدادات</p>')
+            . '<form method="post" action="' . $action . '" class="card">' . $this->csrf()
+            . '<label>اسم الموضوع<input name="title" value="' . self::h($t['title']) . '" required maxlength="200"></label>'
+            . '<label>وصف مختصر<textarea name="description" rows="3" style="min-height:90px">' . self::h($t['description']) . '</textarea></label>'
+            . '<label>يظهر في<select name="section">' . $opts . '</select></label>'
+            . '<input type="hidden" name="sort_order" value="' . (int) $t['sort_order'] . '">'
+            . '<div class="actions"><button>حفظ</button></div></form>';
+        if (!$isNew) {
+            $published = (string) $t['status'] === 'PUBLISHED';
+            $f .= '<div class="card"><p>الحالة: <span class="pill ' . self::h(strtolower((string) $t['status'])) . '">' . self::h($this->statusAr((string) $t['status'])) . '</span></p>'
+                . '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/publish" class="inline">' . $this->csrf()
+                . '<input type="hidden" name="version" value="' . self::h(self::nextVersion((string) $t['current_version'], $published)) . '">'
+                . '<button>' . ($published ? 'نشر التحديثات' : 'نشر الموضوع') . '</button></form>'
+                . '<details><summary>إجراءات أخرى</summary><form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/archive">' . $this->csrf()
+                . '<button class="danger">أرشفة الموضوع</button></form></details></div>';
+        }
+        return $this->page($isNew ? 'موضوع جديد' : 'إعدادات الموضوع', $f);
+    }
+
+    /** The editorial topic version is managed for the editor: a republish raises the minor number. */
+    private static function nextVersion(string $current, bool $published): string
+    {
+        if (!preg_match('/^(\d{1,3})\.(\d{1,3})$/', $current, $m)) {
+            return '1.0';
+        }
+        return $published ? $m[1] . '.' . min(999, (int) $m[2] + 1) : $current;
     }
 
     /** @param array<string,mixed>|null $p */
-    private function postForm(?array $p, string $topicHint): Response
+    private function postForm(?array $p, string $topicId, string $saved = ''): Response
     {
         $isNew = $p === null;
-        $draft = [];
-        if (!$isNew && $p['draft_payload']) {
-            $d = json_decode((string) $p['draft_payload'], true);
-            $draft = is_array($d) ? $d : [];
-        }
-        $v = $isNew
-            ? ['topic_id' => $topicHint, 'section' => 'POSTS', 'type' => 'ARTICLE', 'title' => '', 'body' => '', 'category' => '', 'language' => 'ar', 'source' => '', 'author' => '', 'reference_text' => '', 'grade' => '', 'thumbnail_media_id' => '', 'video_media_id' => '', 'video_url' => '', 'notification_eligible' => 1, 'sort_order' => 0, 'expires_at' => '']
-            : array_merge($p, $draft);
+        $v = $isNew ? ['title' => '', 'body' => '', 'video_media_id' => '', 'thumbnail_media_id' => '', 'topic_id' => $topicId] : $this->merged($p);
+        $topic = $this->content->topicRow((string) $v['topic_id']);
+        $topicTitle = $topic ? (string) $topic['title'] : '';
         $action = $isNew ? '/admin/posts' : '/admin/posts/' . self::h($p['post_id']);
-        $f = '';
-        if (!$isNew && $draft) {
-            $f .= '<p class="note">يوجد تعديل معلّق (مسودة) لم يُنشر بعد. المنشور الحي لم يتغيّر.</p>';
+        $f = '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ <a href="/admin/topics/' . self::h($v['topic_id']) . '">' . self::h($topicTitle) . '</a> ‹ '
+            . ($isNew ? 'منشور جديد' : 'تحرير') . '</p>';
+        if ($saved === 'published') {
+            $f .= '<p class="ok">تم النشر. سيصل المنشور إلى التطبيقات عند مزامنتها التالية.</p>';
+        } elseif ($saved === 'draft') {
+            $f .= '<p class="ok">حُفظت المسودة. لن يراها المستخدمون حتى تنشرها.</p>';
         }
-        $f .= '<form method="post" action="' . $action . '" class="card" id="postform">' . $this->csrf()
-            . '<label>الموضوع ' . $this->topicSelect('topic_id', (string) $v['topic_id'], false) . '</label>'
-            . '<label>القسم' . $this->select('section', Validation::SECTIONS, (string) $v['section']) . '</label>'
-            . '<label>النوع' . $this->select('type', Validation::TYPES, (string) $v['type']) . '</label>'
-            . '<label>العنوان<input name="title" id="f-title" value="' . self::h($v['title']) . '" required maxlength="300"></label>'
-            . '<label>النص<textarea name="body" id="f-body" rows="9" maxlength="20000">' . self::h($v['body']) . '</textarea></label>'
-            . '<label>التصنيف في التذكيرات' . $this->select('category', Validation::CATEGORIES, (string) ($v['category'] ?? ''), true) . '</label>'
-            . '<label>المصدر<input name="source" value="' . self::h($v['source']) . '" maxlength="500"></label>'
-            . '<label>المؤلف<input name="author" value="' . self::h($v['author']) . '" maxlength="200"></label>'
-            . '<label>المرجع<input name="reference_text" value="' . self::h($v['reference_text']) . '" maxlength="500"></label>'
-            . '<label>الدرجة (إن وُجدت ولا تُستنتج)<input name="grade" value="' . self::h($v['grade']) . '" maxlength="200"></label>'
-            . '<label>معرّف الصورة المصغّرة<input name="thumbnail_media_id" value="' . self::h($v['thumbnail_media_id']) . '"></label>'
-            . '<label>معرّف الفيديو المرفوع<input name="video_media_id" value="' . self::h($v['video_media_id']) . '"></label>'
-            . '<label>أو رابط فيديو خارجي (https)<input name="video_url" value="' . self::h($v['video_url']) . '"></label>'
-            . '<label><input type="checkbox" name="notification_eligible" value="1"' . ((int) $v['notification_eligible'] ? ' checked' : '') . '> يصلح للتذكيرات</label>'
-            . '<label>الترتيب<input type="number" name="sort_order" value="' . (int) $v['sort_order'] . '"></label>'
-            . '<label>تاريخ الانتهاء (UTC، اختياري)<input name="expires_at" value="' . self::h($v['expires_at']) . '" placeholder="2027-01-31 00:00"></label>'
-            . '<button>حفظ كمسودة</button></form>';
+        if (!$isNew && $p['draft_payload']) {
+            $f .= '<p class="note">لهذا المنشور تعديل محفوظ لم يُنشر بعد؛ ما زال المستخدمون يرون النسخة المنشورة.</p>';
+        }
+        $f .= '<div class="editor"><form method="post" action="' . $action . '" enctype="multipart/form-data" class="card">' . $this->csrf()
+            . ($isNew ? '<input type="hidden" name="topic_id" value="' . self::h($topicId) . '">' : '')
+            . '<label>عنوان المنشور<input name="title" value="' . self::h($v['title']) . '" required maxlength="300" placeholder="عنوان قصير وواضح"></label>'
+            . '<label>نص المنشور<textarea name="body" rows="12" maxlength="20000" placeholder="اكتب نص المنشور هنا">' . self::h($v['body']) . '</textarea></label>'
+            . '<div class="field"><span class="flabel">فيديو مرفق (اختياري)</span>';
+        if (!empty($v['video_media_id'])) {
+            $vid = self::h($v['video_media_id']);
+            $poster = !empty($v['thumbnail_media_id']) ? ' poster="/api/v1/media/' . self::h($v['thumbnail_media_id']) . '"' : '';
+            $f .= '<video controls preload="metadata" src="/api/v1/media/' . $vid . '"' . $poster . '></video>'
+                . '<label class="check"><input type="checkbox" name="remove_video" value="1"> إزالة الفيديو</label>'
+                . '<label class="file">استبدال الفيديو<input type="file" name="video" accept="video/mp4,video/webm"></label>';
+        } else {
+            $f .= '<label class="file">اختر ملف فيديو (MP4 أو WebM)<input type="file" name="video" accept="video/mp4,video/webm"></label>';
+        }
+        $f .= '<small class="hint">يُرفع الفيديو إلى خادم وَذَكِّر ويُجهَّز للتشغيل على الهواتف دون رفع دقته. لا تُقبل روابط خارجية.</small></div>'
+            . '<div class="actions"><button name="action" value="publish">نشر</button><button name="action" value="draft" class="secondary">حفظ كمسودة</button></div></form>';
 
+        $f .= '<aside><div class="card"><h3>المعاينة في التطبيق</h3>' . $this->floatingCard((string) $v['title'], (string) $v['body'], $topicTitle, !empty($v['video_media_id']))
+            . '<small class="hint">تظهر هكذا في البطاقة العائمة، ويُفتح النص كاملًا والفيديو داخلها.</small></div>';
         if (!$isNew) {
             $id = self::h($p['post_id']);
-            $f .= '<div class="card"><h3>معاينة البطاقة العائمة</h3>' . $this->floatingCard((string) $v['title'], (string) $v['body'], (string) ($v['category'] ?? ''))
-                . '<p><a href="/admin/posts/' . $id . '/preview" target="_blank" rel="noopener">فتح المعاينة</a></p></div>';
-            $f .= '<div class="card"><h3>النشر</h3><p>الحالة: <b>' . self::h($this->statusAr((string) $p['status'])) . '</b> · إصدار المنشور ' . (int) $p['post_revision']
-                . ' · المعرّف الثابت <code>' . $id . '</code></p>'
-                . '<form method="post" action="/admin/posts/' . $id . '/publish">' . $this->csrf()
-                . '<label>ملخص التغيير<input name="summary" maxlength="500"></label>'
-                . '<label><input type="checkbox" name="notify" value="1"> إشعار المستخدمين بهذا التحديث (يجعل المنشور المعدَّل قابلًا للإرسال من جديد)</label>'
-                . '<button>نشر</button></form>'
-                . '<form method="post" action="/admin/posts/' . $id . '/schedule" class="inline">' . $this->csrf()
-                . '<input name="publish_at" placeholder="2026-12-20 06:00 (UTC)" required><label><input type="checkbox" name="notify" value="1"> إشعار</label><button>جدولة</button></form>'
-                . '<form method="post" action="/admin/posts/' . $id . '/repost" onsubmit="return confirm(\'إعادة نشر هذا المنشور للمستخدمين؟\')">' . $this->csrf() . '<button>إعادة نشر</button></form>'
-                . '<form method="post" action="/admin/posts/' . $id . '/archive" onsubmit="return confirm(\'أرشفة المنشور وإزالته من التذكيرات؟\')">' . $this->csrf() . '<button class="danger">أرشفة</button></form></div>';
-            $f .= '<div class="card"><h3>سجل الإصدارات</h3><ul>';
-            foreach ($this->content->revisions((string) $p['post_id']) as $r) {
-                $f .= '<li>الإصدار ' . (int) $r['current_revision'] . ' — ' . self::h($r['created_at']) . ' — ' . self::h($r['change_summary'])
-                    . ((int) $r['notify_users'] ? ' <span class="tag">إشعار</span>' : '') . '</li>';
-            }
-            $f .= '</ul></div>';
+            $f .= '<div class="card"><p>الحالة: <span class="pill ' . self::h(strtolower((string) $p['status'])) . '">' . self::h($this->statusAr((string) $p['status'])) . '</span></p>'
+                . '<details><summary>إجراءات أخرى</summary>'
+                . '<form method="post" action="/admin/posts/' . $id . '/repost">' . $this->csrf()
+                . '<button class="secondary">إعادة إرسال للمستخدمين</button></form>'
+                . '<form method="post" action="/admin/posts/' . $id . '/archive">' . $this->csrf()
+                . '<button class="danger">أرشفة المنشور</button></form></details></div>';
         }
-        return $this->page($isNew ? 'منشور جديد' : 'تحرير منشور', $f);
+        $f .= '</aside></div>';
+        return $this->page($isNew ? 'منشور جديد' : 'تحرير منشور', $f, 200, true, false);
     }
 
     /** @param array<string,mixed>|null $p */
@@ -326,28 +384,51 @@ final class Dashboard
         if ($p === null) {
             return $this->page('غير موجود', '<p>المنشور غير موجود.</p>', 404);
         }
-        $d = $p['draft_payload'] ? json_decode((string) $p['draft_payload'], true) : [];
-        $v = is_array($d) && $d ? array_merge($p, $d) : $p;
-        return $this->page('معاينة', '<p>هكذا تظهر البطاقة العائمة في التطبيق (تقريبية):</p>'
-            . $this->floatingCard((string) $v['title'], (string) $v['body'], (string) ($v['category'] ?? '')));
+        $v = $this->merged($p);
+        $topic = $this->content->topicRow((string) $v['topic_id']);
+        return $this->page('معاينة', '<div class="card">' . $this->floatingCard((string) $v['title'], (string) $v['body'], $topic ? (string) $topic['title'] : '', !empty($v['video_media_id'])) . '</div>');
     }
 
-    private function floatingCard(string $title, string $body, string $category): string
+    private function floatingCard(string $title, string $body, string $label, bool $hasVideo): string
     {
-        $label = ['adhkar' => 'ذكر', 'prayer' => 'الصلاة', 'hereafter' => 'الموت والآخرة', 'work_rizq' => 'العمل والرزق', 'intention' => 'النية'][$category] ?? 'تذكير';
-        $preview = mb_strlen($body, 'UTF-8') > 140 ? mb_substr($body, 0, 139, 'UTF-8') . '…' : $body;
-        return '<div class="fcard"><small>' . self::h($label) . '</small><b>' . self::h($title) . '</b><span>' . self::h($preview)
-            . '</span><div><a>فتح</a> <a class="muted">إغلاق</a></div></div>';
+        $preview = mb_strlen($body, 'UTF-8') > 180 ? mb_substr($body, 0, 179, 'UTF-8') . '…' : $body;
+        return '<div class="fcard"><div class="fhead"><small>' . self::h($label ?: 'المنشورات') . '</small><span class="x">✕</span></div>'
+            . ($hasVideo ? '<div class="fvideo">▶</div>' : '')
+            . '<b>' . self::h($title ?: 'عنوان المنشور') . '</b><span>' . self::h($preview ?: 'نص المنشور') . '</span>'
+            . '<div class="fact"><a>' . ($hasVideo ? '▶ مشاهدة' : 'قراءة المنشور') . '</a><a class="muted">فتح في التطبيق</a></div></div>';
+    }
+
+    /** Current row with any pending (unpublished) edit applied. @param array<string,mixed> $p @return array<string,mixed> */
+    private function merged(array $p): array
+    {
+        $d = $p['draft_payload'] ? json_decode((string) $p['draft_payload'], true) : null;
+        return is_array($d) && $d ? array_merge($p, $d) : $p;
+    }
+
+    /** The optional uploaded video of the post form, stored and validated; null when none was chosen. */
+    private function uploadedVideo(Request $req, int $uid): ?string
+    {
+        $file = $req->files['video'] ?? null;
+        if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        $id = $this->media->upload($file, $uid);
+        $row = $this->media->row($id);
+        if ($row === null || $row['kind'] !== 'VIDEO') {
+            throw new ValidationError('الملف المرفق يجب أن يكون فيديو (MP4 أو WebM).');
+        }
+        return $id;
     }
 
     private function mediaPage(): Response
     {
         $f = '<form method="post" enctype="multipart/form-data" class="card">' . $this->csrf()
             . '<label>رفع صورة أو فيديو (JPEG/PNG/WebP/MP4/WebM)<input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><button>رفع</button></form>'
-            . '<div class="table-wrap"><table><tr><th>المعرّف</th><th>النوع</th><th>الاسم</th><th>الحجم</th><th>SHA-256</th></tr>';
+            . '<div class="table-wrap"><table><tr><th>الاسم</th><th>النوع</th><th>الحجم</th><th>التاريخ</th></tr>';
+        $kinds = ['IMAGE' => 'صورة', 'VIDEO' => 'فيديو', 'SOURCE' => 'الملف الأصلي'];
         foreach ($this->media->list() as $m) {
-            $f .= '<tr><td><code>' . self::h($m['media_id']) . '</code></td><td>' . self::h($m['kind']) . '</td><td>' . self::h($m['original_name'])
-                . '</td><td>' . number_format((int) $m['size_bytes']) . '</td><td><code>' . self::h(substr((string) $m['sha256'], 0, 12)) . '…</code></td></tr>';
+            $f .= '<tr><td>' . self::h($m['original_name']) . '</td><td>' . self::h($kinds[$m['kind']] ?? $m['kind'])
+                . '</td><td>' . number_format((int) $m['size_bytes'] / 1048576, 1) . ' م.ب</td><td>' . self::h(substr((string) $m['created_at'], 0, 10)) . '</td></tr>';
         }
         return $this->page('الوسائط', $f . '</table></div>');
     }
@@ -418,7 +499,7 @@ final class Dashboard
             $id = self::h($h['hadith_id']);
             $f .= '<div class="card"><p>الحالة: <b>' . self::h($this->statusAr((string) $h['status'])) . '</b> · الإصدار ' . (int) $h['revision'] . '</p>'
                 . '<form method="post" action="/admin/hadith/' . $id . '/publish" class="inline">' . $this->csrf() . '<button>نشر</button></form>'
-                . '<form method="post" action="/admin/hadith/' . $id . '/archive" onsubmit="return confirm(\'أرشفة الحديث؟\')">' . $this->csrf() . '<button class="danger">أرشفة</button></form></div>';
+                . '<form method="post" action="/admin/hadith/' . $id . '/archive">' . $this->csrf() . '<button class="danger">أرشفة</button></form></div>';
         }
         return $this->page($isNew ? 'حديث جديد' : 'تحرير حديث', $f);
     }
@@ -445,28 +526,64 @@ final class Dashboard
         return ['DRAFT' => 'مسودة', 'PUBLISHED' => 'منشور', 'ARCHIVED' => 'مؤرشف'][$s] ?? $s;
     }
 
-    private function page(string $title, string $body, int $status = 200, bool $nav = true): Response
+    private function page(string $title, string $body, int $status = 200, bool $nav = true, bool $heading = true): Response
     {
         $menu = '';
         if ($nav) {
-            $menu = '<nav><a href="/admin">الرئيسية</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/audit">السجل</a>'
-                . '<form method="post" action="/admin/logout" class="inline">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
+            $menu = '<nav><a href="/admin">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/audit">السجل</a>'
+                . '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
         }
-        $css = 'body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f3f6f8;color:#12303f;margin:0}'
-            . 'header{background:#013956;color:#fff;padding:12px 16px}header h1{margin:0;font-size:1.1rem}'
-            . 'nav{display:flex;gap:16px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #d6e0e6}nav a{color:#013956}'
-            . 'main{max-width:960px;margin:0 auto;padding:16px}.card{background:#fff;border:1px solid #d6e0e6;border-radius:12px;padding:14px;margin:0 0 14px}'
-            . '.card.narrow{max-width:380px;margin:30px auto}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}'
-            . 'label{display:block;margin:10px 0;font-size:.9rem}input,select,textarea{display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #b9c8d1;border-radius:8px;font:inherit;margin-top:4px}'
-            . 'input[type=checkbox]{display:inline;width:auto}button,.btn{background:#013956;color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block;margin-top:8px}'
-            . 'button.danger{background:#a4262c}button.link{background:none;color:#013956;margin:0;padding:0}form.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}'
-            . '.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #d6e0e6;padding:8px;text-align:right;font-size:.88rem}'
-            . '.err{color:#a4262c}.note{background:#fff7e0;border:1px solid #e8d48a;padding:8px;border-radius:8px}.tag{background:#e3f4f0;border-radius:6px;padding:1px 6px;font-size:.75rem}'
-            . '.fcard{display:flex;flex-direction:column;gap:4px;background:#013956;color:#fff;border-radius:16px;padding:12px 14px;max-width:340px;margin:8px 0 8px auto;box-shadow:0 4px 14px #0003}'
-            . '.fcard small{color:#7fd1c1;font-weight:700}.fcard span{color:#e6eef2;font-size:.9rem}.fcard a{color:#7fd1c1;font-weight:700}.fcard a.muted{color:#b8c7d1;font-weight:400}code{font-size:.8rem;word-break:break-all}';
+        // Palette from the app's design tokens (navy #013956, teal accent #7FD1C1).
+        $css = ':root{--navy:#013956;--navy2:#0b4a6b;--accent:#7fd1c1;--accent2:#2f9e8a;--bg:#f4f7f9;--card:#fff;--line:#dfe7ec;--text:#12303f;--muted:#5f7684;--danger:#b3261e}'
+            . '*{box-sizing:border-box}body{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}'
+            . 'header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}header h1{margin:0;font-size:1.05rem;font-weight:700}header .brand{color:var(--accent)}'
+            . 'nav{display:flex;gap:4px;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}'
+            . 'nav a{color:var(--muted);text-decoration:none;padding:12px 14px;border-bottom:2px solid transparent;white-space:nowrap}nav a:hover{color:var(--navy);border-bottom-color:var(--accent)}'
+            . 'nav .logout{margin-inline-start:auto}main{max-width:1120px;margin:0 auto;padding:24px 20px 48px}'
+            . 'h2{margin:0 0 4px;font-size:1.35rem}h3{margin:0 0 6px;font-size:1.05rem}.sub{margin:0;color:var(--muted)}'
+            . '.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:0 0 20px;flex-wrap:wrap}'
+            . '.crumbs{color:var(--muted);font-size:.85rem;margin:0 0 10px}.crumbs a{color:var(--muted)}'
+            . '.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 1px 2px #0a2a3a0d}'
+            . '.card.narrow{max-width:400px;margin:40px auto}'
+            . '.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}'
+            . '.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;transition:box-shadow .15s,transform .15s}'
+            . '.topic:hover{box-shadow:0 8px 24px #0a2a3a1a;transform:translateY(-2px)}.topic-main{display:block;padding:20px 20px 12px;color:inherit;text-decoration:none;flex:1;border-top:4px solid var(--accent)}'
+            . '.topic-main p{color:var(--muted);margin:0 0 10px;font-size:.92rem}.stats{display:flex;gap:14px;align-items:center;color:var(--muted);font-size:.88rem}.stats b{color:var(--navy);font-size:1.1rem}'
+            . '.topic-actions{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--line);background:#fafcfd}'
+            . 'label{display:block;margin:0 0 16px;font-weight:600;font-size:.92rem}.flabel{display:block;font-weight:600;font-size:.92rem;margin-bottom:8px}'
+            . 'input,select,textarea{display:block;width:100%;padding:11px 12px;border:1px solid #c4d3dc;border-radius:10px;font:inherit;font-weight:400;margin-top:6px;background:#fff;color:var(--text)}'
+            . 'textarea{resize:vertical;min-height:220px;line-height:1.8}input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent2)}'
+            . 'label.check{display:flex;gap:8px;align-items:center;font-weight:400}label.check input{width:auto;margin:0}label.file input{padding:9px;background:#f7fafb}'
+            . '.hint{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}'
+            . 'button,.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}'
+            . 'button:hover,.btn:hover{background:var(--navy2)}.btn.small{padding:7px 14px;font-size:.88rem}.btn.ghost,button.secondary{background:#fff;color:var(--navy);border:1px solid #c4d3dc}'
+            . 'button.danger{background:#fff;color:var(--danger);border:1px solid #e7b9b5}button.link{background:none;color:var(--muted);padding:12px 8px}'
+            . 'a.quiet{color:var(--muted);font-size:.85rem;text-decoration:none}a.quiet:hover{color:var(--navy)}'
+            . '.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}.editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}'
+            . '@media (max-width:900px){.editor{grid-template-columns:1fr}}details summary{cursor:pointer;color:var(--muted);margin-bottom:10px}details form{margin:8px 0}'
+            . 'video{width:100%;max-height:360px;border-radius:12px;background:#000;margin-bottom:10px}'
+            . '.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:0 0 14px;flex-wrap:wrap}.tabs{display:flex;gap:6px;flex-wrap:wrap}'
+            . '.tab{padding:7px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:.88rem}.tab.on{background:var(--navy);border-color:var(--navy);color:#fff}'
+            . '.search input{margin:0;min-width:260px;border-radius:999px}'
+            . '.posts{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}'
+            . '.posts li{display:flex;justify-content:space-between;gap:16px;padding:14px 18px;border-top:1px solid var(--line);align-items:center}.posts li:first-child{border-top:0}'
+            . '.posts li>a{color:inherit;text-decoration:none;flex:1;min-width:0}.ptitle{font-weight:700}.psnip{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            . '.pmeta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.8rem;white-space:nowrap}'
+            . '.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:600;background:#eef3f6;color:var(--muted)}'
+            . '.pill.published{background:#e3f6f1;color:#1c7a68}.pill.draft{background:#fff4d9;color:#8a6200}.pill.archived{background:#eceff1;color:#6b7c86}.pill.video{background:#e7eefc;color:#2b4f9e}'
+            . '.empty{text-align:center;padding:48px 16px;background:#fff;border:1px dashed #c4d3dc;border-radius:16px;color:var(--muted)}'
+            . '.table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px}table{border-collapse:collapse;width:100%}'
+            . 'th,td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:right;font-size:.88rem}th{background:#fafcfd;color:var(--muted);font-weight:600}'
+            . '.err{color:var(--danger);background:#fdeceb;border:1px solid #f3c9c5;padding:10px 14px;border-radius:10px}.ok{color:#1c7a68;background:#e3f6f1;border:1px solid #bfe7dc;padding:10px 14px;border-radius:10px}'
+            . '.note{background:#fff7e0;border:1px solid #ecd994;padding:10px 14px;border-radius:10px}form.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}form.inline input,form.inline select{width:auto;margin:0}'
+            . '.fcard{display:flex;flex-direction:column;gap:6px;background:var(--navy);color:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px #01395640}'
+            . '.fhead{display:flex;justify-content:space-between;align-items:center}.fhead small{color:var(--accent);font-weight:700}.fhead .x{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#ffffff24;align-items:center;justify-content:center}'
+            . '.fvideo{height:150px;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;font-size:2rem}'
+            . '.fcard b{font-size:1.05rem}.fcard span{color:#e6eef2;font-size:.92rem;white-space:pre-line}.fact{display:flex;gap:8px;margin-top:6px}'
+            . '.fact a{background:var(--accent);color:var(--navy);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}.fact a.muted{background:none;color:#fff;border:1px solid #b8c7d1}code{font-size:.8rem;word-break:break-all}';
         return Response::html($status,
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><style>' . $css . '</style></head><body>'
-            . '<header><h1>وَذَكِّر — لوحة المحتوى</h1></header>' . $menu . '<main><h2>' . self::h($title) . '</h2>' . $body . '</main></body></html>');
+            . '<header><h1><span class="brand">وَذَكِّر</span> · إدارة المحتوى</h1></header>' . $menu . '<main>' . ($heading ? '<h2>' . self::h($title) . '</h2>' : '') . $body . '</main></body></html>');
     }
 }

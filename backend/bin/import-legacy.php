@@ -61,6 +61,7 @@ foreach ($posts['posts'] as $p) {
         'topic_id' => $p['topic'], 'section' => $p['section'], 'type' => $p['type'], 'title' => $p['title'], 'body' => $p['body'],
         'category' => $p['category'] ?? '', 'language' => 'ar', 'source' => $p['source'] ?? '', 'author' => $p['author'] ?? '',
         'reference_text' => $p['reference'] ?? '', 'grade' => $p['grade'] ?? '', 'video_media_id' => $videoMedia,
+        // Kept internally only (never published); these posts need an uploaded video or archiving.
         'video_url' => $p['videoUrl'] ?? '', 'notification_eligible' => !empty($p['notify']) ? 1 : 0, 'sort_order' => $p['sortOrder'],
     ], null, $id, (int) $p['legacyLocalId']);
     $c->publishPost($id, null, 'استيراد المحتوى المضمّن في التطبيق');

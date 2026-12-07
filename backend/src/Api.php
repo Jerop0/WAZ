@@ -11,6 +11,7 @@ namespace Wadhakkir;
  *   GET /api/v1/changes?since=&limit= changes strictly after `since`          (ETag / If-None-Match)
  *   GET /api/v1/posts/{id}            one published post (410 + tombstone when archived)
  *   GET /api/v1/media/{id}            media bytes (Range supported, content-addressed ETag)
+ *   GET /api/v1/mushaf/{edition}/manifest | /pages/{NNN}.webp   offline Mushaf package (see MushafPackage)
  *
  * Admin (session cookie + X-CSRF-Token header; role checked per route):
  *   POST /api/v1/admin/login | logout, GET /api/v1/admin/me
@@ -33,9 +34,12 @@ final class Api
     private $limiter;
     /** @var Env */
     private $env;
+    /** @var MushafPackage */
+    private $mushaf;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null)
     {
+        $this->mushaf = $mushaf ?? new MushafPackage($env->get('MUSHAF_DIR', dirname($env->get('MEDIA_DIR', '/srv/wadhakkir/media/x')) . '/mushaf'));
         $this->content = $content;
         $this->auth = $auth;
         $this->media = $media;
@@ -71,6 +75,9 @@ final class Api
             }
             if (preg_match('#^/api/v1/media/([0-9a-f-]{36})$#', $path, $m)) {
                 return $this->media->serve($m[1], $req);
+            }
+            if (strpos($path, '/api/v1/mushaf/') === 0) {
+                return $this->mushaf->handle($path, $req) ?? Response::json(404, ['error' => 'not_found']);
             }
             return Response::json(404, ['error' => 'not_found']);
         } catch (ValidationError $e) {

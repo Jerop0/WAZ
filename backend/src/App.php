@@ -33,7 +33,8 @@ final class App
             $app->pdo,
             $storage ?? new LocalMediaStorage($env->get('MEDIA_DIR')),
             $env->int('MAX_IMAGE_BYTES', 5 * 1024 * 1024),
-            $env->int('MAX_VIDEO_BYTES', 100 * 1024 * 1024)
+            $env->int('MAX_VIDEO_BYTES', 100 * 1024 * 1024),
+            new VideoProcessor($env->get('FFMPEG_BIN', '/usr/bin/ffmpeg'), $env->get('FFPROBE_BIN', '/usr/bin/ffprobe'))
         );
         return $app;
     }

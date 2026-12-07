@@ -315,7 +315,7 @@ final class ContentService
      *
      * @param array<string,mixed> $in @return array<string,mixed>
      */
-    public function validatePostInput(array $in): array
+    public function validatePostInput(array $in, bool $legacyImport = false): array
     {
         $topic = Validation::topicId((string) ($in['topic_id'] ?? ''));
         if ($this->topicRow($topic) === null) {
@@ -324,7 +324,13 @@ final class ContentService
         $category = trim((string) ($in['category'] ?? ''));
         $thumb = $this->optionalMediaId($in['thumbnail_media_id'] ?? '', 'IMAGE', 'الصورة المصغّرة');
         $video = $this->optionalMediaId($in['video_media_id'] ?? '', 'VIDEO', 'الفيديو');
-        $videoUrl = Validation::optionalUrl($in['video_url'] ?? '', 'رابط الفيديو');
+        // External video links are not content: only videos uploaded through the dashboard are allowed.
+        // The one-off legacy import may keep a bundled post's old link as an internal note; it is
+        // never published (see postPayload) and such a post needs an uploaded video or archiving.
+        if (trim((string) ($in['video_url'] ?? '')) !== '' && !$legacyImport) {
+            throw new ValidationError('روابط الفيديو الخارجية غير مسموحة؛ ارفع ملف الفيديو من لوحة المحتوى.');
+        }
+        $videoUrl = $legacyImport ? Validation::optionalUrl($in['video_url'] ?? '', 'رابط الفيديو') : null;
         $type = Validation::oneOf($in['type'] ?? 'ARTICLE', Validation::TYPES, 'النوع');
         $bodyMin = ($type === 'VIDEO' && ($video !== null || $videoUrl !== null)) ? 0 : 1;
         return [
@@ -366,10 +372,69 @@ final class ContentService
         return $v;
     }
 
+    /**
+     * The editor's whole input is title, text and an optional uploaded video; everything else is
+     * decided here. The topic comes from the page the editor started on (or the existing post), the
+     * section from that topic, and any other stored field (sources, eligibility, order, expiry) of an
+     * existing post is kept unchanged.
+     *
+     * @param array<string,mixed> $form title/body
+     * @param array<string,mixed>|null $existing current row (pending draft already merged)
+     * @return array<string,mixed> full input for createPost()/saveDraft()
+     */
+    public function simplePostInput(string $topicId, array $form, ?array $existing, ?string $newVideoId, bool $removeVideo): array
+    {
+        $topic = $this->topicRow($existing !== null ? (string) $existing['topic_id'] : $topicId);
+        if ($topic === null) {
+            throw new ValidationError('الموضوع غير موجود.');
+        }
+        $base = $existing ?? [
+            'category' => '', 'language' => 'ar', 'source' => '', 'author' => '', 'reference_text' => '', 'grade' => '',
+            'thumbnail_media_id' => '', 'video_media_id' => '', 'notification_eligible' => 1, 'sort_order' => 0, 'expires_at' => '',
+            'type' => 'ARTICLE',
+        ];
+        $video = (string) ($base['video_media_id'] ?? '');
+        $thumb = (string) ($base['thumbnail_media_id'] ?? '');
+        if ($removeVideo) {
+            $video = '';
+            $thumb = '';
+        }
+        if ($newVideoId !== null) {
+            $video = $newVideoId;
+            $stmt = $this->pdo->prepare('SELECT thumbnail_media_id FROM media_assets WHERE media_id = ?');
+            $stmt->execute([$newVideoId]);
+            $thumb = (string) ($stmt->fetchColumn() ?: '');
+        }
+        $type = (string) ($base['type'] ?? 'ARTICLE');
+        if ($video !== '') {
+            $type = 'VIDEO';
+        } elseif ($type === 'VIDEO') {
+            $type = 'ARTICLE';
+        }
+        return [
+            'topic_id' => $topic['topic_id'],
+            'section' => $topic['section'],
+            'type' => $type,
+            'title' => (string) ($form['title'] ?? ''),
+            'body' => (string) ($form['body'] ?? ''),
+            'category' => (string) ($base['category'] ?? ''),
+            'language' => (string) ($base['language'] ?? 'ar'),
+            'source' => (string) ($base['source'] ?? ''),
+            'author' => (string) ($base['author'] ?? ''),
+            'reference_text' => (string) ($base['reference_text'] ?? ''),
+            'grade' => (string) ($base['grade'] ?? ''),
+            'thumbnail_media_id' => $thumb,
+            'video_media_id' => $video,
+            'notification_eligible' => (int) ($base['notification_eligible'] ?? 1),
+            'sort_order' => (int) ($base['sort_order'] ?? 0),
+            'expires_at' => (string) ($base['expires_at'] ?? ''),
+        ];
+    }
+
     /** @param array<string,mixed> $in */
     public function createPost(array $in, ?int $editorId, ?string $forcedId = null, ?int $legacyLocalId = null): string
     {
-        $f = $this->validatePostInput($in);
+        $f = $this->validatePostInput($in, $legacyLocalId !== null);
         $id = $forcedId ?? Uuid::v4();
         $now = $this->now();
         if ($legacyLocalId !== null) {
@@ -436,7 +501,7 @@ final class ContentService
                 $row = $this->postRow($postId, true) ?? $row;
             } else {
                 // Re-validate the stored row so an invalid draft can never be published.
-                $this->validatePostInput($row);
+                $this->validatePostInput($row, !empty($row['legacy_local_id']));
             }
 
             $previous = (int) $row['post_revision'];
@@ -585,7 +650,8 @@ final class ContentService
             'reference' => $p['reference_text'],
             'grade' => $p['grade'],
             'thumbnailUrl' => $thumb ? $this->mediaUrl((string) $thumb['media_id']) : null,
-            'videoUrl' => $video ? $this->mediaUrl((string) $video['media_id']) : $p['video_url'],
+            // Only an uploaded video is ever published; legacy external links stay internal.
+            'videoUrl' => $video ? $this->mediaUrl((string) $video['media_id']) : null,
             'videoSha256' => $video ? $video['sha256'] : null,
             'videoSizeBytes' => $video ? (int) $video['size_bytes'] : null,
             'notificationEligible' => (bool) $p['notification_eligible'],

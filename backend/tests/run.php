@@ -540,10 +540,10 @@ test('media metadata travels in the change feed (thumbnail + video) with verifia
     seedTopic($c);
     $png = pngFile();
     $thumb = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 't.png'], null);
-    $mp4 = tempnam(sys_get_temp_dir(), 'wdk');
-    // Minimal ISO-BMFF "ftyp" header is enough for finfo to report video/mp4.
-    file_put_contents($mp4, "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" . str_repeat("\x00", 200));
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($mp4);
+    $mp4 = tempnam(sys_get_temp_dir(), 'wdk') . '.mp4';
+    // A real, decodable H.264 clip: uploads are now probed and an undecodable file is refused.
+    exec('ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=10 -t 1 -c:v libx264 -pix_fmt yuv420p ' . escapeshellarg($mp4), $o, $code);
+    $mime = $code === 0 ? (new finfo(FILEINFO_MIME_TYPE))->file($mp4) : 'none';
     if ($mime !== 'video/mp4') {
         fwrite(STDOUT, "       (skipping video part: finfo reports $mime)\n");
         $video = null;
@@ -623,6 +623,118 @@ test('export/import round-trips into an empty store and refuses a non-empty one'
     same(count($data['content_changes']), count($c->changesSince(0, 500)['changes']), 'change log restored');
     same(2, (int) $app->pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn());
     same(1, (int) $app->pdo->query('SELECT COUNT(*) FROM repost_events')->fetchColumn());
+});
+
+// ---------------------------------------------------------------- offline Mushaf package
+test('mushaf package serves the manifest and page images read-only and rejects anything else', function () {
+    $root = sys_get_temp_dir() . '/wa-mushaf-' . bin2hex(random_bytes(4));
+    mkdir($root . '/test-ed/pages', 0700, true);
+    file_put_contents($root . '/test-ed/manifest.json', '{"edition":"test-ed","pageCount":604}');
+    file_put_contents($root . '/test-ed/pages/050.webp', 'RIFFxxxxWEBP');
+    $m = new Wadhakkir\MushafPackage($root);
+    $get = function (string $path, array $h = []) use ($m) {
+        return $m->handle($path, new Request('GET', $path, [], $h, [], [], '', '10.0.0.1', true));
+    };
+    $man = $get('/api/v1/mushaf/test-ed/manifest');
+    same(200, $man->status, 'manifest');
+    check(is_resource($man->stream), 'manifest streamed');
+    same('public, max-age=300', $man->headers['Cache-Control'], 'manifest revalidates');
+    $page = $get('/api/v1/mushaf/test-ed/pages/050.webp');
+    same(200, $page->status, 'page');
+    same('image/webp', $page->headers['Content-Type'], 'mime');
+    check(strpos($page->headers['Cache-Control'], 'immutable') !== false, 'pages are immutable');
+    same(304, $get('/api/v1/mushaf/test-ed/pages/050.webp', ['if-none-match' => $page->headers['ETag']])->status, 'conditional GET');
+    same(404, $get('/api/v1/mushaf/test-ed/pages/051.webp')->status, 'missing page');
+    same(404, $get('/api/v1/mushaf/test-ed/pages/605.webp')->status, 'out of range');
+    check($get('/api/v1/mushaf/../etc/manifest') === null, 'no traversal');
+    check($get('/api/v1/mushaf/test-ed/pages/50.webp') === null, 'strict page format');
+    check($get('/api/v1/mushaf/Test_Ed/manifest') === null, 'strict edition slug');
+    if (is_resource($man->stream)) { fclose($man->stream); }
+    if (is_resource($page->stream)) { fclose($page->stream); }
+    unlink($root . '/test-ed/pages/050.webp');
+    unlink($root . '/test-ed/manifest.json');
+    rmdir($root . '/test-ed/pages');
+    rmdir($root . '/test-ed');
+    rmdir($root);
+});
+
+// ---------------------------------------------------------------- simple editor, uploaded video only
+test('the three-field editor input keeps the topic, section and stored metadata decided by the backend', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $in = $c->simplePostInput('death_hereafter', ['title' => 'عنوان', 'body' => 'نص'], null, null, false);
+    same('POSTS', $in['section'], 'section from topic');
+    same('ARTICLE', $in['type'], 'no video -> article');
+    same(1, $in['notification_eligible'], 'eligible by default');
+    $id = $c->createPost($in, null);
+    $app->pdo->prepare("UPDATE posts SET source = 'مصدر محفوظ', sort_order = 7 WHERE post_id = ?")->execute([$id]);
+    $row = $c->postRow($id);
+    $edit = $c->simplePostInput('', ['title' => 'عنوان جديد', 'body' => 'نص جديد'], $row, null, false);
+    same('مصدر محفوظ', $edit['source'], 'stored source kept');
+    same(7, $edit['sort_order'], 'stored order kept');
+    same('death_hereafter', $edit['topic_id'], 'topic from the existing post');
+    throws(ValidationError::class, function () use ($c) {
+        $c->simplePostInput('nope_topic', ['title' => 'x', 'body' => 'y'], null, null, false);
+    }, 'unknown topic');
+});
+
+test('external video links are refused and never published', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    throws(ValidationError::class, function () use ($c) {
+        $c->createPost(postInput(['video_url' => 'https://www.youtube.com/watch?v=abc']), null);
+    }, 'youtube link');
+    $id = newPublished($c);
+    $app->pdo->prepare("UPDATE posts SET video_url = 'https://example.org/legacy.mp4' WHERE post_id = ?")->execute([$id]);
+    $payload = $c->postPayload($c->postRow($id));
+    check($payload['videoUrl'] === null, 'a legacy external link is not exposed publicly');
+});
+
+test('uploaded videos are probed, made Android-playable without upscaling, and get a poster', function () use ($app) {
+    seedTopic($app->content);
+    $vp = new Wadhakkir\VideoProcessor();
+    if (!$vp->available()) {
+        fwrite(STDOUT, "  skip (ffmpeg not available)\n");
+        return;
+    }
+    $dir = sys_get_temp_dir() . '/wa-vid-' . bin2hex(random_bytes(4));
+    mkdir($dir);
+    $webm = $dir . '/clip.webm';
+    $mp4 = $dir . '/clip.mp4';
+    exec('ffmpeg -v error -f lavfi -i testsrc=size=320x240:rate=15 -f lavfi -i sine=frequency=440 -t 2 -c:v libvpx -b:v 200k -c:a libopus ' . escapeshellarg($webm), $o1, $c1);
+    exec('ffmpeg -v error -f lavfi -i testsrc=size=640x360:rate=15 -t 2 -c:v libx264 -pix_fmt yuv420p -movflags +faststart ' . escapeshellarg($mp4), $o2, $c2);
+    check($c1 === 0 && $c2 === 0, 'fixtures generated');
+    $up = function (string $path, string $name) use ($app) {
+        return $app->media->upload(['tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'name' => $name, 'size' => filesize($path)], null);
+    };
+    $id = $up($webm, 'clip.webm');
+    $row = $app->media->row($id);
+    same('VIDEO', $row['kind'], 'playback asset');
+    same('video/mp4', $row['mime'], 'WebM transcoded to MP4');
+    same(320, (int) $row['width'], 'width kept (no upscaling)');
+    same(240, (int) $row['height'], 'height kept (no upscaling)');
+    check((int) $row['duration_sec'] >= 1, 'duration recorded');
+    check($row['thumbnail_media_id'] !== null && $app->media->row((string) $row['thumbnail_media_id'])['kind'] === 'IMAGE', 'poster generated');
+    $src = $app->pdo->query("SELECT COUNT(*) FROM media_assets WHERE kind = 'SOURCE'")->fetchColumn();
+    same(1, (int) $src, 'original upload preserved');
+    same(64, strlen((string) $row['sha256']), 'checksum stored');
+
+    $id2 = $up($mp4, 'clip.mp4');
+    $row2 = $app->media->row($id2);
+    same(hash_file('sha256', $mp4), $row2['sha256'], 'an H.264 MP4 is kept as uploaded');
+    same(1, (int) $app->pdo->query("SELECT COUNT(*) FROM media_assets WHERE kind = 'SOURCE'")->fetchColumn(), 'no extra original for MP4');
+
+    $bad = $dir . '/bad.mp4';
+    file_put_contents($bad, "\x00\x00\x00\x18ftypmp42" . str_repeat("\x00", 64));
+    $thrown = false;
+    try { $up($bad, 'bad.mp4'); } catch (ValidationError $e) { $thrown = true; } catch (Throwable $e) { $thrown = true; }
+    check($thrown, 'an undecodable video is refused');
+
+    $in = $app->content->simplePostInput('death_hereafter', ['title' => 'مع فيديو', 'body' => ''], null, $id, false);
+    same('VIDEO', $in['type'], 'video post');
+    same($row['thumbnail_media_id'], $in['thumbnail_media_id'], 'poster linked as thumbnail');
+    foreach (glob($dir . '/*') as $f) { unlink($f); }
+    rmdir($dir);
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");

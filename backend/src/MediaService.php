@@ -25,13 +25,16 @@ final class MediaService
     private $maxImage;
     /** @var int */
     private $maxVideo;
+    /** @var VideoProcessor|null */
+    private $video;
 
-    public function __construct(PDO $pdo, MediaStorage $storage, int $maxImageBytes, int $maxVideoBytes)
+    public function __construct(PDO $pdo, MediaStorage $storage, int $maxImageBytes, int $maxVideoBytes, ?VideoProcessor $video = null)
     {
         $this->pdo = $pdo;
         $this->storage = $storage;
         $this->maxImage = $maxImageBytes;
         $this->maxVideo = $maxVideoBytes;
+        $this->video = $video;
     }
 
     /**
@@ -68,22 +71,87 @@ final class MediaService
             $width = (int) $info[0];
             $height = (int) $info[1];
         }
-        $sha = hash_file('sha256', $tmp);
-        $id = Uuid::v4();
-        $key = bin2hex(random_bytes(16)) . '.' . $ext;
         $name = preg_replace('/[^\p{L}\p{N}._ -]/u', '_', basename((string) ($file['name'] ?? 'file'))) ?: 'file';
 
-        $this->storage->put($tmp, $key);
+        if ($kind !== 'VIDEO' || $this->video === null || !$this->video->available()) {
+            return $this->store($tmp, $kind, $ext, $mime, $name, $width, $height, null, null, $editorId);
+        }
+
+        // Video: verify it decodes, make an Android-friendly H.264/AAC MP4 only when needed (never
+        // upscaled), keep the original upload, and generate a poster frame.
+        @set_time_limit(1200);
+        $probe = $this->video->probe($tmp);
+        if ($probe === null) {
+            throw new ValidationError('تعذّر قراءة الفيديو؛ قد يكون الملف تالفًا.');
+        }
+        $work = [];
+        try {
+            $playback = $tmp;
+            $sourceId = null;
+            if (VideoProcessor::needsTranscode($probe)) {
+                $out = tempnam(sys_get_temp_dir(), 'wav') . '.mp4';
+                $work[] = $out;
+                if (!$this->video->transcode($tmp, $out, $probe)) {
+                    throw new ValidationError('تعذّر تجهيز الفيديو للتشغيل على الأجهزة.');
+                }
+                $sourceId = $this->store($tmp, 'SOURCE', $ext, $mime, $name, $probe['width'], $probe['height'], (int) round($probe['duration']), null, $editorId);
+                $playback = $out;
+                $mime = 'video/mp4';
+                $ext = 'mp4';
+                $probe = $this->video->probe($out) ?? $probe;
+            }
+            $thumbId = null;
+            $jpg = tempnam(sys_get_temp_dir(), 'wap') . '.jpg';
+            $work[] = $jpg;
+            if ($this->video->poster($playback, $jpg, $probe)) {
+                $info = @getimagesize($jpg);
+                $thumbId = $this->store($jpg, 'IMAGE', 'jpg', 'image/jpeg', 'poster.jpg', $info ? (int) $info[0] : null, $info ? (int) $info[1] : null, null, null, $editorId);
+            }
+            $id = $this->store($playback, 'VIDEO', $ext, $mime, $name, $probe['width'], $probe['height'], (int) round($probe['duration']), $thumbId, $editorId);
+            if ($sourceId !== null) {
+                $this->pdo->prepare('UPDATE media_assets SET thumbnail_media_id = ? WHERE media_id = ?')->execute([$id, $sourceId]);
+            }
+            return $id;
+        } finally {
+            foreach ($work as $f) {
+                if (is_file($f)) {
+                    @unlink($f);
+                }
+                $base = substr($f, 0, -4);
+                if (is_file($base)) {
+                    @unlink($base);
+                }
+            }
+        }
+    }
+
+    /** Store one file and its row; the file is removed again if the row cannot be written. */
+    private function store(string $path, string $kind, string $ext, string $mime, string $name, ?int $width, ?int $height, ?int $duration, ?string $thumbId, ?int $editorId): string
+    {
+        $size = (int) filesize($path);
+        $sha = hash_file('sha256', $path);
+        $id = Uuid::v4();
+        $key = bin2hex(random_bytes(16)) . '.' . $ext;
+        $this->storage->put($path, $key);
         try {
             $this->pdo->prepare(
-                'INSERT INTO media_assets (media_id, kind, original_name, mime, size_bytes, sha256, storage_key, width, height, uploaded_by, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute([$id, $kind, mb_substr($name, 0, 255, 'UTF-8'), $mime, $size, $sha, $key, $width, $height, $editorId, gmdate('Y-m-d H:i:s')]);
+                'INSERT INTO media_assets (media_id, kind, original_name, mime, size_bytes, sha256, storage_key, width, height, duration_sec, thumbnail_media_id, uploaded_by, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$id, $kind, mb_substr($name, 0, 255, 'UTF-8'), $mime, $size, $sha, $key, $width, $height, $duration, $thumbId, $editorId, gmdate('Y-m-d H:i:s')]);
         } catch (\Throwable $e) {
             $this->storage->delete($key); // never leave an orphan file behind
             throw $e;
         }
         return $id;
+    }
+
+    /** @return array<string,mixed>|null */
+    public function row(string $mediaId): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM media_assets WHERE media_id = ?');
+        $stmt->execute([$mediaId]);
+        $r = $stmt->fetch();
+        return $r === false ? null : $r;
     }
 
     /** @return array<int,array<string,mixed>> */
