@@ -36,9 +36,12 @@ final class Api
     private $env;
     /** @var MushafPackage */
     private $mushaf;
+    /** @var ContentLifecycle|null */
+    private $lifecycle;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null)
     {
+        $this->lifecycle = $lifecycle;
         $this->mushaf = $mushaf ?? new MushafPackage($env->get('MUSHAF_DIR', dirname($env->get('MEDIA_DIR', '/srv/wadhakkir/media/x')) . '/mushaf'));
         $this->content = $content;
         $this->auth = $auth;
@@ -179,7 +182,10 @@ final class Api
         if (preg_match('#^/posts/([0-9a-f-]{36})/(publish|archive|repost|schedule)$#', $sub, $m) && $req->method === 'POST') {
             switch ($m[2]) {
                 case 'publish':
-                    return Response::json(200, ['revision' => $this->content->publishPost($m[1], $uid, (string) ($body['summary'] ?? ''), !empty($body['notify']))]);
+                    $rev = $this->lifecycle !== null
+                        ? $this->lifecycle->publishPost($m[1], $uid, (string) ($body['summary'] ?? ''), !empty($body['notify']))
+                        : $this->content->publishPost($m[1], $uid, (string) ($body['summary'] ?? ''), !empty($body['notify']));
+                    return Response::json(200, ['revision' => $rev]);
                 case 'archive':
                     return Response::json(200, ['revision' => $this->content->archivePost($m[1], $uid)]);
                 case 'repost':
@@ -192,6 +198,12 @@ final class Api
                     return Response::json(201, ['scheduleId' => $this->content->schedule($m[1], $at, !empty($body['notify']), $uid)]);
             }
         }
+        if ($this->lifecycle !== null) {
+            $r = $this->lifecycleRoute($req, $sub, $uid, $body);
+            if ($r !== null) {
+                return $r;
+            }
+        }
         if ($sub === '/media' && $req->method === 'POST') {
             if (!isset($req->files['file']) || !is_array($req->files['file'])) {
                 throw new ValidationError('الملف مطلوب.');
@@ -199,5 +211,59 @@ final class Api
             return Response::json(201, ['mediaId' => $this->media->upload($req->files['file'], $uid)]);
         }
         return Response::json(404, ['error' => 'not_found']);
+    }
+
+    /**
+     * Unpublish / restore / permanent delete / media removal / history. Permanent deletes require
+     * {"confirm": "<the same id>"} in the body so a mistyped URL can never delete anything.
+     *
+     * @param array<string,mixed> $body
+     */
+    private function lifecycleRoute(Request $req, string $sub, int $uid, array $body): ?Response
+    {
+        $l = $this->lifecycle;
+        $m = [];
+        $confirmed = function (string $id) use ($body): void {
+            if ((string) ($body['confirm'] ?? '') !== $id) {
+                throw new ValidationError('تأكيد الحذف النهائي مطلوب.');
+            }
+        };
+        if (preg_match('#^/posts/([0-9a-f-]{36})/(unpublish|restore)$#', $sub, $m) && $req->method === 'POST') {
+            $rev = $m[2] === 'unpublish' ? $l->unpublishPost($m[1], $uid) : $l->restorePost($m[1], $uid, isset($body['topicId']) ? (string) $body['topicId'] : null);
+            return Response::json(200, ['revision' => $rev]);
+        }
+        if (preg_match('#^/posts/([0-9a-f-]{36})$#', $sub, $m) && $req->method === 'DELETE') {
+            $confirmed($m[1]);
+            return Response::json(200, $l->deletePost($m[1], $uid));
+        }
+        if (preg_match('#^/posts/([0-9a-f-]{36})/history$#', $sub, $m) && $req->method === 'GET') {
+            $h = $l->publicationHistory($m[1]);
+            unset($h['row']['draft_payload']);
+            return Response::json(200, $h);
+        }
+        if (preg_match('#^/topics/([a-z0-9_]{2,64})/impact$#', $sub, $m) && $req->method === 'GET') {
+            return Response::json(200, $l->topicImpact($m[1]));
+        }
+        if (preg_match('#^/topics/([a-z0-9_]{2,64})/restore$#', $sub, $m) && $req->method === 'POST') {
+            return Response::json(200, ['revision' => $this->content->publishTopic($m[1], null, $uid)]);
+        }
+        if (preg_match('#^/topics/([a-z0-9_]{2,64})$#', $sub, $m) && $req->method === 'DELETE') {
+            $confirmed($m[1]);
+            return Response::json(200, $l->deleteTopic($m[1], (string) ($body['posts'] ?? ''), $uid));
+        }
+        if (preg_match('#^/media/([0-9a-f-]{36})/usage$#', $sub, $m) && $req->method === 'GET') {
+            return Response::json(200, ['usedBy' => $l->mediaUsage($m[1])]);
+        }
+        if (preg_match('#^/media/([0-9a-f-]{36})$#', $sub, $m) && $req->method === 'DELETE') {
+            $confirmed($m[1]);
+            return Response::json(200, ['filesRemoved' => $l->deleteMedia($m[1], $uid)]);
+        }
+        if ($sub === '/deletions' && $req->method === 'GET') {
+            if (!$this->auth->can('admin')) {
+                return Response::json(403, ['error' => 'forbidden']);
+            }
+            return Response::json(200, ['deletions' => $l->deletionRecords()]);
+        }
+        return null;
     }
 }

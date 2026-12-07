@@ -15,7 +15,8 @@ use PDO;
  *    rely on everything up to N being complete (atomic publication).
  *  - A normal edit is NOT re-delivered to users. Only an explicit "notify" choice (or a repost)
  *    creates a repost event, which is the only thing that makes an already-delivered post deliverable.
- *  - Archiving writes a tombstone and keeps the row; nothing is deleted.
+ *  - Archiving writes a tombstone and keeps the row. Permanent deletion (ContentLifecycle) is a
+ *    separate, explicit operation with its own tombstone and a deletion record.
  */
 final class ContentService
 {
@@ -80,8 +81,13 @@ final class ContentService
         return $next;
     }
 
-    /** @param array<string,mixed>|null $payload */
-    private function recordChange(string $type, string $id, string $op, int $entityRevision, ?string $checksum, ?array $payload): int
+    /**
+     * Append one change to the global log. Must run inside a transaction. Public only for
+     * ContentLifecycle, which writes its tombstones in the same transaction as the data it removes.
+     *
+     * @param array<string,mixed>|null $payload
+     */
+    public function recordChange(string $type, string $id, string $op, int $entityRevision, ?string $checksum, ?array $payload): int
     {
         $rev = $this->nextRevision();
         $stmt = $this->pdo->prepare(

@@ -11,6 +11,7 @@ use Wadhakkir\App;
 use Wadhakkir\Checksum;
 use Wadhakkir\ContentService;
 use Wadhakkir\Env;
+use Wadhakkir\ContentLifecycle;
 use Wadhakkir\LocalMediaStorage;
 use Wadhakkir\Portability;
 use Wadhakkir\Request;
@@ -30,7 +31,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -735,6 +736,194 @@ test('uploaded videos are probed, made Android-playable without upscaling, and g
     same($row['thumbnail_media_id'], $in['thumbnail_media_id'], 'poster linked as thumbnail');
     foreach (glob($dir . '/*') as $f) { unlink($f); }
     rmdir($dir);
+});
+
+
+// ---------------------------------------------------------------- deletion, archive/restore, media lifecycle
+
+function uploadPng(App $app): string
+{
+    $png = pngFile();
+    $id = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 'p.png'], null);
+    @unlink($png);
+    return $id;
+}
+
+function fileExists(App $app, string $mediaId, ?string $key = null): bool
+{
+    $key = $key ?? (string) $app->media->row($mediaId)['storage_key'];
+    return (new LocalMediaStorage($app->env->get('MEDIA_DIR')))->size($key) !== null;
+}
+
+test('permanent delete: tombstone, earlier payloads redacted, row and texts gone, minimal deletion record', function () use ($app) {
+    $c = $app->content;
+    $l = $app->lifecycle;
+    seedTopic($c);
+    $thumb = uploadPng($app);
+    $key = (string) $app->media->row($thumb)['storage_key'];
+    $id = newPublished($c, ['title' => 'عنوان سيُحذف', 'body' => 'نص سري سيُحذف', 'thumbnail_media_id' => $thumb]);
+    $c->repost($id, null);
+    $before = $c->manifest()['revision'];
+    $r = $l->deletePost($id, null);
+    same(1, $r['mediaRemoved'], 'unused thumbnail removed');
+    check(!fileExists($app, $thumb, $key), 'file deleted from storage');
+    same(null, $c->postRow($id), 'row gone');
+    same(0, (int) $app->pdo->query("SELECT COUNT(*) FROM content_revisions WHERE post_id = '$id'")->fetchColumn(), 'revision texts gone');
+    $after = $c->changesSince($before, 50)['changes'];
+    $tomb = array_values(array_filter($after, function ($ch) use ($id) { return $ch['entityType'] === 'post' && $ch['entityId'] === $id; }));
+    same(1, count($tomb));
+    same('tombstone', $tomb[0]['operation']);
+    same(['reason' => 'deleted'], $tomb[0]['payload']);
+    // A client syncing from zero never sees the deleted text or media url.
+    $all = json_encode($c->changesSince(0, 500), JSON_UNESCAPED_UNICODE);
+    check(strpos($all, 'نص سري') === false && strpos($all, 'عنوان سيُحذف') === false, 'no deleted text in the change log');
+    check(strpos($all, $thumb . '"') === false || strpos($all, '/api/v1/media/' . $thumb) === false, 'no deleted media url');
+    $revs = array_map(function ($ch) { return $ch['revision']; }, $c->changesSince(0, 500)['changes']);
+    same(range(1, count($revs)), $revs, 'revisions stay contiguous and ordered');
+    $rec = $app->pdo->query("SELECT * FROM deletion_records WHERE entity_type = 'post'")->fetch();
+    same($id, $rec['entity_id']);
+    same('عنوان سيُحذف', $rec['title']);
+    same(1, (int) $rec['last_revision']);
+    check(strpos(json_encode($rec, JSON_UNESCAPED_UNICODE), 'نص سري') === false, 'record keeps no body');
+    same(1, (int) $app->pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'post.delete'")->fetchColumn(), 'audited');
+    same(404, api($app, 'GET', "/api/v1/posts/$id")->status);
+    same(1, (int) $app->pdo->query("SELECT COUNT(*) FROM repost_events WHERE post_id = '$id'")->fetchColumn(), 'repost ids kept for history');
+});
+
+test('media used by another post is never deleted; it goes with the last post that uses it', function () use ($app) {
+    $c = $app->content;
+    $l = $app->lifecycle;
+    seedTopic($c);
+    $thumb = uploadPng($app);
+    $a = newPublished($c, ['thumbnail_media_id' => $thumb]);
+    $b = newPublished($c, ['title' => 'منشور آخر', 'thumbnail_media_id' => $thumb]);
+    same(0, $l->deletePost($a, null)['mediaRemoved'], 'still used by b');
+    check(fileExists($app, $thumb), 'file kept');
+    throws(ValidationError::class, function () use ($l, $thumb) { $l->deleteMedia($thumb, null); }, 'direct delete of used media');
+    same(1, count($l->mediaUsage($thumb)));
+    same(1, $l->deletePost($b, null)['mediaRemoved']);
+    same(null, $c->mediaRow($thumb));
+});
+
+test('a pending draft that references media protects it; replacing media removes the superseded file on publish', function () use ($app) {
+    $c = $app->content;
+    $l = $app->lifecycle;
+    seedTopic($c);
+    $old = uploadPng($app);
+    $new = uploadPng($app);
+    $id = newPublished($c, ['thumbnail_media_id' => $old]);
+    $c->saveDraft($id, postInput(['thumbnail_media_id' => $new]), null);
+    same(1, count($l->mediaUsage($new)), 'draft reference counts');
+    throws(ValidationError::class, function () use ($l, $new) { $l->deleteMedia($new, null); }, 'draft media protected');
+    $key = (string) $app->media->row($old)['storage_key'];
+    $l->publishPost($id, null, 'replace');
+    same(2, (int) $c->postRow($id)['post_revision'], 'replacement raises the revision');
+    same($new, $c->postRow($id)['thumbnail_media_id']);
+    same(null, $c->mediaRow($old), 'old row removed');
+    check(!fileExists($app, $old, $key), 'old file removed');
+    $tomb = array_values(array_filter($c->changesSince(0, 500)['changes'], function ($ch) use ($old) { return $ch['entityType'] === 'media' && $ch['entityId'] === $old; }));
+    same('tombstone', end($tomb)['operation'], 'clients told to drop the old file');
+    // An unused upload can be deleted directly.
+    $orphan = uploadPng($app);
+    same(1, $l->deleteMedia($orphan, null));
+});
+
+test('archive is reversible: restore republishes with a higher revision; unpublish hides until republished', function () use ($app) {
+    $c = $app->content;
+    $l = $app->lifecycle;
+    seedTopic($c);
+    $id = newPublished($c);
+    $c->archivePost($id, null);
+    throws(ValidationError::class, function () use ($l, $id) { $l->unpublishPost($id, null); }, 'unpublish needs a published post');
+    $l->restorePost($id, null);
+    same('PUBLISHED', $c->postRow($id)['status']);
+    same(2, (int) $c->postRow($id)['post_revision'], 'restore is a new revision, never the hidden one');
+    $before = $c->manifest()['revision'];
+    $l->unpublishPost($id, null);
+    $ch = $c->changesSince($before, 10)['changes'];
+    same('tombstone', $ch[0]['operation']);
+    same(['reason' => 'unpublished'], $ch[0]['payload']);
+    same('DRAFT', $c->postRow($id)['status']);
+    $l->publishPost($id, null);
+    same(3, (int) $c->postRow($id)['post_revision']);
+    // A never-published archived draft restores as a draft.
+    $d = $c->createPost(postInput(), null);
+    $c->archivePost($d, null);
+    same(0, $l->restorePost($d, null));
+    same('DRAFT', $c->postRow($d)['status']);
+});
+
+test('topic delete shows its impact, needs an explicit choice and never silently deletes posts', function () use ($app) {
+    $c = $app->content;
+    $l = $app->lifecycle;
+    seedTopic($c);
+    seedTopic($c, 'repentance');
+    $p1 = newPublished($c);
+    $p2 = $c->createPost(postInput(['thumbnail_media_id' => uploadPng($app)]), null);
+    $i = $l->topicImpact('death_hereafter');
+    same(['posts' => 2, 'published' => 1, 'drafts' => 1, 'archived' => 0, 'media' => 1], $i);
+    throws(ValidationError::class, function () use ($l) { $l->deleteTopic('death_hereafter', '', null); }, 'choice required');
+    $l->deleteTopic('death_hereafter', ContentLifecycle::TOPIC_POSTS_ARCHIVE, null);
+    same(null, $c->topicRow('death_hereafter'));
+    same('ARCHIVED', $c->postRow($p1)['status'], 'posts kept and archived');
+    same('ARCHIVED', $c->postRow($p2)['status']);
+    $last = $c->changesSince(0, 500)['changes'];
+    $t = array_values(array_filter($last, function ($ch) { return $ch['entityType'] === 'topic' && $ch['entityId'] === 'death_hereafter'; }));
+    same(['reason' => 'deleted'], end($t)['payload']);
+    throws(ValidationError::class, function () use ($l, $p1) { $l->restorePost($p1, null); }, 'restore needs a target topic');
+    $l->restorePost($p1, null, 'repentance');
+    same('repentance', $c->postRow($p1)['topic_id']);
+    same('PUBLISHED', $c->postRow($p1)['status']);
+    // Delete mode removes the posts permanently.
+    $p3 = newPublished($c, ['topic_id' => 'repentance']);
+    $r = $l->deleteTopic('repentance', ContentLifecycle::TOPIC_POSTS_DELETE, null);
+    same(2, $r['posts']);
+    same(null, $c->postRow($p3));
+    same(null, $c->postRow($p1));
+    same(3, (int) $app->pdo->query("SELECT COUNT(*) FROM deletion_records WHERE entity_type IN ('post','topic') AND entity_id <> 'death_hereafter'")->fetchColumn());
+});
+
+test('admin API: permanent delete needs explicit confirmation; deletion view is admin-only; history separates server facts', function () use ($app) {
+    makeEditor($app);
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c);
+    $c->repost($pid, null);
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $h = decode(api($app, 'GET', "/api/v1/admin/posts/$pid/history"));
+    same(1, count($h['reposts']));
+    check(!isset($h['row']['draft_payload']), 'no internal draft blob');
+    same(422, api($app, 'DELETE', "/api/v1/admin/posts/$pid", [], ['X-CSRF-Token' => $csrf], [])->status, 'unconfirmed');
+    same(403, api($app, 'DELETE', "/api/v1/admin/posts/$pid", [], [], ['confirm' => $pid])->status, 'csrf');
+    same(200, api($app, 'DELETE', "/api/v1/admin/posts/$pid", [], ['X-CSRF-Token' => $csrf], ['confirm' => $pid])->status);
+    same(null, $c->postRow($pid));
+    same(403, api($app, 'GET', '/api/v1/admin/deletions')->status, 'editor cannot list deletions');
+    api($app, 'POST', '/api/v1/admin/logout', [], ['X-CSRF-Token' => $csrf]);
+    makeEditor($app, 'admin@example.org', 'correct horse battery', 'admin');
+    api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'admin@example.org', 'password' => 'correct horse battery']);
+    same(1, count(decode(api($app, 'GET', '/api/v1/admin/deletions'))['deletions']));
+});
+
+test('dashboard: delete confirmation names the post, refuses without acknowledgement, then deletes', function () use ($app) {
+    makeEditor($app);
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c, ['title' => 'منشور للحذف']);
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $dash = function (string $method, string $path, array $post = []) use ($app) {
+        return $app->dashboard()->handle(new Request($method, $path, [], [], $post, [], '', '10.0.0.1', true));
+    };
+    $edit = $dash('GET', "/admin/posts/$pid");
+    check(strpos($edit->body, "/admin/posts/$pid/delete") !== false && strpos($edit->body, 'أرشفة') !== false, 'delete and archive visible on the editor');
+    $confirm = $dash('GET', "/admin/posts/$pid/delete");
+    same(200, $confirm->status);
+    check(strpos($confirm->body, 'منشور للحذف') !== false, 'confirmation identifies the post');
+    same(422, $dash('POST', "/admin/posts/$pid/delete", ['_csrf' => $csrf])->status, 'needs acknowledgement');
+    check($c->postRow($pid) !== null, 'nothing deleted yet');
+    same(303, $dash('POST', "/admin/posts/$pid/delete", ['_csrf' => $csrf, 'understand' => '1'])->status, 'redirect after delete');
+    same(null, $c->postRow($pid));
+    same(403, $dash('GET', '/admin/deleted')->status, 'deleted view is admin-only');
+    same(200, $dash('GET', '/admin/archived')->status);
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");

@@ -62,6 +62,19 @@ N being complete. Edits to a published post are held as a pending draft until "p
 raises that post's revision, and only the "notify users" option (or a repost) makes it re-deliverable.
 Old revisions are kept in `content_revisions` (full text) for audit; `content_changes` is the feed.
 
+Lifecycle (`src/ContentLifecycle.php`, migration `003_deletion.sql`):
+- **Archive and unpublish** keep everything and write a tombstone. **Restore** republishes with the
+  next revision.
+- **Permanent delete:**
+  - removes the post row and its `content_revisions`;
+  - writes a tombstone with `{"reason":"deleted"}`;
+  - rewrites the post's earlier `content_changes` rows (and its reposts') into body-less tombstones,
+    keeping their revision numbers so the log stays contiguous;
+  - records a row in `deletion_records` (no body);
+  - deletes media rows inside the transaction and files only after commit, and only for media that
+    no post or draft references (a video takes its poster and stored original with it).
+- **Topic deletion** requires `archive` or `delete` for its posts.
+
 ## Portability
 
 `bin/export.php > export.json` / `bin/import.php export.json` (empty target only, one transaction).

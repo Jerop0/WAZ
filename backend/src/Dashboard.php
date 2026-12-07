@@ -18,9 +18,12 @@ final class Dashboard
     private $media;
     /** @var Env */
     private $env;
+    /** @var ContentLifecycle */
+    private $life;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle)
     {
+        $this->life = $lifecycle;
         $this->content = $content;
         $this->auth = $auth;
         $this->media = $media;
@@ -133,7 +136,7 @@ final class Dashboard
             $in = $this->content->simplePostInput((string) ($req->post['topic_id'] ?? ''), $req->post, null, $video, false);
             $id = $this->content->createPost($in, $uid);
             if (($req->post['action'] ?? '') === 'publish') {
-                $this->content->publishPost($id, $uid, 'نشر', false);
+                $this->life->publishPost($id, $uid, 'نشر', false);
             }
             return Response::redirect('/admin/posts/' . $id . '?saved=' . (($req->post['action'] ?? '') === 'publish' ? 'published' : 'draft'));
         }
@@ -148,7 +151,7 @@ final class Dashboard
                 $this->content->saveDraft($m[1], $in, $uid);
                 $publish = ($req->post['action'] ?? '') === 'publish';
                 if ($publish) {
-                    $this->content->publishPost($m[1], $uid, 'تعديل', false);
+                    $this->life->publishPost($m[1], $uid, 'تعديل', false);
                 }
                 return Response::redirect('/admin/posts/' . $m[1] . '?saved=' . ($publish ? 'published' : 'draft'));
             }
@@ -157,10 +160,16 @@ final class Dashboard
         if (preg_match('#^/admin/posts/([0-9a-f-]{36})/preview$#', $path, $m)) {
             return $this->preview($this->content->postRow($m[1]));
         }
-        if (preg_match('#^/admin/posts/([0-9a-f-]{36})/(publish|archive|repost|schedule)$#', $path, $m) && $req->method === 'POST') {
+        if (preg_match('#^/admin/posts/([0-9a-f-]{36})/(publish|archive|repost|schedule|unpublish|restore)$#', $path, $m) && $req->method === 'POST') {
             switch ($m[2]) {
                 case 'publish':
-                    $this->content->publishPost($m[1], $uid, (string) ($req->post['summary'] ?? ''), !empty($req->post['notify']));
+                    $this->life->publishPost($m[1], $uid, (string) ($req->post['summary'] ?? ''), !empty($req->post['notify']));
+                    break;
+                case 'unpublish':
+                    $this->life->unpublishPost($m[1], $uid);
+                    break;
+                case 'restore':
+                    $this->life->restorePost($m[1], $uid, (string) ($req->post['topic_id'] ?? ''));
                     break;
                 case 'archive':
                     $this->content->archivePost($m[1], $uid);
@@ -176,6 +185,10 @@ final class Dashboard
                     $this->content->schedule($m[1], $at, !empty($req->post['notify']), $uid);
             }
             return Response::redirect('/admin/posts/' . $m[1]);
+        }
+        $r = $this->lifecycleRoute($req, $path, $uid);
+        if ($r !== null) {
+            return $r;
         }
         if ($path === '/admin/hadith/new') {
             return $this->hadithForm(null);
@@ -206,12 +219,231 @@ final class Dashboard
                 $this->media->upload($req->files['file'], $uid);
                 return Response::redirect('/admin/media');
             }
-            return $this->mediaPage();
+            return $this->mediaPage((string) ($req->query['done'] ?? ''));
         }
         if ($path === '/admin/audit') {
-            return $this->auditPage();
+            return $this->auth->can('admin') ? $this->auditPage() : $this->forbidden();
         }
         return $this->page('غير موجود', '<p>الصفحة غير موجودة.</p>', 404);
+    }
+
+    /**
+     * Unpublish/archive/restore/permanent delete, media removal and the history views. Destructive
+     * actions use a separate confirmation page (the dashboard runs without scripts): GET shows exactly
+     * what will be affected, POST performs it only with the explicit confirmation field.
+     */
+    private function lifecycleRoute(Request $req, string $path, int $uid): ?Response
+    {
+        $m = [];
+        $ack = !empty($req->post['understand']);
+        if (preg_match('#^/admin/posts/([0-9a-f-]{36})/delete$#', $path, $m)) {
+            $row = $this->content->postRow($m[1]);
+            if ($row === null) {
+                return $this->page('غير موجود', '<p>المنشور غير موجود أو حُذف.</p>', 404);
+            }
+            if ($req->method === 'POST') {
+                if (!$ack) {
+                    throw new ValidationError('أكّد أنك تريد الحذف النهائي.');
+                }
+                $topic = (string) $row['topic_id'];
+                $this->life->deletePost($m[1], $uid);
+                return Response::redirect($this->content->topicRow($topic) ? '/admin/topics/' . $topic . '?deleted=1' : '/admin/archived?deleted=1');
+            }
+            return $this->confirmPostDelete($row);
+        }
+        if (preg_match('#^/admin/posts/([0-9a-f-]{36})/history$#', $path, $m) && $req->method === 'GET') {
+            return $this->historyPage($m[1]);
+        }
+        if (preg_match('#^/admin/topics/([a-z0-9_]{2,64})/restore$#', $path, $m) && $req->method === 'POST') {
+            $this->content->publishTopic($m[1], null, $uid);
+            return Response::redirect('/admin/topics/' . $m[1] . '/edit');
+        }
+        if (preg_match('#^/admin/topics/([a-z0-9_]{2,64})/delete$#', $path, $m)) {
+            $topic = $this->content->topicRow($m[1]);
+            if ($topic === null) {
+                return $this->page('غير موجود', '<p>الموضوع غير موجود أو حُذف.</p>', 404);
+            }
+            if ($req->method === 'POST') {
+                if (!$ack) {
+                    throw new ValidationError('أكّد أنك تريد حذف الموضوع نهائيًا.');
+                }
+                $this->life->deleteTopic($m[1], (string) ($req->post['posts'] ?? ''), $uid);
+                return Response::redirect('/admin?deleted=1');
+            }
+            return $this->confirmTopicDelete($topic);
+        }
+        if (preg_match('#^/admin/media/([0-9a-f-]{36})/delete$#', $path, $m)) {
+            $media = $this->content->mediaRow($m[1]);
+            if ($media === null) {
+                return $this->page('غير موجود', '<p>الملف غير موجود.</p>', 404);
+            }
+            if ($req->method === 'POST') {
+                if (!$ack) {
+                    throw new ValidationError('أكّد أنك تريد حذف الملف نهائيًا.');
+                }
+                $this->life->deleteMedia($m[1], $uid);
+                return Response::redirect('/admin/media?done=deleted');
+            }
+            $used = $this->life->mediaUsage($m[1]);
+            if ($used) {
+                $list = '';
+                foreach ($used as $u) {
+                    $list .= '<li><a href="/admin/posts/' . self::h($u['post_id']) . '">' . self::h($u['title']) . '</a></li>';
+                }
+                return $this->page('لا يمكن الحذف', '<div class="card"><p>هذا الملف مستخدم في:</p><ul>' . $list . '</ul><p>أزل الفيديو من المنشور أولًا ثم انشره.</p></div>');
+            }
+            return $this->page('حذف ملف نهائيًا', '<div class="card danger-card"><p>سيُحذف الملف <b>' . self::h($media['original_name']) . '</b> من الخادم نهائيًا '
+                . '(ومعه صورة الغلاف والملف الأصلي إن وُجدا). لا يستخدمه أي منشور.</p>'
+                . $this->confirmForm('/admin/media/' . self::h($m[1]) . '/delete', 'حذف الملف نهائيًا', '/admin/media') . '</div>');
+        }
+        if ($path === '/admin/archived' && $req->method === 'GET') {
+            return $this->archivedPage((string) ($req->query['deleted'] ?? ''));
+        }
+        if ($path === '/admin/deleted' && $req->method === 'GET') {
+            return $this->auth->can('admin') ? $this->deletedPage() : $this->forbidden();
+        }
+        return null;
+    }
+
+    private function forbidden(): Response
+    {
+        return $this->page('غير مسموح', '<p>هذه الصفحة متاحة لمديري المحتوى فقط.</p>', 403);
+    }
+
+    private function confirmForm(string $action, string $label, string $cancel, string $extra = ''): string
+    {
+        return '<form method="post" action="' . $action . '">' . $this->csrf() . $extra
+            . '<label class="check"><input type="checkbox" name="understand" value="1" required> أفهم أن هذا الإجراء نهائي ولا يمكن التراجع عنه.</label>'
+            . '<div class="actions"><button class="dangerfill">' . self::h($label) . '</button><a class="btn ghost" href="' . self::h($cancel) . '">إلغاء</a></div></form>';
+    }
+
+    /** @param array<string,mixed> $p */
+    private function postActions(array $p): string
+    {
+        $id = self::h($p['post_id']);
+        $status = (string) $p['status'];
+        $post = function (string $action, string $label, string $class = 'secondary') use ($id): string {
+            return '<form method="post" action="/admin/posts/' . $id . '/' . $action . '">' . $this->csrf() . '<button class="' . $class . '">' . $label . '</button></form>';
+        };
+        $out = '<div class="card"><p>الحالة: <span class="pill ' . self::h(strtolower($status)) . '">' . self::h($this->statusAr($status)) . '</span></p>'
+            . '<div class="actbar">'
+            . '<a class="btn ghost" href="/admin/posts/' . $id . '/preview">معاينة</a>';
+        if ($status === 'PUBLISHED') {
+            $out .= $post('unpublish', 'إلغاء النشر') . $post('archive', 'أرشفة');
+        } elseif ($status === 'DRAFT') {
+            $out .= $post('archive', 'أرشفة');
+        } else {
+            $out .= $post('restore', (int) $p['post_revision'] > 0 ? 'استعادة ونشر' : 'استعادة كمسودة');
+        }
+        $out .= '<a class="btn dangerlink" href="/admin/posts/' . $id . '/delete">حذف…</a></div>'
+            . '<small class="hint">الأرشفة وإلغاء النشر يخفيان المنشور عن التطبيق وإشعاراته ويمكن التراجع عنهما. الحذف نهائي.</small></div>'
+            . '<div class="card"><div class="actbar"><a class="btn ghost" href="/admin/posts/' . $id . '/history">سجل النشر</a>'
+            . ($status === 'PUBLISHED' ? $post('repost', 'إعادة إرسال للمستخدمين') : '') . '</div></div>';
+        return $out;
+    }
+
+    /** @param array<string,mixed> $row */
+    private function confirmPostDelete(array $row): Response
+    {
+        $topic = $this->content->topicRow((string) $row['topic_id']);
+        $v = $this->merged($row);
+        $snippet = mb_substr(preg_replace('/\s+/u', ' ', (string) $v['body']), 0, 200, 'UTF-8');
+        $hasVideo = !empty($row['video_media_id']) || !empty($v['video_media_id']);
+        $body = '<div class="card danger-card"><p>سيُحذف هذا المنشور نهائيًا:</p>'
+            . '<blockquote><b>' . self::h($v['title']) . '</b><br><span class="sub">' . self::h($snippet) . '</span></blockquote>'
+            . '<ul><li>الموضوع: ' . self::h($topic ? $topic['title'] : 'موضوع محذوف') . '</li>'
+            . '<li>الحالة: ' . self::h($this->statusAr((string) $row['status'])) . '</li>'
+            . ($hasVideo ? '<li>الفيديو المرفق يُحذف من الخادم إن لم يستخدمه منشور آخر.</li>' : '')
+            . '<li>يختفي من التطبيقات وقوائم إشعاراتها عند مزامنتها التالية، ولا يعود بعد ذلك.</li>'
+            . '<li>يبقى سجل مختصر بالحذف (العنوان والتاريخ ومن حذفه) دون نص المنشور.</li></ul>'
+            . '<p class="sub">إن أردت إخفاءه مع إمكانية استعادته لاحقًا فاستخدم «أرشفة» بدلًا من الحذف.</p>'
+            . $this->confirmForm('/admin/posts/' . self::h($row['post_id']) . '/delete', 'حذف المنشور نهائيًا', '/admin/posts/' . self::h($row['post_id']))
+            . '</div>';
+        return $this->page('حذف منشور نهائيًا', $body);
+    }
+
+    /** @param array<string,mixed> $topic */
+    private function confirmTopicDelete(array $topic): Response
+    {
+        $i = $this->life->topicImpact((string) $topic['topic_id']);
+        $choice = $i['posts'] === 0 ? '<input type="hidden" name="posts" value="archive">'
+            : '<fieldset class="choice"><legend>ماذا يحدث لمنشورات الموضوع (' . $i['posts'] . ')؟ اختيار إلزامي:</legend>'
+            . '<label class="check"><input type="radio" name="posts" value="archive" required> أرشفتها (تبقى محفوظة ويمكن استعادتها في موضوع آخر)</label>'
+            . '<label class="check"><input type="radio" name="posts" value="delete" required> حذفها نهائيًا مع الموضوع</label></fieldset>';
+        $body = '<div class="card danger-card"><p>سيُحذف الموضوع <b>' . self::h($topic['title']) . '</b> نهائيًا.</p>'
+            . '<ul><li>المنشورات: ' . $i['posts'] . ' (منشورة ' . $i['published'] . '، مسودات ' . $i['drafts'] . '، مؤرشفة ' . $i['archived'] . ')</li>'
+            . '<li>ملفات الوسائط المرتبطة: ' . $i['media'] . ' (لا يُحذف منها إلا ما لا يستخدمه منشور آخر، وفقط عند اختيار حذف المنشورات)</li></ul>'
+            . $this->confirmForm('/admin/topics/' . self::h($topic['topic_id']) . '/delete', 'حذف الموضوع نهائيًا', '/admin/topics/' . self::h($topic['topic_id']) . '/edit', $choice)
+            . '</div>';
+        return $this->page('حذف موضوع نهائيًا', $body);
+    }
+
+    private function historyPage(string $postId): Response
+    {
+        $h = $this->life->publicationHistory($postId);
+        $row = $h['row'];
+        $topic = $this->content->topicRow((string) $row['topic_id']);
+        $f = '<p class="crumbs"><a href="/admin/posts/' . self::h($postId) . '">' . self::h($row['title']) . '</a> ‹ سجل النشر</p>'
+            . '<p class="note">هذه بيانات النشر على الخادم فقط. عدد مرات ظهور المنشور على كل هاتف وسبب اختياره مرة أخرى يُحفظان '
+            . 'على الهاتف نفسه ولا يُرسلان إلى الخادم؛ تجدهما في التطبيق داخل صفحة المنشور («سجل التذكير على هذا الجهاز»).</p>'
+            . '<div class="card"><ul>'
+            . '<li>الموضوع: ' . self::h($topic ? $topic['title'] : 'موضوع محذوف') . '</li>'
+            . '<li>الحالة: ' . self::h($this->statusAr((string) $row['status'])) . '</li>'
+            . '<li>رقم مراجعة المنشور: ' . (int) $row['post_revision'] . '</li>'
+            . '<li>أول نشر: ' . self::h($row['published_at'] ?? '—') . ' (UTC)</li>'
+            . '<li>مرات إرسال المنشور للمستخدمين من الخادم: ' . (count($h['reposts']) + ((int) $row['post_revision'] > 0 ? 1 : 0))
+            . ' (النشر الأول + ' . count($h['reposts']) . ' إعادة إرسال)</li>'
+            . '<li>نشر مجدول منتظر: ' . (count($h['pendingSchedules']) ? self::h($h['pendingSchedules'][0]['publish_at']) . ' (UTC)' : 'لا يوجد') . '</li></ul></div>'
+            . '<h3>إعادات الإرسال</h3><p class="sub">كل إعادة إرسال حدث مستقل؛ قد يعرض الهاتف المنشور مرة أخرى بسببه. التعديل العادي لا يعيد إرساله.</p>'
+            . '<div class="table-wrap"><table><tr><th>الوقت (UTC)</th><th>السبب</th><th>معرّف الحدث</th></tr>';
+        foreach ($h['reposts'] as $r) {
+            $f .= '<tr><td>' . self::h($r['created_at']) . '</td><td>' . ($r['reason'] === 'update' ? 'تعديل مع تنبيه المستخدمين' : 'إعادة إرسال') . '</td><td><code>' . self::h($r['event_id']) . '</code></td></tr>';
+        }
+        $f .= ($h['reposts'] ? '' : '<tr><td colspan="3">لا توجد إعادات إرسال.</td></tr>') . '</table></div>'
+            . '<h3>المراجعات</h3><div class="table-wrap"><table><tr><th>المراجعة</th><th>الوقت (UTC)</th><th>الملخّص</th><th>تنبيه</th></tr>';
+        foreach ($h['revisions'] as $r) {
+            $f .= '<tr><td>' . (int) $r['current_revision'] . '</td><td>' . self::h($r['created_at']) . '</td><td>' . self::h($r['change_summary']) . '</td><td>' . ((int) $r['notify_users'] ? 'نعم' : 'لا') . '</td></tr>';
+        }
+        return $this->page('سجل النشر', $f . '</table></div>');
+    }
+
+    private function archivedPage(string $deleted): Response
+    {
+        $f = ($deleted !== '' ? '<p class="ok">تم الحذف النهائي.</p>' : '')
+            . '<p class="sub">المحتوى المؤرشف مخفي عن التطبيق وإشعاراته، ومحفوظ كاملًا ويمكن استعادته.</p><h3>المواضيع المؤرشفة</h3>';
+        $topics = array_filter($this->content->topics(), function ($t) { return $t['status'] === 'ARCHIVED'; });
+        $f .= $topics ? '<ul class="posts">' : '<p class="sub">لا توجد مواضيع مؤرشفة.</p>';
+        foreach ($topics as $t) {
+            $f .= '<li><a href="/admin/topics/' . self::h($t['topic_id']) . '/edit"><div class="ptitle">' . self::h($t['title']) . '</div></a><div class="pmeta">'
+                . '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/restore" class="rowform">' . $this->csrf() . '<button class="mini">استعادة</button></form>'
+                . '<a class="mini danger" href="/admin/topics/' . self::h($t['topic_id']) . '/delete">حذف</a></div></li>';
+        }
+        $f .= ($topics ? '</ul>' : '') . '<h3>المنشورات المؤرشفة</h3>';
+        $posts = $this->life->archivedPosts();
+        $f .= $posts ? '<ul class="posts">' : '<p class="sub">لا توجد منشورات مؤرشفة.</p>';
+        foreach ($posts as $p) {
+            $id = self::h($p['post_id']);
+            $orphan = $p['topic_title'] === null;
+            $f .= '<li><a href="/admin/posts/' . $id . '"><div class="ptitle">' . self::h($p['title']) . '</div><div class="psnip">'
+                . ($orphan ? 'موضوعه محذوف' : self::h($p['topic_title'])) . '</div></a><div class="pmeta">'
+                . '<form method="post" action="/admin/posts/' . $id . '/restore" class="rowform">' . $this->csrf()
+                . ($orphan ? $this->topicSelect('topic_id', '', false) : '') . '<button class="mini">استعادة</button></form>'
+                . '<a class="mini danger" href="/admin/posts/' . $id . '/delete">حذف</a></div></li>';
+        }
+        return $this->page('المؤرشف', $f . ($posts ? '</ul>' : ''));
+    }
+
+    private function deletedPage(): Response
+    {
+        $types = ['post' => 'منشور', 'topic' => 'موضوع', 'media' => 'ملف'];
+        $f = '<p class="sub">سجل دائم لكل حذف نهائي. لا يحتفظ بنص المحتوى المحذوف.</p>'
+            . '<div class="table-wrap"><table><tr><th>الوقت (UTC)</th><th>النوع</th><th>العنوان</th><th>آخر مراجعة</th><th>ملفات حُذفت</th><th>بواسطة</th><th>تفاصيل</th></tr>';
+        foreach ($this->life->deletionRecords() as $d) {
+            $f .= '<tr><td>' . self::h($d['deleted_at']) . '</td><td>' . self::h($types[$d['entity_type']] ?? $d['entity_type']) . '</td><td>' . self::h($d['title'])
+                . '</td><td>' . (int) $d['last_revision'] . '</td><td>' . (int) $d['media_removed'] . '</td><td>' . self::h($d['display_name'] ?? 'النظام')
+                . '</td><td>' . self::h($d['details']) . '</td></tr>';
+        }
+        return $this->page('المحذوف نهائيًا', $f . '</table></div>');
     }
 
     // ---- pages ----------------------------------------------------------------------------------
@@ -224,7 +456,7 @@ final class Dashboard
             $counts[$tid] = $counts[$tid] ?? ['PUBLISHED' => 0, 'DRAFT' => 0, 'ARCHIVED' => 0];
             $counts[$tid][(string) $p['status']] = ($counts[$tid][(string) $p['status']] ?? 0) + 1;
         }
-        $out = '<div class="pagehead"><div><h2>المواضيع</h2><p class="sub">اختر موضوعًا لعرض منشوراته أو إضافة منشور جديد فيه.</p></div>'
+        $out = (!empty($req->query['deleted']) ? '<p class="ok">حُذف الموضوع نهائيًا.</p>' : '') . '<div class="pagehead"><div><h2>المواضيع</h2><p class="sub">اختر موضوعًا لعرض منشوراته أو إضافة منشور جديد فيه.</p></div>'
             . '<a class="btn ghost" href="/admin/topics/new">موضوع جديد</a></div><div class="topics">';
         foreach ($this->content->topics() as $t) {
             $tid = (string) $t['topic_id'];
@@ -259,7 +491,7 @@ final class Dashboard
             }));
         }
         $base = '/admin/topics/' . self::h($topicId);
-        $out = '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ ' . self::h($topic['title']) . '</p>'
+        $out = (!empty($req->query['deleted']) ? '<p class="ok">حُذف المنشور نهائيًا.</p>' : '') . '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ ' . self::h($topic['title']) . '</p>'
             . '<div class="pagehead"><div><h2>' . self::h($topic['title']) . '</h2>'
             . ($topic['description'] ? '<p class="sub">' . self::h($topic['description']) . '</p>' : '') . '</div>'
             . '<a class="btn" href="/admin/posts/new?topic=' . self::h($topicId) . '">منشور جديد</a></div>'
@@ -283,7 +515,12 @@ final class Dashboard
                 . '<div class="psnip">' . self::h($snippet) . '</div></a>'
                 . '<div class="pmeta"><span class="pill ' . self::h(strtolower((string) $p['status'])) . '">' . self::h($this->statusAr((string) $p['status'])) . '</span>'
                 . ($p['draft_payload'] ? '<span class="pill draft">تعديل غير منشور</span>' : '')
-                . '<time>' . self::h(substr((string) $p['updated_at'], 0, 10)) . '</time></div></li>';
+                . '<time>' . self::h(substr((string) $p['updated_at'], 0, 10)) . '</time>'
+                . '<a class="mini" href="/admin/posts/' . self::h($p['post_id']) . '">تحرير</a>'
+                . ((string) $p['status'] === 'ARCHIVED'
+                    ? '<form method="post" action="/admin/posts/' . self::h($p['post_id']) . '/restore" class="rowform">' . $this->csrf() . '<button class="mini">استعادة</button></form>'
+                    : '<form method="post" action="/admin/posts/' . self::h($p['post_id']) . '/archive" class="rowform">' . $this->csrf() . '<button class="mini">أرشفة</button></form>')
+                . '<a class="mini danger" href="/admin/posts/' . self::h($p['post_id']) . '/delete">حذف</a></div></li>';
         }
         $out .= '</ul>';
         return $this->page($topic['title'], $out, 200, true, false);
@@ -313,8 +550,12 @@ final class Dashboard
                 . '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/publish" class="inline">' . $this->csrf()
                 . '<input type="hidden" name="version" value="' . self::h(self::nextVersion((string) $t['current_version'], $published)) . '">'
                 . '<button>' . ($published ? 'نشر التحديثات' : 'نشر الموضوع') . '</button></form>'
-                . '<details><summary>إجراءات أخرى</summary><form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/archive">' . $this->csrf()
-                . '<button class="danger">أرشفة الموضوع</button></form></details></div>';
+                . '<div class="actbar">'
+                . ((string) $t['status'] === 'ARCHIVED'
+                    ? '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/restore">' . $this->csrf() . '<button class="secondary">استعادة الموضوع</button></form>'
+                    : '<form method="post" action="/admin/topics/' . self::h($t['topic_id']) . '/archive">' . $this->csrf() . '<button class="secondary">أرشفة الموضوع</button></form>')
+                . '<a class="btn dangerlink" href="/admin/topics/' . self::h($t['topic_id']) . '/delete">حذف الموضوع…</a></div>'
+                . '<small class="hint">الأرشفة تخفي الموضوع عن التطبيق ويمكن التراجع عنها. الحذف نهائي، وستختار قبله ما يحدث لمنشوراته.</small></div>';
         }
         return $this->page($isNew ? 'موضوع جديد' : 'إعدادات الموضوع', $f);
     }
@@ -366,13 +607,7 @@ final class Dashboard
         $f .= '<aside><div class="card"><h3>المعاينة في التطبيق</h3>' . $this->floatingCard((string) $v['title'], (string) $v['body'], $topicTitle, !empty($v['video_media_id']))
             . '<small class="hint">تظهر هكذا في البطاقة العائمة، ويُفتح النص كاملًا والفيديو داخلها.</small></div>';
         if (!$isNew) {
-            $id = self::h($p['post_id']);
-            $f .= '<div class="card"><p>الحالة: <span class="pill ' . self::h(strtolower((string) $p['status'])) . '">' . self::h($this->statusAr((string) $p['status'])) . '</span></p>'
-                . '<details><summary>إجراءات أخرى</summary>'
-                . '<form method="post" action="/admin/posts/' . $id . '/repost">' . $this->csrf()
-                . '<button class="secondary">إعادة إرسال للمستخدمين</button></form>'
-                . '<form method="post" action="/admin/posts/' . $id . '/archive">' . $this->csrf()
-                . '<button class="danger">أرشفة المنشور</button></form></details></div>';
+            $f .= $this->postActions($p);
         }
         $f .= '</aside></div>';
         return $this->page($isNew ? 'منشور جديد' : 'تحرير منشور', $f, 200, true, false);
@@ -420,15 +655,21 @@ final class Dashboard
         return $id;
     }
 
-    private function mediaPage(): Response
+    private function mediaPage(string $done): Response
     {
-        $f = '<form method="post" enctype="multipart/form-data" class="card">' . $this->csrf()
+        $f = ($done === 'deleted' ? '<p class="ok">حُذف الملف نهائيًا.</p>' : '')
+            . '<form method="post" enctype="multipart/form-data" class="card">' . $this->csrf()
             . '<label>رفع صورة أو فيديو (JPEG/PNG/WebP/MP4/WebM)<input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><button>رفع</button></form>'
-            . '<div class="table-wrap"><table><tr><th>الاسم</th><th>النوع</th><th>الحجم</th><th>التاريخ</th></tr>';
+            . '<p class="sub">لا يُحذف ملف ما دام منشور أو مسودة يستخدمه. يُستبدل فيديو المنشور أو يُزال من صفحة تحرير المنشور، ويُحذف الملف القديم تلقائيًا عند النشر إن لم يعد مستخدمًا.</p>'
+            . '<div class="table-wrap"><table><tr><th>الاسم</th><th>النوع</th><th>الحجم</th><th>الاستخدام</th><th>التاريخ</th><th></th></tr>';
         $kinds = ['IMAGE' => 'صورة', 'VIDEO' => 'فيديو', 'SOURCE' => 'الملف الأصلي'];
         foreach ($this->media->list() as $m) {
-            $f .= '<tr><td>' . self::h($m['original_name']) . '</td><td>' . self::h($kinds[$m['kind']] ?? $m['kind'])
-                . '</td><td>' . number_format((int) $m['size_bytes'] / 1048576, 1) . ' م.ب</td><td>' . self::h(substr((string) $m['created_at'], 0, 10)) . '</td></tr>';
+            $id = self::h($m['media_id']);
+            $used = $this->life->mediaUsage((string) $m['media_id']);
+            $usage = $used ? self::h(count($used) === 1 ? '«' . $used[0]['title'] . '»' : count($used) . ' منشورات') : '<span class="pill archived">غير مستخدم</span>';
+            $f .= '<tr><td><a href="/api/v1/media/' . $id . '" target="_blank" rel="noopener">' . self::h($m['original_name']) . '</a></td><td>' . self::h($kinds[$m['kind']] ?? $m['kind'])
+                . '</td><td>' . number_format((int) $m['size_bytes'] / 1048576, 1) . ' م.ب</td><td>' . $usage . '</td><td>' . self::h(substr((string) $m['created_at'], 0, 10)) . '</td><td>'
+                . ($used ? '' : '<a class="mini danger" href="/admin/media/' . $id . '/delete">حذف</a>') . '</td></tr>';
         }
         return $this->page('الوسائط', $f . '</table></div>');
     }
@@ -530,7 +771,9 @@ final class Dashboard
     {
         $menu = '';
         if ($nav) {
-            $menu = '<nav><a href="/admin">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/audit">السجل</a>'
+            $admin = $this->auth->editor() !== null && $this->auth->can('admin');
+            $menu = '<nav><a href="/admin">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
+                . ($admin ? '<a href="/admin/deleted">المحذوف</a><a href="/admin/audit">السجل</a>' : '')
                 . '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
         }
         // Palette from the app's design tokens (navy #013956, teal accent #7FD1C1).
@@ -557,7 +800,13 @@ final class Dashboard
             . '.hint{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}'
             . 'button,.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}'
             . 'button:hover,.btn:hover{background:var(--navy2)}.btn.small{padding:7px 14px;font-size:.88rem}.btn.ghost,button.secondary{background:#fff;color:var(--navy);border:1px solid #c4d3dc}'
-            . 'button.danger{background:#fff;color:var(--danger);border:1px solid #e7b9b5}button.link{background:none;color:var(--muted);padding:12px 8px}'
+            . 'button.danger{background:#fff;color:var(--danger);border:1px solid #e7b9b5}'
+            . 'button.dangerfill{background:var(--danger)}button.dangerfill:hover{background:#8f1d17}.btn.dangerlink{background:#fff;color:var(--danger);border:1px solid #e7b9b5}'
+            . '.actbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.actbar form{margin:0}.danger-card{border-color:#e7b9b5}'
+            . 'blockquote{margin:10px 0;padding:10px 14px;background:#fafcfd;border-inline-start:3px solid var(--danger);border-radius:8px}'
+            . '.mini{background:none;border:0;padding:2px 6px;color:var(--navy);font-size:.8rem;font-weight:600;text-decoration:none;cursor:pointer}.mini:hover{background:none;text-decoration:underline}'
+            . '.mini.danger{color:var(--danger)}form.rowform{display:inline-flex;gap:4px;margin:0;align-items:center}form.rowform select{margin:0;padding:3px;width:auto;font-size:.8rem}'
+            . 'fieldset.choice{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 14px}fieldset.choice legend{font-weight:600}button.link{background:none;color:var(--muted);padding:12px 8px}'
             . 'a.quiet{color:var(--muted);font-size:.85rem;text-decoration:none}a.quiet:hover{color:var(--navy)}'
             . '.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}.editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}'
             . '@media (max-width:900px){.editor{grid-template-columns:1fr}}details summary{cursor:pointer;color:var(--muted);margin-bottom:10px}details form{margin:8px 0}'
