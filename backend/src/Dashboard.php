@@ -712,7 +712,7 @@ final class Dashboard
         }
         $f .= '</select><button>تصفية</button></form><div class="table-wrap"><table><tr><th>المجموعة</th><th>الرقم</th><th>النص</th><th>الدرجة</th><th>الحالة</th></tr>';
         foreach ($this->content->hadithList($collection) as $h) {
-            $snippet = mb_substr((string) $h['text'], 0, 90, 'UTF-8') . '…';
+            $snippet = mb_substr(TextNormalizer::normalize((string) $h['text']), 0, 90, 'UTF-8') . '…';
             $f .= '<tr><td>' . self::h($h['collection']) . '</td><td>' . self::h($h['number_text']) . '</td><td><a href="/admin/hadith/' . self::h($h['hadith_id']) . '">'
                 . self::h($snippet) . '</a></td><td>' . self::h($h['grade']) . '</td><td>' . self::h($this->statusAr((string) $h['status'])) . '</td></tr>';
         }
@@ -728,7 +728,7 @@ final class Dashboard
             . '<form method="post" action="' . ($isNew ? '/admin/hadith' : '/admin/hadith/' . self::h($h['hadith_id'])) . '" class="card">' . $this->csrf()
             . '<label>الكتاب / المجموعة<input name="collection" value="' . self::h($h['collection']) . '" required maxlength="200"></label>'
             . '<label>رقم الحديث<input name="number_text" value="' . self::h($h['number_text']) . '" maxlength="40"></label>'
-            . '<label>نص الحديث<textarea name="text" rows="8" required>' . self::h($h['text']) . '</textarea></label>'
+            . '<label>نص الحديث<textarea name="text" rows="8" required>' . self::h(TextNormalizer::normalize((string) $h['text'])) . '</textarea></label>'
             . '<label>الراوي<input name="narrator" value="' . self::h($h['narrator']) . '" maxlength="300"></label>'
             . '<label>المصدر<input name="source" value="' . self::h($h['source']) . '" maxlength="500"></label>'
             . '<label>الدرجة (من المصدر فقط)<input name="grade" value="' . self::h($h['grade']) . '" maxlength="300"></label>'

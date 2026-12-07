@@ -343,14 +343,15 @@ final class ContentService
             'topic_id' => $topic,
             'section' => Validation::oneOf($in['section'] ?? 'POSTS', Validation::SECTIONS, 'القسم'),
             'type' => $type,
-            'title' => Validation::text($in['title'] ?? '', 'العنوان', 2, 300),
-            'body' => $bodyMin === 0 ? trim((string) ($in['body'] ?? '')) : Validation::text($in['body'] ?? '', 'النص', 1, 20000),
+            // Pasted markup (e.g. <br>) becomes plain text before validation; wording is unchanged.
+            'title' => self::clean(Validation::text($in['title'] ?? '', 'العنوان', 2, 300), 'العنوان'),
+            'body' => $bodyMin === 0 ? TextNormalizer::normalize(trim((string) ($in['body'] ?? ''))) : self::clean(Validation::text($in['body'] ?? '', 'النص', 1, 20000), 'النص'),
             'category' => $category === '' ? null : Validation::oneOf($category, Validation::CATEGORIES, 'التصنيف'),
             'language' => Validation::oneOf($in['language'] ?? 'ar', ['ar', 'en'], 'اللغة'),
-            'source' => Validation::optionalText($in['source'] ?? '', 'المصدر', 500),
-            'author' => Validation::optionalText($in['author'] ?? '', 'المؤلف', 200),
-            'reference_text' => Validation::optionalText($in['reference_text'] ?? '', 'المرجع', 500),
-            'grade' => Validation::optionalText($in['grade'] ?? '', 'الدرجة', 200),
+            'source' => self::cleanOptional(Validation::optionalText($in['source'] ?? '', 'المصدر', 500)),
+            'author' => self::cleanOptional(Validation::optionalText($in['author'] ?? '', 'المؤلف', 200)),
+            'reference_text' => self::cleanOptional(Validation::optionalText($in['reference_text'] ?? '', 'المرجع', 500)),
+            'grade' => self::cleanOptional(Validation::optionalText($in['grade'] ?? '', 'الدرجة', 200)),
             'thumbnail_media_id' => $thumb,
             'video_media_id' => $video,
             'video_url' => $videoUrl,
@@ -551,10 +552,44 @@ final class ContentService
             }
             $this->pdo->prepare('UPDATE posts SET status = ?, updated_at = ? WHERE post_id = ?')->execute(['ARCHIVED', $this->now(), $postId]);
             $this->pdo->prepare("UPDATE scheduled_publications SET status = 'cancelled' WHERE post_id = ? AND status = 'pending'")->execute([$postId]);
-            $rev = $this->recordChange('post', $postId, 'tombstone', (int) $row['post_revision'], null, null);
+            $rev = $this->recordChange('post', $postId, 'tombstone', (int) $row['post_revision'], null, self::tombstonePayload($row, null));
             $this->audit($editorId, 'post.archive', 'post', $postId, null);
             return $rev;
         });
+    }
+
+    /**
+     * Tombstone payload. A post adopted from the app's bundled content carries its legacy id, so a fresh
+     * install (which seeds the bundled copy before syncing) can hide that copy too.
+     *
+     * @param array<string,mixed> $row @return array<string,mixed>|null
+     */
+    public static function tombstonePayload(array $row, ?string $reason): ?array
+    {
+        $p = [];
+        if ($reason !== null) {
+            $p['reason'] = $reason;
+        }
+        if (isset($row['legacy_local_id']) && $row['legacy_local_id'] !== null) {
+            $p['legacyLocalId'] = (int) $row['legacy_local_id'];
+        }
+        return $p ?: null;
+    }
+
+    /** Validated text -> plain text (markup removed). Markup-only input is refused, not stored empty. */
+    private static function clean(string $validated, string $label): string
+    {
+        $t = TextNormalizer::normalize($validated);
+        if ($t === '') {
+            throw new ValidationError("$label: النص فارغ بعد إزالة التنسيق.");
+        }
+        return $t;
+    }
+
+    private static function cleanOptional(?string $validated): ?string
+    {
+        $t = TextNormalizer::normalizeOrNull($validated);
+        return $t === '' ? null : $t;
     }
 
     /** An explicit repost: a distinct event on the same stable post. */
@@ -732,11 +767,11 @@ final class ContentService
         $f = [
             'collection' => Validation::text($in['collection'] ?? '', 'الكتاب/المجموعة', 2, 200),
             'number_text' => Validation::optionalText($in['number_text'] ?? '', 'رقم الحديث', 40),
-            'text' => Validation::text($in['text'] ?? '', 'نص الحديث', 5, 20000),
-            'grade' => Validation::optionalText($in['grade'] ?? '', 'الدرجة', 300),
-            'narrator' => Validation::optionalText($in['narrator'] ?? '', 'الراوي', 300),
-            'source' => Validation::optionalText($in['source'] ?? '', 'المصدر', 500),
-            'explanation' => Validation::optionalText($in['explanation'] ?? '', 'الشرح', 20000),
+            'text' => self::clean(Validation::text($in['text'] ?? '', 'نص الحديث', 5, 20000), 'نص الحديث'),
+            'grade' => self::cleanOptional(Validation::optionalText($in['grade'] ?? '', 'الدرجة', 300)),
+            'narrator' => self::cleanOptional(Validation::optionalText($in['narrator'] ?? '', 'الراوي', 300)),
+            'source' => self::cleanOptional(Validation::optionalText($in['source'] ?? '', 'المصدر', 500)),
+            'explanation' => self::cleanOptional(Validation::optionalText($in['explanation'] ?? '', 'الشرح', 20000)),
             'topic_id' => Validation::optionalText($in['topic_id'] ?? '', 'الموضوع', 64),
             'sort_order' => (int) ($in['sort_order'] ?? 0),
         ];

@@ -926,5 +926,38 @@ test('dashboard: delete confirmation names the post, refuses without acknowledge
     same(200, $dash('GET', '/admin/archived')->status);
 });
 
+test('pasted markup is stored as plain text; wording and Arabic marks are unchanged', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $id = $c->createPost(postInput(['title' => 'عنوانٌ&nbsp;<b>مهم</b>', 'body' => "<p>إِنَّمَا الأَعْمَالُ</p><p>بِالنِّيَّاتِ</p>سطر<br/>آخر\r\n3 < 5"]), null);
+    $row = $c->postRow($id);
+    same('عنوانٌ مهم', $row['title']);
+    same("إِنَّمَا الأَعْمَالُ\n\nبِالنِّيَّاتِ\n\nسطر\nآخر\n3 < 5", $row['body']);
+    same($row['body'], Wadhakkir\TextNormalizer::normalize($row['body']), 'idempotent');
+    $h = $c->saveHadith(null, ['collection' => 'الأربعون النووية', 'text' => 'نص الحديث<br>الثاني'], null);
+    same("نص الحديث\nالثاني", $c->hadithRow($h)['text']);
+});
+
+test('tombstones of posts adopted from bundled app content carry the legacy id', function () use ($app) {
+    $c = $app->content;
+    $l = $app->lifecycle;
+    seedTopic($c);
+    $a = $c->createPost(postInput(), null, null, 501);
+    $c->publishPost($a, null);
+    $before = $c->manifest()['revision'];
+    $c->archivePost($a, null);
+    same(['legacyLocalId' => 501], $c->changesSince($before, 5)['changes'][0]['payload']);
+    $l->restorePost($a, null);
+    $before = $c->manifest()['revision'];
+    $l->deletePost($a, null);
+    $last = array_values(array_filter($c->changesSince($before, 20)['changes'], function ($ch) { return $ch['entityType'] === 'post'; }));
+    same(['reason' => 'deleted', 'legacyLocalId' => 501], end($last)['payload']);
+    // Ordinary posts keep the minimal payloads.
+    $b = newPublished($c);
+    $before = $c->manifest()['revision'];
+    $c->archivePost($b, null);
+    same(null, $c->changesSince($before, 5)['changes'][0]['payload']);
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);

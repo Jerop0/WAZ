@@ -75,7 +75,7 @@ final class ContentLifecycle
             }
             $this->pdo->prepare('UPDATE posts SET status = ?, updated_at = ? WHERE post_id = ?')->execute(['DRAFT', $this->now(), $postId]);
             $this->cancelSchedules($postId);
-            $rev = $this->content->recordChange('post', $postId, 'tombstone', (int) $row['post_revision'], null, ['reason' => 'unpublished']);
+            $rev = $this->content->recordChange('post', $postId, 'tombstone', (int) $row['post_revision'], null, ContentService::tombstonePayload($row, 'unpublished'));
             $this->content->audit($editorId, 'post.unpublish', 'post', $postId, null);
             return $rev;
         });
@@ -130,7 +130,7 @@ final class ContentLifecycle
                      WHERE (entity_type = 'post' AND entity_id = ?)
                         OR (entity_type = 'repost' AND entity_id IN (SELECT event_id FROM repost_events WHERE post_id = ?))"
                 )->execute([$postId, $postId]);
-                $changeRev = $this->content->recordChange('post', $postId, 'tombstone', $lastRevision, null, ['reason' => 'deleted']);
+                $changeRev = $this->content->recordChange('post', $postId, 'tombstone', $lastRevision, null, ContentService::tombstonePayload($row, 'deleted'));
             }
             $this->cancelSchedules($postId);
             $this->pdo->prepare('DELETE FROM content_revisions WHERE post_id = ?')->execute([$postId]);
