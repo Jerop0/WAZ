@@ -163,6 +163,16 @@ Compose-token audit before editing (D8): 0 raw hex, 0 @Preview composables, 3 ex
 - External video URLs are no longer notification content; posts with an uploaded video that is not yet
   cached show "الفيديو قيد التنزيل".
 
+### Morning/evening adhkar corrections (T6, partial)
+Audited all 24+24 bundled records against the source's own wording. The earlier hand-correction of the
+evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining verified mismatches, now fixed:
+- morning "حسبي الله…" said "(سبع مرات)" but had count 1 → 7 (evening already 7);
+- "لا إله إلا الله وحده… (مائة مرة إذا أصبح)", "سبحان الله وبحمده عدد خلقه… (ثلاث مرات إذا أصبح)" and
+  "اللهم إني أسألك علما نافعا… (إذا أصبح)" were in the evening list with the qualifier stripped → removed
+  from evening (they remain in the morning list exactly as written);
+- "… (ثلاث مرات إذا أمسى)" was in the morning list → removed from morning (kept in evening).
+`AdhkarAssetTest` guards these rules. The full Hisn al-Muslim corpus is still the 64-record subset.
+
 ### Task list
 | ID | Task | Status |
 |---|---|---|
