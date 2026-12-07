@@ -103,6 +103,9 @@ final class Dashboard
             return $this->uploadRoute($req, $uid, $m[1] ?? '', !empty($m[2]));
         }
         if ($path === '/admin' && $req->method === 'GET') {
+            return $this->postsHome($req);
+        }
+        if ($path === '/admin/topics' && $req->method === 'GET') {
             return $this->home($req);
         }
         if ($path === '/admin/logout' && $req->method === 'POST') {
@@ -137,9 +140,15 @@ final class Dashboard
             return Response::redirect('/admin/topics/' . $m[1] . '/edit');
         }
         if ($path === '/admin/posts/new') {
+            // The topic is an optional internal grouping: preselected when coming from a topic page,
+            // otherwise the first topic, changeable in the editor.
             $topic = (string) ($req->query['topic'] ?? '');
             if ($topic === '' || $this->content->topicRow($topic) === null) {
-                return Response::redirect('/admin');
+                $topics = $this->content->topics();
+                if (!$topics) {
+                    return Response::redirect('/admin/topics/new');
+                }
+                $topic = (string) $topics[0]['topic_id'];
             }
             return $this->postForm(null, $topic);
         }
@@ -460,6 +469,79 @@ final class Dashboard
 
     // ---- pages ----------------------------------------------------------------------------------
 
+    /**
+     * The main screen: every post in one list (all topics), with status tabs, search and pagination,
+     * and the actions visible on each row. Topics stay an internal grouping («المواضيع»).
+     */
+    private function postsHome(Request $req): Response
+    {
+        $status = (string) ($req->query['status'] ?? '');
+        if (!in_array($status, ['', 'PUBLISHED', 'DRAFT', 'ARCHIVED'], true)) {
+            $status = '';
+        }
+        $q = trim((string) ($req->query['q'] ?? ''));
+        $page = max(1, (int) ($req->query['page'] ?? 1));
+        $per = 25;
+        $rows = $this->content->posts(null, $status === '' ? null : $status);
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, function ($p) use ($q) {
+                return mb_stripos((string) $p['title'] . ' ' . (string) $p['body'], $q, 0, 'UTF-8') !== false;
+            }));
+        }
+        $total = count($rows);
+        $pages = max(1, (int) ceil($total / $per));
+        $page = min($page, $pages);
+        $rows = array_slice($rows, ($page - 1) * $per, $per);
+        $titles = $this->topicTitles();
+        $qs = function (array $over) use ($status, $q, $page): string {
+            $p = array_merge(['status' => $status, 'q' => $q, 'page' => $page], $over);
+            return '/admin?' . http_build_query(array_filter($p, function ($v) { return $v !== '' && $v !== 1; }));
+        };
+        $out = (!empty($req->query['deleted']) ? '<p class="ok">تم الحذف النهائي.</p>' : '')
+            . '<div class="pagehead"><div><h2>المنشورات</h2><p class="sub">كل المنشورات في مكان واحد. المنشور: عنوان ونص وفيديو اختياري.</p></div>'
+            . '<a class="btn" href="/admin/posts/new">منشور جديد</a></div>'
+            . '<div class="toolbar"><div class="tabs">';
+        foreach (['' => 'الكل', 'PUBLISHED' => 'منشور', 'DRAFT' => 'مسودة', 'ARCHIVED' => 'مؤرشف'] as $k => $label) {
+            $out .= '<a class="tab' . ($k === $status ? ' on' : '') . '" href="' . self::h($qs(['status' => $k, 'page' => 1])) . '">' . $label . '</a>';
+        }
+        $out .= '</div><form method="get" class="search"><input type="hidden" name="status" value="' . self::h($status) . '">'
+            . '<input type="search" name="q" value="' . self::h($q) . '" placeholder="ابحث في العناوين والنصوص" aria-label="بحث"></form></div>';
+        if (!$rows) {
+            $out .= '<div class="empty"><p>' . ($q !== '' ? 'لا نتائج مطابقة.' : 'لا توجد منشورات هنا بعد.') . '</p>'
+                . '<a class="btn" href="/admin/posts/new">أضف منشورًا</a></div>';
+            return $this->page('المنشورات', $out, 200, true, false);
+        }
+        $out .= '<ul class="posts">';
+        foreach ($rows as $p) {
+            $id = self::h($p['post_id']);
+            $snippet = mb_substr(preg_replace('/\s+/u', ' ', (string) $p['body']), 0, 120, 'UTF-8');
+            $out .= '<li><a href="/admin/posts/' . $id . '"><div class="ptitle">' . self::h($p['title'])
+                . ($p['video_media_id'] ? ' <span class="pill video">فيديو</span>' : '') . '</div>'
+                . '<div class="psnip">' . self::h($titles[(string) $p['topic_id']] ?? 'بدون موضوع') . ' · ' . self::h($snippet) . '</div></a>'
+                . '<div class="pmeta"><span class="pill ' . self::h(strtolower((string) $p['status'])) . '">' . self::h($this->statusAr((string) $p['status'])) . '</span>'
+                . ($p['draft_payload'] ? '<span class="pill draft">تعديل غير منشور</span>' : '')
+                . '<time title="آخر تحديث">' . self::h(substr((string) $p['updated_at'], 0, 16)) . '</time>'
+                . '<a class="mini" href="/admin/posts/' . $id . '">تحرير</a>'
+                . ((string) $p['status'] === 'ARCHIVED'
+                    ? '<form method="post" action="/admin/posts/' . $id . '/restore" class="rowform">' . $this->csrf() . '<button class="mini">استعادة</button></form>'
+                    : '<form method="post" action="/admin/posts/' . $id . '/archive" class="rowform">' . $this->csrf() . '<button class="mini">أرشفة</button></form>')
+                . '<a class="mini danger" href="/admin/posts/' . $id . '/delete">حذف</a></div></li>';
+        }
+        $out .= '</ul>';
+        if ($pages > 1) {
+            $out .= '<nav class="pager" aria-label="الصفحات">';
+            if ($page > 1) {
+                $out .= '<a class="tab" href="' . self::h($qs(['page' => $page - 1])) . '">السابق</a>';
+            }
+            $out .= '<span class="sub">صفحة ' . $page . ' من ' . $pages . ' · ' . $total . ' منشور</span>';
+            if ($page < $pages) {
+                $out .= '<a class="tab" href="' . self::h($qs(['page' => $page + 1])) . '">التالي</a>';
+            }
+            $out .= '</nav>';
+        }
+        return $this->page('المنشورات', $out, 200, true, false);
+    }
+
     private function home(Request $req): Response
     {
         $counts = [];
@@ -503,7 +585,7 @@ final class Dashboard
             }));
         }
         $base = '/admin/topics/' . self::h($topicId);
-        $out = (!empty($req->query['deleted']) ? '<p class="ok">حُذف المنشور نهائيًا.</p>' : '') . '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ ' . self::h($topic['title']) . '</p>'
+        $out = (!empty($req->query['deleted']) ? '<p class="ok">حُذف المنشور نهائيًا.</p>' : '') . '<p class="crumbs"><a href="/admin/topics">المواضيع</a> ‹ ' . self::h($topic['title']) . '</p>'
             . '<div class="pagehead"><div><h2>' . self::h($topic['title']) . '</h2>'
             . ($topic['description'] ? '<p class="sub">' . self::h($topic['description']) . '</p>' : '') . '</div>'
             . '<a class="btn" href="/admin/posts/new?topic=' . self::h($topicId) . '">منشور جديد</a></div>'
@@ -549,7 +631,7 @@ final class Dashboard
         foreach ($sections as $k => $label) {
             $opts .= '<option value="' . $k . '"' . ((string) $t['section'] === $k ? ' selected' : '') . '>' . $label . '</option>';
         }
-        $f = ($isNew ? '' : '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ <a href="/admin/topics/' . self::h($t['topic_id']) . '">' . self::h($t['title']) . '</a> ‹ الإعدادات</p>')
+        $f = ($isNew ? '' : '<p class="crumbs"><a href="/admin/topics">المواضيع</a> ‹ <a href="/admin/topics/' . self::h($t['topic_id']) . '">' . self::h($t['title']) . '</a> ‹ الإعدادات</p>')
             . '<form method="post" action="' . $action . '" class="card">' . $this->csrf()
             . '<label>اسم الموضوع<input name="title" value="' . self::h($t['title']) . '" required maxlength="200"></label>'
             . '<label>وصف مختصر<textarea name="description" rows="3" style="min-height:90px">' . self::h($t['description']) . '</textarea></label>'
@@ -589,7 +671,7 @@ final class Dashboard
         $topic = $this->content->topicRow((string) $v['topic_id']);
         $topicTitle = $topic ? (string) $topic['title'] : '';
         $action = $isNew ? '/admin/posts' : '/admin/posts/' . self::h($p['post_id']);
-        $f = '<p class="crumbs"><a href="/admin">المواضيع</a> ‹ <a href="/admin/topics/' . self::h($v['topic_id']) . '">' . self::h($topicTitle) . '</a> ‹ '
+        $f = '<p class="crumbs"><a href="/admin">المنشورات</a> ‹ <a href="/admin/topics/' . self::h($v['topic_id']) . '">' . self::h($topicTitle) . '</a> ‹ '
             . ($isNew ? 'منشور جديد' : 'تحرير') . '</p>';
         if ($saved === 'published') {
             $f .= '<p class="ok">تم النشر. سيصل المنشور إلى التطبيقات عند مزامنتها التالية.</p>';
@@ -600,7 +682,7 @@ final class Dashboard
             $f .= '<p class="note">لهذا المنشور تعديل محفوظ لم يُنشر بعد؛ ما زال المستخدمون يرون النسخة المنشورة.</p>';
         }
         $f .= '<div class="editor"><form method="post" action="' . $action . '" enctype="multipart/form-data" class="card">' . $this->csrf()
-            . ($isNew ? '<input type="hidden" name="topic_id" value="' . self::h($topicId) . '">' : '')
+            . ($isNew ? '<label>الموضوع (تصنيف داخلي اختياري)' . $this->topicSelect('topic_id', $topicId, false) . '</label>' : '')
             . '<label>عنوان المنشور<input name="title" value="' . self::h($v['title']) . '" required maxlength="300" placeholder="عنوان قصير وواضح"></label>'
             . '<label>نص المنشور<textarea name="body" rows="12" maxlength="20000" placeholder="اكتب نص المنشور هنا">' . self::h($v['body']) . '</textarea></label>'
             . '<div class="field"><span class="flabel">فيديو مرفق (اختياري)</span>';
@@ -912,7 +994,7 @@ JS;
         $menu = '';
         if ($nav) {
             $admin = $this->auth->editor() !== null && $this->auth->can('admin');
-            $menu = '<nav><a href="/admin">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
+            $menu = '<nav><a href="/admin">المنشورات</a><a href="/admin/topics">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
                 . ($admin ? '<a href="/admin/deleted">المحذوف</a><a href="/admin/audit">السجل</a>' : '')
                 . '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
         }
@@ -946,6 +1028,7 @@ JS;
             . 'blockquote{margin:10px 0;padding:10px 14px;background:#fafcfd;border-inline-start:3px solid var(--danger);border-radius:8px}'
             . '.mini{background:none;border:0;padding:2px 6px;color:var(--navy);font-size:.8rem;font-weight:600;text-decoration:none;cursor:pointer}.mini:hover{background:none;text-decoration:underline}'
             . '.mini.danger{color:var(--danger)}form.rowform{display:inline-flex;gap:4px;margin:0;align-items:center}form.rowform select{margin:0;padding:3px;width:auto;font-size:.8rem}'
+            . '.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:16px 0}@media (max-width:640px){.posts li{flex-direction:column;align-items:stretch}.pmeta{flex-wrap:wrap;white-space:normal}.search input{min-width:0;width:100%}.toolbar{flex-direction:column;align-items:stretch}}'
             . '.progress{height:8px;background:#e6edf1;border-radius:999px;overflow:hidden;margin:8px 0}.progress .bar{height:100%;width:0;background:var(--accent2);transition:width .2s}'
             . '.uploader video{margin-top:10px}.hint.err{color:var(--danger)}'
             . 'fieldset.choice{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 14px}fieldset.choice legend{font-weight:600}button.link{background:none;color:var(--muted);padding:12px 8px}'

@@ -1037,5 +1037,31 @@ test('dashboard upload endpoints: chunk PUT needs the CSRF header; limit and for
     check(strpos($editor->body, '<script nonce=') !== false && strpos($editor->headers['Content-Security-Policy'], "script-src 'nonce-") !== false, 'script allowed only by nonce');
 });
 
+test('dashboard home is one posts list across topics with tabs, search, pagination and row actions', function () use ($app) {
+    makeEditor($app);
+    $c = $app->content;
+    seedTopic($c);
+    seedTopic($c, 'repentance');
+    for ($i = 0; $i < 27; $i++) {
+        newPublished($c, ['title' => "منشور $i", 'topic_id' => $i % 2 ? 'repentance' : 'death_hereafter']);
+    }
+    $draft = $c->createPost(postInput(['title' => 'مسودة خاصة']), null);
+    decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']));
+    $get = function (string $path, array $query = []) use ($app) {
+        return $app->dashboard()->handle(new Request('GET', $path, $query, [], [], [], '', '10.0.0.1', true));
+    };
+    $home = $get('/admin');
+    same(200, $home->status);
+    same(25, substr_count($home->body, 'class="ptitle"'), 'first page');
+    check(strpos($home->body, 'صفحة 1 من 2') !== false, 'pagination');
+    check(substr_count($home->body, '>حذف</a>') === 25 && substr_count($home->body, '>تحرير</a>') === 25, 'actions on every row');
+    same(1, substr_count($get('/admin', ['status' => 'DRAFT'])->body, 'class="ptitle"'), 'drafts tab');
+    check(strpos($get('/admin', ['q' => 'مسودة خاصة'])->body, "/admin/posts/$draft") !== false, 'search');
+    same(3, substr_count($get('/admin', ['page' => '2'])->body, 'class="ptitle"'), 'second page');
+    $new = $get('/admin/posts/new');
+    check(strpos($new->body, 'name="topic_id"') !== false && strpos($new->body, 'name="title"') !== false, 'new post without a topic page');
+    same(200, $get('/admin/topics')->status);
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);
