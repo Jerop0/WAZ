@@ -125,8 +125,26 @@ class AppContainer(context: Context) {
     val quranBookmarkRepository: QuranBookmarkRepository = QuranBookmarkRepository(database.quranBookmarkDao())
     val quranNotifyPrefs: QuranNotifyPrefs = QuranNotifyPrefs(context)
     val mushafPrefs: com.wadhakkir.feature.quran.data.MushafPrefs = com.wadhakkir.feature.quran.data.MushafPrefs(context)
+    /**
+     * Verified index of the official Madinah Mushaf, pinned in the APK (assets/quran/mushaf_manifest.json).
+     * Parsed lazily on first use; callers touch it off the main thread.
+     */
+    private val mushafManifestJson: String by lazy {
+        context.applicationContext.assets.open(com.wadhakkir.feature.quran.domain.MushafIndex.ASSET_PATH)
+            .bufferedReader().use { it.readText() }
+    }
+    private val mushafManifestSha256: String by lazy {
+        com.wadhakkir.feature.content.sync.ContentChecksum.sha256Hex(mushafManifestJson)
+    }
+    val mushafIndex: com.wadhakkir.feature.quran.domain.MushafIndex by lazy {
+        com.wadhakkir.feature.quran.domain.MushafIndex.parse(mushafManifestJson)
+    }
     val mushafStore: com.wadhakkir.feature.quran.data.MushafPackageStore =
-        com.wadhakkir.feature.quran.data.MushafPackageStore(File(context.applicationContext.filesDir, "mushaf"))
+        com.wadhakkir.feature.quran.data.MushafPackageStore(
+            root = File(context.applicationContext.filesDir, "mushaf"),
+            indexProvider = { mushafIndex },
+            manifestSha256 = { mushafManifestSha256 },
+        )
     val mushafInstaller: com.wadhakkir.feature.quran.data.MushafInstaller = com.wadhakkir.feature.quran.data.MushafInstaller(
         store = mushafStore,
         baseUrl = com.wadhakkir.feature.content.sync.ContentApiConfig.BASE_URL,

@@ -52,7 +52,7 @@ class WaDhakkirApp : Application() {
         // than ordinary content. Null-safe: no preferred ayah simply offers none.
         ReminderDependencies.quranProvider =
             com.wadhakkir.feature.quran.data.QuranNotificationProvider(
-                container.quranNotifyPrefs, container.quranTextRepository,
+                container.quranNotifyPrefs, container.quranTextRepository, { container.mushafIndex },
             )
         ReminderDependencies.generalStream = container.generalStream
         ReminderDependencies.presenter = container.reminderPresenter
@@ -92,13 +92,13 @@ class WaDhakkirApp : Application() {
                 }
         }
 
-        // One-time offline seed of bundled content (idempotent): Quran text + hadith library +
+        // One-time offline seed of bundled content (idempotent): sura names + hadith library +
         // Posts/Intention content. Each seeder is isolated so one failure cannot block the others,
         // but failures are LOGGED (never silently swallowed) so a bad seed is observable in logcat
         // without leaking any user data.
         applicationScope.launch {
             runCatching { QuranSeeder(this@WaDhakkirApp, container.quranTextRepository).seedIfNeeded() }
-                .onFailure { android.util.Log.e(SEED_TAG, "Quran seed failed: ${it.javaClass.simpleName}", it) }
+                .onFailure { android.util.Log.e(SEED_TAG, "Sura names seed failed: ${it.javaClass.simpleName}", it) }
             runCatching {
                 com.wadhakkir.feature.hadith.data.HadithSeeder(this@WaDhakkirApp, container.hadithRepository).seedIfNeeded()
             }.onFailure { android.util.Log.e(SEED_TAG, "Hadith seed failed: ${it.javaClass.simpleName}", it) }

@@ -15,14 +15,26 @@ import java.util.concurrent.TimeUnit
 
 /**
  * One-time download of the offline page Mushaf. Started only by an explicit user action. Resumable:
- * WorkManager may stop it (time limit, network loss) and the next run keeps every verified page.
+ * WorkManager may stop it (time limit, network loss) and the next run keeps every verified page. Runs
+ * entirely off the main thread; an already verified install returns immediately without network.
  */
 class MushafDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val installer = (applicationContext as WaDhakkirApp).container.mushafInstaller
-        return when (val r = installer.install { done, total -> setProgress(workDataOf(KEY_DONE to done, KEY_TOTAL to total)) }) {
+        val result = installer.install { p ->
+            setProgress(
+                workDataOf(KEY_DONE to p.verifiedPages, KEY_TOTAL to p.totalPages, KEY_BYTES_DONE to p.verifiedBytes, KEY_BYTES_TOTAL to p.totalBytes),
+            )
+        }
+        return when (result) {
             is MushafInstallResult.Installed -> Result.success()
-            is MushafInstallResult.Failed -> if (runAttemptCount < 5) Result.retry() else Result.failure(workDataOf(KEY_ERROR to r.reason))
+            is MushafInstallResult.Failed -> when {
+                // Retrying cannot free space: stop and tell the user how much is needed.
+                result.reason == MushafFailure.STORAGE ->
+                    Result.failure(workDataOf(KEY_ERROR to result.reason.name, KEY_NEEDED_BYTES to result.missingBytes))
+                runAttemptCount < 5 -> Result.retry()
+                else -> Result.failure(workDataOf(KEY_ERROR to result.reason.name))
+            }
         }
     }
 
@@ -30,7 +42,10 @@ class MushafDownloadWorker(context: Context, params: WorkerParameters) : Corouti
         const val UNIQUE = "mushaf_package_download"
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
+        const val KEY_BYTES_DONE = "bytes_done"
+        const val KEY_BYTES_TOTAL = "bytes_total"
         const val KEY_ERROR = "error"
+        const val KEY_NEEDED_BYTES = "needed_bytes"
 
         fun start(context: Context, unmeteredOnly: Boolean) {
             val constraints = Constraints.Builder()

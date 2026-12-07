@@ -162,7 +162,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.hadith.data.HadithEntity(collectionAr = "ص", textAr = "ن"),
             )
             assertEquals(1, db.hadithDao().count())
-            // v14 quran text.
+            // v14 sura names (the quran_ayah text table is dropped in v22).
             db.quranTextDao().insertSurahs(
                 listOf(com.wadhakkir.feature.quran.data.QuranSurahEntity(1, "الفاتحة", 7)),
             )
@@ -172,7 +172,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(21, db.openHelper.readableDatabase.version)
+            assertEquals(22, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -209,7 +209,46 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(21, db.openHelper.readableDatabase.version)
+            assertEquals(22, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * v21 -> v22 (official Mushaf replaces the text reader): the seeded `quran_ayah` text table is dropped,
+     * while the user's ayah bookmarks and the sura names used for navigation are kept unchanged.
+     */
+    @Test
+    fun v21QuranText_isDropped_bookmarksAndSuraNamesKept() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(21) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        val w = helper.writableDatabase
+        w.execSQL("INSERT INTO quran_ayah (ref, surah, ayah, textAr) VALUES ('2:255', 2, 255, 'نص')")
+        w.execSQL("INSERT INTO quran_surah (number, nameAr, ayahCount) VALUES (2, 'البقرة', 286)")
+        w.execSQL("INSERT INTO quran_bookmark (ref, surah, ayah, surahNameAr, textAr, savedAtMs) VALUES ('2:255', 2, 255, 'البقرة', 'نص', 7)")
+        helper.close()
+
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val bookmarks = db.quranBookmarkDao().observeAll().first()
+            assertEquals(listOf("2:255"), bookmarks.map { it.ref })
+            assertEquals(7L, bookmarks.single().savedAtMs)
+            assertEquals("البقرة", db.quranTextDao().surahOnce(2)?.nameAr)
+            db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type='table' AND name='quran_ayah'").use {
+                assertEquals(0, it.count)
+            }
+            assertEquals(22, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -220,7 +259,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(21, db.openHelper.readableDatabase.version)
+            assertEquals(22, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

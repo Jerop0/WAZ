@@ -26,8 +26,9 @@ renew their intention, connecting daily actions to that purpose.
 **المزيد (from each tab's top-bar action):** الإعدادات · الصلاة · القرآن · الأحاديث ·
 الأذكار · التركيز.
 
-**Content is offline in V1.** Articles, Quran, hadith, adhkar, prayer lessons and the two
-bundled Posts videos live in Room/assets — no network fetch to display static content. The
+**Content is offline in V1.** Articles, hadith, adhkar, prayer lessons and the two bundled Posts
+videos live in Room/assets — no network fetch to display static content. The Quran (the official
+Madinah Mushaf pages) needs one verified download, then reads fully offline (see below). The
 app never fabricates Quran, hadith, grading or scholarly attribution; sources and types are
 kept distinct (see `docs/CONTENT_ACCURACY.md` and `docs/CONTENT_AND_NOTIFICATION_POLICY.md`).
 
@@ -204,12 +205,34 @@ identical bytes are never downloaded twice; a failed download never touches post
 
 ### Offline Quran Mushaf (604 pages)
 
-The page reader uses the official KFGQPC digital Madinah Mushaf, Hafs (v39 vector pages, rasterised
-unmodified by `tools/build_mushaf_package.py`; usage rights: free in software, text must not be
-altered). The ~75 MB package is a **one-time download** (Wi-Fi-only preference respected), each page
-verified by SHA-256; the Mushaf counts as offline only once all 604 pages verify. Until then, and
-always, the bundled Uthmani text reader works offline. Sura/juz navigation uses the Tanzil Madinah
-page index (CC BY 3.0), spot-checked against the rendered pages.
+The Quran is read **only** from the official digital Madinah Mushaf (مصحف المدينة النبوية), Hafs 'an
+'Asim, published by the King Fahd Glorious Quran Printing Complex. There is no other Quran reader, font
+or bundled Quran text in the app. Full source and verification report: `docs/MUSHAF_VERIFICATION.md`.
+
+- **Source:** https://qurancomplex.gov.sa/mushaf-printing → `1441-mushaf-hafs-ai.zip` (604 AI vector
+  pages, `NNN___Hafs39__DM.ai`, 443,825,492 bytes). Archive SHA-256
+  `C2FA8D93A7C4F689B58EB32756E1AE56CD1B7CE4826F63E09723BE8B092224FB`, matching the value published
+  beside the download.
+- **Usage and attribution:** free use in computer programs per the Complex's published usage rights;
+  the Quran text is never modified. Credit shown in the app: «مصحف المدينة النبوية — مجمع الملك فهد
+  لطباعة المصحف الشريف، المدينة المنورة، رواية حفص عن عاصم.» The app is not affiliated with the Complex.
+- **Package `kfgqpc-madinah-hafs-1441-v1`:** 604 whole official pages as WebP, 1440 px wide
+  (rasterised from the vectors; no crop, no edit, no upscaling), 101.6 MB in total. The page index
+  (page → first ayah, sura and juz starts) is derived from and verified against the official page
+  images. It deliberately does not use Tanzil's page index, which differs from this edition on 25 pages.
+- **First use:** المزيد → القرآن offers a one-time download of all 604 pages. The download respects
+  the Wi-Fi-only media setting, shows progress and remaining size, resumes after interruption, keeps
+  verified pages on retry, checks free space first and does not repeat a verified install. Every page
+  must match the SHA-256 in the manifest **bundled in the APK** (`assets/quran/mushaf_manifest.json`),
+  so the server cannot substitute content.
+- **Offline-ready** only after all 604 pages verify. After that, reading needs no network. Bundling
+  the pages in the APK was rejected: it would add about 102 MB.
+- **Reader:** full official pages, right-to-left swipe, page/sura/juz display and navigation, page
+  bookmarks, last page restored, pinch and double-tap zoom, and controls hidden until tapped.
+- **Kept user data:** old ayah bookmarks are shown on their verified page and the old last-read ayah
+  is moved to its page. The `quran_ayah` text table is dropped in database v22.
+- **Updating the package:** see `docs/MUSHAF_VERIFICATION.md` §8 (build with the published hash →
+  verify with `--write-index` → publish → update the pinned manifest in the app).
 
 ### Dashboard setup
 
@@ -239,6 +262,9 @@ needs none of them (the backend workflow uses a throwaway runner database).
 
 1. Create DB + user + `/srv/wadhakkir/.env` (done on this VPS; see `backend/README.md`).
 2. `backend/deploy/deploy.sh` — stages a release, migrates, switches the `app` symlink atomically. ✅ run
+   Then **gracefully reload PHP-FPM** (`systemctl reload php7.4-fpm`): long-lived FPM workers keep the
+   old release resolved through the symlink otherwise (found 2026-12-07: the 2026-12-06 release had
+   never gone live).
 3. Choose a sub-domain and add a DNS record → ⏳ **needs the owner** (public DNS change).
 4. Install the nginx block + (preferably) the dedicated PHP-FPM pool, obtain a TLS certificate,
    `nginx -t`, reload → ⏳ **shared-config change, needs the owner's go-ahead**.

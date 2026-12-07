@@ -203,7 +203,7 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 | T2 | Cadence + 60% post distribution | IMPLEMENTED, TESTED (JVM tests written, not run locally) — CI NOT VERIFIED |
 | T3 | Contextual adhkar and prayer notifications | IMPLEMENTED — verified virtues BLOCKED on content review; CI/DEVICE NOT VERIFIED |
 | T4 | Overlay post viewer | IMPLEMENTED (geometry JVM-tested; overlay/video/drag DEVICE NOT VERIFIED) |
-| T5 | 604-page Mushaf | TODO |
+| T5 | 604-page Mushaf | IMPLEMENTED — official KFGQPC 1441 Hafs archive SHA-256 verified; 604 pages built and verified (index derived from the page images, PASS); package DEPLOYED and all 604 pages verified over the public URL; text reader + text removed (DB v22). CI pending; DEVICE (download, airplane-mode reading) NOT VERIFIED. See docs/MUSHAF_VERIFICATION.md |
 | T6 | Full Hisn al-Muslim | PARTIAL — morning/evening corrections IMPLEMENTED; full corpus BLOCKED (no edition with verified redistribution rights) |
 | T7 | Hadith provenance | IMPLEMENTED (schema, migration, UI; JVM + emulator tests written) — data verification BLOCKED on content review / Dorar API access |
 | T8 | Dashboard redesign + 3-field editor | IMPLEMENTED, TESTED (backend 34/34, screenshots) — NOT DEPLOYED |
@@ -218,6 +218,10 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 | N3 | Hadith grading/isnad research (Dorar API access request) and reviewer workflow to mark rows VERIFIED. |
 | N4 | Legacy bundled posts that only had an external (YouTube) link: upload the video through the dashboard or archive them. |
 | N5 | Activate the dedicated PHP-FPM pool (100 MB uploads, longer timeouts) — shared server config, owner decision. |
-| N6 | Deploy the backend release and place the Mushaf package in `/srv/wadhakkir/mushaf/` — owner go-ahead. |
+| N6 | ~~Deploy the backend release and place the Mushaf package~~ — DONE 2026-12-07 (release 20261207150505 + graceful PHP-FPM reload). |
 | N7 | Phone checks: overlay viewer (drag/snap/video/close) on real devices and OEM ROMs, 1-minute cadence under Doze, Mushaf download + reading. |
-
+| N8 | Preferred-ayah notifications ("أولوية التذكير") can no longer be added: choosing an ayah lived in the retired text reader. Existing choices still notify (sura/ayah → official page). Design an ayah picker (sura + ayah number) in the Mushaf. |
+| N9 | Quran search by text was removed with the unverified text; sura navigation only. Reintroduce only with a text verified against the KFGQPC edition. |
+| N10 | Today's daily-ayah card (ContentCatalog) still shows curated ayah text; verify each against the official Mushaf or show it as a page reference. |
+| N11 | Serve the backend with `$realpath_root` in the nginx block (or a dedicated FPM pool) so a symlink switch takes effect without reloading the shared PHP-FPM pool. |
+| N12 | Observed (not caused by this work): amporia.net `/` returns HTTP 500 since at least 16:31 on 2026-12-07 and its certificate is expired. |

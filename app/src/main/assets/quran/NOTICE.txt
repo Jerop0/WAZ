@@ -1,17 +1,14 @@
-Qur'an text — attribution and license
-======================================
+Quran in WADHAKKIR — sources and attribution
+=============================================
 
-The bundled Arabic Qur'an text is the Uthmani (Hafs) text published by the Tanzil Project
-(https://tanzil.net), the same text redistributed by the Al Quran Cloud API
-(https://alquran.cloud, edition "quran-uthmani"), from which it was obtained
-(tools/build_quran_assets.py).
+The Quran is read only from the official digital Madinah Mushaf:
+  مصحف المدينة النبوية — مجمع الملك فهد لطباعة المصحف الشريف، المدينة المنورة، رواية حفص عن عاصم.
+  Source: https://qurancomplex.gov.sa/mushaf-printing (1441-mushaf-hafs-ai.zip,
+  SHA-256 C2FA8D93A7C4F689B58EB32756E1AE56CD1B7CE4826F63E09723BE8B092224FB).
+  Usage rights: free use in computer programs and other works as published by the Complex; the Quran
+  text is not modified. The page images are downloaded once and shown exactly as published.
+  WADHAKKIR is not affiliated with or endorsed by the Complex.
 
-Tanzil Qur'an text — Copyright (C) 2007-2024 Tanzil Project. License: these Qur'an data are
-made available under the terms stated by Tanzil for verbatim distribution in applications.
-Conditions (summary — see https://tanzil.net/docs/download for the authoritative terms):
-  - You MUST keep the text intact and MUST NOT modify any Qur'an character.
-  - You MUST preserve this copyright/attribution notice and link back to Tanzil.
-  - This copy is distributed as-is, without warranty.
-
-WADHAKKIR stores and displays this text verbatim and never alters, normalizes, or rewrites
-any Qur'anic character.
+mushaf_manifest.json — pinned page hashes and the page/sura/juz index of that edition, derived from and
+  verified against the official page images (docs/MUSHAF_VERIFICATION.md).
+surahs.json — the 114 sura names and ayah counts used for navigation only (no Quran text).

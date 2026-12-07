@@ -44,11 +44,12 @@ object Routes {
     const val ADHKAR_SECTION = "adhkar/{id}"
     fun adhkarSection(id: String) = "adhkar/$id"
 
-    const val QURAN_SURAHS = "quran_surahs"
-    const val QURAN_BOOKMARKS = "quran_bookmarks"
-    const val MUSHAF = "mushaf"
+    /** The Quran: the official Madinah Mushaf. Optional page, or sura (+ayah) placed on its verified page. */
+    const val MUSHAF = "mushaf?page={page}&surah={surah}&ayah={ayah}"
+    fun mushaf(page: Int? = null) = if (page == null) "mushaf" else "mushaf?page=$page"
+    fun mushafAt(surah: Int, ayah: Int) = "mushaf?surah=$surah&ayah=$ayah"
+    /** Legacy deep link of the retired text reader (already-scheduled notifications); opens the Mushaf. */
     const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}"
-    fun quranReader(surah: Int, ayah: Int? = null) = "quran_reader/$surah?ayah=${ayah ?: -1}"
 
     const val REFLECTIONS = "reflections"
     const val ARCHIVED = "archived_goals"
