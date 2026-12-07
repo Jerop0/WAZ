@@ -44,7 +44,6 @@ import com.wadhakkir.MainActivity
 import com.wadhakkir.core.notifications.OverlayAccess
 import com.wadhakkir.feature.reminder.domain.OverlayEdge
 import com.wadhakkir.feature.reminder.domain.OverlayGeometry
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
@@ -318,7 +317,10 @@ object OverlayPresenter {
                     return@launch
                 }
                 val downloading = row?.state == com.wadhakkir.feature.content.data.MediaState.DOWNLOADING
-                content?.let { if (it.videoDownloading != downloading) content = it.copy(videoDownloading = downloading) }
+                val current = content
+                if (current != null && current.videoDownloading != downloading) {
+                    content = current.copy(videoDownloading = downloading)
+                }
             }
         }
     }
