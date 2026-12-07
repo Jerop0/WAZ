@@ -95,7 +95,6 @@ private fun DayOfWeek.shortAr(): String = WaDates.weekdayShortAr(this)
 fun ReminderScreen(
     viewModel: ReminderViewModel,
     onBack: () -> Unit,
-    onOpenSentenceLibrary: () -> Unit,
     onOpenContentSettings: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -133,7 +132,7 @@ fun ReminderScreen(
             item { ActiveHoursCard(state, viewModel) }
             item { DailyCapCard(state, viewModel) }
             item { PauseCard(state, viewModel) }
-            item { PreviewCard(viewModel, onOpenSentenceLibrary) }
+            item { PreviewCard(viewModel) }
             item {
                 WaCard(modifier = Modifier.clickable(onClick = onOpenContentSettings)) {
                     Text("تذكيرات المحتوى", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
@@ -588,7 +587,7 @@ private fun PauseCard(state: ReminderUiState, viewModel: ReminderViewModel) {
 }
 
 @Composable
-private fun PreviewCard(viewModel: ReminderViewModel, onOpenSentenceLibrary: () -> Unit) {
+private fun PreviewCard(viewModel: ReminderViewModel) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -617,8 +616,6 @@ private fun PreviewCard(viewModel: ReminderViewModel, onOpenSentenceLibrary: () 
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        WaSecondaryButton(text = "مكتبة الجمل (للقراءة فقط — لا تُرسل كإشعارات)", onClick = onOpenSentenceLibrary, modifier = Modifier.fillMaxWidth())
     }
 }
 

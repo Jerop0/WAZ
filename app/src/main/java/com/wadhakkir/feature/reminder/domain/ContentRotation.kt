@@ -366,3 +366,46 @@ object RotationCodec {
         }.toMap()
     }
 }
+
+/** A cycle pick: the selection and the cycle start to persist (changes only when a new cycle began). */
+data class CycleSelection(val selection: RotationSelection, val cycleStartMs: Long)
+
+/**
+ * The general stream's post rotation: every eligible post is shown once per cycle, and a new cycle starts
+ * only when none is left unseen. "Seen" is by dedupe key, so an edit (same key) does not make a post new
+ * again while an explicit repost (new event key) does. A post published mid-cycle simply joins the
+ * current cycle. Topics are spread (topic cooldown and "different from the last topic"), but a topic rule
+ * never makes the stream silent while posts remain. Pure; [cycleStartMs] 0 = all history counts.
+ */
+object PostCycle {
+    fun select(
+        candidates: List<RotationCandidate>,
+        history: List<DeliveryRecord>,
+        cycleStartMs: Long,
+        nowMs: Long,
+        config: RotationConfig,
+        random: Random = Random.Default,
+    ): CycleSelection? {
+        val live = candidates.filter {
+            it.category in config.enabled && it.notBeforeMs <= nowMs && (it.expiresAtMs == null || it.expiresAtMs > nowMs)
+        }.distinctBy { it.dedupeKey }
+        if (live.isEmpty()) return null
+        val last = history.firstOrNull()
+        val seenInCycle = history.asSequence().filter { it.deliveredAtMs >= cycleStartMs }.map { it.dedupeKey }.toSet()
+        var start = cycleStartMs
+        var newCycle = false
+        var pool = live.filter { it.dedupeKey !in seenInCycle }
+        if (pool.isEmpty()) {
+            // Every eligible post was shown in this cycle: begin the next one (never with the post just shown).
+            start = nowMs
+            newCycle = true
+            pool = live.filter { it.dedupeKey != last?.dedupeKey }.ifEmpty { live }
+        }
+        val blocked = if (config.topicCooldownMs <= 0L) emptySet() else
+            history.asSequence().filter { nowMs - it.deliveredAtMs < config.topicCooldownMs }.mapNotNull { it.topicId }.toSet()
+        val cooled = pool.filter { it.topicId == null || it.topicId !in blocked }.ifEmpty { pool }
+        val varied = cooled.filter { it.topicId == null || it.topicId != last?.topicId }.ifEmpty { cooled }
+        val pick = varied[random.nextInt(varied.size)]
+        return CycleSelection(RotationSelection(pick, recycled = newCycle, fellBackFrom = null), start)
+    }
+}

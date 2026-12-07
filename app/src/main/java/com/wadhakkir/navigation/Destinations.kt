@@ -62,7 +62,6 @@ object Routes {
     fun carryForward(from: Long, to: Long) = "carry_forward?from=$from&to=$to"
     const val NOTIFICATIONS = "notifications"
     const val REMINDER = "reminder"
-    const val SENTENCE_LIBRARY = "sentence_library"
     const val CONTENT_NOTIF_SETTINGS = "content_notif_settings"
     const val PRAYER_TRACKER = "prayer_tracker"
     const val PRAYER_LEARNING = "prayer_learning"

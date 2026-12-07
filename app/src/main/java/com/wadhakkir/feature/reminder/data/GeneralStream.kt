@@ -8,6 +8,7 @@ import com.wadhakkir.feature.content.data.MediaState
 import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryQueue
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
+import com.wadhakkir.feature.reminder.domain.PostCycle
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
 import com.wadhakkir.feature.reminder.domain.RotationCategory
 import com.wadhakkir.feature.reminder.domain.RotationSelection
@@ -42,9 +43,12 @@ class GeneralStream(
         val rotationPrefs = history.prefsOnce()
         val queue = history.queue()
         val pool = DeliveryQueue.applyGates(candidates(nowMs), queue)
-        val selection = ContentRotation.select(pool, history.history(nowMs), nowMs, rotationPrefs.toPostsOnlyConfig(), random)
+        // Every eligible post once per cycle; a new cycle starts only when none is left unseen.
+        val cycleStart = history.cycleStartMs()
+        val pick = PostCycle.select(pool, history.history(nowMs), cycleStart, nowMs, rotationPrefs.toPostsOnlyConfig(), random)
+        if (pick != null && pick.cycleStartMs != cycleStart) history.setCycleStartMs(pick.cycleStartMs)
         if (queue.isNotEmpty()) history.saveQueue(DeliveryQueue.prune(queue, nowMs))
-        return selection
+        return pick?.selection
     }
 
     suspend fun recordDelivered(candidate: RotationCandidate, nowMs: Long) {

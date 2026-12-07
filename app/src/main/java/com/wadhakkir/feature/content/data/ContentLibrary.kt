@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Generic content library shared by المنشورات (Posts), حسن الخلق (Good Character) and
@@ -130,6 +131,13 @@ data class ContentMediaEntity(
     val updatedAtMs: Long,
 )
 
+/** A post the user starred. Keyed by the post's stable id (server id, or "local-N" for bundled posts). */
+@Entity(tableName = "post_favorite")
+data class PostFavoriteEntity(
+    @PrimaryKey val postKey: String,
+    val createdAtMs: Long,
+)
+
 object MediaState {
     const val NOT_DOWNLOADED = "NOT_DOWNLOADED"
     /** Transfer in progress. Reset to NOT_DOWNLOADED when stopped, paused or interrupted. */
@@ -148,6 +156,8 @@ data class ContentWritePlan(
     val newState: ContentSyncStateEntity,
     /** Media rows to remove (deleted on the server, or belonging to a permanently deleted post). */
     val deletedMediaIds: List<String> = emptyList(),
+    /** Favorites of permanently deleted posts, removed in the same transaction. */
+    val removedFavoriteKeys: List<String> = emptyList(),
 )
 
 @Dao
@@ -233,6 +243,25 @@ abstract class ContentLibraryDao {
     @Query("DELETE FROM content_media WHERE mediaId IN (:ids)")
     abstract suspend fun deleteMedia(ids: List<String>)
 
+    @Query("SELECT postKey FROM post_favorite")
+    abstract fun observeFavoriteKeys(): Flow<List<String>>
+
+    @Query("SELECT COUNT(*) FROM post_favorite WHERE postKey = :key")
+    abstract suspend fun favoriteCount(key: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertFavorite(f: PostFavoriteEntity)
+
+    @Query("DELETE FROM post_favorite WHERE postKey IN (:keys)")
+    abstract suspend fun deleteFavorites(keys: List<String>)
+
+    /** Published posts of the same topic, for "منشورات ذات صلة" (never archived or deleted ones). */
+    @Query(
+        "SELECT * FROM content_item WHERE topicId = :topicId AND id != :excludeId AND status = 'PUBLISHED' " +
+            "ORDER BY sortOrder, publishedAtMs DESC LIMIT :limit",
+    )
+    abstract fun observeRelated(topicId: String, excludeId: Long, limit: Int): Flow<List<ContentItemEntity>>
+
     /** Tombstone: keep the row (history, deep links) but hide it and remove it from notifications. */
     @Query("UPDATE content_item SET status = 'ARCHIVED', notifyEligible = 0 WHERE remoteId = :remoteId")
     abstract suspend fun archiveByRemoteId(remoteId: String)
@@ -255,6 +284,7 @@ abstract class ContentLibraryDao {
         plan.reposts.forEach { upsertRepost(it) }
         plan.media.forEach { upsertMedia(it) }
         plan.deletedMediaIds.chunked(500).forEach { deleteMedia(it) }
+        plan.removedFavoriteKeys.chunked(500).forEach { deleteFavorites(it) }
         upsertSyncState(plan.newState)
     }
 
@@ -315,6 +345,19 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     suspend fun media(mediaId: String): ContentMediaEntity? = dao.media(mediaId)
     suspend fun allMedia(): List<ContentMediaEntity> = dao.allMedia()
     fun observeMedia(): Flow<List<ContentMediaEntity>> = dao.observeMedia()
+
+    fun favoriteKeys(): Flow<Set<String>> = dao.observeFavoriteKeys().map { it.toSet() }
+
+    /** Star / unstar a post. Never schedules a notification. Returns true when now a favorite. */
+    suspend fun toggleFavorite(postKey: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        if (dao.favoriteCount(postKey) > 0) {
+            dao.deleteFavorites(listOf(postKey)); false
+        } else {
+            dao.insertFavorite(PostFavoriteEntity(postKey, nowMs)); true
+        }
+
+    fun related(item: ContentItemEntity, limit: Int = 5): Flow<List<ContentItemEntity>> =
+        item.topicId?.let { dao.observeRelated(it, item.id, limit) } ?: kotlinx.coroutines.flow.flowOf(emptyList())
 
     /** Rewrites stored items whose text still carries markup. Wording is unchanged. Returns rows changed. */
     suspend fun normalizeStoredText(): Int {

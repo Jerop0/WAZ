@@ -99,8 +99,6 @@ import com.wadhakkir.feature.quran.ui.DailyQuranScreen
 import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
 import com.wadhakkir.feature.reminder.ui.ReminderScreen
 import com.wadhakkir.feature.reminder.ui.ReminderViewModel
-import com.wadhakkir.feature.reminder.ui.SentenceLibraryScreen
-import com.wadhakkir.feature.reminder.ui.SentenceLibraryViewModel
 import com.wadhakkir.feature.settings.SettingsScreen
 import com.wadhakkir.feature.settings.SettingsViewModel
 import com.wadhakkir.feature.tasks.ui.ArchivedTasksScreen
@@ -266,7 +264,11 @@ fun AppRoot(
                             com.wadhakkir.feature.content.sync.MediaDownloadScheduler.downloadNow(appCtx, mediaId)
                         }
                     }
-                    ContentDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                    ContentDetailScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                    )
                 }
 
                 composable(Routes.MORE) {
@@ -487,7 +489,6 @@ fun AppRoot(
                     ReminderScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
-                        onOpenSentenceLibrary = { navController.navigate(Routes.SENTENCE_LIBRARY) },
                         onOpenContentSettings = { navController.navigate(Routes.CONTENT_NOTIF_SETTINGS) },
                     )
                 }
@@ -504,17 +505,6 @@ fun AppRoot(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                     )
-                }
-
-                composable(Routes.SENTENCE_LIBRARY) {
-                    val application = navController.context.applicationContext as android.app.Application
-                    val vm = rememberVm {
-                        SentenceLibraryViewModel(
-                            prefs = com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository(application),
-                            dao = container.reminderSentenceDao,
-                        )
-                    }
-                    SentenceLibraryScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.PRAYER_TRACKER) {

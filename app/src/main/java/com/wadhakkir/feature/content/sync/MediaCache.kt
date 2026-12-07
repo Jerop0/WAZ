@@ -191,7 +191,8 @@ class MediaCache(
     companion object {
         const val KIND_VIDEO = "VIDEO"
         const val KIND_THUMBNAIL = "THUMBNAIL"
-        private const val MAX_BYTES = 300L * 1024 * 1024
+        // Above the dashboard's 500 MB upload limit (VIDEO_UPLOAD_LIMIT_MB); a larger declared size is refused.
+        private const val MAX_BYTES = 600L * 1024 * 1024
         private const val MAX_THUMBNAIL_BYTES = 1024L * 1024
     }
 }

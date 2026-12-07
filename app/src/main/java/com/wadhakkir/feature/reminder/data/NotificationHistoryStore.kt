@@ -87,6 +87,8 @@ class NotificationHistoryStore(context: Context, private val dao: DeliveryHistor
         val HISTORY_MIGRATED = booleanPreferencesKey("history_in_room")
         /** Deliveries before this instant may be missing (old 400-entry cap, or retention pruning). */
         val INCOMPLETE_BEFORE = longPreferencesKey("history_incomplete_before")
+        /** Start of the current post cycle (every post once per cycle); 0 = all history counts. */
+        val CYCLE_START = longPreferencesKey("post_cycle_start")
     }
 
     private val migration = Mutex()
@@ -123,6 +125,9 @@ class NotificationHistoryStore(context: Context, private val dao: DeliveryHistor
         ensureMigrated()
         return dao.forPost(postId).mapNotNull { it.toRecord() }
     }
+
+    suspend fun cycleStartMs(): Long = store.data.first()[K.CYCLE_START] ?: 0L
+    suspend fun setCycleStartMs(ms: Long) { store.edit { it[K.CYCLE_START] = ms } }
 
     /** Start of the complete history, or null when nothing was ever dropped. */
     suspend fun incompleteBeforeMs(): Long? {

@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -49,12 +50,14 @@ import kotlinx.coroutines.flow.stateIn
 /** This device's delivery facts for the post, plus whether it is still waiting in the deferred queue. */
 data class LocalDeliveryInfo(val summary: PostDeliverySummary, val pendingReleaseAtMs: Long?)
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ContentDetailViewModel(
     repo: ContentLibraryRepository,
     id: Long,
     private val stream: GeneralStream? = null,
     private val onDownloadVideo: ((String) -> Unit)? = null,
 ) : ViewModel() {
+    private val repoRef = repo
     val item: StateFlow<ContentItemEntity?> =
         repo.item(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -64,6 +67,20 @@ class ContentDetailViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun downloadVideo(mediaId: String) { onDownloadVideo?.invoke(mediaId) }
+
+    /** Starred by the user (by stable post id). */
+    val favorite: StateFlow<Boolean> = combine(item, repoRef.favoriteKeys()) { row, favs -> row != null && row.stablePostId in favs }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Published posts of the same topic (never archived or deleted ones, never this post). */
+    val related: StateFlow<List<ContentItemEntity>> = item.filterNotNull()
+        .flatMapLatest { row -> if (row.status == ContentStatus.PUBLISHED) repoRef.related(row) else kotlinx.coroutines.flow.flowOf(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun toggleFavorite() {
+        val row = item.value ?: return
+        viewModelScope.launch { repoRef.toggleFavorite(row.stablePostId) }
+    }
 
     private val _delivery = MutableStateFlow<LocalDeliveryInfo?>(null)
     val delivery: StateFlow<LocalDeliveryInfo?> = _delivery.asStateFlow()
@@ -80,11 +97,27 @@ class ContentDetailViewModel(
 }
 
 @Composable
-fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
+fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, onOpenItem: (Long) -> Unit = {}) {
     val item by viewModel.item.collectAsStateWithLifecycle()
     val delivery by viewModel.delivery.collectAsStateWithLifecycle()
     val video by viewModel.video.collectAsStateWithLifecycle()
-    WaScreen(title = item?.titleAr ?: "", onBack = onBack) { padding ->
+    val favorite by viewModel.favorite.collectAsStateWithLifecycle()
+    val related by viewModel.related.collectAsStateWithLifecycle()
+    WaScreen(
+        title = item?.titleAr ?: "",
+        onBack = onBack,
+        actions = {
+            if (item?.status == ContentStatus.PUBLISHED) {
+                androidx.compose.material3.IconButton(onClick = viewModel::toggleFavorite) {
+                    androidx.compose.material3.Icon(
+                        if (favorite) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Outlined.StarBorder,
+                        contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                        tint = if (favorite) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                    )
+                }
+            }
+        },
+    ) { padding ->
         val it = item
         if (it == null) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
         if (it.status != ContentStatus.PUBLISHED) {
@@ -142,6 +175,10 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit) {
                 }
             }
             Text(typeLabel(it.typeEnum), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
+            if (related.isNotEmpty()) {
+                Text("منشورات ذات صلة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
+                related.forEach { r -> ContentItemCard(r, onClick = { onOpenItem(r.id) }) }
+            }
             delivery?.let { d -> LocalDeliveryCard(d, it) }
         }
     }

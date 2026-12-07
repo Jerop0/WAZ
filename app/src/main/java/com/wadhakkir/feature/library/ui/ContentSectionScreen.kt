@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -56,6 +59,10 @@ data class ContentSectionState(
     val topics: List<ContentTopicEntity> = emptyList(),
     val selectedTopicId: String? = null, // null = الكل (sectioned landing)
     val items: List<ContentItemEntity> = emptyList(),
+    /** Stable post ids the user starred. */
+    val favorites: Set<String> = emptySet(),
+    /** «المفضلة»: show only starred posts. */
+    val favoritesOnly: Boolean = false,
     /** True until the first database emission arrives, so we show a loading state instead of a
      *  misleading "no content" message while the one-time offline seed is still running. */
     val loading: Boolean = true,
@@ -68,18 +75,25 @@ class ContentSectionViewModel(
 ) : ViewModel() {
 
     private val selectedTopic = MutableStateFlow<String?>(null)
+    private val favoritesOnly = MutableStateFlow(false)
 
     val state: StateFlow<ContentSectionState> = combine(
         repo.topics(section),
         selectedTopic,
-    ) { topics, sel -> topics to sel }
-        .flatMapLatest { (topics, sel) ->
-            val itemsFlow = if (sel == null) repo.items(section) else repo.itemsByTopic(section, sel)
-            itemsFlow.map { items -> ContentSectionState(topics, sel, items, loading = false) }
+        favoritesOnly,
+    ) { topics, sel, favOnly -> Triple(topics, sel, favOnly) }
+        .flatMapLatest { (topics, sel, favOnly) ->
+            val itemsFlow = if (sel == null || favOnly) repo.items(section) else repo.itemsByTopic(section, sel)
+            combine(itemsFlow, repo.favoriteKeys()) { items, favs ->
+                val shown = if (favOnly) items.filter { it.stablePostId in favs } else items
+                ContentSectionState(topics, if (favOnly) null else sel, shown, favs, favOnly, loading = false)
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContentSectionState())
 
-    fun selectTopic(id: String?) { selectedTopic.value = id }
+    fun selectTopic(id: String?) { favoritesOnly.value = false; selectedTopic.value = id }
+    fun showFavorites(on: Boolean) { favoritesOnly.value = on }
+    fun toggleFavorite(item: ContentItemEntity) { viewModelScope.launch { repo.toggleFavorite(item.stablePostId) } }
 }
 
 /**
@@ -126,7 +140,8 @@ fun ContentSectionScreen(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs),
                     ) {
-                        TopicChip("الكل", state.selectedTopicId == null) { viewModel.selectTopic(null) }
+                        TopicChip("الكل", state.selectedTopicId == null && !state.favoritesOnly) { viewModel.selectTopic(null) }
+                        TopicChip("★ المفضلة", state.favoritesOnly) { viewModel.showFavorites(!state.favoritesOnly) }
                         state.topics.forEach { t ->
                             TopicChip(t.titleAr, state.selectedTopicId == t.id) { viewModel.selectTopic(t.id) }
                         }
@@ -140,13 +155,29 @@ fun ContentSectionScreen(
                     WaLoading(Modifier.fillMaxWidth().height(220.dp))
                 }
 
+                // «المفضلة»: only starred posts.
+                state.favoritesOnly -> {
+                    if (state.items.isEmpty()) {
+                        item(key = "fav_empty") {
+                            Text(
+                                "لا توجد منشورات مفضلة بعد. اضغط ☆ على أي منشور لإضافته.",
+                                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                            )
+                        }
+                    } else {
+                        items(state.items, key = { "fav_${it.id}" }) { item ->
+                            ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = true, onToggleFavorite = { viewModel.toggleFavorite(item) })
+                        }
+                    }
+                }
+
                 // A category is selected: show its flat feed.
                 state.selectedTopicId != null -> {
                     if (state.items.isEmpty()) {
                         item(key = "empty") { EmptyContent() }
                     } else {
                         items(state.items, key = { it.id }) { item ->
-                            ContentItemCard(item, onClick = { onOpenItem(item.id) })
+                            ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) })
                         }
                     }
                 }
@@ -168,7 +199,7 @@ fun ContentSectionScreen(
                     val orphans = state.items.filter { it.topicId == null || it.topicId !in knownTopicIds }
                     if (orphans.isNotEmpty()) {
                         items(orphans, key = { "orphan_${it.id}" }) { item ->
-                            ContentItemCard(item, onClick = { onOpenItem(item.id) })
+                            ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) })
                         }
                     }
                 }
@@ -177,7 +208,7 @@ fun ContentSectionScreen(
                 state.items.isEmpty() -> item(key = "empty") { EmptyContent() }
 
                 else -> items(state.items, key = { it.id }) { item ->
-                    ContentItemCard(item, onClick = { onOpenItem(item.id) })
+                    ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) })
                 }
             }
         }
@@ -272,7 +303,12 @@ private fun TopicChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun ContentItemCard(item: ContentItemEntity, onClick: () -> Unit) {
+fun ContentItemCard(
+    item: ContentItemEntity,
+    onClick: () -> Unit,
+    favorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+) {
     WaCard(modifier = Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (item.typeEnum == ContentType.VIDEO) {
@@ -287,6 +323,15 @@ fun ContentItemCard(item: ContentItemEntity, onClick: () -> Unit) {
                     Text(meta, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }
                 Text(itemKindLabel(item), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
+            }
+            if (onToggleFavorite != null) {
+                androidx.compose.material3.IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                        tint = if (favorite) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                    )
+                }
             }
         }
     }

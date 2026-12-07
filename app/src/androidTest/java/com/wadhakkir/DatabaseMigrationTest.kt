@@ -174,6 +174,9 @@ class DatabaseMigrationTest {
                 ),
             )
             assertEquals(1, db.deliveryHistoryDao().latestPerKey().size)
+            // v25 favorites.
+            db.contentLibraryDao().insertFavorite(com.wadhakkir.feature.content.data.PostFavoriteEntity("p1", 1))
+            assertEquals(listOf("p1"), db.contentLibraryDao().observeFavoriteKeys().first())
             // v24 quran text table is back.
             db.quranTextDao().insertAyat(listOf(com.wadhakkir.feature.quran.data.QuranAyahEntity("1:1", 1, 1, "ب")))
             assertEquals(1, db.quranTextDao().ayahCount())
@@ -182,7 +185,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(24, db.openHelper.readableDatabase.version)
+            assertEquals(25, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -219,7 +222,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(24, db.openHelper.readableDatabase.version)
+            assertEquals(25, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -260,7 +263,7 @@ class DatabaseMigrationTest {
                 it.moveToFirst()
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(24, db.openHelper.readableDatabase.version)
+            assertEquals(25, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -271,7 +274,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(24, db.openHelper.readableDatabase.version)
+            assertEquals(25, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

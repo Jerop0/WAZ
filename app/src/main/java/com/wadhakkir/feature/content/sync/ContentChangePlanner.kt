@@ -52,6 +52,7 @@ object ContentChangePlanner {
         val removed = LinkedHashSet<String>()
         val deletedPosts = LinkedHashSet<String>()
         val deletedMedia = LinkedHashSet<String>()
+        val unfavorite = LinkedHashSet<String>()
 
         fun current(id: String): ContentItemEntity? = items[id] ?: existingItems[id]
 
@@ -85,6 +86,7 @@ object ContentChangePlanner {
                         val revision = maxOf(before.postRevision, change.entityRevision)
                         items[change.entityId] = if (permanent || before.status == ContentStatus.DELETED) {
                             deletedPosts += change.entityId
+                            unfavorite += setOf(before.stablePostId, change.entityId)
                             before.copy(
                                 status = ContentStatus.DELETED, notifyEligible = false, postRevision = revision,
                                 // Deleted content is not kept on the device: only the identity remains.
@@ -174,6 +176,7 @@ object ContentChangePlanner {
                 id = 1, revision = set.revision, lastCheckedAtMs = nowMs, lastSuccessAtMs = nowMs, lastError = null,
             ),
             deletedMediaIds = deletedMedia.filter { it in existingMedia }.toList(),
+            removedFavoriteKeys = unfavorite.toList(),
         )
         return PlanResult(plan, fresh.toList(), removed.toList(), obsolete)
     }

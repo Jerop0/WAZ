@@ -108,6 +108,16 @@ class ContentDeletionSyncTest {
     }
 
     @Test
+    fun aPermanentDeletionAlsoRemovesTheFavoriteButAnArchiveKeepsIt() {
+        val store = FakeSyncStore()
+        apply(store, set(0, 2, upsert(1, post("p1", 1)), upsert(2, post("p2", 1))))
+        val archived = apply(store, set(2, 3, tombstone(3, "p1", 1, null)))
+        assertTrue(archived.plan.removedFavoriteKeys.isEmpty()) // restorable: the star stays
+        val deleted = apply(store, set(3, 4, tombstone(4, "p2", 1, RemoteTombstone.REASON_DELETED)))
+        assertEquals(listOf("p2"), deleted.plan.removedFavoriteKeys)
+    }
+
+    @Test
     fun deletionDropsItsMediaRowsAndOnlyUnsharedCachedFiles() {
         val store = FakeSyncStore()
         val sha = "a".repeat(64)

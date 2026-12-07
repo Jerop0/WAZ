@@ -3,6 +3,7 @@ package com.wadhakkir.reminder
 import com.wadhakkir.feature.reminder.data.RotationPrefs
 import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
+import com.wadhakkir.feature.reminder.domain.PostCycle
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
 import com.wadhakkir.feature.reminder.domain.RotationCategory
 import com.wadhakkir.feature.reminder.domain.RotationConfig
@@ -50,25 +51,41 @@ class PostsOnlyStreamTest {
         assertEquals("p1", ContentRotation.select(withPost, emptyList(), 0L, config, Random(1))!!.candidate.postId)
     }
 
-    @Test
-    fun aOneMinuteCadenceShowsEachPostOnceThenStaysSilentInsideTheCooldown() {
+    private fun runCycles(posts: List<RotationCandidate>, n: Int, startHistory: List<DeliveryRecord> = emptyList(), startCycle: Long = 0L): Triple<List<String>, List<DeliveryRecord>, Long> {
         val config = RotationPrefs(topicCooldownHours = 0).toPostsOnlyConfig()
-        val posts = (0 until 30).map { post("p$it", "t${it % 3}") }
-        var history = emptyList<DeliveryRecord>()
-        var now = 1_000_000_000L
+        var history = startHistory
+        var cycle = startCycle
+        var now = 1_000_000_000L + (startHistory.firstOrNull()?.deliveredAtMs ?: 0L)
         val shown = mutableListOf<String>()
-        repeat(24 * 60) {
-            val sel = ContentRotation.select(posts, history, now, config, Random(it))
-            if (sel != null) {
-                shown += sel.candidate.postId
-                history = listOf(DeliveryRecord(sel.candidate.postId, 1, sel.candidate.topicId, sel.candidate.category, now, null)) + history
-            }
+        repeat(n) { i ->
+            val pick = PostCycle.select(posts, history, cycle, now, config, Random(i))!!
+            cycle = pick.cycleStartMs
+            val c = pick.selection.candidate
+            shown += c.postId
+            history = listOf(DeliveryRecord(c.postId, 1, c.topicId, c.category, now, null)) + history
             now += minute
         }
-        assertEquals(30, shown.size)              // every post once ...
-        assertEquals(30, shown.toSet().size)      // ... and none twice within the day
-        // After the 14-day recycle cooldown they may come back.
-        assertTrue(ContentRotation.select(posts, history, now + 14 * day, config, Random(3)) != null)
+        return Triple(shown, history, cycle)
+    }
+
+    @Test
+    fun everyPostIsShownOnceBeforeAnyRepeatsAndCyclesContinue() {
+        val posts = (0 until 30).map { post("p$it", "t${it % 3}") }
+        val (shown, _, _) = runCycles(posts, 24 * 60)
+        assertEquals(24 * 60, shown.size) // never silent at a one-minute cadence
+        shown.chunked(30).forEach { cycle -> assertEquals(posts.map { it.postId }.toSet(), cycle.toSet()) }
+        // No post twice in a row across a cycle boundary either.
+        shown.zipWithNext().forEach { (a, b) -> assertTrue(a != b) }
+    }
+
+    @Test
+    fun theCycleSurvivesARestartAndANewPostJoinsTheCurrentCycle() {
+        val posts = (0 until 10).map { post("p$it", "t${it % 2}") }
+        // Show 4, "restart" (history and cycle start are persisted), then a new post is published.
+        val (first, history, cycle) = runCycles(posts, 4)
+        val withNew = posts + post("new", "t9")
+        val (rest, _, _) = runCycles(withNew, 7, history, cycle)
+        assertEquals(11, (first + rest).toSet().size) // the 6 unseen + the new one, no repeat
     }
 
     @Test
