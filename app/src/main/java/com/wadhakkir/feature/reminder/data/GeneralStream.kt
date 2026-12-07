@@ -80,6 +80,33 @@ class GeneralStream(
         history.saveQueue(planned)
     }
 
+    /**
+     * After a sync hid or deleted posts: drop their pending (deferred) queue entries, including reposts.
+     * Delivery HISTORY is deliberately kept, so a post that comes back (restored with a new revision)
+     * is still known as already delivered and is not shown again as if it were new.
+     */
+    suspend fun forget(postIds: Collection<String>) {
+        if (postIds.isEmpty()) return
+        val queue = history.queue()
+        val kept = DeliveryQueue.without(queue, postIds)
+        if (kept.size != queue.size) history.saveQueue(kept)
+    }
+
+    /** Local delivery facts of one post (all its keys, reposts included), with why it was repeated. */
+    suspend fun deliverySummaryOf(postId: String): com.wadhakkir.feature.reminder.domain.PostDeliverySummary {
+        val all = history.history()
+        return com.wadhakkir.feature.reminder.domain.DeliveryExplanation.summarize(
+            records = all.filter { it.postId == postId },
+            config = history.prefsOnce().toConfig(),
+            historyCapacity = NotificationHistoryStore.MAX_HISTORY,
+            totalHistorySize = all.size,
+        )
+    }
+
+    /** Pending release time of any queued key of this post, if one is waiting. */
+    suspend fun pendingReleaseOf(postId: String): Long? =
+        history.queue().filterKeys { it == postId || it.startsWith("$postId#") }.values.minOrNull()
+
     /** Actual share per category over the last 50 deliveries, in percent (diagnostics). */
     suspend fun distribution(): Map<RotationCategory, Double> = ContentRotation.distribution(history.history())
 

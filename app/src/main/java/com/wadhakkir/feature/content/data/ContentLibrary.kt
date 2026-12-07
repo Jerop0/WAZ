@@ -37,10 +37,15 @@ data class ContentTopicEntity(
     val updatedAtMs: Long = 0,
 )
 
-/** Publication state of a topic or post. Rows are never deleted: history must survive archiving. */
+/**
+ * Publication state of a topic or post. Rows are never deleted: an ARCHIVED row keeps its content for
+ * restoration; a DELETED row is a durable tombstone (id + last revision, content cleared) so the
+ * permanently deleted post can never reappear from an older or replayed payload.
+ */
 object ContentStatus {
     const val PUBLISHED = "PUBLISHED"
     const val ARCHIVED = "ARCHIVED"
+    const val DELETED = "DELETED"
 }
 
 @Entity(tableName = "content_item")
@@ -139,6 +144,8 @@ data class ContentWritePlan(
     val reposts: List<ContentRepostEntity>,
     val media: List<ContentMediaEntity>,
     val newState: ContentSyncStateEntity,
+    /** Media rows to remove (deleted on the server, or belonging to a permanently deleted post). */
+    val deletedMediaIds: List<String> = emptyList(),
 )
 
 @Dao
@@ -174,6 +181,10 @@ abstract class ContentLibraryDao {
 
     @Query("SELECT * FROM content_item WHERE remoteId IN (:ids)")
     abstract suspend fun itemsByRemoteIds(ids: List<String>): List<ContentItemEntity>
+
+    /** Rows with these ids in ANY status (archived and deleted tombstones included). */
+    @Query("SELECT * FROM content_item WHERE id IN (:ids)")
+    abstract suspend fun itemsByIdsAnyStatus(ids: List<Long>): List<ContentItemEntity>
 
     @Query("SELECT * FROM content_item WHERE id IN (:ids) AND remoteId IS NULL")
     abstract suspend fun legacyItemsByIds(ids: List<Long>): List<ContentItemEntity>
@@ -211,6 +222,9 @@ abstract class ContentLibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertMedia(media: ContentMediaEntity)
 
+    @Query("DELETE FROM content_media WHERE mediaId IN (:ids)")
+    abstract suspend fun deleteMedia(ids: List<String>)
+
     /** Tombstone: keep the row (history, deep links) but hide it and remove it from notifications. */
     @Query("UPDATE content_item SET status = 'ARCHIVED', notifyEligible = 0 WHERE remoteId = :remoteId")
     abstract suspend fun archiveByRemoteId(remoteId: String)
@@ -232,6 +246,7 @@ abstract class ContentLibraryDao {
         plan.archivedPostIds.forEach { archiveByRemoteId(it) }
         plan.reposts.forEach { upsertRepost(it) }
         plan.media.forEach { upsertMedia(it) }
+        plan.deletedMediaIds.chunked(500).forEach { deleteMedia(it) }
         upsertSyncState(plan.newState)
     }
 
@@ -248,7 +263,13 @@ abstract class ContentLibraryDao {
             val current = existing[seeded.id]
             upsertTopic(if (current != null && (current.currentVersion != null || current.updatedAtMs > 0)) current else seeded)
         }
-        items.forEach { upsertItem(it) }
+        // A bundled row the content platform has taken over (remoteId set) or hidden (archived /
+        // permanently deleted) is owned by the server now: re-seeding must never resurrect it.
+        val current = items.map { it.id }.chunked(500).flatMap { itemsByIdsAnyStatus(it) }.associateBy { it.id }
+        items.forEach { seeded ->
+            val row = current[seeded.id]
+            if (row == null || (row.remoteId == null && row.status == ContentStatus.PUBLISHED)) upsertItem(seeded)
+        }
     }
 }
 
@@ -272,6 +293,9 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
 
     suspend fun itemsByRemoteIds(ids: List<String>): List<ContentItemEntity> =
         if (ids.isEmpty()) emptyList() else ids.chunked(500).flatMap { dao.itemsByRemoteIds(it) }
+    /** Ids present locally in any status, for seed repair decisions. */
+    suspend fun existingIds(ids: List<Long>): Set<Long> =
+        if (ids.isEmpty()) emptySet() else ids.chunked(500).flatMap { dao.itemsByIdsAnyStatus(it) }.map { it.id }.toSet()
     suspend fun legacyItems(ids: List<Long>): List<ContentItemEntity> =
         if (ids.isEmpty()) emptyList() else dao.legacyItemsByIds(ids)
     suspend fun topicIds(): Set<String> = dao.topicIds().toSet()

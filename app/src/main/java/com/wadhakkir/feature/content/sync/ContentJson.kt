@@ -41,7 +41,11 @@ object ContentJson {
             operation = operation,
             entityRevision = o.optInt("entityRevision", 0),
             checksum = o.str("checksum"),
-            payload = if (payload == null || operation == Operation.TOMBSTONE) null else parsePayload(type, payload),
+            payload = when {
+                operation == Operation.TOMBSTONE -> RemoteTombstone(payload?.str("reason"))
+                payload == null -> null
+                else -> parsePayload(type, payload)
+            },
         )
     }
 

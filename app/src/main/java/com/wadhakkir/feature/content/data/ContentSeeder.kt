@@ -34,11 +34,8 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         // it never touches rows outside this owner-supplied set.
         val marker = appContext.getSharedPreferences(SEED_PREFS, Context.MODE_PRIVATE)
         val seededVersion = marker.getInt(SEED_VERSION_KEY, 0)
-        val existingIds = buildSet {
-            repository.itemsOf(ContentSection.POSTS).forEach { add(it.id) }
-            repository.itemsOf(ContentSection.INTENTION).forEach { add(it.id) }
-            repository.itemsOf(ContentSection.CHARACTER).forEach { add(it.id) }
-        }
+        // Any status counts as present: an archived or deleted row is not "missing" and is never re-seeded.
+        val existingIds = repository.existingIds(ITEMS.map { it.id })
         val allPresent = ITEMS.all { it.id in existingIds }
         if (seededVersion >= SEED_VERSION && allPresent) return
         repository.upsertSeed(TOPICS, ITEMS)

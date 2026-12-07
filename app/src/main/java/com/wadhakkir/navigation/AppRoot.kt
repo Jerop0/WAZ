@@ -254,7 +254,7 @@ fun AppRoot(
                     arguments = listOf(navArgument("id") { type = NavType.LongType }),
                 ) { entry ->
                     val id = entry.arguments?.getLong("id") ?: 0L
-                    val vm = rememberVm { ContentDetailViewModel(container.contentLibraryRepository, id) }
+                    val vm = rememberVm { ContentDetailViewModel(container.contentLibraryRepository, id, container.generalStream) }
                     ContentDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 

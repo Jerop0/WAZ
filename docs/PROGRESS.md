@@ -225,3 +225,13 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 | N10 | Today's daily-ayah card (ContentCatalog) still shows curated ayah text; verify each against the official Mushaf or show it as a page reference. |
 | N11 | Serve the backend with `$realpath_root` in the nginx block (or a dedicated FPM pool) so a symlink switch takes effect without reloading the shared PHP-FPM pool. |
 | N12 | Observed (not caused by this work): amporia.net `/` returns HTTP 500 since at least 16:31 on 2026-12-07 and its certificate is expired. |
+
+### Content deletion and media management (CMS-D1–D6)
+| ID | Task | Status |
+|---|---|---|
+| CMS-D1 | Post delete actions (edit/preview/publish/unpublish/archive/restore/permanent delete, confirmation page) | IMPLEMENTED, TESTED (backend 41/41) — NOT DEPLOYED |
+| CMS-D2 | Video replace/remove/delete with reference counting; superseded files removed on publish | IMPLEMENTED, TESTED (backend) — NOT DEPLOYED |
+| CMS-D3 | Topic archive/restore/delete with impact counts and mandatory posts choice | IMPLEMENTED, TESTED (backend) — NOT DEPLOYED |
+| CMS-D4 | Deleted/archived posts leave the device's pending notification queue | IMPLEMENTED (JVM tests written) — CI pending |
+| CMS-D5 | Deletion tombstones sync to Android; cached video removed unless shared | IMPLEMENTED (JVM tests written) — CI pending, DEVICE NOT VERIFIED |
+| CMS-D6 | Durable tombstones (no revival from replayed/older payloads or the bundled seeder); delivery history kept; server and device history views | IMPLEMENTED (JVM tests written) — CI pending |

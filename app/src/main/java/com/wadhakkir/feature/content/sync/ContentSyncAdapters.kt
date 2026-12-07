@@ -6,6 +6,8 @@ import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentSyncStateEntity
 import com.wadhakkir.feature.content.data.ContentTopicEntity
 import com.wadhakkir.feature.content.data.ContentWritePlan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -31,6 +33,10 @@ class RoomSyncStore(private val repository: ContentLibraryRepository) : SyncStor
     override suspend fun apply(plan: ContentWritePlan) = repository.applyWritePlan(plan)
 
     override suspend fun recordAttempt(state: ContentSyncStateEntity) = repository.recordSyncAttempt(state)
+
+    override suspend fun deleteCachedFiles(paths: List<String>) = withContext(Dispatchers.IO) {
+        paths.forEach { path -> runCatching { java.io.File(path).takeIf { it.isFile }?.delete() } }
+    }
 }
 
 class RoomMediaIndex(private val repository: ContentLibraryRepository) : MediaIndex {

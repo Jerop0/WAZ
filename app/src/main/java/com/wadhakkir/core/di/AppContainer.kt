@@ -191,6 +191,7 @@ class AppContainer(context: Context) {
         api = HttpContentApi(),
         etags = contentSyncPrefs,
         onFreshContent = { keys -> generalStream.enqueueFresh(keys, System.currentTimeMillis()) },
+        onRemovedContent = { ids -> generalStream.forget(ids) },
     )
 
     val mediaCache: MediaCache = MediaCache(

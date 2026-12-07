@@ -176,7 +176,11 @@ Public, read-only, ETag/`If-None-Match`: `GET /manifest` · `GET /changes?since=
 immutable, served from `MUSHAF_DIR`, default `/srv/wadhakkir/mushaf`). Posts publish only uploaded
 videos; external video links are refused and never exposed.
 Admin (session cookie + `X-CSRF-Token`, HTTPS-only outside local dev): `POST /admin/login|logout`,
-`GET /admin/me`, topics and posts create/edit/publish/archive/repost/schedule, `POST /admin/media`.
+`GET /admin/me`, topics and posts create/edit/publish/archive/repost/schedule, `POST /admin/media`,
+`POST /admin/posts/{id}/unpublish|restore`, `DELETE /admin/posts/{id}`, `GET /admin/posts/{id}/history`,
+`GET /admin/topics/{id}/impact`, `POST /admin/topics/{id}/restore`, `DELETE /admin/topics/{id}`
+(body `posts: archive|delete`), `GET /admin/media/{id}/usage`, `DELETE /admin/media/{id}`,
+`GET /admin/deletions` (admin role). Every `DELETE` needs `{"confirm": "<same id>"}` in the body.
 Manifest example: `{"schemaVersion":1,"revision":105,"updatedAt":"2026-12-06T12:00:00Z"}`.
 
 ### Topic and post versioning
@@ -186,6 +190,34 @@ Posts have a permanent UUID and a per-post `postRevision`. A topic has an editor
 independent counters. Death v1.0 (3 posts) → v1.1 (one post edited: same id, revision 2, only that
 post shipped) → v2.0 (a 4th post added: only it shipped) is a tested scenario. Archiving writes a
 **tombstone** and keeps the row; a repost is a distinct event on the same stable post.
+
+### Archive, restore and permanent deletion
+
+- **Archive / unpublish (reversible):** the post disappears from the app and from notification
+  selection at the device's next sync (`tombstone`). Its row, revisions and media are kept on the
+  server. **Restore** republishes it with a *higher* revision, so an older copy cached anywhere can
+  never revive it.
+- **Permanent delete (dashboard "حذف…", confirmation page naming the post):**
+  - **Server:** the row and its revision texts are removed, and a `tombstone` with
+    `{"reason":"deleted"}` is written. The post's earlier change-log payloads are redacted, so a fresh
+    install never downloads deleted text. A minimal record is kept (title, topic, last revision, who,
+    when; never the body) and appears in **المحذوف** (admins).
+  - **Device:** the app keeps only the id as a `DELETED` tombstone that no later payload can
+    overwrite. It drops the post's pending notification-queue entries and deletes its cached video
+    unless another post shares the same file. **Local delivery history is kept**, so restored or
+    re-uploaded content is not mistaken for new.
+  - **Media files:** deleted only when no post or pending draft references them. A replaced or removed
+    video is deleted when the edit is published; **الوسائط** shows usage and allows deleting unused
+    files only.
+- **Topics:** archive / restore / delete. Deletion first shows the number of posts and media affected
+  and requires an explicit choice: archive the posts (restorable into another topic) or delete them.
+- **History:**
+  - **«سجل النشر»** (dashboard, per post) shows *server* facts: revision, first publication, every
+    repost event id and time, and pending schedules.
+  - **«سجل التذكير على هذا الجهاز»** (app, post screen) shows what *that phone* recorded: number of
+    deliveries, last time, whether it is queued, and why each repeat happened (explicit repost,
+    recycled after the 14-day cooldown, or last-resort repeat).
+  - The server never claims device delivery counts.
 
 ### JSON manifest and incremental synchronization
 

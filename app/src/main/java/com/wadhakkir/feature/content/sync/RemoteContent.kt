@@ -56,6 +56,18 @@ data class RemoteMedia(
     val sizeBytes: Long,
 ) : RemotePayload
 
+/**
+ * Payload of a tombstone. [reason] is "deleted" for a permanent deletion (the content never returns
+ * under this id), "unpublished" for a post sent back to draft, and null for an archive.
+ */
+data class RemoteTombstone(val reason: String?) : RemotePayload {
+    val isPermanent: Boolean get() = reason == REASON_DELETED
+
+    companion object {
+        const val REASON_DELETED = "deleted"
+    }
+}
+
 object EntityType {
     const val POST = "post"
     const val TOPIC = "topic"

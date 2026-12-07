@@ -18,6 +18,8 @@ interface SyncStore {
     /** All-or-nothing: either every row and the new manifest revision are stored, or none. */
     suspend fun apply(plan: ContentWritePlan)
     suspend fun recordAttempt(state: ContentSyncStateEntity)
+    /** Remove cached media files that no row references any more. Runs only after a committed apply. */
+    suspend fun deleteCachedFiles(paths: List<String>) {}
 }
 
 sealed interface SyncResult {
@@ -38,6 +40,8 @@ class ContentSyncEngine(
     private val etags: EtagStore,
     private val onFreshContent: suspend (List<String>) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Stable post ids that were archived, unpublished or deleted: drop them from pending queues. */
+    private val onRemovedContent: suspend (List<String>) -> Unit = {},
 ) {
     interface EtagStore {
         suspend fun etag(): String?
@@ -84,6 +88,7 @@ class ContentSyncEngine(
         var local = startRevision
         var total = 0
         val fresh = ArrayList<String>()
+        val removed = LinkedHashSet<String>()
         var pages = 0
         while (true) {
             if (++pages > MAX_PAGES) throw InvalidChangeSetException("too many pages")
@@ -101,12 +106,17 @@ class ContentSyncEngine(
                 ),
             )
             store.apply(result.plan) // atomic; the stored revision advances inside the same transaction
+            // Files go only after their rows are committed; a crash here leaves harmless unused files.
+            if (result.obsoleteFiles.isNotEmpty()) store.deleteCachedFiles(result.obsoleteFiles)
             if (set.hasMore && set.revision <= local) throw InvalidChangeSetException("no progress")
             local = set.revision
             total += set.changes.size
+            fresh.removeAll { key -> result.removedPostIds.any { key == it || key.startsWith("$it#") } }
             fresh += result.freshKeys
+            removed += result.removedPostIds
             if (!set.hasMore) break
         }
+        if (removed.isNotEmpty()) onRemovedContent(removed.toList())
         if (fresh.isNotEmpty()) onFreshContent(fresh)
         return SyncResult.Updated(total, local)
     }

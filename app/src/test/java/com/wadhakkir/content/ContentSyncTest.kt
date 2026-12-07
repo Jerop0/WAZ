@@ -71,12 +71,16 @@ class FakeSyncStore : SyncStore {
         items.clear(); items.putAll(stagedItems)
         topics.clear(); topics.putAll(stagedTopics)
         plan.media.forEach { media[it.mediaId] = it }
+        plan.deletedMediaIds.forEach { media.remove(it) }
         reposts = reposts + plan.reposts.map { it.eventId }
         nextId = id
         state = plan.newState
     }
 
     override suspend fun recordAttempt(state: ContentSyncStateEntity) { this.state = state }
+
+    val deletedFiles = mutableListOf<String>()
+    override suspend fun deleteCachedFiles(paths: List<String>) { deletedFiles += paths }
 }
 
 class ContentSyncTest {

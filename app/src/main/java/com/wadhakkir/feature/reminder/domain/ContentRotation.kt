@@ -329,6 +329,12 @@ object DeliveryQueue {
     fun applyGates(candidates: List<RotationCandidate>, queue: Map<String, Long>): List<RotationCandidate> =
         candidates.map { c -> queue[c.dedupeKey]?.let { c.copy(notBeforeMs = it) } ?: c }
 
+    /** The queue without any key of [postIds] (plain key or "postId#repostEvent"). */
+    fun without(queue: Map<String, Long>, postIds: Collection<String>): Map<String, Long> {
+        val ids = postIds.toSet()
+        return queue.filterKeys { key -> key.substringBefore('#') !in ids }
+    }
+
     /** Drop entries whose release time has passed; they no longer gate anything. */
     fun prune(queue: Map<String, Long>, nowMs: Long): Map<String, Long> =
         queue.filterValues { it > nowMs }

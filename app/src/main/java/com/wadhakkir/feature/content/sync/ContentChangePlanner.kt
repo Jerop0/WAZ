@@ -18,6 +18,10 @@ data class PlanResult(
     val plan: ContentWritePlan,
     /** New eligible posts and explicit reposts; they feed the deferred notification queue. */
     val freshKeys: List<String>,
+    /** Stable post ids hidden or deleted by this change set: their pending queue entries are dropped. */
+    val removedPostIds: List<String> = emptyList(),
+    /** Cached media files no longer referenced by any remaining media row; deleted after the commit. */
+    val obsoleteFiles: List<String> = emptyList(),
 )
 
 /**
@@ -44,6 +48,9 @@ object ContentChangePlanner {
         val reposts = LinkedHashMap<String, ContentRepostEntity>()
         val media = LinkedHashMap<String, ContentMediaEntity>()
         val fresh = LinkedHashSet<String>()
+        val removed = LinkedHashSet<String>()
+        val deletedPosts = LinkedHashSet<String>()
+        val deletedMedia = LinkedHashSet<String>()
 
         fun current(id: String): ContentItemEntity? = items[id] ?: existingItems[id]
 
@@ -57,7 +64,7 @@ object ContentChangePlanner {
                         // A bundled row (no remote id yet) with the same legacy id is adopted, never duplicated.
                         val before = current(p.postId)
                             ?: p.legacyLocalId?.let { legacyItems[it] }?.takeIf { it.remoteId == null }
-                        if (before != null && p.postRevision < before.postRevision) continue // stale
+                        if (before != null && isStale(before, p.postRevision)) continue
                         val row = toItem(p, before)
                         items[p.postId] = row
                         val wasHidden = before == null || before.status == ContentStatus.ARCHIVED
@@ -65,7 +72,25 @@ object ContentChangePlanner {
                     }
                     Operation.TOMBSTONE -> {
                         val before = current(change.entityId) ?: continue // nothing local to hide
-                        items[change.entityId] = before.copy(status = ContentStatus.ARCHIVED, notifyEligible = false)
+                        val permanent = (change.payload as? RemoteTombstone)?.isPermanent == true
+                        // The tombstone's revision is remembered, so a replayed or cached older upsert
+                        // can never bring the post back; only a genuinely newer revision restores it.
+                        val revision = maxOf(before.postRevision, change.entityRevision)
+                        items[change.entityId] = if (permanent || before.status == ContentStatus.DELETED) {
+                            deletedPosts += change.entityId
+                            before.copy(
+                                status = ContentStatus.DELETED, notifyEligible = false, postRevision = revision,
+                                // Deleted content is not kept on the device: only the identity remains.
+                                titleAr = "", bodyAr = null, authorAr = null, sourceAr = null, referenceAr = null,
+                                gradeAr = null, videoUrl = null, thumbnailUrl = null, videoSha256 = null,
+                                videoSizeBytes = null, checksum = null,
+                            )
+                        } else {
+                            before.copy(status = ContentStatus.ARCHIVED, notifyEligible = false, postRevision = revision)
+                        }
+                        val ids = setOf(before.stablePostId, change.entityId)
+                        fresh.removeAll { key -> ids.any { key == it || key.startsWith("$it#") } }
+                        removed += ids
                     }
                     else -> throw InvalidChangeSetException("post: unknown operation ${change.operation}")
                 }
@@ -102,6 +127,11 @@ object ContentChangePlanner {
                     fresh += DeliveryRecord.keyOf(r.postId, r.eventId)
                 }
                 EntityType.MEDIA -> {
+                    if (change.operation == Operation.TOMBSTONE) {
+                        deletedMedia += change.entityId
+                        media.remove(change.entityId)
+                        continue
+                    }
                     if (change.operation != Operation.UPSERT) continue
                     val m = change.payload as? RemoteMedia
                         ?: throw InvalidChangeSetException("media ${change.entityId}: missing payload")
@@ -120,6 +150,13 @@ object ContentChangePlanner {
             }
         }
 
+        // A permanently deleted post takes its media rows with it (the server deletes unshared files).
+        val allMedia = existingMedia + media
+        allMedia.values.filter { it.postId in deletedPosts }.forEach { deletedMedia += it.mediaId }
+        deletedMedia.forEach { media.remove(it) }
+        val remainingPaths = allMedia.values.filter { it.mediaId !in deletedMedia }.mapNotNull { it.localPath }.toSet()
+        val obsolete = deletedMedia.mapNotNull { existingMedia[it]?.localPath }.filter { it !in remainingPaths }.distinct()
+
         val plan = ContentWritePlan(
             topics = topics.values.toList(),
             items = items.values.toList(),
@@ -129,8 +166,19 @@ object ContentChangePlanner {
             newState = ContentSyncStateEntity(
                 id = 1, revision = set.revision, lastCheckedAtMs = nowMs, lastSuccessAtMs = nowMs, lastError = null,
             ),
+            deletedMediaIds = deletedMedia.filter { it in existingMedia }.toList(),
         )
-        return PlanResult(plan, fresh.toList())
+        return PlanResult(plan, fresh.toList(), removed.toList(), obsolete)
+    }
+
+    /**
+     * An upsert is ignored when it is older than the local copy, when it does not move past a hidden
+     * (archived / unpublished) copy's tombstone revision, and always for a permanently deleted post.
+     */
+    internal fun isStale(local: ContentItemEntity, incomingRevision: Int): Boolean = when (local.status) {
+        ContentStatus.DELETED -> true
+        ContentStatus.ARCHIVED -> incomingRevision <= local.postRevision
+        else -> incomingRevision < local.postRevision
     }
 
     private fun validate(set: ChangeSet, localRevision: Long) {

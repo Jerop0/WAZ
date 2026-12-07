@@ -120,7 +120,7 @@ class NotificationHistoryStore(context: Context) {
         store.edit { it[K.COOLDOWN] = hours.coerceIn(0, 72) }
     }
 
-    private companion object {
+    companion object {
         const val MAX_HISTORY = 400
     }
 }
