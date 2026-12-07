@@ -14,6 +14,7 @@ import com.wadhakkir.feature.content.sync.Operation
 import com.wadhakkir.feature.content.sync.RemotePost
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import com.wadhakkir.feature.content.sync.RemoteTombstone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -226,9 +227,22 @@ class MediaCacheAndJsonTest {
         assertEquals(2, post.postRevision)
         assertNull(post.expiresAtMs)
         assertEquals(Operation.TOMBSTONE, set.changes[1].operation)
-        assertNull(set.changes[1].payload)
+        // Contract (schemaVersion 1): every tombstone parses to RemoteTombstone; a null/absent payload
+        // means an archive (not permanent), {"reason":"deleted"} a permanent deletion.
+        val tomb = set.changes[1].payload as RemoteTombstone
+        assertNull(tomb.reason)
+        assertFalse(tomb.isPermanent)
         assertEquals(EntityType.REPOST, set.changes[2].entityType)
         assertNull(set.changes[3].payload)
+    }
+
+    @Test
+    fun permanentDeletionTombstoneCarriesItsReason() {
+        val set = ContentJson.parseChangeSet(
+            """{"schemaVersion":1,"since":0,"revision":1,"hasMore":false,"changes":[
+              {"revision":1,"entityType":"post","entityId":"p9","operation":"tombstone","entityRevision":3,"checksum":null,"payload":{"reason":"deleted"}}]}""",
+        )
+        assertTrue((set.changes[0].payload as RemoteTombstone).isPermanent)
     }
 
     @Test
