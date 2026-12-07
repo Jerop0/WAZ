@@ -173,6 +173,16 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 - "… (ثلاث مرات إذا أمسى)" was in the morning list → removed from morning (kept in evening).
 `AdhkarAssetTest` guards these rules. The full Hisn al-Muslim corpus is still the 64-record subset.
 
+### Hadith provenance (T7)
+- Room v20 → v21 (`MIGRATION_20_21`, non-destructive): `hadithKey`, `isnadAr`, `bookAr`, `chapterAr`, `takhrijAr`,
+  `graderAr`, `gradingReferenceAr`, `variantGroupId`, `verificationStatus` (default UNVERIFIED), `verifiedAt`, `reviewer`.
+  Bundled Forty-Hadith rows get `nawawi40-N` / `qudsi40-N` keys; nothing is marked verified.
+- Detail screen shows an "التوثيق" block: source (collection/book/chapter/number), narrator, isnad or
+  "الإسناد الكامل غير متوفر في المصدر المعتمد", takhrij, and "لم يتم التحقق من درجة الحديث" unless the row is
+  VERIFIED with a named grader (a source's own grade text is shown separately, labelled as such).
+- Current data: 82 hadith (Nawawi 40 + Qudsi 40), all UNVERIFIED, no grades, no isnad. Grading/isnad research
+  (Dorar API needs an access request) is content work, not done.
+
 ### Task list
 | ID | Task | Status |
 |---|---|---|
@@ -182,7 +192,7 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 | T4 | Overlay post viewer | IMPLEMENTED (geometry JVM-tested; overlay/video/drag DEVICE NOT VERIFIED) |
 | T5 | 604-page Mushaf | TODO |
 | T6 | Full Hisn al-Muslim | TODO |
-| T7 | Hadith provenance | TODO |
+| T7 | Hadith provenance | IMPLEMENTED (schema, migration, UI; JVM + emulator tests written) — data verification BLOCKED on content review / Dorar API access |
 | T8 | Dashboard redesign + 3-field editor | TODO |
 | T9 | Sync/versioning/media cache | TODO |
 | T10 | Migrations, tests, docs | IN PROGRESS |

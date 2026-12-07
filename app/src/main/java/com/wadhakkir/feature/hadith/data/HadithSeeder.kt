@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.hadith.data
 
 import android.content.Context
+import com.wadhakkir.feature.hadith.domain.HadithProvenance
 import org.json.JSONArray
 
 /**
@@ -30,6 +31,7 @@ class HadithSeeder(context: Context, private val repository: HadithRepository) {
                 gradeAr = if (o.isNull("gradeAr")) null else o.optString("gradeAr").ifEmpty { null },
                 narratorAr = if (o.isNull("narratorAr")) null else o.optString("narratorAr").ifEmpty { null },
                 sourceAr = o.optString("sourceAr").ifEmpty { null },
+                hadithKey = HadithProvenance.keyOf(o.getString("collectionAr"), o.optString("numberAr").ifEmpty { null }),
             )
         }
     }

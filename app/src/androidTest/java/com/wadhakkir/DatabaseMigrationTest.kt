@@ -172,7 +172,44 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(20, db.openHelper.readableDatabase.version)
+            assertEquals(21, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * v20 -> v21 (hadith provenance) on a real v20 file that already holds hadith rows: the rows keep
+     * their text and ids, receive their stable source key, and are UNVERIFIED (never auto-verified).
+     */
+    @Test
+    fun v20HadithRows_surviveProvenanceMigration_unverified() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(20) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        val w = helper.writableDatabase
+        w.execSQL("INSERT INTO hadith (id, collectionAr, numberAr, textAr, gradeAr) VALUES (5, 'الأربعون النووية', '7', 'نص الحديث', NULL)")
+        w.execSQL("INSERT INTO hadith (id, collectionAr, numberAr, textAr, gradeAr) VALUES (6, 'مجموعة أخرى', '1', 'نص آخر', 'صحيح')")
+        helper.close()
+
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val rows = db.hadithDao().all().associateBy { it.id }
+            assertEquals("نص الحديث", rows.getValue(5).textAr)
+            assertEquals("nawawi40-7", rows.getValue(5).hadithKey)
+            assertNull(rows.getValue(6).hadithKey)
+            assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
+            assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
+            assertEquals(21, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -183,7 +220,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(20, db.openHelper.readableDatabase.version)
+            assertEquals(21, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

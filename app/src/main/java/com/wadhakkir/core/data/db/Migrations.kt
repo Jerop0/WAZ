@@ -415,10 +415,33 @@ val MIGRATION_19_20 = object : Migration(19, 20) {
 }
 
 /** All migrations, in order, for the database builder. */
+/**
+ * v21: hadith provenance. Adds nullable source fields and a verification status (default
+ * UNVERIFIED, so no existing row is ever presented as verified). Existing rows keep their text,
+ * grade and ids; bundled Forty-Hadith rows receive their stable source-derived key.
+ */
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (col in listOf(
+            "hadithKey", "isnadAr", "bookAr", "chapterAr", "takhrijAr", "graderAr",
+            "gradingReferenceAr", "variantGroupId", "verifiedAt", "reviewer",
+        )) {
+            db.execSQL("ALTER TABLE `hadith` ADD COLUMN `$col` TEXT")
+        }
+        db.execSQL("ALTER TABLE `hadith` ADD COLUMN `verificationStatus` TEXT NOT NULL DEFAULT 'UNVERIFIED'")
+        db.execSQL(
+            "UPDATE `hadith` SET `hadithKey` = CASE `collectionAr` " +
+                "WHEN 'الأربعون النووية' THEN 'nawawi40-' || `numberAr` " +
+                "WHEN 'الأربعون القدسية' THEN 'qudsi40-' || `numberAr` END " +
+                "WHERE `hadithKey` IS NULL AND `numberAr` IS NOT NULL",
+        )
+    }
+}
+
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-    MIGRATION_18_19, MIGRATION_19_20,
+    MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
 )

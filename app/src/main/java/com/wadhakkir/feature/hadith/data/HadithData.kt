@@ -24,7 +24,31 @@ data class HadithEntity(
     val topicId: String? = null,   // optional link to a content topic
     val sourceAr: String? = null,
     val explanationAr: String? = null, // approved explanation only
+    // --- provenance (v21). Every field is copied from a named source; null means "not available". ---
+    /** Stable, source-derived id (e.g. "nawawi40-1"); survives re-seeding and server sync. */
+    val hadithKey: String? = null,
+    /** Full chain of narration, ONLY when the selected source provides it. Never reconstructed. */
+    val isnadAr: String? = null,
+    val bookAr: String? = null,
+    val chapterAr: String? = null,
+    /** Other source references (takhrij), as written by the source. */
+    val takhrijAr: String? = null,
+    /** Scholar who graded THIS narration; required for a grade to be shown as verified. */
+    val graderAr: String? = null,
+    /** Exact reference of the grading (book, volume/page or number). */
+    val gradingReferenceAr: String? = null,
+    /** Narrations sharing a variant group are distinct wordings; never merged. */
+    val variantGroupId: String? = null,
+    /** VERIFIED only after a reviewer checked text, source, grade and grader against the source. */
+    val verificationStatus: String = HadithVerification.UNVERIFIED,
+    val verifiedAt: String? = null,
+    val reviewer: String? = null,
 )
+
+object HadithVerification {
+    const val UNVERIFIED = "UNVERIFIED"
+    const val VERIFIED = "VERIFIED"
+}
 
 @Dao
 abstract class HadithDao {

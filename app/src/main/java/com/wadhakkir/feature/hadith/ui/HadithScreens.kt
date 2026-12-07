@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.hadith.ui
 
+import com.wadhakkir.feature.hadith.domain.HadithProvenance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -94,7 +95,8 @@ fun HadithListScreen(viewModel: HadithListViewModel, onBack: () -> Unit, onOpen:
                 WaCard(modifier = Modifier.clickable { onOpen(h.id) }) {
                     Text(h.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, maxLines = 3)
                     Spacer(Modifier.height(WaTheme.spacing.xs))
-                    val meta = listOfNotNull(h.collectionAr, h.numberAr, h.gradeAr).joinToString(" · ")
+                    val grade = if (HadithProvenance.isGradeVerified(h)) h.gradeAr else HadithProvenance.GRADE_UNVERIFIED
+                    val meta = listOfNotNull(h.collectionAr, h.numberAr, grade).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
                 }
             }
@@ -120,17 +122,13 @@ fun HadithDetailScreen(viewModel: HadithDetailViewModel, onBack: () -> Unit) {
         ) {
             // Long-form narration reads as regular body text (not semibold) for comfort.
             WaCard { Text(hadith.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
-            val meta = listOfNotNull(
-                hadith.collectionAr.let { "المصدر: $it" },
-                hadith.numberAr?.let { "الرقم: $it" },
-                hadith.gradeAr?.let { "الدرجة: $it" },
-                hadith.narratorAr?.let { "الراوي: $it" },
-                hadith.sourceAr?.let { "المرجع: $it" },
-            )
+            // Provenance: source, narrator, isnad, takhrij and grade — each stated or marked unavailable.
             WaCard {
-                meta.forEachIndexed { i, line ->
-                    if (i > 0) Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                Text("التوثيق", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+                HadithProvenance.lines(hadith).forEach { line ->
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    Text(line.label, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                    Text(line.value, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textPrimary)
                 }
             }
             if (!hadith.explanationAr.isNullOrBlank()) {
