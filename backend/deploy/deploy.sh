@@ -16,4 +16,6 @@ WADHAKKIR_ENV="$ENV_FILE" php "$REL/bin/migrate.php"
 ln -sfn "$REL" "$ROOT/app.next" && mv -Tf "$ROOT/app.next" "$ROOT/app"   # atomic switch
 # Keep the 5 most recent releases for rollback; older ones are removed.
 ls -1dt "$ROOT"/releases/* | tail -n +6 | xargs -r rm -rf
-echo "deployed $STAMP -> $ROOT/app (not publicly served until the nginx block is installed)"
+echo "deployed $STAMP -> $ROOT/app"
+echo "NEXT: gracefully reload PHP-FPM (systemctl reload php7.4-fpm) - running FPM workers keep the previous"
+echo "      release resolved through the 'app' symlink (OPcache/realpath cache) until they are reloaded."
