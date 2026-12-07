@@ -62,6 +62,16 @@ class WaDhakkirApp : Application() {
                 p.edit().putBoolean("posts_only_general_stream", true).apply()
             }
         }
+        // The Mushaf now ships inside the APK: remove a copy an earlier build may have downloaded, and its job.
+        getSharedPreferences("release_migrations", MODE_PRIVATE).let { p ->
+            if (!p.getBoolean("mushaf_bundled", false)) {
+                runCatching {
+                    androidx.work.WorkManager.getInstance(this).cancelUniqueWork("mushaf_package_download")
+                    java.io.File(filesDir, "mushaf").deleteRecursively()
+                }
+                p.edit().putBoolean("mushaf_bundled", true).apply()
+            }
+        }
         ReminderDependencies.generalStream = container.generalStream
         ReminderDependencies.presenter = container.reminderPresenter
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.

@@ -252,19 +252,20 @@ or bundled Quran text in the app. Full source and verification report: `docs/MUS
   (rasterised from the vectors; no crop, no edit, no upscaling), 101.6 MB in total. The page index
   (page → first ayah, sura and juz starts) is derived from and verified against the official page
   images. It deliberately does not use Tanzil's page index, which differs from this edition on 25 pages.
-- **First use:** المزيد → القرآن offers a one-time download of all 604 pages. The download respects
-  the Wi-Fi-only media setting, shows progress and remaining size, resumes after interruption, keeps
-  verified pages on retry, checks free space first and does not repeat a verified install. Every page
-  must match the SHA-256 in the manifest **bundled in the APK** (`assets/quran/mushaf_manifest.json`),
-  so the server cannot substitute content.
-- **Offline-ready** only after all 604 pages verify. After that, reading needs no network. Bundling
-  the pages in the APK was rejected: it would add about 102 MB.
+- **Packaged in the app (no download):** all 604 pages ship in the APK under `assets/mushaf/pages/`
+  (101.6 MB of WebP, already compressed; the app's other assets and resources are about 8 MB). The
+  Quran opens offline immediately after installation and there is no download prompt. A unit test
+  checks every packaged page against the SHA-256 in the bundled manifest
+  (`assets/quran/mushaf_manifest.json`); the APK signature protects them on the device. A copy
+  downloaded by an earlier build is deleted on first launch. The `/api/v1/mushaf/...` endpoint is no
+  longer used by the app.
 - **Reader:** full official pages, right-to-left swipe, page/sura/juz display and navigation, page
   bookmarks, last page restored, pinch and double-tap zoom, and controls hidden until tapped.
 - **Kept user data:** old ayah bookmarks are shown on their verified page and the old last-read ayah
   is moved to its page. The `quran_ayah` text table is dropped in database v22.
 - **Updating the package:** see `docs/MUSHAF_VERIFICATION.md` §8 (build with the published hash →
-  verify with `--write-index` → publish → update the pinned manifest in the app).
+  verify with `--write-index` → copy `pages/` to `app/src/main/assets/mushaf/pages/` and `manifest.json`
+  to `app/src/main/assets/quran/mushaf_manifest.json`).
 
 ### Dashboard setup
 

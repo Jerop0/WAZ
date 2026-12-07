@@ -28,7 +28,7 @@ Mushaf may be used free of charge for personal and institutional work, printing,
 technical or programming errors arising from use. The Quran text itself is never modified (cf. the
 republished licence at https://github.com/MushafAlMadinahVector/MushafAlMadinahVector/blob/main/LICENSE).
 
-**Attribution shown in the app** (download screen and «المصدر» in the reader):
+**Attribution shown in the app** («المصدر» in the reader, and the screen shown if the package were ever incomplete):
 «مصحف المدينة النبوية — مجمع الملك فهد لطباعة المصحف الشريف، المدينة المنورة، رواية حفص عن عاصم.» It also
 states that the app is not affiliated with and does not represent the Complex.
 
@@ -90,17 +90,18 @@ longer exist.
 
 ## 5. Delivery and offline status
 
+Since 2026-12-07 (owner decision) the package ships **inside the APK**: `app/src/main/assets/mushaf/pages/001..604.webp`
+(101,649,884 bytes), plus the verified manifest. Nothing is downloaded on the device.
+
 | Check | Status |
 |---|---|
-| Package staged on the VPS (`/srv/wadhakkir/mushaf/<edition>/`, outside the web root, read-only API) | DONE |
-| Backend release with `GET /api/v1/mushaf/{edition}/manifest` and `/pages/NNN.webp` deployed | DEPLOYED |
-| All 604 pages downloaded over the public HTTPS URL and matched against the hashes pinned in the APK | VERIFIED (server side, scripted) |
-| Android install: downloads all 604 pages, verifies each against the pinned manifest, resumes, then marks offline-ready | IMPLEMENTED, JVM-TESTED — CI pending |
-| Reading all pages on a phone with the network disabled | **NOT VERIFIED — requires the phone check** |
+| 604 packaged pages byte-identical to the verified manifest (`MushafPackagedAssetsTest`) | TEST WRITTEN — CI pending |
+| App opens the Mushaf from assets; no download prompt; incomplete package reported honestly | IMPLEMENTED |
+| Copy downloaded by an earlier build deleted on first launch | IMPLEMENTED |
+| Reading on a phone in airplane mode right after installation | **NOT VERIFIED — requires the phone check** |
 
-The Mushaf must **not** be called fully offline on a device until the phone check is done: install,
-let all 604 pages verify, enable airplane mode, then open and turn pages, including 1, 2, 187, 342
-and 604.
+Phone check: install the APK, enable airplane mode before opening the app, open المزيد → القرآن, and turn
+pages 1, 2, 187, 342 and 604.
 
 ## 6. User data
 
@@ -115,7 +116,7 @@ if the Mushaf has no position yet. Page bookmarks and preferred-ayah notificatio
 - **Decoding:** only the visible page and one neighbour on each side are composed. Pages are decoded
   on `Dispatchers.IO` at their native 1440 px (sharp when zoomed) into an LRU bounded by bytes
   (≤ 1/8 of the heap, at most 64 MB, roughly 5 pages).
-- **Downloading:** download and verification run in WorkManager and never on the main thread.
+- **No download:** pages are read from the APK assets; decoding never runs on the main thread.
 - **Gestures:** pinch / double-tap zoom up to 5×; while zoomed the pager is locked and one finger pans.
 - **Page direction:** the layout direction is forced right-to-left, so page N+1 lies to the left and
   the reader swipes rightwards to advance.
@@ -129,7 +130,6 @@ Device memory, smoothness and page-turn feel are **NOT VERIFIED** and need the p
 3. `verify_mushaf_package.py OUT/<new-edition> --write-index --sheets SHEETS`; it must report PASS.
    Then review the sheets: the opening pages, the 30 juz ornaments, and every page that differs from
    Tanzil.
-4. Copy `pages/`, `manifest.json` and `verification.json` to `/srv/wadhakkir/mushaf/<new-edition>/`.
-5. Replace `app/src/main/assets/quran/mushaf_manifest.json` with the new manifest and update
-   `MushafIndexTest`. The app pins the edition, so a new edition reaches users only through an app
-   update. It then downloads the new pages once and removes the old edition's folder.
+4. Keep `pages/`, `manifest.json` and `verification.json` with the official archive on the staging server.
+5. Replace `app/src/main/assets/mushaf/pages/` and `app/src/main/assets/quran/mushaf_manifest.json`
+   with the new files and update `MushafIndexTest`. A new edition reaches users with the app update.

@@ -133,23 +133,12 @@ class AppContainer(context: Context) {
         context.applicationContext.assets.open(com.wadhakkir.feature.quran.domain.MushafIndex.ASSET_PATH)
             .bufferedReader().use { it.readText() }
     }
-    private val mushafManifestSha256: String by lazy {
-        com.wadhakkir.feature.content.sync.ContentChecksum.sha256Hex(mushafManifestJson)
-    }
     val mushafIndex: com.wadhakkir.feature.quran.domain.MushafIndex by lazy {
         com.wadhakkir.feature.quran.domain.MushafIndex.parse(mushafManifestJson)
     }
-    val mushafStore: com.wadhakkir.feature.quran.data.MushafPackageStore =
-        com.wadhakkir.feature.quran.data.MushafPackageStore(
-            root = File(context.applicationContext.filesDir, "mushaf"),
-            indexProvider = { mushafIndex },
-            manifestSha256 = { mushafManifestSha256 },
-        )
-    val mushafInstaller: com.wadhakkir.feature.quran.data.MushafInstaller = com.wadhakkir.feature.quran.data.MushafInstaller(
-        store = mushafStore,
-        baseUrl = com.wadhakkir.feature.content.sync.ContentApiConfig.BASE_URL,
-        fetcher = com.wadhakkir.feature.content.sync.HttpMediaFetcher(),
-    )
+    /** The 604 official pages packaged in the APK (assets/mushaf/pages). */
+    val mushafPages: com.wadhakkir.feature.quran.data.MushafPages =
+        com.wadhakkir.feature.quran.data.MushafPages(context.applicationContext.assets) { mushafIndex }
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 

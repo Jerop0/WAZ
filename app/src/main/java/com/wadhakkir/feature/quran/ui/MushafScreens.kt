@@ -29,8 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
@@ -73,18 +71,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.designsystem.component.WaCard
-import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.quran.data.MushafDownloadWorker
-import com.wadhakkir.feature.quran.data.MushafFailure
-import com.wadhakkir.feature.quran.data.MushafInstallState
-import com.wadhakkir.feature.quran.data.MushafPackageStore
+import com.wadhakkir.feature.quran.data.MushafPages
 import com.wadhakkir.feature.quran.data.MushafPrefs
 import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
 import com.wadhakkir.feature.quran.data.QuranTextRepository
@@ -105,24 +97,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-
-data class MushafDownloadProgress(
-    val running: Boolean,
-    val verifiedPages: Int,
-    val totalPages: Int,
-    val verifiedBytes: Long,
-    val totalBytes: Long,
-    val failure: MushafFailure?,
-    val neededBytes: Long,
-)
 
 /** A bookmark row of the picker: an official page bookmark or a legacy ayah bookmark placed on its page. */
 data class MushafBookmarkRow(val label: String, val page: Int?)
 
 class MushafViewModel(
     app: Application,
-    private val store: MushafPackageStore,
+    private val pages: MushafPages,
     private val prefs: MushafPrefs,
     text: QuranTextRepository,
     legacyBookmarkRepository: QuranBookmarkRepository,
@@ -132,15 +113,14 @@ class MushafViewModel(
     /** Sura (and ayah) requested by a deep link (daily ayah, legacy links); placed on its verified page. */
     private val requestedSura: Int? = null,
     private val requestedAyah: Int = 1,
-    private val unmeteredOnly: suspend () -> Boolean,
 ) : AndroidViewModel(app) {
 
     private val _index = MutableStateFlow<MushafIndex?>(null)
     val index: StateFlow<MushafIndex?> = _index.asStateFlow()
 
-    private val _install = MutableStateFlow<MushafInstallState?>(null)
-    /** null while the on-disk check runs (off the main thread). */
-    val install: StateFlow<MushafInstallState?> = _install.asStateFlow()
+    private val _missing = MutableStateFlow<List<Int>?>(null)
+    /** Pages missing from the installed package: null while checking, empty when complete. */
+    val missing: StateFlow<List<Int>?> = _missing.asStateFlow()
 
     private val _startPage = MutableStateFlow<Int?>(null)
     /** Page the reader opens at, resolved once: deep link, else last read (incl. migrated legacy position), else 1. */
@@ -156,42 +136,12 @@ class MushafViewModel(
         rows.map { MushafLegacyMapping.place(LegacyAyahRef(it.surah, it.ayah), idx) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val progress: StateFlow<MushafDownloadProgress> = WorkManager.getInstance(app)
-        .getWorkInfosForUniqueWorkFlow(MushafDownloadWorker.UNIQUE)
-        .map { infos ->
-            val info = infos.firstOrNull()
-            val running = info?.state == WorkInfo.State.RUNNING || info?.state == WorkInfo.State.ENQUEUED
-            val failed = info?.state == WorkInfo.State.FAILED
-            MushafDownloadProgress(
-                running = running,
-                verifiedPages = info?.progress?.getInt(MushafDownloadWorker.KEY_DONE, 0) ?: 0,
-                totalPages = info?.progress?.getInt(MushafDownloadWorker.KEY_TOTAL, MushafIndex.PAGE_COUNT) ?: MushafIndex.PAGE_COUNT,
-                verifiedBytes = info?.progress?.getLong(MushafDownloadWorker.KEY_BYTES_DONE, 0L) ?: 0L,
-                totalBytes = info?.progress?.getLong(MushafDownloadWorker.KEY_BYTES_TOTAL, 0L) ?: 0L,
-                failure = if (failed) {
-                    MushafFailure.entries.firstOrNull { it.name == info?.outputData?.getString(MushafDownloadWorker.KEY_ERROR) }
-                        ?: MushafFailure.NETWORK
-                } else {
-                    null
-                },
-                neededBytes = info?.outputData?.getLong(MushafDownloadWorker.KEY_NEEDED_BYTES, 0L) ?: 0L,
-            )
-        }
-        .stateIn(
-            viewModelScope, SharingStarted.WhileSubscribed(5_000),
-            MushafDownloadProgress(false, 0, MushafIndex.PAGE_COUNT, 0, 0, null, 0),
-        )
-
     init {
         viewModelScope.launch {
-            val idx = withContext(Dispatchers.IO) { store.index }
+            val idx = withContext(Dispatchers.IO) { pages.index }
             _index.value = idx
             _startPage.value = resolveStartPage(idx)
-            refresh()
-        }
-        // Re-check the package when a download stops.
-        viewModelScope.launch {
-            progress.map { it.running }.distinctUntilChanged().collect { running -> if (!running && _index.value != null) refresh() }
+            _missing.value = withContext(Dispatchers.IO) { pages.missingPages() }
         }
     }
 
@@ -205,114 +155,40 @@ class MushafViewModel(
         return (requestedPage ?: fromAyah ?: prefs.lastPageOnce() ?: 1).coerceIn(1, idx.pageCount)
     }
 
-    fun refresh() {
-        viewModelScope.launch { _install.value = withContext(Dispatchers.IO) { store.state() } }
-    }
-
-    fun download() {
-        viewModelScope.launch { MushafDownloadWorker.start(getApplication(), unmeteredOnly()) }
-    }
-
-    suspend fun wifiOnly(): Boolean = unmeteredOnly()
-
     fun setLastPage(page: Int) { viewModelScope.launch { prefs.setLastPage(page) } }
     fun toggleBookmark(page: Int) { viewModelScope.launch { prefs.toggleBookmark(page) } }
-    fun pageFile(page: Int): File = store.pageFile(page)
+    fun openPage(page: Int): java.io.InputStream = pages.open(page)
 }
 
 /**
- * The Quran in WADHAKKIR: the official Madinah Mushaf (KFGQPC, Hafs) page images, read offline. Until all
- * 604 pages are installed and verified, only the one-time download is offered; there is no other Quran
- * presentation in the app.
+ * The Quran in WADHAKKIR: the official Madinah Mushaf (KFGQPC, Hafs) page images, packaged in the app
+ * and readable offline from the first launch. There is no download step and no other Quran presentation.
  */
 @Composable
 fun MushafScreen(viewModel: MushafViewModel, onBack: () -> Unit) {
-    val install by viewModel.install.collectAsStateWithLifecycle()
-    val start by viewModel.startPage.collectAsStateWithLifecycle()
-    val s = install
-    val page = start
-    when {
-        s is MushafInstallState.Installed && page != null -> MushafReader(viewModel, s.index, page, onBack)
-        s is MushafInstallState.NotInstalled -> MushafDownloadScreen(viewModel, s, onBack)
-        else -> WaScreen(title = "المصحف", onBack = onBack) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        }
-    }
-}
-
-private fun megabytes(bytes: Long): String = WaDates.formatNumber(((bytes + 999_999) / 1_000_000).coerceAtLeast(0))
-
-@Composable
-private fun MushafDownloadScreen(viewModel: MushafViewModel, state: MushafInstallState.NotInstalled, onBack: () -> Unit) {
-    val progress by viewModel.progress.collectAsStateWithLifecycle()
     val index by viewModel.index.collectAsStateWithLifecycle()
-    val wifiOnly by produceState(initialValue = false) { value = viewModel.wifiOnly() }
-    val total = index?.totalBytes ?: 0L
-    WaScreen(title = "المصحف", onBack = onBack) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(WaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
-            WaCard {
-                Text("مصحف المدينة النبوية — رواية حفص عن عاصم", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-                Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text(
-                    "صفحات المصحف الرسمية (٦٠٤ صفحات) كما نشرها مجمع الملك فهد لطباعة المصحف الشريف، دون أي تعديل. " +
-                        "تُنزَّل مرة واحدة (نحو ${megabytes(total)} ميغابايت) ثم تُقرأ دون اتصال بالإنترنت، " +
-                        "ويُتحقَّق من كل صفحة ببصمتها قبل اعتمادها.",
-                    style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
-                )
-                Spacer(Modifier.height(WaTheme.spacing.md))
-                if (progress.running) {
-                    val done = progress.verifiedPages
-                    val remaining = (progress.totalBytes - progress.verifiedBytes).takeIf { progress.totalBytes > 0 } ?: state.remainingBytes
+    val start by viewModel.startPage.collectAsStateWithLifecycle()
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    val idx = index
+    val page = start
+    val gaps = missing
+    when {
+        idx != null && page != null && gaps != null && gaps.isEmpty() -> MushafReader(viewModel, idx, page, onBack)
+        gaps != null && gaps.isNotEmpty() -> WaScreen(title = "المصحف", onBack = onBack) { padding ->
+            // Only possible with a broken build: say so instead of showing an incomplete Mushaf.
+            Column(Modifier.fillMaxSize().padding(padding).padding(WaTheme.spacing.md)) {
+                WaCard {
                     Text(
-                        "جارٍ التنزيل والتحقق: ${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(progress.totalPages.toLong())} صفحة",
-                        style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textPrimary,
-                    )
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    LinearProgressIndicator(
-                        progress = { if (progress.totalPages > 0) done / progress.totalPages.toFloat() else 0f },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text("المتبقي نحو ${megabytes(remaining)} ميغابايت", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-                    if (wifiOnly) {
-                        Text("ينتظر التنزيل شبكة Wi-Fi حسب إعداد تنزيل الوسائط.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-                    }
-                } else {
-                    if (state.presentPages > 0) {
-                        Text(
-                            "اكتمل ${WaDates.formatNumber(state.presentPages.toLong())} من ${WaDates.formatNumber(state.totalPages.toLong())} صفحة " +
-                                "(المتبقي نحو ${megabytes(state.remainingBytes)} ميغابايت). لن يُعدّ المصحف متاحًا دون اتصال حتى تكتمل كل الصفحات.",
-                            style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-                        )
-                        Spacer(Modifier.height(WaTheme.spacing.sm))
-                    }
-                    when (progress.failure) {
-                        MushafFailure.STORAGE -> Text(
-                            "لا توجد مساحة كافية. يلزم نحو ${megabytes(progress.neededBytes)} ميغابايت متاحة؛ حرّر بعض المساحة ثم أعد المحاولة.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                        )
-                        null -> Unit
-                        else -> Text(
-                            "تعذّر إكمال التنزيل. الصفحات المكتملة محفوظة، وستُستكمل البقية عند إعادة المحاولة.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    if (progress.failure != null) Spacer(Modifier.height(WaTheme.spacing.sm))
-                    WaPrimaryButton(
-                        text = when {
-                            progress.failure != null -> "إعادة المحاولة"
-                            state.presentPages > 0 -> "متابعة التنزيل"
-                            else -> "تنزيل المصحف للقراءة دون اتصال"
-                        },
-                        onClick = viewModel::download,
-                        modifier = Modifier.fillMaxWidth(),
+                        "ملفات المصحف في هذه النسخة من التطبيق غير مكتملة (${WaDates.formatNumber(gaps.size.toLong())} صفحة). أعد تثبيت التطبيق.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
                     )
                 }
+                Spacer(Modifier.height(WaTheme.spacing.md))
+                SourceNotice()
             }
-            SourceNotice()
+        }
+        else -> WaScreen(title = "المصحف", onBack = onBack) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
     }
 }
@@ -373,7 +249,7 @@ private fun MushafReader(viewModel: MushafViewModel, index: MushafIndex, startPa
             ) { i ->
                 val current = i == pager.currentPage
                 MushafPage(
-                    file = viewModel.pageFile(i + 1),
+                    open = { viewModel.openPage(i + 1) },
                     page = i + 1,
                     cache = cache,
                     zoom = if (current) zoom else 1f,
@@ -497,7 +373,7 @@ private fun PickerDialog(title: String, rows: List<MushafBookmarkRow>, onPick: (
  */
 @Composable
 private fun MushafPage(
-    file: File,
+    open: () -> java.io.InputStream,
     page: Int,
     cache: PageBitmapCache,
     zoom: Float,
@@ -514,7 +390,7 @@ private fun MushafPage(
         val transform by rememberUpdatedState(onTransform)
         val tap by rememberUpdatedState(onTap)
         val bitmap by produceState<Bitmap?>(initialValue = cache.get(page), page) {
-            if (value == null) value = withContext(Dispatchers.IO) { decode(file) }?.also { cache.put(page, it) }
+            if (value == null) value = withContext(Dispatchers.IO) { decode(open) }?.also { cache.put(page, it) }
         }
         val bmp = bitmap
         if (bmp != null) {
@@ -565,6 +441,6 @@ private fun MushafPage(
     }
 }
 
-/** Full-resolution decode (pages are 1440 px wide) so zooming stays sharp; never upscaled. */
-private fun decode(file: File): Bitmap? =
-    if (file.isFile) BitmapFactory.decodeFile(file.absolutePath) else null
+/** Full-resolution decode from the packaged asset (pages are 1440 px wide) so zooming stays sharp. */
+private fun decode(open: () -> java.io.InputStream): Bitmap? =
+    runCatching { open().use { BitmapFactory.decodeStream(it) } }.getOrNull()

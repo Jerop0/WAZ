@@ -686,7 +686,7 @@ private fun MushafRoute(container: AppContainer, page: Int?, surah: Int?, ayah: 
     val vm = rememberVm {
         com.wadhakkir.feature.quran.ui.MushafViewModel(
             app = application,
-            store = container.mushafStore,
+            pages = container.mushafPages,
             prefs = container.mushafPrefs,
             text = container.quranTextRepository,
             legacyBookmarkRepository = container.quranBookmarkRepository,
@@ -694,7 +694,6 @@ private fun MushafRoute(container: AppContainer, page: Int?, surah: Int?, ayah: 
             requestedPage = page,
             requestedSura = surah,
             requestedAyah = ayah,
-            unmeteredOnly = { container.contentSyncPrefs.wifiOnlyMediaOnce() },
         )
     }
     com.wadhakkir.feature.quran.ui.MushafScreen(viewModel = vm, onBack = onBack)
