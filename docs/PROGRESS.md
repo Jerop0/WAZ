@@ -260,9 +260,9 @@ Backlog added:
 | ID | Task | Status |
 |---|---|---|
 | R1 | Find the page-image change and the crash cause | DONE by inspection (see report); no crash log available |
-| R2 | Text reader + Uthmani text restored; Room v24 recreates quran_ayah; seeder refills it | IMPLEMENTED, tests written — CI pending |
-| R3 | Duplicate basmala fixed (display-only split, dataset's own basmala, stored text unchanged) | IMPLEMENTED, tests on all 114 suras — CI pending |
-| R4 | 604 page images (101.7 MB) + manifest removed from the app | DONE |
-| R5 | Verified Madinah page index kept (6 KB): page numbers, page/juz navigation | IMPLEMENTED, tests — CI pending |
+| R2 | Text reader + Uthmani text restored; Room v24 recreates quran_ayah; seeder refills it | CI VERIFIED (aa2f588) |
+| R3 | Duplicate basmala fixed (display-only split, dataset's own basmala, stored text unchanged) | CI VERIFIED (aa2f588); DEVICE NOT VERIFIED |
+| R4 | 604 page images (101.7 MB) + manifest removed from the app | CI VERIFIED: debug APK artifact 128.6 MB (7ab17c9) -> 28.3 MB (aa2f588) |
+| R5 | Verified Madinah page index kept (6 KB): page numbers, page/juz navigation | CI VERIFIED (aa2f588) |
 | R6 | Bookmarks, last read, page-reader bookmarks/last page preserved | IMPLEMENTED — DEVICE NOT VERIFIED |
 | R7 | Quran API via backend proxy | NOT IMPLEMENTED — local text is complete; Quran Foundation API needs client credentials (owner) |
