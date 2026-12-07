@@ -240,14 +240,14 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 | ID | Task | Status |
 |---|---|---|
 | T1 | `MediaCacheAndJsonTest` failure: stale expectation after the tombstone-payload contract change | CI VERIFIED (49447da, unit + emulator green) |
-| T2 | General notifications = published posts only; sentence/ayah paths removed; Room delivery history (v23); no 12-h repeat | IMPLEMENTED, tests written — CI pending; DEVICE NOT VERIFIED |
-| T3 | Deletion reaches phones: 15-min periodic check, app-open and alarm-triggered refresh, durable tombstones incl. bundled copies | IMPLEMENTED, tests written — CI pending. FCM push invalidation NOT IMPLEMENTED (no Firebase project) |
-| T4 | HTML normalization (app ingestion + one-time stored-data cleanup; backend input) | IMPLEMENTED; backend TESTED 43/43; app tests written — CI pending |
+| T2 | General notifications = published posts only; sentence/ayah paths removed; Room delivery history (v23); no 12-h repeat | CI VERIFIED (7ab17c9); DEVICE NOT VERIFIED |
+| T3 | Deletion reaches phones: 15-min periodic check, app-open and alarm-triggered refresh, durable tombstones incl. bundled copies | CI VERIFIED (7ab17c9); DEVICE NOT VERIFIED. FCM push invalidation NOT IMPLEMENTED (no Firebase project) |
+| T4 | HTML normalization (app ingestion + one-time stored-data cleanup; backend input) | CI VERIFIED (app 7ab17c9, backend 43/43, DEPLOYED); screens DEVICE NOT VERIFIED |
 | T5 | Overlay video: real state, in-overlay download, switches to the Media3 player when ready | IMPLEMENTED — DEVICE NOT VERIFIED |
-| T6 | Video download controls (auto, Wi-Fi only, pause, stop, resume, download now) | IMPLEMENTED, tests written — CI pending; DEVICE NOT VERIFIED |
-| T7 | Official Mushaf packaged in the APK (604 pages, 101.6 MB) | IMPLEMENTED, asset test written — CI pending; airplane-mode phone check NOT VERIFIED |
+| T6 | Video download controls (auto, Wi-Fi only, pause, stop, resume, download now) | CI VERIFIED (7ab17c9); DEVICE NOT VERIFIED |
+| T7 | Official Mushaf packaged in the APK (604 pages, 101.6 MB) | CI VERIFIED (7ab17c9: asset test, APK build, emulator); airplane-mode phone check NOT VERIFIED |
 | T8 | Dashboard deployed (release 20261207155125) and verified against the live DB (read-only render) | DEPLOYED |
-| T9 | Regression tests and docs | IN PROGRESS |
+| T9 | Regression tests and docs | CI VERIFIED (7ab17c9) |
 
 Backlog added:
 | ID | Item |
