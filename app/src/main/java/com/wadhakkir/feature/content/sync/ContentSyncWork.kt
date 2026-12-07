@@ -24,8 +24,10 @@ class ContentSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         return when (val r = container.contentSyncEngine.sync()) {
             SyncResult.Disabled -> Result.success()
             SyncResult.UpToDate, is SyncResult.Updated -> {
-                // Small thumbnails only (videos are never fetched here) and a cache integrity pass.
+                // Thumbnails, then each post's uploaded video (Wi-Fi-only preference respected), then
+                // an integrity pass. A video that cannot be fetched now stays pending; text is unaffected.
                 container.mediaCache.cacheThumbnails()
+                container.mediaCache.cacheVideos()
                 container.mediaCache.verifyIntegrity()
                 Result.success()
             }

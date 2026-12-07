@@ -109,6 +109,35 @@ class MediaCacheAndJsonTest {
     }
 
     @Test
+    fun postVideosAreCachedAfterSyncAndStayPendingWithoutWifi() = runBlocking {
+        val v1 = media("v1", "one".toByteArray())
+        val v2 = media("v2", "two".toByteArray())
+        val thumb = media("t1", "t".toByteArray(), kind = "THUMBNAIL")
+        val payloads = mapOf(v1.url to "one".toByteArray(), v2.url to "two".toByteArray(), thumb.url to "t".toByteArray())
+        val offWifi = Index(listOf(v1, v2, thumb))
+        assertEquals(0, cache(offWifi, payloads, unmetered = false).cacheVideos())
+        assertEquals(MediaState.NOT_DOWNLOADED, offWifi.rows.getValue("v1").state) // pending, not failed
+        val onWifi = Index(listOf(v1, v2, thumb))
+        assertEquals(2, cache(onWifi, payloads).cacheVideos())
+        assertEquals(MediaState.DOWNLOADED, onWifi.rows.getValue("v2").state)
+        assertEquals(MediaState.NOT_DOWNLOADED, onWifi.rows.getValue("t1").state) // thumbnails have their own pass
+    }
+
+    @Test
+    fun sameBytesUnderANewMediaIdAreReusedWithoutDownloading() = runBlocking {
+        val bytes = "same-video".toByteArray()
+        val first = media("v1", bytes)
+        val second = media("v2", bytes, url = "https://cdn.example/other")
+        val opened = mutableListOf<String>()
+        val index = Index(listOf(first, second))
+        val c = cache(index, mapOf(first.url to bytes, second.url to bytes), opened = opened)
+        c.download("v1")
+        assertTrue(c.download("v2") is MediaResult.Ready)
+        assertEquals(listOf(first.url), opened)
+        assertEquals(MediaState.DOWNLOADED, index.rows.getValue("v2").state)
+    }
+
+    @Test
     fun alreadyCachedMediaIsNeverDownloadedAgain() = runBlocking {
         val m = media("v1", "v".toByteArray())
         val opened = mutableListOf<String>()

@@ -28,7 +28,9 @@ sealed interface MediaResult {
 
 /**
  * Offline media cache, deliberately separate from text sync.
- * - Nothing is downloaded automatically except small thumbnails; videos only on explicit request.
+ * - After each sync, thumbnails and the uploaded videos of posts are cached ([cacheThumbnails],
+ *   [cacheVideos]); a video respects the Wi-Fi-only preference and otherwise stays pending
+ *   (NOT_DOWNLOADED) while its post text is already readable.
  * - Every file is verified against the SHA-256 published in the content metadata before it is kept.
  * - A failed or corrupt download never touches post text and never leaves a half file behind.
  * - Files are stored by content hash, so unchanged media is never downloaded twice.
@@ -56,6 +58,11 @@ class MediaCache(
         tmp.mkdirs()
         val part = File(tmp, "${media.mediaId.filter { it.isLetterOrDigit() || it == '-' }}.part")
         val target = File(files, "${media.sha256.lowercase()}")
+        // Content-addressed: the same bytes already cached (e.g. under another media id) are reused.
+        if (target.isFile && ContentChecksum.sha256Hex(target).equals(media.sha256, ignoreCase = true)) {
+            index.setState(media.mediaId, MediaState.DOWNLOADED, target.absolutePath, clock())
+            return MediaResult.Ready(target)
+        }
         try {
             fetcher.open(media.url).use { input ->
                 part.outputStream().use { out ->
@@ -124,6 +131,24 @@ class MediaCache(
         for (m in index.allMedia()) {
             if (m.kind != KIND_THUMBNAIL || m.state == MediaState.DOWNLOADED || m.sizeBytes > MAX_THUMBNAIL_BYTES) continue
             if (download(m.mediaId) is MediaResult.Ready) fetched++
+        }
+        return fetched
+    }
+
+    /**
+     * Downloads the uploaded video of every post that is not cached yet. Stops at the first
+     * "needs Wi-Fi" answer: the remaining videos stay pending until an unmetered network is available.
+     * @return how many videos became available offline.
+     */
+    suspend fun cacheVideos(): Int {
+        var fetched = 0
+        for (m in index.allMedia()) {
+            if (m.kind != KIND_VIDEO || m.state == MediaState.DOWNLOADED) continue
+            when (download(m.mediaId)) {
+                is MediaResult.Ready -> fetched++
+                MediaResult.NeedsUnmeteredNetwork -> return fetched
+                else -> Unit
+            }
         }
         return fetched
     }
