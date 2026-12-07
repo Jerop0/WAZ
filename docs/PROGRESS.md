@@ -183,6 +183,19 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 - Current data: 82 hadith (Nawawi 40 + Qudsi 40), all UNVERIFIED, no grades, no isnad. Grading/isnad research
   (Dorar API needs an access request) is content work, not done.
 
+### Dashboard, media and sync (T8, T9)
+- Dashboard: topic cards (published/draft counts) → topic page (status tabs, search, post list) → editor with
+  exactly title, text, optional video file; "نشر" / "حفظ كمسودة"; floating-card preview; archive/repost under
+  "إجراءات أخرى". No ids, revisions, slugs or hashes on normal pages. Topic version is bumped automatically.
+- External video links are refused by validation and no longer published (`videoUrl` is only an uploaded video).
+  The legacy importer keeps old links internally so the bundled-post import stays idempotent; those posts
+  need an uploaded video or archiving (backlog N4).
+- Uploads: ffprobe check (undecodable → refused), H.264/AAC MP4 transcode only when needed (bounded by
+  1920×1080 and the source, never upscaled), original kept as `SOURCE`, JPEG poster linked as thumbnail,
+  width/height/duration/SHA-256 stored. Backend tests 34/34 on the `_test` DB.
+- App: after each sync, post videos are downloaded (Wi-Fi-only preference → pending), verified by SHA-256,
+  reused by hash. Incremental manifest/changes sync with ETag already existed and is unchanged.
+
 ### Task list
 | ID | Task | Status |
 |---|---|---|
@@ -191,8 +204,20 @@ evening forms (أمسينا/أمسيت/المصير…) is correct. Remaining ve
 | T3 | Contextual adhkar and prayer notifications | IMPLEMENTED — verified virtues BLOCKED on content review; CI/DEVICE NOT VERIFIED |
 | T4 | Overlay post viewer | IMPLEMENTED (geometry JVM-tested; overlay/video/drag DEVICE NOT VERIFIED) |
 | T5 | 604-page Mushaf | TODO |
-| T6 | Full Hisn al-Muslim | TODO |
+| T6 | Full Hisn al-Muslim | PARTIAL — morning/evening corrections IMPLEMENTED; full corpus BLOCKED (no edition with verified redistribution rights) |
 | T7 | Hadith provenance | IMPLEMENTED (schema, migration, UI; JVM + emulator tests written) — data verification BLOCKED on content review / Dorar API access |
-| T8 | Dashboard redesign + 3-field editor | TODO |
-| T9 | Sync/versioning/media cache | TODO |
+| T8 | Dashboard redesign + 3-field editor | IMPLEMENTED, TESTED (backend 34/34, screenshots) — NOT DEPLOYED |
+| T9 | Sync/versioning/media cache | IMPLEMENTED (video auto-cache, hash reuse, uploaded-only video) — NOT DEPLOYED / DEVICE NOT VERIFIED |
 | T10 | Migrations, tests, docs | IN PROGRESS |
+
+### Backlog added by this task
+| ID | Item |
+|---|---|
+| N1 | Source-verified adhkar virtues for `assets/adhkar/benefits.json` (each with collection, number, grading, grader). |
+| N2 | Full Hisn al-Muslim corpus: choose an Arabic edition whose redistribution is explicitly permitted, then import it by chapter with counts, references and instructions; extend the reader to category → chapter → item. |
+| N3 | Hadith grading/isnad research (Dorar API access request) and reviewer workflow to mark rows VERIFIED. |
+| N4 | Legacy bundled posts that only had an external (YouTube) link: upload the video through the dashboard or archive them. |
+| N5 | Activate the dedicated PHP-FPM pool (100 MB uploads, longer timeouts) — shared server config, owner decision. |
+| N6 | Deploy the backend release and place the Mushaf package in `/srv/wadhakkir/mushaf/` — owner go-ahead. |
+| N7 | Phone checks: overlay viewer (drag/snap/video/close) on real devices and OEM ROMs, 1-minute cadence under Doze, Mushaf download + reading. |
+

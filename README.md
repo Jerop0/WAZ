@@ -112,10 +112,14 @@ item never blocks reading content.
 
 ## Floating overlay
 
-A small RTL card slides in from the right edge: category, title, a short preview, an optional cached
-thumbnail with a "▶ مشاهدة" action (never autoplay, never sound), open and dismiss. One card at a
-time; touches outside it pass through; the view, timer and configuration callback are released
-together on dismiss, rotation/config change and revoked access. Duration is configurable (6/10/15/30 s).
+A large RTL card (up to 440dp wide) slides in from the remembered edge: category, title, a 4-line
+preview, a poster for a post video, "قراءة المنشور / ▶ مشاهدة", an explicit "فتح في التطبيق" and a
+44dp close button. **Expanding stays in the overlay**: the same window grows to ~80% of the screen
+with the full text (scrollable) and a Media3 player for the post's cached uploaded video (aspect ratio
+kept, no autoplay, user play/pause/progress). Drag the header to move it; on release it snaps to the
+nearer left/right edge and the edge/position are remembered. One overlay at a time: a new reminder
+replaces only an untouched compact card, never a viewer in use (it then arrives as a notification).
+The auto-dismiss duration (6/10/15/30 s) applies to the untouched compact card only.
 A reminder is shown by **either** the card **or** the notification — never both — and any failure
 (access revoked, window refused) falls back to the notification. Not used: AccessibilityService,
 full-screen intents, or a permanent foreground service.
@@ -133,9 +137,17 @@ reminder is delivered as a notification.
 
 ## Notification content distribution and post rotation
 
-See the table above. Selection: (1) enabled, released-from-queue, unexpired, not in topic cooldown
+Default rolling shares of the general stream: **published posts 60%** (own `POST` category, whatever
+the post's subject), hereafter 12, work/rizq/character 12, chosen ayat 6, prayer 5, standalone
+intention 5 (hard cap). These are shares, not quotas: there is **no default daily cap** (0 = unlimited;
+an explicitly chosen cap is honoured), so the selected interval drives the cadence. Sources are local
+only: Room content items, opt-in ayat, and the 100 legacy sentences only when enabled. Raw adhkar are
+never random notifications — the morning/evening/sleep alarms announce the right section with a
+labelled suggested intention (a virtue only from a verified, sourced record), and prayer lessons only
+accompany the pre-prayer alert of the actual upcoming prayer.
+Selection: (1) enabled, released-from-queue, unexpired, not in topic cooldown
 (default 6 h); (2) unseen first; (3) category by largest deficit against its target share, intention
-hard-capped, runs limited (adhkar ≤ 3, others 1); (4) if the best category is empty another is used
+hard-capped, runs limited (posts ≤ 3, others 1); (4) if the best category is empty another is used
 and the Notifications screen reports the **actual** distribution. An edit keeps the same stable post
 id and is **not** re-delivered; only an explicit "notify users" choice or a repost event is.
 
@@ -158,7 +170,10 @@ Nothing shared is modified; the proposed nginx / PHP-FPM / cron changes are prov
 ### API endpoints (`/api/v1`)
 
 Public, read-only, ETag/`If-None-Match`: `GET /manifest` · `GET /changes?since=&limit=` ·
-`GET /posts/{id}` (410 + tombstone when archived) · `GET /media/{id}` (Range, content-addressed ETag).
+`GET /posts/{id}` (410 + tombstone when archived) · `GET /media/{id}` (Range, content-addressed ETag) ·
+`GET /mushaf/{edition}/manifest` and `GET /mushaf/{edition}/pages/NNN.webp` (offline Mushaf package,
+immutable, served from `MUSHAF_DIR`, default `/srv/wadhakkir/mushaf`). Posts publish only uploaded
+videos; external video links are refused and never exposed.
 Admin (session cookie + `X-CSRF-Token`, HTTPS-only outside local dev): `POST /admin/login|logout`,
 `GET /admin/me`, topics and posts create/edit/publish/archive/repost/schedule, `POST /admin/media`.
 Manifest example: `{"schemaVersion":1,"revision":105,"updatedAt":"2026-12-06T12:00:00Z"}`.
@@ -181,10 +196,20 @@ app-open check, and a manual "check for updates" button in Notifications.
 
 ### Offline Room database and media cache
 
-Room v20 (additive migration, schema validated by the existing emulator migration test). Media
-metadata is part of the change feed; **bytes are not**. Thumbnails are cached after sync; videos are
-**never** downloaded automatically — only on explicit request, Wi-Fi-only by default, verified against
-the published SHA-256, stored by hash, and a failed download never touches post text.
+Room v21 (additive migrations, validated by the emulator migration tests; v21 adds hadith provenance).
+Media metadata is part of the change feed; **bytes are not**. After each sync the thumbnails and then
+each post's uploaded video are cached (Wi-Fi-only by default — otherwise the video stays *pending* while
+the text is readable), verified against the published SHA-256 and stored by hash, so unchanged or
+identical bytes are never downloaded twice; a failed download never touches post text.
+
+### Offline Quran Mushaf (604 pages)
+
+The page reader uses the official KFGQPC digital Madinah Mushaf, Hafs (v39 vector pages, rasterised
+unmodified by `tools/build_mushaf_package.py`; usage rights: free in software, text must not be
+altered). The ~75 MB package is a **one-time download** (Wi-Fi-only preference respected), each page
+verified by SHA-256; the Mushaf counts as offline only once all 604 pages verify. Until then, and
+always, the bundled Uthmani text reader works offline. Sura/juz navigation uses the Tanzil Madinah
+page index (CC BY 3.0), spot-checked against the rendered pages.
 
 ### Dashboard setup
 
@@ -193,10 +218,15 @@ Arabic RTL, server-rendered, protected: password hashing (`password_hash`), serv
 CSRF tokens, DB-backed login throttling and lockout, strict CSP, escaped output, validated uploads
 (content-sniffed type, size limits, generated names, no executables, files outside the web root).
 Create the first editor on the server: `php backend/bin/create-editor.php EMAIL NAME admin` (the
-password is prompted, never passed on the command line). Features: topics and versions, posts with
-drafts and previews of the floating card, notification eligibility, categories, expiry, scheduling
-(`bin/publish-scheduled.php` from cron), explicit repost, "notify users about this update", media
-upload, audit log. Details: `backend/README.md`.
+password is prompted, never passed on the command line). Editors work from topic cards → a topic page
+(status tabs, search) → a post editor with exactly **three fields: title, text, optional video file**,
+plus "نشر" / "حفظ كمسودة" and a live floating-card preview. IDs, revisions, section, type, eligibility,
+checksums and media metadata are handled by the backend. Uploaded videos are probed with ffprobe,
+transcoded to H.264/AAC MP4 only when needed (never upscaled, original kept) and given a poster.
+Advanced options (scheduling, categories, expiry) remain in the admin API; the audit log records every
+change. Note: the shared PHP-FPM pool currently limits uploads to 2 MB — the dedicated pool in
+`backend/deploy/php-fpm-pool.conf.example` (100 MB) must be active for real videos. Details:
+`backend/README.md`.
 
 ### Secret management
 
