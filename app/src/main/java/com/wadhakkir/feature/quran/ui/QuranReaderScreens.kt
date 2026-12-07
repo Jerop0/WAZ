@@ -96,6 +96,7 @@ fun QuranSurahListScreen(
     onOpenSurah: (Int) -> Unit,
     onOpenAt: (surah: Int, ayah: Int) -> Unit,
     onOpenBookmarks: () -> Unit,
+    onOpenMushaf: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(BrowseMode.SURAHS) }
@@ -118,6 +119,17 @@ fun QuranSurahListScreen(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
         ) {
+            item(key = "mushaf") {
+                WaCard(modifier = Modifier.clickable(onClick = onOpenMushaf)) {
+                    Text("المصحف بالصفحات", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    Text(
+                        "مصحف المدينة النبوية • ٦٠٤ صفحات بالصورة الرسمية",
+                        style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary,
+                    )
+                }
+                Spacer(Modifier.height(WaTheme.spacing.sm))
+            }
             if (state.lastSurah in 1..114) {
                 item(key = "continue") {
                     val name = state.surahs.firstOrNull { it.number == state.lastSurah }?.nameAr ?: ""

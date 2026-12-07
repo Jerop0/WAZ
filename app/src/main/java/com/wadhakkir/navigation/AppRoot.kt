@@ -571,6 +571,25 @@ fun AppRoot(
                         onOpenSurah = { navController.navigate(Routes.quranReader(it)) },
                         onOpenAt = { surah, ayah -> navController.navigate(Routes.quranReader(surah, ayah)) },
                         onOpenBookmarks = { navController.navigate(Routes.QURAN_BOOKMARKS) },
+                        onOpenMushaf = { navController.navigate(Routes.MUSHAF) },
+                    )
+                }
+
+                composable(Routes.MUSHAF) {
+                    val application = navController.context.applicationContext as android.app.Application
+                    val vm = rememberVm {
+                        com.wadhakkir.feature.quran.ui.MushafViewModel(
+                            app = application,
+                            store = container.mushafStore,
+                            prefs = container.mushafPrefs,
+                            text = container.quranTextRepository,
+                            unmeteredOnly = { container.contentSyncPrefs.wifiOnlyMediaOnce() },
+                        )
+                    }
+                    com.wadhakkir.feature.quran.ui.MushafScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenTextReader = { navController.popBackStack() },
                     )
                 }
 

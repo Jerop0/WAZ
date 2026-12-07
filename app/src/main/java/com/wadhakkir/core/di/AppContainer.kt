@@ -124,6 +124,14 @@ class AppContainer(context: Context) {
 
     val quranBookmarkRepository: QuranBookmarkRepository = QuranBookmarkRepository(database.quranBookmarkDao())
     val quranNotifyPrefs: QuranNotifyPrefs = QuranNotifyPrefs(context)
+    val mushafPrefs: com.wadhakkir.feature.quran.data.MushafPrefs = com.wadhakkir.feature.quran.data.MushafPrefs(context)
+    val mushafStore: com.wadhakkir.feature.quran.data.MushafPackageStore =
+        com.wadhakkir.feature.quran.data.MushafPackageStore(File(context.applicationContext.filesDir, "mushaf"))
+    val mushafInstaller: com.wadhakkir.feature.quran.data.MushafInstaller = com.wadhakkir.feature.quran.data.MushafInstaller(
+        store = mushafStore,
+        baseUrl = com.wadhakkir.feature.content.sync.ContentApiConfig.BASE_URL,
+        fetcher = com.wadhakkir.feature.content.sync.HttpMediaFetcher(),
+    )
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 
