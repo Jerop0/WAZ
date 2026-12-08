@@ -1,16 +1,17 @@
 package com.wadhakkir.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Mosque
-import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
 /**
- * V1 bottom navigation — five destinations: اليوم, عبادتي, المنشورات, حسن الخلق, النية.
+ * Bottom navigation — four destinations: اليوم, عبادتي, المنشورات, and the seasonal Ramadan hub (one
+ * stable route; labelled «الاستعداد لرمضان» before the month and «رمضان» during it). حسن الخلق and
+ * النية are topics inside المنشورات (Room v28), no longer separate destinations.
  * عبادتي is a hub holding الصلاة and الأذكار (each opening its own existing screen).
  * Remaining secondary tools (القرآن, الأحاديث, التركيز) and الإعدادات live under المزيد,
  * reached from the top-bar action on each tab. See docs/HANDOFF_V1_RESTRUCTURE.md §3.
@@ -19,8 +20,7 @@ enum class TopDestination(val route: String, val labelAr: String, val icon: Imag
     TODAY("today", "اليوم", Icons.Outlined.Home),
     WORSHIP("worship_hub", "عبادتي", Icons.Outlined.Mosque),
     POSTS("posts", "المنشورات", Icons.AutoMirrored.Outlined.MenuBook),
-    CHARACTER("character", "حسن الخلق", Icons.Outlined.Favorite),
-    INTENTION("intention", "النية", Icons.Outlined.Spa),
+    RAMADAN("ramadan", "الاستعداد لرمضان", Icons.Outlined.NightsStay),
 }
 
 object Routes {

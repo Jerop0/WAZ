@@ -365,3 +365,17 @@ Root causes, both on the device:
 | D3 | Room v27: merges existing duplicates by server identity only (deterministic legacy server id, or equal remoteId; never by text), moves favorites and delivery history (incl. resend keys) to the surviving row, then a unique index on `remoteId` | IMPLEMENTED, real-SQLite migration test — CI pending |
 | D4 | Same-title posts with different ids stay separate; resends stay events, not posts; change feed paged with no repeat | backend test 52/52; migration test |
 | D5 | Affected rows on phones: not measurable from the server (local data); the v27 migration repairs them on upgrade | DEVICE NOT VERIFIED |
+
+### Sunrise Road identity, one Posts system, Ramadan hub, image/audio posts, Hisn favorites — phase 7 (2026-12-08)
+Owner instruction: implement everything in one commit.
+
+| ID | Task | Status |
+|---|---|---|
+| B1 | Sunrise Road logo is the only identity: checkerboard removed from the supplied PNG (tools/build_brand_assets.py); launcher (adaptive, round, legacy, themed), splash (white / navy at night), notification icon and the full logo all derived from it; every old logo, symbol, SVG master and brand-refresh concept removed | IMPLEMENTED — asset previews checked; DEVICE NOT VERIFIED |
+| P1 | One Posts system: Room v28 moves حسن الخلق / النية rows and topics into POSTS (ids, favorites, notification choices kept); server migration 005 and section validation do the same; the two tabs are removed | IMPLEMENTED, JVM + real-SQLite migration tests — CI pending |
+| P2 | «كل المنشورات»: one feed with search, topic chips with live counts (empty topics hidden), favorites, clear-filters; one card per post | IMPLEMENTED, JVM tests |
+| R1 | Ramadan hub in that tab (route `ramadan`): «الاستعداد لرمضان» before, «رمضان» during; Egypt 1 Ramadan 1448 = 2027-02-08 seeded as `expected` (Dar al-Ifta confirms); dates per region from `/api/v1/ramadan`, cached, bundled fallback; local-calendar countdown in the region's time zone | IMPLEMENTED, JVM tests — server endpoint NOT DEPLOYED |
+| R2 | «ماذا أعددت لرمضان؟»: private checklist (add/edit/date/done/reorder/delete, optional suggestions), intention and notes, kept per Hijri year in Room; progress is a count, never a score; no notifications | IMPLEMENTED, migration test — DEVICE NOT VERIFIED |
+| M1 | Image and audio attachments: `post_attachments` (order, primary, alt text, caption, transcript), audio upload (MP3/M4A/AAC/OGG, server-probed duration), dashboard card (upload, preview, reorder, cover, edit, remove with confirmation); attachment edits are silent content revisions that never publish a pending draft | IMPLEMENTED, backend tests 54/54 — NOT DEPLOYED |
+| M2 | App: attachments synced into Room, images cached after sync (<= 8 MB), audio with the video download rules; feed cover (image / audio / video marker), detail images with full viewer, audio player (local file only, no autoplay, audio focus, transcript) | IMPLEMENTED, JVM tests — DEVICE NOT VERIFIED |
+| H7 | Hisn: favorites (by book number), previous/next chapter, edition provenance under every chapter | IMPLEMENTED — per-dhikr meaning and reuse permission still BLOCKED (see HISN_AL_MUSLIM_AUDIT.md) |

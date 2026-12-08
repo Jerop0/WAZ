@@ -161,6 +161,34 @@ final class Dashboard
             }
             return Response::redirect('/admin/posts/' . $id . '?saved=' . (($req->post['action'] ?? '') === 'publish' ? 'published' : 'draft'));
         }
+        if (preg_match('#^/admin/posts/([0-9a-f-]{36})/attachments$#', $path, $m) && $req->method === 'POST') {
+            if (!isset($req->files['file']) || !is_array($req->files['file'])) {
+                throw new ValidationError('اختر صورة أو ملفًا صوتيًا.');
+            }
+            $mediaId = $this->media->upload($req->files['file'], $uid);
+            $this->content->addAttachment($m[1], $mediaId, $req->post, $uid);
+            return Response::redirect('/admin/posts/' . $m[1] . '?saved=attachment#attachments');
+        }
+        if (preg_match('#^/admin/posts/([0-9a-f-]{36})/attachments/([0-9a-f-]{36})/(save|up|down|primary|remove)$#', $path, $m) && $req->method === 'POST') {
+            switch ($m[3]) {
+                case 'save':
+                    $this->content->updateAttachment($m[1], $m[2], $req->post, $uid);
+                    break;
+                case 'up':
+                case 'down':
+                    $this->content->moveAttachment($m[1], $m[2], $m[3] === 'up' ? -1 : 1, $uid);
+                    break;
+                case 'primary':
+                    $this->content->setPrimaryAttachment($m[1], $m[2], $uid);
+                    break;
+                default:
+                    if (empty($req->post['confirm'])) {
+                        throw new ValidationError('أكّد إزالة المرفق أولًا.');
+                    }
+                    $this->content->removeAttachment($m[1], $m[2], $uid);
+            }
+            return Response::redirect('/admin/posts/' . $m[1] . '?saved=attachment#attachments');
+        }
         if (preg_match('#^/admin/posts/([0-9a-f-]{36})$#', $path, $m)) {
             $row = $this->content->postRow($m[1]);
             if ($row === null) {
@@ -638,7 +666,7 @@ final class Dashboard
         $isNew = $t === null;
         $t = $t ?? ['topic_id' => '', 'title' => '', 'description' => '', 'section' => 'POSTS', 'sort_order' => 0, 'current_version' => '1.0', 'status' => 'DRAFT'];
         $action = $isNew ? '/admin/topics' : '/admin/topics/' . self::h($t['topic_id']);
-        $sections = ['POSTS' => 'المنشورات', 'CHARACTER' => 'حسن الخلق', 'INTENTION' => 'النية', 'PRAYER_LEARNING' => 'تعلّم الصلاة'];
+        $sections = ['POSTS' => 'المنشورات', 'PRAYER_LEARNING' => 'تعلّم الصلاة'];
         $opts = '';
         foreach ($sections as $k => $label) {
             $opts .= '<option value="' . $k . '"' . ((string) $t['section'] === $k ? ' selected' : '') . '>' . $label . '</option>';
@@ -693,6 +721,8 @@ final class Dashboard
             $f .= '<p class="ok">تمت إعادة الإرسال: أُنشئ حدث إرسال جديد على الخادم. يعرضه كل هاتف إشعارًا مستقلًا فور مزامنته التالية (عادةً خلال 15 دقيقة عند الاتصال، وقد يؤخرها نظام أندرويد)، حتى لو لم يتغير المنشور. لا يوجد تأكيد استلام من الهواتف.</p>';
         } elseif ($saved === 'draft') {
             $f .= '<p class="ok">حُفظت المسودة. لن يراها المستخدمون حتى تنشرها.</p>';
+        } elseif ($saved === 'attachment') {
+            $f .= '<p class="ok">حُفظت المرفقات. يصل التغيير إلى التطبيقات في مزامنتها التالية دون إرسال إشعار.</p>';
         }
         if (!$isNew && $p['draft_payload']) {
             $f .= '<p class="note">لهذا المنشور تعديل محفوظ لم يُنشر بعد؛ ما زال المستخدمون يرون النسخة المنشورة.</p>';
@@ -718,6 +748,9 @@ final class Dashboard
             . (!$isNew && (int) $p['post_revision'] > 0 ? '<small class="hint">«نشر التعديل» يحدّث النص بصمت. «وتنبيه المستخدمين» يرسله مرة أخرى. لإرساله كما هو دون أي تعديل استخدم «إعادة إرسال الإشعار الآن».</small>' : '')
             . '</form>';
 
+        if (!$isNew) {
+            $f .= $this->attachmentsCard((string) $p['post_id']);
+        }
         $f .= '<aside><div class="card"><h3>المعاينة في التطبيق</h3>' . $this->floatingCard((string) $v['title'], (string) $v['body'], $topicTitle, !empty($v['video_media_id']))
             . '<small class="hint">تظهر هكذا في البطاقة العائمة، ويُفتح النص كاملًا والفيديو داخلها.</small></div>';
         if (!$isNew) {
@@ -725,6 +758,45 @@ final class Dashboard
         }
         $f .= '</aside></div>';
         return $this->page($isNew ? 'منشور جديد' : 'تحرير منشور', $f, 200, true, false);
+    }
+
+    /** Optional ordered image/audio attachments of a saved post: preview, metadata, order, cover, removal. */
+    private function attachmentsCard(string $postId): string
+    {
+        $base = '/admin/posts/' . self::h($postId) . '/attachments';
+        $h = '<div class="card" id="attachments"><h3>المرفقات (صورة أو صوت، اختياري)</h3>'
+            . '<small class="hint">المنشور النصي كامل بدون مرفقات. يظهر «الرئيسي» على بطاقة المنشور؛ تظهر البقية بالترتيب داخل المنشور. '
+            . 'تغيير المرفقات تحديث للمحتوى ولا يرسل إشعارًا.</small>';
+        $list = $this->content->attachments($postId);
+        foreach ($list as $i => $a) {
+            $mid = self::h($a['media_id']);
+            $src = '/api/v1/media/' . $mid;
+            $preview = $a['kind'] === 'IMAGE'
+                ? '<img src="' . $src . '" alt="' . self::h($a['alt_text'] ?? '') . '" style="max-width:220px;max-height:160px;border-radius:8px">'
+                : '<audio controls preload="none" src="' . $src . '"></audio>'
+                    . ($a['duration_sec'] !== null ? '<small> المدة: ' . (int) $a['duration_sec'] . ' ث</small>' : '');
+            $btn = function (string $action, string $label, bool $enabled = true) use ($base, $mid): string {
+                return '<form method="post" action="' . $base . '/' . $mid . '/' . $action . '" class="inline">' . $this->csrf()
+                    . '<button class="mini"' . ($enabled ? '' : ' disabled') . '>' . $label . '</button></form>';
+            };
+            $h .= '<div class="attach"><div>' . ($a['is_primary'] ? '<b>الرئيسي</b> · ' : '') . ($a['kind'] === 'IMAGE' ? 'صورة' : 'صوت') . '</div>' . $preview
+                . '<form method="post" action="' . $base . '/' . $mid . '/save">' . $this->csrf()
+                . ($a['kind'] === 'IMAGE' ? '<label>النص البديل (لقارئ الشاشة)<input name="alt_text" maxlength="500" value="' . self::h($a['alt_text'] ?? '') . '"></label>' : '')
+                . '<label>تعليق<input name="caption" maxlength="500" value="' . self::h($a['caption'] ?? '') . '"></label>'
+                . ($a['kind'] === 'AUDIO' ? '<label>النص المكتوب للمقطع الصوتي<textarea name="transcript" rows="4" maxlength="20000">' . self::h($a['transcript'] ?? '') . '</textarea></label>' : '')
+                . '<button class="mini">حفظ</button></form>'
+                . '<div class="actions">' . $btn('up', 'أعلى', $i > 0) . $btn('down', 'أسفل', $i < count($list) - 1)
+                . ($a['is_primary'] ? '' : $btn('primary', 'اجعله الرئيسي'))
+                . '<form method="post" action="' . $base . '/' . $mid . '/remove" class="inline">' . $this->csrf()
+                . '<label class="check"><input type="checkbox" name="confirm" value="1" required> تأكيد</label><button class="mini danger">إزالة</button></form></div></div>';
+        }
+        $h .= '<form method="post" action="' . $base . '" enctype="multipart/form-data">' . $this->csrf()
+            . '<label>إضافة صورة (JPEG/PNG/WebP) أو صوت (MP3/M4A/AAC/OGG)<input type="file" name="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/aac,audio/ogg" required></label>'
+            . '<label>النص البديل للصورة<input name="alt_text" maxlength="500"></label>'
+            . '<label>تعليق<input name="caption" maxlength="500"></label>'
+            . '<label>النص المكتوب (للصوت)<textarea name="transcript" rows="3" maxlength="20000"></textarea></label>'
+            . '<button>رفع وإضافة</button></form></div>';
+        return $h;
     }
 
     /** @param array<string,mixed>|null $p */

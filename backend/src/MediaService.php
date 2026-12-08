@@ -15,6 +15,11 @@ final class MediaService
         'image/webp' => ['IMAGE', 'webp'],
         'video/mp4' => ['VIDEO', 'mp4'],
         'video/webm' => ['VIDEO', 'webm'],
+        'audio/mpeg' => ['AUDIO', 'mp3'],
+        'audio/mp4' => ['AUDIO', 'm4a'],
+        'audio/x-m4a' => ['AUDIO', 'm4a'],
+        'audio/aac' => ['AUDIO', 'aac'],
+        'audio/ogg' => ['AUDIO', 'ogg'],
     ];
 
     /** @var PDO */
@@ -54,7 +59,7 @@ final class MediaService
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mime = (string) $finfo->file($tmp);
         if (!isset(self::ALLOWED[$mime])) {
-            throw new ValidationError('نوع الملف غير مسموح. المسموح: JPEG وPNG وWebP وMP4 وWebM.');
+            throw new ValidationError('نوع الملف غير مسموح. المسموح: JPEG وPNG وWebP وMP4 وWebM وMP3 وM4A وAAC وOGG.');
         }
         list($kind, $ext) = self::ALLOWED[$mime];
         $max = $kind === 'IMAGE' ? $this->maxImage : $this->maxVideo;
@@ -73,6 +78,18 @@ final class MediaService
         }
         $name = preg_replace('/[^\p{L}\p{N}._ -]/u', '_', basename((string) ($file['name'] ?? 'file'))) ?: 'file';
 
+        if ($kind === 'AUDIO') {
+            // Duration from ffprobe when available; the server never trusts a client-declared duration.
+            $duration = null;
+            if ($this->video !== null && $this->video->available()) {
+                $seconds = $this->video->probeAudioDuration($tmp);
+                if ($seconds === null) {
+                    throw new ValidationError('تعذّر قراءة الملف الصوتي؛ قد يكون تالفًا.');
+                }
+                $duration = (int) round($seconds);
+            }
+            return $this->store($tmp, 'AUDIO', $ext, $mime, $name, null, null, $duration, null, $editorId);
+        }
         if ($kind !== 'VIDEO' || $this->video === null || !$this->video->available()) {
             return $this->store($tmp, $kind, $ext, $mime, $name, $width, $height, null, null, $editorId);
         }

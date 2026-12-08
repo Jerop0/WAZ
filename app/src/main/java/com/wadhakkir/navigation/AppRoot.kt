@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,7 +53,6 @@ import com.wadhakkir.feature.library.ui.ContentDetailScreen
 import com.wadhakkir.feature.library.ui.ContentDetailViewModel
 import com.wadhakkir.feature.library.ui.ContentSectionScreen
 import com.wadhakkir.feature.library.ui.ContentSectionViewModel
-import com.wadhakkir.feature.intention.ui.IntentionHeader
 import com.wadhakkir.feature.azkar.ui.AzkarListScreen
 import com.wadhakkir.feature.azkar.ui.AzkarRemindersViewModel
 import com.wadhakkir.feature.azkar.ui.AzkarSectionScreen
@@ -159,6 +159,13 @@ fun AppRoot(
     val settingsFlow = container.appPrefs.settings
     val scope = rememberCoroutineScope()
     val currentRoute = backStackEntry?.destination?.route
+    // The seasonal tab's label follows the local Ramadan phase of the user's chosen region.
+    val ramadanDates by container.ramadanRepository.dates.collectAsStateWithLifecycle()
+    val ramadanRegionId by container.ramadanRepository.regionId.collectAsStateWithLifecycle()
+    val ramadanTitle = ramadanDates.region(ramadanRegionId).let { region ->
+        val calendar = com.wadhakkir.feature.ramadan.domain.RamadanCalendar
+        calendar.title(calendar.phase(region, region?.let { calendar.today(it, System.currentTimeMillis()) } ?: java.time.LocalDate.now()))
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -170,7 +177,7 @@ fun AppRoot(
                             selected = currentRoute == dest.route,
                             onClick = { navController.openTab(dest) },
                             icon = { Icon(dest.icon, contentDescription = null) },
-                            label = { Text(dest.labelAr) },
+                            label = { Text(if (dest == TopDestination.RAMADAN) ramadanTitle else dest.labelAr) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -227,8 +234,8 @@ fun AppRoot(
                 }
 
                 composable(TopDestination.POSTS.route) {
-                    // One Posts feed: every published post of every topic (including حسن الخلق and النية),
-                    // with topic filters; those sections keep their own destinations too.
+                    // One Posts feed: every published post of every topic (حسن الخلق and النية included), with
+                    // search, topic filters and favorites on the same page.
                     val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, UnifiedFeed.POSTS_FEED) }
                     ContentSectionScreen(
                         title = "المنشورات", viewModel = vm,
@@ -237,22 +244,15 @@ fun AppRoot(
                     )
                 }
 
-                composable(TopDestination.CHARACTER.route) {
-                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.CHARACTER) }
-                    ContentSectionScreen(
-                        title = "حسن الخلق", viewModel = vm,
-                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                composable(TopDestination.RAMADAN.route) {
+                    val vm = rememberVm { com.wadhakkir.feature.ramadan.ui.RamadanHubViewModel(container.ramadanRepository) }
+                    com.wadhakkir.feature.ramadan.ui.RamadanHubScreen(
+                        viewModel = vm,
+                        onOpenQuran = { navController.navigate(Routes.QURAN_SURAHS) },
+                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenPosts = { navController.openTab(TopDestination.POSTS) },
                         onOpenMore = { navController.navigate(Routes.MORE) },
-                    )
-                }
-
-                composable(TopDestination.INTENTION.route) {
-                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.INTENTION) }
-                    ContentSectionScreen(
-                        title = "النية", viewModel = vm,
-                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
-                        onOpenMore = { navController.navigate(Routes.MORE) },
-                        header = { IntentionHeader() },
                     )
                 }
 
@@ -290,6 +290,7 @@ fun AppRoot(
                         remindersViewModel = rvm,
                         onBack = { navController.popBackStack() },
                         onOpenSection = { navController.navigate(Routes.adhkarSection(it)) },
+                        favorites = container.adhkarFavorites,
                     )
                 }
 
@@ -299,7 +300,12 @@ fun AppRoot(
                 ) { entry ->
                     val id = entry.arguments?.getString("id") ?: ""
                     val vm = rememberVm { AzkarSectionViewModel(container.adhkarProgressPrefs, id) }
-                    AzkarSectionScreen(container.azkarRepository, viewModel = vm, sectionId = id, onBack = { navController.popBackStack() })
+                    AzkarSectionScreen(
+                        container.azkarRepository, viewModel = vm, sectionId = id, onBack = { navController.popBackStack() },
+                        favorites = container.adhkarFavorites,
+                        // Previous/next chapter replaces this chapter, so «back» still returns to the library.
+                        onOpenSection = { next -> navController.popBackStack(); navController.navigate(Routes.adhkarSection(next)) },
+                    )
                 }
 
                 composable(Routes.PURPOSE) {

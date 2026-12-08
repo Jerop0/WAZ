@@ -185,7 +185,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(27, db.openHelper.readableDatabase.version)
+            assertEquals(28, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -227,7 +227,7 @@ class DatabaseMigrationTest {
             assertFalse(dao.getItem(1004)!!.notifyEligible) // archived stays hidden
             assertFalse(dao.getItem(1006)!!.notifyEligible) // an article opt-out is the user's choice
             assertEquals(listOf(1003L), dao.notifyEligibleItems().map { it.id })
-            assertEquals(27, db.openHelper.readableDatabase.version)
+            assertEquals(28, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -294,7 +294,54 @@ class DatabaseMigrationTest {
                 db.openHelper.writableDatabase.execSQL("INSERT INTO content_item $cols VALUES (8001, 'POSTS', 't', 'ARTICLE', 'x', 'x', 0, 9, 1, 'srv-a', 1, 'PUBLISHED')")
             }
             assertTrue(refused.isFailure)
-            assertEquals(27, db.openHelper.readableDatabase.version)
+            assertEquals(28, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * v27 -> v28: حسن الخلق / النية rows and topics become POSTS (ids, topics, favorites and notification
+     * choices kept); the attachment and private Ramadan tables exist and work.
+     */
+    @Test
+    fun v27CharacterAndIntention_becomePosts_favoritesKept_newTablesWork() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(27) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        val w = helper.writableDatabase
+        val cols = "(id, section, topicId, type, titleAr, publishedAtMs, sortOrder, notifyEligible, remoteId, status)"
+        w.execSQL("INSERT INTO content_item $cols VALUES (1101, 'INTENTION', 'intention_general', 'ARTICLE', 'نية الأكل', 0, 1, 0, NULL, 'PUBLISHED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (1301, 'CHARACTER', 'character_neighbors', 'ARTICLE', 'حق الجار', 0, 2, 1, NULL, 'PUBLISHED')")
+        w.execSQL("INSERT INTO post_favorite (postKey, createdAtMs) VALUES ('local-1301', 5)")
+        helper.close()
+
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val dao = db.contentLibraryDao()
+            assertEquals("POSTS", dao.getItem(1101)!!.section)
+            assertEquals("intention_general", dao.getItem(1101)!!.topicId) // the topic stays as a filter
+            assertFalse(dao.getItem(1101)!!.notifyEligible) // the user's notification choice is kept
+            assertEquals("POSTS", dao.getItem(1301)!!.section)
+            assertEquals(setOf("local-1301"), dao.observeFavoriteKeys().first().toSet())
+            db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM content_topic WHERE section IN ('CHARACTER', 'INTENTION')").use {
+                it.moveToFirst(); assertEquals(0, it.getInt(0))
+            }
+            val ramadan = db.ramadanDao()
+            ramadan.upsertItem(com.wadhakkir.feature.ramadan.data.RamadanPrepItemEntity(hijriYear = 1448, title = "خطة القرآن", sortOrder = 0, createdAtMs = 1))
+            assertEquals(listOf("خطة القرآن"), ramadan.items(1448).map { it.title })
+            dao.upsertAttachments(listOf(com.wadhakkir.feature.content.data.ContentAttachmentEntity("srv-1", "m1", "IMAGE", 0, true, altText = "صورة")))
+            assertEquals("صورة", dao.observeAttachmentsOf("srv-1").first().single().altText)
+            assertEquals(28, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -331,7 +378,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(27, db.openHelper.readableDatabase.version)
+            assertEquals(28, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -372,7 +419,7 @@ class DatabaseMigrationTest {
                 it.moveToFirst()
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(27, db.openHelper.readableDatabase.version)
+            assertEquals(28, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -383,7 +430,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(27, db.openHelper.readableDatabase.version)
+            assertEquals(28, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

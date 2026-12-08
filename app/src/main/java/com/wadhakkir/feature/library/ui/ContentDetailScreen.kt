@@ -71,6 +71,14 @@ class ContentDetailViewModel(
 
     fun downloadVideo(mediaId: String) { onDownloadVideo?.invoke(mediaId) }
 
+    /** Optional image/audio attachments in their order, each with its local media state. */
+    val attachments: StateFlow<List<Pair<com.wadhakkir.feature.content.data.ContentAttachmentEntity, ContentMediaEntity?>>> =
+        combine(item, repo.observeAttachments(), repo.observeMedia()) { row, atts, media ->
+            val rid = row?.remoteId ?: return@combine emptyList<Pair<com.wadhakkir.feature.content.data.ContentAttachmentEntity, ContentMediaEntity?>>()
+            val byId = media.associateBy { it.mediaId }
+            atts.filter { it.postId == rid }.sortedBy { it.sortOrder }.map { it to byId[it.mediaId] }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Starred by the user (by stable post id). */
     val favorite: StateFlow<Boolean> = combine(item, repoRef.favoriteKeys()) { row, favs -> row != null && row.stablePostId in favs }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -104,6 +112,7 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
     val item by viewModel.item.collectAsStateWithLifecycle()
     val delivery by viewModel.delivery.collectAsStateWithLifecycle()
     val video by viewModel.video.collectAsStateWithLifecycle()
+    val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val related by viewModel.related.collectAsStateWithLifecycle()
     WaScreen(
@@ -156,6 +165,10 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
                     // or claimed as bundled/offline.
                     !url.isNullOrBlank() -> ExternalVideoCard(url = url)
                 }
+            }
+
+            if (attachments.isNotEmpty()) {
+                PostAttachments(attachments, onDownload = viewModel::downloadVideo)
             }
 
             if (!it.referenceAr.isNullOrBlank()) {

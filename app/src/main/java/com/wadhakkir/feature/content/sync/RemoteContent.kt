@@ -27,7 +27,24 @@ data class RemotePost(
     val postRevision: Int,
     /** Set for content that already ships in the APK: the app adopts its local row instead of duplicating. */
     val legacyLocalId: Long? = null,
+    /** Optional ordered image/audio attachments (the full list; an empty list removes them). */
+    val attachments: List<RemoteAttachment> = emptyList(),
 ) : RemotePayload
+
+/** One optional image/audio attachment of a post. Bytes come separately as a media download. */
+data class RemoteAttachment(
+    val mediaId: String,
+    val kind: String,
+    val sortOrder: Int,
+    val primary: Boolean,
+    val altText: String?,
+    val caption: String?,
+    val transcript: String?,
+    val width: Int?,
+    val height: Int?,
+    val durationSec: Int?,
+    val mime: String?,
+)
 
 data class RemoteTopic(
     val topicId: String,

@@ -164,6 +164,13 @@ class AppContainer(context: Context) {
 
     val reminderPresenter: ReminderPresenter = ReminderPresenter(context, appPrefs, reminderNotifier)
 
+    /** Starred adhkar (by Hisn number). */
+    val adhkarFavorites: com.wadhakkir.feature.azkar.data.AdhkarFavorites = com.wadhakkir.feature.azkar.data.AdhkarFavorites(context)
+
+    /** Ramadan dates (cached server copy, else bundled) and the user's private preparation plan. */
+    val ramadanRepository: com.wadhakkir.feature.ramadan.data.RamadanRepository =
+        com.wadhakkir.feature.ramadan.data.RamadanRepository(context, database.ramadanDao())
+
     /** Explicit resend events are shown right after the sync that brings them, one notification each. */
     val resendDelivery: com.wadhakkir.feature.reminder.data.ResendDelivery =
         com.wadhakkir.feature.reminder.data.ResendDelivery(generalStream, reminderPresenter, reminderRepository)

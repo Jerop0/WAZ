@@ -69,12 +69,14 @@ class CoreFlowsUiTest {
         step("Today") { textExists("السلام عليكم") }
         step("daily ayah is present on Today") { textExists("آية اليوم") } // mandatory feature, on device
 
-        // Posts tab: the "الكل" topic chip is always present even before content is added.
+        // Posts tab: one feed («كل المنشورات (N)» chip) with search, even before content is added.
         rule.onAllNodesWithText("المنشورات")[0].performClick()
-        step("Posts tab opens") { textExists("الكل") }
+        step("Posts tab opens") { rule.onAllNodesWithText("كل المنشورات", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        step("Posts search is present") { textExists("ابحث في العناوين والنصوص") }
 
-        // Intention tab: the permanent concept line is always rendered.
-        rule.onAllNodesWithText("النية")[0].performClick()
-        step("Intention tab opens") { textExists("حوّل كل عادة إلى عبادة بتغيير النية") }
+        // The seasonal Ramadan tab (one route; its label follows the configured local dates).
+        val ramadanLabel = if (textExists("رمضان")) "رمضان" else "الاستعداد لرمضان"
+        rule.onAllNodesWithText(ramadanLabel)[0].performClick()
+        step("Ramadan hub opens") { textExists("ماذا أعددت لرمضان؟") }
     }
 }

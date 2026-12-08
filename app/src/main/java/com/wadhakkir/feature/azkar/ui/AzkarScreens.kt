@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Brightness3
@@ -156,7 +158,9 @@ fun AzkarListScreen(
     remindersViewModel: AzkarRemindersViewModel,
     onBack: () -> Unit,
     onOpenSection: (String) -> Unit,
+    favorites: com.wadhakkir.feature.azkar.data.AdhkarFavorites? = null,
 ) {
+    val favRefs by (favorites?.refs ?: kotlinx.coroutines.flow.MutableStateFlow(emptySet<Int>())).collectAsStateWithLifecycle()
     val sections = remember { repository.sections() }
     val chapters = remember { repository.fullChapters() }
     var query by remember { mutableStateOf("") }
@@ -172,6 +176,21 @@ fun AzkarListScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
             item(key = "reminders") { RemindersCard(remindersViewModel) }
+            if (favRefs.isNotEmpty()) {
+                item(key = "favorites") {
+                    WaCard(modifier = Modifier.clickable { onOpenSection(com.wadhakkir.feature.azkar.data.AzkarProvenance.FAVORITES_ID) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Star, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.size(WaTheme.spacing.md))
+                            Column(Modifier.weight(1f)) {
+                                Text("المفضلة", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                                Text("${WaDates.formatNumber(favRefs.size.toLong())} ذكر", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                            }
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = WaTheme.colors.textSecondary)
+                        }
+                    }
+                }
+            }
             items(sections, key = { it.id }) { s ->
                 WaCard(modifier = Modifier.clickable { onOpenSection(s.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -234,8 +253,16 @@ fun AzkarSectionScreen(
     viewModel: AzkarSectionViewModel,
     sectionId: String,
     onBack: () -> Unit,
+    favorites: com.wadhakkir.feature.azkar.data.AdhkarFavorites? = null,
+    onOpenSection: ((String) -> Unit)? = null,
 ) {
-    val section = remember(sectionId) { repository.section(sectionId) }
+    val favRefs by (favorites?.refs ?: kotlinx.coroutines.flow.MutableStateFlow(emptySet<Int>())).collectAsStateWithLifecycle()
+    // «المفضلة» is built once on entry, so un-starring keeps the item (and its counter index) in place.
+    val section = remember(sectionId) {
+        if (sectionId == com.wadhakkir.feature.azkar.data.AzkarProvenance.FAVORITES_ID) repository.favoritesSection(favRefs)
+        else repository.section(sectionId)
+    }
+    val neighbours = remember(section) { section?.let { repository.neighbours(it) } ?: (null to null) }
     val benefits = remember { repository.benefitsByRef() }
     val guide = remember(section) { section?.let { repository.guideFor(it) } }
     val counts by viewModel.counts.collectAsStateWithLifecycle()
@@ -270,6 +297,8 @@ fun AzkarSectionScreen(
             }
             items(section.items.size, key = { it }) { i ->
                 AzkarItemCard(
+                    favorite = section.items[i].ref?.let { it in favRefs } == true,
+                    onToggleFavorite = section.items[i].ref?.takeIf { favorites != null }?.let { ref -> { favorites?.toggle(ref); Unit } },
                     item = section.items[i],
                     benefit = section.items[i].ref?.let { benefits[it] },
                     done = counts[i] ?: 0,
@@ -277,8 +306,24 @@ fun AzkarSectionScreen(
                     onReset = { viewModel.resetItem(i) },
                 )
             }
+            if (onOpenSection != null && (neighbours.first != null || neighbours.second != null)) {
+                item(key = "nav") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        neighbours.first?.let { prev ->
+                            TextButton(onClick = { onOpenSection(prev.id) }, modifier = Modifier.weight(1f)) {
+                                Text("‹ الباب السابق: ${prev.title}", maxLines = 2, style = MaterialTheme.typography.labelMedium)
+                            }
+                        } ?: Spacer(Modifier.weight(1f))
+                        neighbours.second?.let { next ->
+                            TextButton(onClick = { onOpenSection(next.id) }, modifier = Modifier.weight(1f)) {
+                                Text("الباب التالي: ${next.title} ›", maxLines = 2, style = MaterialTheme.typography.labelMedium)
+                            }
+                        } ?: Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
             item(key = "src") {
-                Text("المصدر: ${section.source}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text("المصدر: ${section.source} — سعيد بن علي بن وهف القحطاني. " + com.wadhakkir.feature.azkar.data.AzkarProvenance.EDITION_NOTE, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
@@ -309,6 +354,8 @@ private fun AzkarItemCard(
     done: Int,
     onIncrement: () -> Unit,
     onReset: () -> Unit,
+    favorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
 ) {
     val complete = done >= item.count
     WaCard {
@@ -321,6 +368,15 @@ private fun AzkarItemCard(
         )
         Spacer(Modifier.height(WaTheme.spacing.sm))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onToggleFavorite != null) {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                        tint = if (favorite) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                    )
+                }
+            }
             IconButton(onClick = onReset, enabled = done > 0) {
                 Icon(
                     Icons.Outlined.Refresh,

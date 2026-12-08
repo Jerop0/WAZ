@@ -18,8 +18,8 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
 
 /**
  * The approved WaZaker brand lockup — the exact supplied artwork
- * (`design/brand/source/wazaker_android_launcher_512.png`): deep navy, turquoise arch,
- * golden sunlight, teal horizon, white path, Arabic `وَذَكِّر` and Latin `WaZaker`.
+ * (`design/brand/source/wazaker_sunrise_road_logo.png`, Sunrise Road): turquoise arch, rising sun,
+ * teal-to-blue road with its white path, Arabic `وَذَكِّر` and Latin `WaZaker`.
  *
  * This is the full complete lockup; use it on splash / onboarding / about surfaces where the
  * wordmark is readable. For icon-sized surfaces use the launcher/notification symbol derivatives

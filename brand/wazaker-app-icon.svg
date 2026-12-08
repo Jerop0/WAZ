@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>WaZaker app icon</title>
-<defs><linearGradient id="bg" x1="35" y1="20" x2="470" y2="500"><stop stop-color="#19A98F"/><stop offset="1" stop-color="#073B62"/></linearGradient>
-<linearGradient id="horizon" x1="95" y1="65" x2="410" y2="330"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#BDEFE8"/></linearGradient>
-<linearGradient id="journey" x1="140" y1="300" x2="370" y2="470"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D7F3EF"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/><path d="M104 286 A152 152 0 1 1 408 286" fill="none" stroke="url(#horizon)" stroke-width="25" stroke-linecap="round"/>
-<circle cx="256" cy="252" r="21" fill="#19A98F"/>
-<path d="M74 326 C135 294 188 291 244 302 C298 313 352 306 438 330 C385 345 345 361 308 381 C264 404 216 444 160 476 L45 476 C115 425 170 390 213 366 C241 350 258 339 246 329 C222 309 152 313 74 326Z" fill="url(#journey)"/>
-<path d="M145 319 C197 304 245 307 287 319 C329 331 364 330 405 338" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/></svg>

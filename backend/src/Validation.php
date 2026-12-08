@@ -7,6 +7,13 @@ namespace Wadhakkir;
 final class Validation
 {
     public const SECTIONS = ['POSTS', 'CHARACTER', 'INTENTION', 'PRAYER_LEARNING'];
+
+    /** One Posts system: the former CHARACTER and INTENTION sections are topics inside POSTS. */
+    public static function section($v): string
+    {
+        $s = self::oneOf(is_string($v) ? $v : null, self::SECTIONS, 'القسم');
+        return in_array($s, ['CHARACTER', 'INTENTION'], true) ? 'POSTS' : $s;
+    }
     public const TYPES = ['ARTICLE', 'QURAN_EXPLANATION', 'HADITH_EXPLANATION', 'VIDEO'];
     public const CATEGORIES = ['adhkar', 'prayer', 'hereafter', 'work_rizq', 'intention'];
 

@@ -191,7 +191,7 @@ final class ContentService
         $id = Validation::topicId($rawId === '' && $create ? 'topic_' . str_replace('-', '', Uuid::v4()) : $rawId);
         $title = Validation::text($in['title'] ?? '', 'عنوان الموضوع', 2, 200);
         $desc = Validation::optionalText($in['description'] ?? '', 'الوصف', 2000);
-        $section = Validation::oneOf($in['section'] ?? 'POSTS', Validation::SECTIONS, 'القسم');
+        $section = Validation::section($in['section'] ?? 'POSTS');
         $sort = (int) ($in['sort_order'] ?? 0);
         $now = $this->now();
 
@@ -341,7 +341,7 @@ final class ContentService
         $bodyMin = ($type === 'VIDEO' && ($video !== null || $videoUrl !== null)) ? 0 : 1;
         return [
             'topic_id' => $topic,
-            'section' => Validation::oneOf($in['section'] ?? 'POSTS', Validation::SECTIONS, 'القسم'),
+            'section' => Validation::section($in['section'] ?? 'POSTS'),
             'type' => $type,
             // Pasted markup (e.g. <br>) becomes plain text before validation; wording is unchanged.
             'title' => self::clean(Validation::text($in['title'] ?? '', 'العنوان', 2, 300), 'العنوان'),
@@ -780,13 +780,170 @@ final class ContentService
             'postRevision' => (int) $p['post_revision'],
             // Lets an app that already ships this post adopt the server copy instead of duplicating it.
             'legacyLocalId' => isset($p['legacy_local_id']) && $p['legacy_local_id'] !== null ? (int) $p['legacy_local_id'] : null,
+            // Optional ordered image/audio attachments; bytes travel only as media downloads.
+            'attachments' => $this->attachmentPayloads((string) $p['post_id']),
         ];
+    }
+
+    // ---- attachments (image / audio) -----------------------------------------------------------
+
+    /** @return array<int,array<string,mixed>> ordered attachment rows joined with their media */
+    public function attachments(string $postId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT a.*, m.mime, m.size_bytes, m.sha256, m.width, m.height, m.duration_sec
+             FROM post_attachments a JOIN media_assets m ON m.media_id = a.media_id
+             WHERE a.post_id = ? ORDER BY a.sort_order, a.created_at, a.media_id'
+        );
+        $stmt->execute([$postId]);
+        return $stmt->fetchAll();
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function attachmentPayloads(string $postId): array
+    {
+        $out = [];
+        foreach ($this->attachments($postId) as $a) {
+            $out[] = [
+                'mediaId' => $a['media_id'], 'kind' => $a['kind'], 'url' => $this->mediaUrl((string) $a['media_id']),
+                'sha256' => $a['sha256'], 'sizeBytes' => (int) $a['size_bytes'], 'mime' => $a['mime'],
+                'width' => $a['width'] !== null ? (int) $a['width'] : null, 'height' => $a['height'] !== null ? (int) $a['height'] : null,
+                'durationSec' => $a['duration_sec'] !== null ? (int) $a['duration_sec'] : null,
+                'sortOrder' => (int) $a['sort_order'], 'primary' => (bool) $a['is_primary'],
+                'altText' => $a['alt_text'], 'caption' => $a['caption'], 'transcript' => $a['transcript'],
+            ];
+        }
+        return $out;
+    }
+
+    /** Attach an uploaded IMAGE or AUDIO asset. The first attachment becomes the primary one. */
+    public function addAttachment(string $postId, string $mediaId, array $meta, ?int $editorId): void
+    {
+        $this->transaction(function () use ($postId, $mediaId, $meta, $editorId): void {
+            if ($this->postRow($postId, true) === null) {
+                throw new ValidationError('المنشور غير موجود.');
+            }
+            $m = $this->mediaRow($mediaId);
+            if ($m === null || !in_array($m['kind'], ['IMAGE', 'AUDIO'], true)) {
+                throw new ValidationError('المرفق يجب أن يكون صورة أو ملفًا صوتيًا.');
+            }
+            $count = (int) $this->pdo->query('SELECT COUNT(*) FROM post_attachments WHERE post_id = ' . $this->pdo->quote($postId))->fetchColumn();
+            $f = self::attachmentMeta($meta);
+            $this->pdo->prepare(
+                'INSERT INTO post_attachments (post_id, media_id, kind, sort_order, is_primary, alt_text, caption, transcript, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$postId, $mediaId, $m['kind'], $count, $count === 0 ? 1 : 0, $f['alt_text'], $f['caption'], $f['transcript'], $this->now()]);
+            $this->audit($editorId, 'post.attach', 'post', $postId, $mediaId);
+            $this->republishCurrent($postId, $editorId, 'إضافة مرفق');
+        });
+    }
+
+    public function updateAttachment(string $postId, string $mediaId, array $meta, ?int $editorId): void
+    {
+        $this->transaction(function () use ($postId, $mediaId, $meta, $editorId): void {
+            $f = self::attachmentMeta($meta);
+            $st = $this->pdo->prepare('UPDATE post_attachments SET alt_text = ?, caption = ?, transcript = ? WHERE post_id = ? AND media_id = ?');
+            $st->execute([$f['alt_text'], $f['caption'], $f['transcript'], $postId, $mediaId]);
+            $this->audit($editorId, 'post.attach.edit', 'post', $postId, $mediaId);
+            $this->republishCurrent($postId, $editorId, 'تعديل مرفق');
+        });
+    }
+
+    /** Move one place up (-1) or down (+1); order is renumbered 0..n-1. */
+    public function moveAttachment(string $postId, string $mediaId, int $dir, ?int $editorId): void
+    {
+        $this->transaction(function () use ($postId, $mediaId, $dir, $editorId): void {
+            $ids = array_column($this->attachments($postId), 'media_id');
+            $i = array_search($mediaId, $ids, true);
+            $j = $i === false ? false : $i + ($dir < 0 ? -1 : 1);
+            if ($i === false || $j < 0 || $j >= count($ids)) {
+                return;
+            }
+            [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]];
+            $this->renumber($postId, $ids);
+            $this->republishCurrent($postId, $editorId, 'ترتيب المرفقات');
+        });
+    }
+
+    public function setPrimaryAttachment(string $postId, string $mediaId, ?int $editorId): void
+    {
+        $this->transaction(function () use ($postId, $mediaId, $editorId): void {
+            $this->pdo->prepare('UPDATE post_attachments SET is_primary = (media_id = ?) WHERE post_id = ?')->execute([$mediaId, $postId]);
+            $this->republishCurrent($postId, $editorId, 'المرفق الرئيسي');
+        });
+    }
+
+    /** Detach (the media asset itself stays in the library until deleted there). */
+    public function removeAttachment(string $postId, string $mediaId, ?int $editorId): void
+    {
+        $this->transaction(function () use ($postId, $mediaId, $editorId): void {
+            $wasPrimary = (int) $this->pdo->query('SELECT is_primary FROM post_attachments WHERE post_id = ' . $this->pdo->quote($postId)
+                . ' AND media_id = ' . $this->pdo->quote($mediaId))->fetchColumn();
+            $this->pdo->prepare('DELETE FROM post_attachments WHERE post_id = ? AND media_id = ?')->execute([$postId, $mediaId]);
+            $ids = array_column($this->attachments($postId), 'media_id');
+            $this->renumber($postId, $ids);
+            if ($wasPrimary && $ids) {
+                $this->pdo->prepare('UPDATE post_attachments SET is_primary = 1 WHERE post_id = ? AND media_id = ?')->execute([$postId, $ids[0]]);
+            }
+            $this->audit($editorId, 'post.detach', 'post', $postId, $mediaId);
+            $this->republishCurrent($postId, $editorId, 'إزالة مرفق');
+        });
+    }
+
+    /** @param string[] $ids */
+    private function renumber(string $postId, array $ids): void
+    {
+        $st = $this->pdo->prepare('UPDATE post_attachments SET sort_order = ? WHERE post_id = ? AND media_id = ?');
+        foreach (array_values($ids) as $n => $id) {
+            $st->execute([$n, $postId, $id]);
+        }
+    }
+
+    /** @return array{alt_text:?string,caption:?string,transcript:?string} */
+    private static function attachmentMeta(array $meta): array
+    {
+        $t = static function ($v, int $max): ?string {
+            $v = trim((string) $v);
+            return $v === '' ? null : mb_substr($v, 0, $max, 'UTF-8');
+        };
+        return ['alt_text' => $t($meta['alt_text'] ?? '', 500), 'caption' => $t($meta['caption'] ?? '', 500), 'transcript' => $t($meta['transcript'] ?? '', 20000)];
+    }
+
+    /**
+     * A content change that is not an edit of the text (attachments): a PUBLISHED post is republished as
+     * its next revision from its stored row, so phones sync it. Never a notification event, and a pending
+     * draft is left untouched (it ships only when the editor publishes it).
+     */
+    private function republishCurrent(string $postId, ?int $editorId, string $summary): void
+    {
+        $row = $this->postRow($postId, true);
+        if ($row === null || $row['status'] !== 'PUBLISHED') {
+            return;
+        }
+        $previous = (int) $row['post_revision'];
+        $revision = $previous + 1;
+        $checksum = Checksum::post($postId, $revision, (string) $row['title'], (string) $row['body']);
+        $now = $this->now();
+        $this->pdo->prepare('UPDATE posts SET post_revision = ?, checksum = ?, updated_at = ? WHERE post_id = ?')
+            ->execute([$revision, $checksum, $now, $postId]);
+        $this->pdo->prepare(
+            'INSERT INTO content_revisions (post_id, editor_id, change_summary, previous_revision, current_revision, notify_users, title, body, created_at)
+             VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)'
+        )->execute([$postId, $editorId, $summary, $previous, $revision, $row['title'], $row['body'], $now]);
+        $fresh = $this->postRow($postId) ?? $row;
+        $this->emitMedia($fresh);
+        $this->recordChange('post', $postId, 'upsert', $revision, $checksum, $this->postPayload($fresh));
     }
 
     /** Emit media metadata changes for the files attached to a post. Large bytes are never in the feed. */
     private function emitMedia(array $post): void
     {
-        foreach ([['thumbnail_media_id', 'THUMBNAIL'], ['video_media_id', 'VIDEO']] as $pair) {
+        $pairs = [['thumbnail_media_id', 'THUMBNAIL'], ['video_media_id', 'VIDEO']];
+        foreach ($this->attachments((string) $post['post_id']) as $a) {
+            $post['att_' . $a['media_id']] = $a['media_id'];
+            $pairs[] = ['att_' . $a['media_id'], (string) $a['kind']];
+        }
+        foreach ($pairs as $pair) {
             $id = $post[$pair[0]];
             if (!$id) {
                 continue;

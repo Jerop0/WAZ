@@ -53,25 +53,28 @@ Always use the token, never raw `.dp` for layout gaps.
 
 ## Logo use
 
-- **Standalone symbol only** at icon sizes (launcher, status bar, notification). Never
-  squeeze the wordmark into a square mark.
-- **Brand lockup** (symbol + Arabic + Latin + tagline) on splash, onboarding step 1, and
-  future "about" surfaces, via the `WaBrandLockup` composable.
-- Do not stretch, rotate, recolor, or decorate the logo. Preserve the SVG masters under
-  `brand/` as the source of truth; Android vector drawables are generated from them.
+The **WaZaker Sunrise Road logo** is the only identity (`design/brand/source/wazaker_sunrise_road_logo.png`,
+supplied 2026-12-08). Nothing is redrawn: every asset is cut from it by `tools/build_brand_assets.py`.
 
-## Vector / platform assets
+- **Compact symbol** (arch, sun and road, without the words) at icon sizes: launcher, splash,
+  themed icon, notification. The words are never squeezed into a small icon.
+- **Full logo** (with وَذَكِّر and WaZaker) on large surfaces through `WaBrandLockup`: intro and
+  Settings → «عن التطبيق».
+- Do not stretch, rotate, recolor or decorate it; regenerate instead of hand-editing outputs.
 
-- `brand/wazaker-{symbol,wordmark,horizontal,app-icon}.svg` — SVG masters, source of truth.
-- `app/src/main/res/drawable/wazaker_symbol.xml` — full-color 48dp brand mark.
-- `app/src/main/res/drawable/wazaker_symbol_mono.xml` — single-color 24dp notification mark.
-- `app/src/main/res/drawable/ic_launcher_foreground.xml` — launcher foreground
-  (white-tone art scaled into the 72dp safe area of the 108dp adaptive canvas).
-- `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` — adaptive icon: bg = `#245B91`,
-  fg = the brand symbol.
-- `app/src/main/res/values/themes.xml` — `Theme.WaDhakkir.Splash` wires the splash screen
-  via `androidx.core:core-splashscreen` (background `@color/splash_background`, animated
-  icon `@drawable/ic_launcher_foreground`, post-splash theme `Theme.WaDhakkir`).
+## Platform assets (all generated)
+
+| Resource | What |
+|---|---|
+| `design/brand/source/wazaker_sunrise_road_logo.png` | the supplied artwork (has a baked-in checkerboard, no alpha) |
+| `design/brand/source/wazaker_sunrise_road_master.png` | the same artwork with real transparency |
+| `design/brand/source/wazaker_sunrise_road_symbol.png` | the compact symbol |
+| `res/mipmap-*/ic_launcher_foreground.png` + `@color/ic_launcher_background` (white) | adaptive launcher, symbol in the 66dp safe circle |
+| `res/drawable-*/ic_launcher_monochrome.png` | themed-icon silhouette (outline strokes cut out) |
+| `res/mipmap-*/ic_launcher.png`, `ic_launcher_round.png` | legacy launcher icons |
+| `res/mipmap-*/ic_splash_symbol.png` + `@color/splash_background` (white; navy in `values-night`) | splash |
+| `res/drawable-*/ic_notification.png` | 24dp white notification small icon |
+| `res/drawable-nodpi/wazaker_logo_full.png` | full logo for `WaBrandLockup` |
 
 ## Code identifiers (NOT renamed)
 
@@ -89,9 +92,8 @@ repository, package, or product":
 
 | Surface | What shows | Source |
 |---|---|---|
-| Launcher icon | Standalone symbol on Atlantic-Blue background | adaptive icon XMLs |
-| Splash screen | Standalone symbol on Atlantic-Blue background | `Theme.WaDhakkir.Splash` |
-| Onboarding step 1 | Full `WaBrandLockup` (symbol + وَذَكِّر + WaZaker + tagline) | `OnboardingScreen` |
-| App bar titles | Per-screen titles (Arabic) | existing screens |
+| Launcher icon (adaptive, round, legacy, themed) | Sunrise Road symbol on white | `mipmap-anydpi-v26/ic_launcher*.xml` |
+| Splash screen | Sunrise Road symbol on white (navy in dark mode) | `Theme.WaDhakkir.Splash` |
+| Intro, Settings → عن التطبيق | Full Sunrise Road logo | `WaBrandLockup` |
+| Every notification | Sunrise Road silhouette as small icon | `R.drawable.ic_notification` |
 | `android:label` | `وَذَكِّر` | `strings.xml/app_name` |
-| Notifications (future) | `wazaker_symbol_mono` as small icon | to be wired with Reminder |

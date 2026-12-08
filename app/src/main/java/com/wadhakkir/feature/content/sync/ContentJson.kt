@@ -76,6 +76,7 @@ object ContentJson {
             sortOrder = p.optInt("sortOrder", 0),
             postRevision = p.getInt("postRevision"),
             legacyLocalId = p.lng("legacyLocalId"),
+            attachments = attachments(p),
         )
         EntityType.TOPIC -> RemoteTopic(
             topicId = p.getString("topicId"),
@@ -102,6 +103,20 @@ object ContentJson {
             sizeBytes = p.lng("sizeBytes") ?: 0L,
         )
         else -> null // unknown entity type from a newer server: skipped by the planner
+    }
+
+    private fun attachments(p: JSONObject): List<RemoteAttachment> {
+        val arr = p.optJSONArray("attachments") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val a = arr.optJSONObject(i) ?: return@mapNotNull null
+            val kind = a.str("kind")?.takeIf { it == "IMAGE" || it == "AUDIO" } ?: return@mapNotNull null
+            RemoteAttachment(
+                mediaId = a.getString("mediaId"), kind = kind, sortOrder = a.optInt("sortOrder", i),
+                primary = a.optBoolean("primary", false), altText = a.str("altText"), caption = a.str("caption"),
+                transcript = a.str("transcript"), width = a.lng("width")?.toInt(), height = a.lng("height")?.toInt(),
+                durationSec = a.lng("durationSec")?.toInt(), mime = a.str("mime"),
+            )
+        }
     }
 
     private fun JSONObject.str(key: String): String? = if (isNull(key)) null else getString(key)

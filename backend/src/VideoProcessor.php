@@ -33,6 +33,25 @@ final class VideoProcessor
         return is_executable($this->ffmpeg) && is_executable($this->ffprobe) && function_exists('proc_open');
     }
 
+    /** Duration in seconds of a file that has an audio stream; null when it does not decode as audio. */
+    public function probeAudioDuration(string $path): ?float
+    {
+        list($code, $out) = $this->run([$this->ffprobe, '-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', $path]);
+        if ($code !== 0) {
+            return null;
+        }
+        $j = json_decode($out, true);
+        if (!is_array($j) || !isset($j['streams']) || !is_array($j['streams'])) {
+            return null;
+        }
+        foreach ($j['streams'] as $st) {
+            if (($st['codec_type'] ?? '') === 'audio') {
+                return (float) ($j['format']['duration'] ?? $st['duration'] ?? 0);
+            }
+        }
+        return null;
+    }
+
     /** @return array{width:int,height:int,duration:float,vcodec:string,acodec:?string,format:string}|null */
     public function probe(string $path): ?array
     {

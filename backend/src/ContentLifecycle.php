@@ -134,6 +134,7 @@ final class ContentLifecycle
             }
             $this->cancelSchedules($postId);
             $this->pdo->prepare('DELETE FROM content_revisions WHERE post_id = ?')->execute([$postId]);
+            $this->pdo->prepare('DELETE FROM post_attachments WHERE post_id = ?')->execute([$postId]);
             $this->pdo->prepare('DELETE FROM posts WHERE post_id = ?')->execute([$postId]);
             // repost_events rows hold only ids and times; they stay for the publication history.
 
@@ -223,9 +224,10 @@ final class ContentLifecycle
     {
         $stmt = $this->pdo->prepare(
             'SELECT post_id, title, status FROM posts
-             WHERE video_media_id = ? OR thumbnail_media_id = ? OR (draft_payload IS NOT NULL AND draft_payload LIKE ?)'
+             WHERE video_media_id = ? OR thumbnail_media_id = ? OR (draft_payload IS NOT NULL AND draft_payload LIKE ?)
+                OR post_id IN (SELECT post_id FROM post_attachments WHERE media_id = ?)'
         );
-        $stmt->execute([$mediaId, $mediaId, '%"' . $mediaId . '"%']);
+        $stmt->execute([$mediaId, $mediaId, '%"' . $mediaId . '"%', $mediaId]);
         $rows = $stmt->fetchAll();
         if (!$rows) {
             // A poster or stored original is in use when the video it belongs to is in use.
@@ -407,6 +409,11 @@ final class ContentLifecycle
     private function postMediaIds(array $row): array
     {
         $ids = [];
+        if (!empty($row['post_id'])) {
+            $att = $this->pdo->prepare('SELECT media_id FROM post_attachments WHERE post_id = ?');
+            $att->execute([(string) $row['post_id']]);
+            $ids = array_map('strval', $att->fetchAll(PDO::FETCH_COLUMN));
+        }
         foreach (['video_media_id', 'thumbnail_media_id'] as $c) {
             if (!empty($row[$c])) {
                 $ids[] = (string) $row[$c];

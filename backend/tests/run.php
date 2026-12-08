@@ -32,7 +32,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -1092,6 +1092,53 @@ test('one record per post: paging the change feed never repeats a change, the po
     same(2, (int) $app->pdo->query("SELECT COUNT(*) FROM posts WHERE post_id IN ('$a', '$b')")->fetchColumn(), 'resend creates no post');
 });
 
+test('attachments: ordered image attachments ship in the post payload, change the revision silently, and never publish a pending draft', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c, ['title' => 'منشور بصورة']);
+    $m = $app->media;
+    $a = $m->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => pngFile(), 'name' => 'a.png'], null);
+    $b = $m->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => pngFile(12, 10), 'name' => 'b.png'], null);
+    $c->saveDraft($pid, postInput(['title' => 'منشور بصورة', 'body' => 'تعديل لم يُنشر']), null);
+    $rev = (int) $c->postRow($pid)['post_revision'];
+    $c->addAttachment($pid, $a, ['alt_text' => 'شروق', 'caption' => 'تعليق'], null);
+    $c->addAttachment($pid, $b, [], null);
+    $row = $c->postRow($pid);
+    same($rev + 2, (int) $row['post_revision'], 'each attachment change is a new content revision');
+    check($row['draft_payload'] !== null, 'the pending draft is untouched');
+    check(strpos((string) $row['body'], 'تعديل لم يُنشر') === false, 'the draft text is not published');
+    same(0, (int) $app->pdo->query("SELECT COUNT(*) FROM repost_events WHERE post_id = '$pid'")->fetchColumn(), 'no notification event');
+    $payload = $c->postPayload($c->postRow($pid));
+    same([$a, $b], array_column($payload['attachments'], 'mediaId'), 'order');
+    same([true, false], array_column($payload['attachments'], 'primary'), 'first attachment is primary');
+    same('شروق', $payload['attachments'][0]['altText'], 'alt text kept');
+    $c->moveAttachment($pid, $b, -1, null);
+    $c->setPrimaryAttachment($pid, $b, null);
+    $payload = $c->postPayload($c->postRow($pid));
+    same([$b, $a], array_column($payload['attachments'], 'mediaId'), 'reordered');
+    same([true, false], array_column($payload['attachments'], 'primary'), 'primary moved');
+    $media = $app->pdo->query("SELECT COUNT(*) FROM content_changes WHERE entity_type = 'media' AND entity_id = '$a'")->fetchColumn();
+    check((int) $media > 0, 'attachment media is announced in the change feed');
+    check(count($app->lifecycle->mediaUsage($a)) === 1, 'an attached image counts as used');
+    $c->removeAttachment($pid, $b, null);
+    $payload = $c->postPayload($c->postRow($pid));
+    same([$a], array_column($payload['attachments'], 'mediaId'), 'removed');
+    same([true], array_column($payload['attachments'], 'primary'), 'remaining attachment becomes primary');
+    throws(ValidationError::class, function () use ($c, $pid) { $c->addAttachment($pid, 'not-a-media-id', [], null); }, 'unknown media refused');
+});
+
+test('ramadan dates endpoint serves the expected Egypt date with its status and authority', function () use ($app) {
+    $r = api($app, 'GET', '/api/v1/ramadan');
+    same(200, $r->status);
+    $d = decode($r);
+    $eg = $d['regions'][0];
+    same('EG', $eg['id']);
+    same('Africa/Cairo', $eg['timeZone']);
+    same('2027-02-08', $eg['seasons'][0]['start']);
+    same('expected', $eg['seasons'][0]['status'], 'never presented as confirmed before the announcement');
+    check(strpos($eg['authorityAr'], 'دار الإفتاء') !== false, 'authority named');
+});
+
 test('dashboard repost sends a published post again without any content change', function () use ($app) {
     makeEditor($app);
     $c = $app->content;
@@ -1194,7 +1241,7 @@ test('a curated collection publishes once, with stable ids, sources kept, and ne
     $r = $c->publishCollection($items, null);
     same(['a', 'b'], $r['published']);
     $rows = $app->pdo->query("SELECT post_id, section, status, notification_eligible, source, grade FROM posts ORDER BY sort_order")->fetchAll();
-    same(['INTENTION', 'POSTS'], array_column($rows, 'section'), 'section comes from the topic');
+    same(['POSTS', 'POSTS'], array_column($rows, 'section'), 'one Posts section: the intention topic lives inside POSTS');
     check(array_unique(array_column($rows, 'status')) === ['PUBLISHED'] && array_unique(array_column($rows, 'notification_eligible')) === [1], 'published and eligible');
     same('صحيح البخاري (1)', $rows[0]['source']);
     same(['published' => [], 'skipped' => ['a', 'b']], $c->publishCollection($items, null), 'idempotent');

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Deep-navy field behind the WaZaker emblem on the launcher icon and splash screen.
-         Sampled from the approved artwork (design/brand/source/wazaker_android_launcher_512.png)
-         so the transparent emblem's sun-glow blends seamlessly. Icon/splash scope only —
-         NOT an app theme/palette token. -->
-    <color name="ic_launcher_background">#013956</color>
-    <color name="splash_background">#013956</color>
+    <!-- Field behind the WaZaker Sunrise Road symbol on the launcher icon and the splash screen. The
+         supplied artwork (design/brand/source/wazaker_sunrise_road_logo.png) is drawn on white, so the
+         launcher keeps white; the splash uses white in light mode and deep navy in dark mode
+         (values-night). Icon/splash scope only — NOT an app theme/palette token. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="splash_background">#FFFFFF</color>
 </resources>

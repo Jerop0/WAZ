@@ -8,6 +8,7 @@ namespace Wadhakkir;
  *
  * Public (read-only, unauthenticated, cacheable):
  *   GET /api/v1/manifest              {schemaVersion, revision, updatedAt}   (ETag / If-None-Match)
+ *   GET /api/v1/ramadan               Ramadan dates per region (expected / confirmed)
  *   GET /api/v1/changes?since=&limit= changes strictly after `since`          (ETag / If-None-Match)
  *   GET /api/v1/posts/{id}            one published post (410 + tombstone when archived)
  *   GET /api/v1/media/{id}            media bytes (Range supported, content-addressed ETag)
@@ -69,6 +70,15 @@ final class Api
             if ($path === '/api/v1/manifest') {
                 $m = $this->content->manifest();
                 return Response::json(200, $m)->withEtag('W/"rev-' . $m['revision'] . '"', $req);
+            }
+            if ($path === '/api/v1/ramadan') {
+                // Ramadan dates per region (expected until the local authority confirms). Plain data file.
+                $raw = (string) @file_get_contents(__DIR__ . '/../data/ramadan_dates.json');
+                $data = json_decode($raw, true);
+                if (!is_array($data)) {
+                    return Response::json(503, ['error' => 'unavailable']);
+                }
+                return Response::json(200, $data)->withEtag('W/"ramadan-' . md5($raw) . '"', $req);
             }
             if ($path === '/api/v1/changes') {
                 return $this->changes($req);

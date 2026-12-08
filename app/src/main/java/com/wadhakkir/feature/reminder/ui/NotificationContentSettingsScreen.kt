@@ -91,9 +91,8 @@ fun NotificationContentSettingsScreen(
                 WaCard {
                     Text("الأقسام", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
                     Spacer(Modifier.height(WaTheme.spacing.xs))
-                    SwitchRow("المنشورات", null, s.postsEnabled) { viewModel.setSection(ContentSection.POSTS, it) }
-                    SwitchRow("النية", null, s.intentionEnabled) { viewModel.setSection(ContentSection.INTENTION, it) }
-                    SwitchRow("حسن الخلق", null, s.characterEnabled) { viewModel.setSection(ContentSection.CHARACTER, it) }
+                    // One Posts system: حسن الخلق and النية are topics inside المنشورات (Room v28).
+                    SwitchRow("المنشورات (كل المواضيع)", null, s.postsEnabled) { viewModel.setSection(ContentSection.POSTS, it) }
                 }
             }
 

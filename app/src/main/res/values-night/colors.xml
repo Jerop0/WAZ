@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode splash: no white flash; the symbol's sun glow reads well on deep navy. -->
+    <color name="splash_background">#013956</color>
+</resources>

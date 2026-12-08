@@ -38,7 +38,12 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         val existingIds = repository.existingIds(ITEMS.map { it.id })
         val allPresent = ITEMS.all { it.id in existingIds }
         if (seededVersion >= SEED_VERSION && allPresent) return
-        repository.upsertSeed(TOPICS, ITEMS)
+        // One Posts system (Room v28): bundled حسن الخلق / النية rows live in POSTS as topics.
+        val unified = com.wadhakkir.feature.content.sync.ContentChangePlanner::unifiedSection
+        repository.upsertSeed(
+            TOPICS.map { it.copy(section = unified(it.section)) },
+            ITEMS.map { it.copy(section = unified(it.section)) },
+        )
         marker.edit().putInt(SEED_VERSION_KEY, SEED_VERSION).apply()
     }
 

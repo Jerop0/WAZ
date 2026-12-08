@@ -1,6 +1,12 @@
 package com.wadhakkir.feature.library.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.ui.draw.clip
+import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.content.data.PostFeed
+import com.wadhakkir.feature.content.data.TopicCount
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,59 +61,80 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
+/** Cover media of a feed card (the primary attachment, or the post's video). */
+data class CardMedia(val kind: String, val imagePath: String? = null, val durationSec: Int? = null, val attachmentCount: Int = 0)
+
 data class ContentSectionState(
-    val topics: List<ContentTopicEntity> = emptyList(),
-    val selectedTopicId: String? = null, // null = الكل (sectioned landing)
+    /** Topics that hold published posts, with live counts (data-driven; empty topics are not listed). */
+    val topics: List<TopicCount> = emptyList(),
+    val selectedTopicId: String? = null, // null = كل المنشورات
     val items: List<ContentItemEntity> = emptyList(),
+    /** Published posts in the whole feed, whatever the filters. */
+    val total: Int = 0,
     /** Stable post ids the user starred. */
     val favorites: Set<String> = emptySet(),
     /** «المفضلة»: show only starred posts. */
     val favoritesOnly: Boolean = false,
-    /** True until the first database emission arrives, so we show a loading state instead of a
-     *  misleading "no content" message while the one-time offline seed is still running. */
+    val query: String = "",
+    /** Item id -> cover media for its card. */
+    val media: Map<Long, CardMedia> = emptyMap(),
+    /** True until the first database emission arrives (never a false "no content" during the seed). */
     val loading: Boolean = true,
-)
+) {
+    val filtered: Boolean get() = selectedTopicId != null || favoritesOnly || query.isNotBlank()
+}
 
-@OptIn(ExperimentalCoroutinesApi::class)
+private data class Filters(val topic: String?, val favoritesOnly: Boolean, val query: String)
+
+/**
+ * The one Posts destination: every published post of every topic in a single feed, with search, topic
+ * filters and favorites. A post with several topics is still one card (PostFeed de-duplicates).
+ */
 class ContentSectionViewModel(
     private val repo: ContentLibraryRepository,
-    /** One section (حسن الخلق, النية) or several merged into one feed (المنشورات). */
     private val sections: List<ContentSection>,
 ) : ViewModel() {
     constructor(repo: ContentLibraryRepository, section: ContentSection) : this(repo, listOf(section))
 
+    private val filters = MutableStateFlow(Filters(null, false, ""))
 
-    private val selectedTopic = MutableStateFlow<String?>(null)
-    private val favoritesOnly = MutableStateFlow(false)
+    private val library = combine(repo.topicsIn(sections), repo.itemsIn(sections), repo.favoriteKeys()) { t, i, f -> Triple(t, i, f) }
+    private val mediaInfo = combine(repo.observeAttachments(), repo.observeMedia()) { a, m -> a to m }
 
-    val state: StateFlow<ContentSectionState> = combine(
-        repo.topicsIn(sections),
-        selectedTopic,
-        favoritesOnly,
-    ) { topics, sel, favOnly -> Triple(topics, sel, favOnly) }
-        .flatMapLatest { (topics, sel, favOnly) ->
-            val itemsFlow = if (sel == null || favOnly) repo.itemsIn(sections) else repo.itemsByTopicIn(sections, sel)
-            combine(itemsFlow, repo.favoriteKeys()) { items, favs ->
-                val shown = if (favOnly) items.filter { it.stablePostId in favs } else items
-                ContentSectionState(topics, if (favOnly) null else sel, shown, favs, favOnly, loading = false)
+    val state: StateFlow<ContentSectionState> = combine(library, mediaInfo, filters) { (topics, items, favs), (atts, media), f ->
+        val shown = PostFeed.filter(items, f.topic, f.favoritesOnly, favs, f.query)
+        val byPost = atts.groupBy { it.postId }
+        val mediaById = media.associateBy { it.mediaId }
+        val cards = HashMap<Long, CardMedia>()
+        shown.forEach { item ->
+            val rid = item.remoteId
+            val list = rid?.let { byPost[it] }.orEmpty()
+            val cover = PostFeed.primary(list)
+            when {
+                cover != null -> cards[item.id] = CardMedia(
+                    kind = cover.kind,
+                    imagePath = if (cover.kind == "IMAGE") localFileOf(mediaById[cover.mediaId]) else null,
+                    durationSec = cover.durationSec, attachmentCount = list.size,
+                )
+                item.typeEnum == ContentType.VIDEO || media.any { it.postId == rid && it.kind == "VIDEO" } ->
+                    cards[item.id] = CardMedia(kind = "VIDEO")
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContentSectionState())
+        ContentSectionState(
+            topics = PostFeed.topicCounts(topics, items),
+            selectedTopicId = f.topic, items = shown, total = PostFeed.filter(items).size,
+            favorites = favs, favoritesOnly = f.favoritesOnly, query = f.query, media = cards, loading = false,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContentSectionState())
 
-    fun selectTopic(id: String?) { favoritesOnly.value = false; selectedTopic.value = id }
-    fun showFavorites(on: Boolean) { favoritesOnly.value = on }
+    fun selectTopic(id: String?) { filters.value = filters.value.copy(topic = id) }
+    fun showFavorites(on: Boolean) { filters.value = filters.value.copy(favoritesOnly = on) }
+    fun search(q: String) { filters.value = filters.value.copy(query = q) }
+    fun clearFilters() { filters.value = Filters(null, false, "") }
     fun toggleFavorite(item: ContentItemEntity) { viewModelScope.launch { repo.toggleFavorite(item.stablePostId) } }
 }
 
-/**
- * Generic section screen used by المنشورات / حسن الخلق / النية.
- *
- * Discovery is sectioned, not chip-only: when no topic is selected we render each topic as a
- * prominent card with a couple of real previews under it and an "عرض الكل" affordance that opens
- * that category's own feed. The horizontal chip row stays as optional quick navigation. Selecting
- * a topic switches to that category's flat feed. Content is owner-supplied; empty/loading states
- * are honest.
- */
+/** «كل المنشورات»: one feed, topic filters on the same page, never a separate screen per topic. */
 @Composable
 fun ContentSectionScreen(
     title: String,
@@ -134,84 +161,67 @@ fun ContentSectionScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             if (header != null) item(key = "header") { header() }
-
-            // Optional quick-nav chips. Categories are also discoverable as the section cards below,
-            // so the chip row is a shortcut, not the only path.
-            if (state.topics.isNotEmpty()) {
-                item(key = "topics") {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs),
-                    ) {
-                        TopicChip("الكل", state.selectedTopicId == null && !state.favoritesOnly) { viewModel.selectTopic(null) }
-                        TopicChip("★ المفضلة", state.favoritesOnly) { viewModel.showFavorites(!state.favoritesOnly) }
-                        state.topics.forEach { t ->
-                            TopicChip(t.titleAr, state.selectedTopicId == t.id) { viewModel.selectTopic(t.id) }
+            item(key = "search") {
+                androidx.compose.material3.OutlinedTextField(
+                    value = state.query,
+                    onValueChange = viewModel::search,
+                    singleLine = true,
+                    label = { Text("ابحث في العناوين والنصوص") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item(key = "filters") {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs),
+                ) {
+                    TopicChip("كل المنشورات (${WaDates.formatNumber(state.total.toLong())})", state.selectedTopicId == null && !state.favoritesOnly) {
+                        viewModel.selectTopic(null); viewModel.showFavorites(false)
+                    }
+                    TopicChip("★ المفضلة", state.favoritesOnly) { viewModel.showFavorites(!state.favoritesOnly) }
+                    state.topics.forEach { tc ->
+                        TopicChip("${tc.topic.titleAr} (${WaDates.formatNumber(tc.count.toLong())})", state.selectedTopicId == tc.topic.id) {
+                            viewModel.selectTopic(if (state.selectedTopicId == tc.topic.id) null else tc.topic.id)
                         }
                     }
                 }
             }
-
-            when {
-                // First emission not in yet: show a real loading state, never a false "empty".
-                state.loading -> item(key = "loading") {
-                    WaLoading(Modifier.fillMaxWidth().height(220.dp))
-                }
-
-                // «المفضلة»: only starred posts.
-                state.favoritesOnly -> {
-                    if (state.items.isEmpty()) {
-                        item(key = "fav_empty") {
-                            Text(
-                                "لا توجد منشورات مفضلة بعد. اضغط ☆ على أي منشور لإضافته.",
-                                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
-                            )
-                        }
-                    } else {
-                        items(state.items, key = { "fav_${it.id}" }) { item ->
-                            ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = true, onToggleFavorite = { viewModel.toggleFavorite(item) })
-                        }
-                    }
-                }
-
-                // A category is selected: show its flat feed.
-                state.selectedTopicId != null -> {
-                    if (state.items.isEmpty()) {
-                        item(key = "empty") { EmptyContent() }
-                    } else {
-                        items(state.items, key = { it.id }) { item ->
-                            ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) })
-                        }
-                    }
-                }
-
-                // الكل: sectioned landing. Every topic is shown as its own card (even when it has no
-                // posts yet) so the categories are always visible; each card previews a few posts.
-                state.topics.isNotEmpty() -> {
-                    val byTopic = state.items.groupBy { it.topicId }
-                    items(state.topics, key = { "section_${it.id}" }) { topic ->
-                        TopicSectionCard(
-                            topic = topic,
-                            previews = byTopic[topic.id].orEmpty(),
-                            onOpenAll = { viewModel.selectTopic(topic.id) },
-                            onOpenItem = onOpenItem,
+            if (state.filtered && !state.loading) {
+                item(key = "active") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val topicName = state.topics.firstOrNull { it.topic.id == state.selectedTopicId }?.topic?.titleAr
+                        Text(
+                            listOfNotNull(
+                                topicName?.let { "الموضوع: $it" },
+                                "المفضلة".takeIf { state.favoritesOnly },
+                                state.query.takeIf { it.isNotBlank() }?.let { "بحث: «$it»" },
+                            ).joinToString(" · ") + " — " + WaDates.formatNumber(state.items.size.toLong()) + " منشور",
+                            style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary,
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    // Any items not attached to a known topic still get shown, never hidden.
-                    val knownTopicIds = state.topics.mapTo(HashSet()) { it.id }
-                    val orphans = state.items.filter { it.topicId == null || it.topicId !in knownTopicIds }
-                    if (orphans.isNotEmpty()) {
-                        items(orphans, key = { "orphan_${it.id}" }) { item ->
-                            ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) })
-                        }
+                        androidx.compose.material3.TextButton(onClick = viewModel::clearFilters) { Text("مسح الفلاتر") }
                     }
                 }
-
-                // No topics at all and no items: honest empty state.
+            }
+            when {
+                state.loading -> item(key = "loading") { WaLoading(Modifier.fillMaxWidth().height(220.dp)) }
+                state.items.isEmpty() && state.favoritesOnly && state.query.isBlank() -> item(key = "fav_empty") {
+                    Text(
+                        "لا توجد منشورات مفضلة بعد. اضغط ☆ على أي منشور لإضافته.",
+                        style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                    )
+                }
+                state.items.isEmpty() && state.filtered -> item(key = "no_match") {
+                    Text("لا توجد منشورات مطابقة.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                }
                 state.items.isEmpty() -> item(key = "empty") { EmptyContent() }
-
-                else -> items(state.items, key = { it.id }) { item ->
-                    ContentItemCard(item, onClick = { onOpenItem(item.id) }, favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) })
+                else -> items(state.items, key = { it.stablePostId }, contentType = { "post" }) { item ->
+                    ContentItemCard(
+                        item, onClick = { onOpenItem(item.id) },
+                        favorite = item.stablePostId in state.favorites,
+                        onToggleFavorite = { viewModel.toggleFavorite(item) },
+                        media = state.media[item.id],
+                    )
                 }
             }
         }
@@ -225,71 +235,6 @@ private fun EmptyContent() {
         title = "لا يوجد محتوى بعد",
         body = "سيضيف المشرف المقالات والفيديوهات هنا قريبًا بإذن الله.",
     )
-}
-
-/**
- * A prominent category card: title + "عرض الكل" header (opens the category feed), then up to three
- * real post previews. When the category has no posts yet it shows an honest line rather than
- * disappearing, so all categories stay discoverable from the landing page.
- */
-@Composable
-private fun TopicSectionCard(
-    topic: ContentTopicEntity,
-    previews: List<ContentItemEntity>,
-    onOpenAll: () -> Unit,
-    onOpenItem: (Long) -> Unit,
-) {
-    WaCard {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onOpenAll),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                topic.titleAr,
-                style = MaterialTheme.typography.titleMedium,
-                color = WaTheme.colors.textPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            if (previews.isNotEmpty()) {
-                Text("عرض الكل (${previews.size})", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
-            }
-        }
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        if (previews.isEmpty()) {
-            Text(
-                "لا توجد منشورات في هذا القسم بعد.",
-                style = MaterialTheme.typography.bodySmall,
-                color = WaTheme.colors.textSecondary,
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-                previews.take(3).forEach { item -> PreviewRow(item, onClick = { onOpenItem(item.id) }) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewRow(item: ContentItemEntity, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (item.typeEnum == ContentType.VIDEO) {
-            Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.size(WaTheme.spacing.sm))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                item.titleAr,
-                style = MaterialTheme.typography.bodyLarge,
-                color = WaTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(itemKindLabel(item), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
-        }
-    }
 }
 
 @Composable
@@ -311,11 +256,23 @@ fun ContentItemCard(
     onClick: () -> Unit,
     favorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
+    media: CardMedia? = null,
 ) {
     WaCard(modifier = Modifier.clickable(onClick = onClick)) {
+        // One restrained cover: an image preview, or an audio/video marker. Never autoplays.
+        if (media != null && media.kind == "IMAGE") {
+            LocalImage(
+                media.imagePath, contentDescription = null, maxPx = 720,
+                modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)),
+            )
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (item.typeEnum == ContentType.VIDEO) {
-                Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            if (item.typeEnum == ContentType.VIDEO || media?.kind == "VIDEO") {
+                Icon(Icons.Outlined.PlayCircle, contentDescription = "فيديو", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.size(WaTheme.spacing.sm))
+            } else if (media?.kind == "AUDIO") {
+                Icon(Icons.Outlined.Headphones, contentDescription = "مقطع صوتي", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.size(WaTheme.spacing.sm))
             }
             Column(Modifier.weight(1f)) {
@@ -325,7 +282,12 @@ fun ContentItemCard(
                     Spacer(Modifier.height(WaTheme.spacing.xs))
                     Text(meta, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }
-                Text(itemKindLabel(item), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
+                val audioSec = if (media != null && media.kind == "AUDIO") media.durationSec else null
+                val extra = listOfNotNull(
+                    audioSec?.let { "صوت " + formatDuration(it.toLong()) },
+                    media?.attachmentCount?.takeIf { it > 1 }?.let { WaDates.formatNumber(it.toLong()) + " مرفقات" },
+                )
+                Text((listOf(itemKindLabel(item)) + extra).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
             }
             if (onToggleFavorite != null) {
                 androidx.compose.material3.IconButton(onClick = onToggleFavorite) {

@@ -88,8 +88,11 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         ContentSyncStateEntity::class,
         ContentRepostEntity::class,
         ContentMediaEntity::class,
+        com.wadhakkir.feature.content.data.ContentAttachmentEntity::class,
+        com.wadhakkir.feature.ramadan.data.RamadanPrepItemEntity::class,
+        com.wadhakkir.feature.ramadan.data.RamadanPlanEntity::class,
     ],
-    version = 27,
+    version = 28,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -112,6 +115,7 @@ abstract class WaDhakkirDatabase : RoomDatabase() {
     abstract fun quranTextDao(): QuranTextDao
     abstract fun quranBookmarkDao(): QuranBookmarkDao
     abstract fun deliveryHistoryDao(): com.wadhakkir.feature.reminder.data.DeliveryHistoryDao
+    abstract fun ramadanDao(): com.wadhakkir.feature.ramadan.data.RamadanDao
 
     companion object {
         const val NAME = "wadhakkir.db"

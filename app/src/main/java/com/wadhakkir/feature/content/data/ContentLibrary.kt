@@ -150,6 +150,32 @@ object MediaState {
     const val FAILED = "FAILED"
 }
 
+/**
+ * One optional image or audio attachment of a post (the existing video path is separate and unchanged).
+ * [postId] is the server post id; bytes live in content_media under the same [mediaId].
+ */
+@Entity(
+    tableName = "content_attachment",
+    primaryKeys = ["postId", "mediaId"],
+    indices = [androidx.room.Index(value = ["postId"])],
+)
+data class ContentAttachmentEntity(
+    val postId: String,
+    val mediaId: String,
+    /** IMAGE or AUDIO. */
+    val kind: String,
+    val sortOrder: Int,
+    /** The cover item shown on feed cards. */
+    val isPrimary: Boolean,
+    val altText: String? = null,
+    val caption: String? = null,
+    val transcript: String? = null,
+    val width: Int? = null,
+    val height: Int? = null,
+    val durationSec: Int? = null,
+    val mimeType: String? = null,
+)
+
 /** Everything one verified change set writes, applied in a single transaction. */
 data class ContentWritePlan(
     val topics: List<ContentTopicEntity>,
@@ -162,6 +188,9 @@ data class ContentWritePlan(
     val deletedMediaIds: List<String> = emptyList(),
     /** Favorites of permanently deleted posts, removed in the same transaction. */
     val removedFavoriteKeys: List<String> = emptyList(),
+    /** Posts whose attachment list is replaced by [attachments] (an upserted post carries its full list). */
+    val attachmentPostIds: List<String> = emptyList(),
+    val attachments: List<ContentAttachmentEntity> = emptyList(),
 )
 
 @Dao
@@ -187,6 +216,18 @@ abstract class ContentLibraryDao {
 
     @Query("SELECT * FROM content_item WHERE id = :id")
     abstract fun observeItem(id: Long): Flow<ContentItemEntity?>
+
+    @Query("SELECT * FROM content_attachment ORDER BY postId, sortOrder")
+    abstract fun observeAttachments(): Flow<List<ContentAttachmentEntity>>
+
+    @Query("SELECT * FROM content_attachment WHERE postId = :postId ORDER BY sortOrder")
+    abstract fun observeAttachmentsOf(postId: String): Flow<List<ContentAttachmentEntity>>
+
+    @Query("DELETE FROM content_attachment WHERE postId IN (:postIds)")
+    abstract suspend fun deleteAttachmentsOf(postIds: List<String>)
+
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    abstract suspend fun upsertAttachments(rows: List<ContentAttachmentEntity>)
 
     @Query("SELECT * FROM content_item WHERE id = :id")
     abstract suspend fun getItem(id: Long): ContentItemEntity?
@@ -300,6 +341,8 @@ abstract class ContentLibraryDao {
         plan.media.forEach { upsertMedia(it) }
         plan.deletedMediaIds.chunked(500).forEach { deleteMedia(it) }
         plan.removedFavoriteKeys.chunked(500).forEach { deleteFavorites(it) }
+        plan.attachmentPostIds.chunked(500).forEach { deleteAttachmentsOf(it) }
+        if (plan.attachments.isNotEmpty()) upsertAttachments(plan.attachments)
         upsertSyncState(plan.newState)
     }
 
@@ -367,6 +410,8 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     suspend fun media(mediaId: String): ContentMediaEntity? = dao.media(mediaId)
     suspend fun allMedia(): List<ContentMediaEntity> = dao.allMedia()
     fun observeMedia(): Flow<List<ContentMediaEntity>> = dao.observeMedia()
+    fun observeAttachments(): Flow<List<ContentAttachmentEntity>> = dao.observeAttachments()
+    fun observeAttachmentsOf(serverPostId: String): Flow<List<ContentAttachmentEntity>> = dao.observeAttachmentsOf(serverPostId)
 
     fun favoriteKeys(): Flow<Set<String>> = dao.observeFavoriteKeys().map { it.toSet() }
 

@@ -37,6 +37,12 @@ object AzkarProvenance {
     fun pendingLabel(text: String): String =
         if (!text.contains("((") && text.contains('﴿')) QURAN_ONLY else GRADE_UNVERIFIED
 
+    /** Provenance of the bundled text (docs/HISN_AL_MUSLIM_AUDIT.md): honest, shown under every section. */
+    const val EDITION_NOTE = "النص من واجهة hisnmuslim.com، ولم يُطابَق بعد كلمةً كلمةً مع طبعة IslamHouse المرجعية."
+
+    /** Route id of the virtual «المفضلة» section (starred adhkar, by their Hisn number). */
+    const val FAVORITES_ID = "favorites"
+
     /** The book chapter whose explanation a daily section shares (its items come from that chapter). */
     val DAILY_CHAPTER: Map<String, Int> = mapOf(
         "morning" to 27, "evening" to 27, "sleep" to 28, "mosque_enter" to 13, "mosque_exit" to 14,
@@ -105,6 +111,20 @@ class AzkarRepository(context: Context) {
     /** A daily section first (its counters and reminders are keyed by these ids), else a book chapter. */
     fun section(id: String): AzkarSection? =
         sections().firstOrNull { it.id == id } ?: fullChapters().firstOrNull { it.id == id }
+
+    /** «المفضلة»: the starred adhkar in the book's order (null when there are none). */
+    fun favoritesSection(refs: Set<Int>): AzkarSection? {
+        val items = fullChapters().flatMap { it.items }.filter { it.ref != null && it.ref in refs }
+        if (items.isEmpty()) return null
+        return AzkarSection(id = AzkarProvenance.FAVORITES_ID, title = "المفضلة", note = "", source = AzkarJson.SOURCE, items = items)
+    }
+
+    /** The book chapters before and after [section] (null at either end, and for daily sections). */
+    fun neighbours(section: AzkarSection): Pair<AzkarSection?, AzkarSection?> {
+        val n = section.hisnId ?: return null to null
+        val all = fullChapters()
+        return all.firstOrNull { it.hisnId == n - 1 } to all.firstOrNull { it.hisnId == n + 1 }
+    }
 
     /** The chapter explanation for [section]: its own, or for a daily section its book chapter's. */
     fun guideFor(section: AzkarSection): AzkarSection? =

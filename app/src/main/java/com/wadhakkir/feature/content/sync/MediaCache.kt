@@ -64,7 +64,7 @@ class MediaCache(
         cachedFile(media)?.let { return MediaResult.Ready(it) }
         if (!media.url.startsWith("https://")) return fail(media, "insecure url")
         if (!isConnected()) return MediaResult.Offline
-        if (media.kind == KIND_VIDEO && !explicit && wifiOnly() && !isUnmetered()) return MediaResult.NeedsUnmeteredNetwork
+        if ((media.kind == KIND_VIDEO || media.kind == KIND_AUDIO) && !explicit && wifiOnly() && !isUnmetered()) return MediaResult.NeedsUnmeteredNetwork
         if (media.sizeBytes > MAX_BYTES) return fail(media, "too large")
 
         files.mkdirs()
@@ -159,7 +159,9 @@ class MediaCache(
     suspend fun cacheThumbnails(): Int {
         var fetched = 0
         for (m in index.allMedia()) {
-            if (m.kind != KIND_THUMBNAIL || m.state == MediaState.DOWNLOADED || m.sizeBytes > MAX_THUMBNAIL_BYTES) continue
+            val small = (m.kind == KIND_THUMBNAIL && m.sizeBytes <= MAX_THUMBNAIL_BYTES) ||
+                (m.kind == KIND_IMAGE && m.sizeBytes <= MAX_IMAGE_BYTES) // post images: shown in the feed and offline
+            if (!small || m.state == MediaState.DOWNLOADED) continue
             if (download(m.mediaId) is MediaResult.Ready) fetched++
         }
         return fetched
@@ -173,7 +175,7 @@ class MediaCache(
     suspend fun cacheVideos(): Int {
         var fetched = 0
         for (m in index.allMedia()) {
-            if (m.kind != KIND_VIDEO || m.state == MediaState.DOWNLOADED) continue
+            if ((m.kind != KIND_VIDEO && m.kind != KIND_AUDIO) || m.state == MediaState.DOWNLOADED) continue
             when (download(m.mediaId)) {
                 is MediaResult.Ready -> fetched++
                 MediaResult.NeedsUnmeteredNetwork, MediaResult.Offline -> return fetched
@@ -191,8 +193,11 @@ class MediaCache(
     companion object {
         const val KIND_VIDEO = "VIDEO"
         const val KIND_THUMBNAIL = "THUMBNAIL"
+        const val KIND_IMAGE = "IMAGE"
+        const val KIND_AUDIO = "AUDIO"
         // Above the dashboard's 500 MB upload limit (VIDEO_UPLOAD_LIMIT_MB); a larger declared size is refused.
         private const val MAX_BYTES = 600L * 1024 * 1024
         private const val MAX_THUMBNAIL_BYTES = 1024L * 1024
+        private const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
     }
 }

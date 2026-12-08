@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.content.sync
 
 import com.wadhakkir.core.text.ArabicTextNormalizer
+import com.wadhakkir.feature.content.data.ContentAttachmentEntity
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentRepostEntity
@@ -53,6 +54,8 @@ object ContentChangePlanner {
         val deletedPosts = LinkedHashSet<String>()
         val deletedMedia = LinkedHashSet<String>()
         val unfavorite = LinkedHashSet<String>()
+        val attachmentPosts = LinkedHashSet<String>()
+        val attachments = LinkedHashMap<String, List<ContentAttachmentEntity>>()
 
         fun current(id: String): ContentItemEntity? = items[id] ?: existingItems[id]
 
@@ -73,6 +76,14 @@ object ContentChangePlanner {
                             if (before == null) r.copy(id = reservedLegacyId(p.legacyLocalId, legacyItems)) else r
                         }
                         items[p.postId] = row
+                        attachmentPosts += p.postId
+                        attachments[p.postId] = p.attachments.map { a ->
+                            ContentAttachmentEntity(
+                                postId = p.postId, mediaId = a.mediaId, kind = a.kind, sortOrder = a.sortOrder,
+                                isPrimary = a.primary, altText = a.altText, caption = a.caption, transcript = a.transcript,
+                                width = a.width, height = a.height, durationSec = a.durationSec, mimeType = a.mime,
+                            )
+                        }
                         val wasHidden = before == null || before.status == ContentStatus.ARCHIVED
                         if (wasHidden && row.notifyEligible) fresh += p.postId
                     }
@@ -90,6 +101,8 @@ object ContentChangePlanner {
                         val revision = maxOf(before.postRevision, change.entityRevision)
                         items[change.entityId] = if (permanent || before.status == ContentStatus.DELETED) {
                             deletedPosts += change.entityId
+                            attachmentPosts += change.entityId
+                            attachments.remove(change.entityId)
                             unfavorite += setOf(before.stablePostId, change.entityId)
                             before.copy(
                                 status = ContentStatus.DELETED, notifyEligible = false, postRevision = revision,
@@ -114,7 +127,7 @@ object ContentChangePlanner {
                         if (t.topicId != change.entityId) throw InvalidChangeSetException("topic id mismatch")
                         topics[t.topicId] = ContentTopicEntity(
                             id = t.topicId,
-                            section = t.section,
+                            section = unifiedSection(t.section),
                             titleAr = t.title,
                             sortOrder = t.sortOrder,
                             enabled = t.status == ContentStatus.PUBLISHED,
@@ -175,6 +188,8 @@ object ContentChangePlanner {
             items = items.values.toList(),
             archivedPostIds = emptyList(),
             reposts = reposts.values.toList(),
+            attachmentPostIds = attachmentPosts.toList(),
+            attachments = attachments.values.flatten(),
             media = media.values.toList(),
             newState = ContentSyncStateEntity(
                 id = 1, revision = set.revision, lastCheckedAtMs = nowMs, lastSuccessAtMs = nowMs, lastError = null,
@@ -222,6 +237,10 @@ object ContentChangePlanner {
         }
     }
 
+    /** One Posts system: the former حسن الخلق / النية sections are topics inside POSTS. */
+    fun unifiedSection(section: String): String =
+        if (section == "CHARACTER" || section == "INTENTION") "POSTS" else section
+
     /**
      * The bundled row id a server post may occupy when that row does not exist on this device yet
      * (fresh install, or seeding still running). [legacyItems] holds every existing row with those ids,
@@ -232,7 +251,7 @@ object ContentChangePlanner {
 
     private fun toItem(p: RemotePost, before: ContentItemEntity?): ContentItemEntity = ContentItemEntity(
         id = before?.id ?: 0L,
-        section = p.section,
+        section = unifiedSection(p.section),
         topicId = p.topicId,
         type = p.type,
         // The checksum was verified on the raw text; what is stored for display is markup-free.
