@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +61,8 @@ import com.wadhakkir.feature.azkar.data.AdhkarReminderSettings
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.azkar.data.AzkarSection
+import com.wadhakkir.feature.azkar.domain.AdhkarBenefit
+import com.wadhakkir.feature.azkar.domain.AdhkarReminderContent
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -155,6 +158,9 @@ fun AzkarListScreen(
     onOpenSection: (String) -> Unit,
 ) {
     val sections = remember { repository.sections() }
+    val chapters = remember { repository.fullChapters() }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(query, chapters) { AzkarSearch.filter(chapters, query) }
     WaScreen(title = "الأذكار", onBack = onBack) { padding ->
         if (sections.isEmpty()) {
             WaEmptyState(title = "تعذّر تحميل الأذكار", body = "لم يُعثر على ملف الأذكار المرفق.", modifier = Modifier.padding(padding))
@@ -179,6 +185,38 @@ fun AzkarListScreen(
                     }
                 }
             }
+            if (chapters.isNotEmpty()) {
+                item(key = "full-header") {
+                    Column(Modifier.padding(top = WaTheme.spacing.md)) {
+                        SectionHeader("حصن المسلم كاملًا")
+                        Text(
+                            "${WaDates.formatNumber(chapters.size.toLong())} بابًا و${WaDates.formatNumber(chapters.sumOf { it.items.size }.toLong())} ذكرًا بنصّها وعدد تكرارها من المصدر.",
+                            style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+                        )
+                        Spacer(Modifier.height(WaTheme.spacing.sm))
+                        OutlinedTextField(
+                            value = query, onValueChange = { query = it }, singleLine = true,
+                            label = { Text("ابحث في الأبواب والأذكار") }, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                items(shown, key = { it.id }, contentType = { "chapter" }) { c ->
+                    WaCard(modifier = Modifier.clickable { onOpenSection(c.id) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(c.title, style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
+                                Text("${WaDates.formatNumber(c.items.size.toLong())} ذكر", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                            }
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = WaTheme.colors.textSecondary)
+                        }
+                    }
+                }
+                if (shown.isEmpty()) {
+                    item(key = "no-match") {
+                        Text("لا نتائج مطابقة.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                    }
+                }
+            }
             item(key = "source") {
                 Text(
                     "المصدر: حصن المسلم.",
@@ -198,6 +236,7 @@ fun AzkarSectionScreen(
     onBack: () -> Unit,
 ) {
     val section = remember(sectionId) { repository.section(sectionId) }
+    val benefits = remember { repository.benefitsByRef() }
     val counts by viewModel.counts.collectAsStateWithLifecycle()
     var confirmResetAll by remember { mutableStateOf(false) }
     WaScreen(
@@ -228,6 +267,7 @@ fun AzkarSectionScreen(
             items(section.items.size, key = { it }) { i ->
                 AzkarItemCard(
                     item = section.items[i],
+                    benefit = section.items[i].ref?.let { benefits[it] },
                     done = counts[i] ?: 0,
                     onIncrement = { viewModel.increment(i, section.items[i].count) },
                     onReset = { viewModel.resetItem(i) },
@@ -261,6 +301,7 @@ fun AzkarSectionScreen(
 @Composable
 private fun AzkarItemCard(
     item: AzkarItem,
+    benefit: AdhkarBenefit?,
     done: Int,
     onIncrement: () -> Unit,
     onReset: () -> Unit,
@@ -301,5 +342,50 @@ private fun AzkarItemCard(
                 )
             }
         }
+        item.countNote?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+        }
+        AzkarExplanation(item, benefit)
+    }
+}
+
+/**
+ * The explanation block under every dhikr: its exact place in حصن المسلم and, only when a virtue has
+ * been verified against its hadith (collection, number, grade), that virtue quoted verbatim. Nothing
+ * is paraphrased or inferred; a dhikr without a verified virtue shows its reference alone.
+ */
+@Composable
+private fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?) {
+    val ref = item.ref ?: return
+    Spacer(Modifier.height(WaTheme.spacing.xs))
+    if (benefit != null) {
+        Text(AdhkarReminderContent.LABEL_VERIFIED, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text("«${benefit.benefitAr}»", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
+        Text(
+            buildString {
+                append(benefit.collectionAr).append(" (").append(benefit.hadithNumber).append(")")
+                benefit.narratorAr?.let { append("، عن ").append(it) }
+                append(" — ").append(benefit.gradingAr).append("، ").append(benefit.graderAr)
+            },
+            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+        )
+    }
+    Text(
+        "حصن المسلم — الذكر رقم ${WaDates.formatNumber(ref.toLong())}",
+        style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+    )
+}
+
+/** Diacritic-insensitive search over chapter titles and adhkar text. Pure, JVM-tested. */
+object AzkarSearch {
+    private val DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640]")
+
+    fun normalize(s: String): String = s.replace(DIACRITICS, "")
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').trim()
+
+    fun filter(chapters: List<AzkarSection>, query: String): List<AzkarSection> {
+        val q = normalize(query)
+        if (q.isEmpty()) return chapters
+        return chapters.filter { c -> normalize(c.title).contains(q) || c.items.any { normalize(it.text).contains(q) } }
     }
 }

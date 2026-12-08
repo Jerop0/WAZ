@@ -284,3 +284,11 @@ deferred it like a bulk new post and picked it at random inside the cycle.
 Remaining from the same request (not started): T06–T08/T10 unify Good Character and Intention under Posts (conflicts with the
 recorded invariant that they are independent destinations; owner decision needed), T09/T11 new sourced intention and Hereafter
 content, T12–T15 complete Hisn al-Muslim with verified per-dhikr benefits, T16 sync check for the new content.
+
+### Complete Hisn al-Muslim — phase 2 (2026-12-08)
+| ID | Task | Status |
+|---|---|---|
+| T12 | All 132 chapters / 267 adhkar from the official hisnmuslim.com API, verbatim, in a searchable «حصن المسلم كاملًا» list | IMPLEMENTED, asset tests — CI pending |
+| T13 | Under every dhikr: its Hisn number; a «فضل ثابت بدليل» virtue only where verified (8 adhkar, quoted verbatim from Bukhari 6306/2311/3293/3705/5009, Muslim 2692/597, Tirmidhi 3388 with collection, number, grade) | IMPLEMENTED — the other 259 adhkar show their reference only: no verified per-dhikr virtue source (sunnah.com refuses automated reads; the azkar-db notes have no number or grade) |
+| T14 | Official text cross-checked against the community transcription: 267/267 identical (diacritics aside), counts identical; counts 83, 130, 148 corrected to the count stated in their own text; composite counts annotated | DONE (tools/build_hisn_full.py), tests |
+| T15 | The five daily sections keep text, order, counts and ids, so counters, progress and reminder settings are untouched; each item gains its Hisn number | IMPLEMENTED, tests — DEVICE NOT VERIFIED |
