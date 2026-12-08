@@ -501,11 +501,91 @@ val MIGRATION_25_26 = object : Migration(25, 26) {
     }
 }
 
+/**
+ * v26 -> v27: one row per post. Merges duplicate rows by SERVER IDENTITY only (never by similar text),
+ * keeps the user's favorites and notification history on the surviving row, then adds a unique index
+ * on `remoteId` so a duplicate can never be stored again.
+ *
+ * Two shapes existed (see docs/PROGRESS.md, phase 6):
+ * 1. A bundled row (id in LEGACY_SEED_IDS, remoteId NULL) plus its server copy in another row (remoteId =
+ *    the deterministic legacy server id): sync ran before the seeder, or an older build did not adopt.
+ *    The bundled row keeps its id (its notification identity is "local-<id>") and takes the server
+ *    content; the server copy's favorite/history keys move to it; the copy row is removed.
+ * 2. Several rows with the same remoteId (two overlapping sync runs): the bundled-id row, else the
+ *    highest revision, else the lowest id, is kept; keys of the others move to it.
+ */
+val MIGRATION_26_27 = object : Migration(26, 27) {
+    private val serverColumns = listOf(
+        "section", "topicId", "type", "titleAr", "bodyAr", "authorAr", "sourceAr", "referenceAr", "gradeAr",
+        "videoUrl", "publishedAtMs", "sortOrder", "postRevision", "checksum", "notifyCategory", "thumbnailUrl",
+        "expiresAtMs", "status", "videoSha256", "videoSizeBytes",
+    )
+
+    private fun stableKey(id: Long, remoteId: String?): String =
+        if (remoteId == null || id in com.wadhakkir.feature.content.data.ContentItemEntity.LEGACY_SEED_IDS) "local-$id" else remoteId
+
+    /** Moves favorite and delivery-history keys of a removed row to the surviving row's key. */
+    private fun moveKeys(db: SupportSQLiteDatabase, from: String, to: String) {
+        if (from == to) return
+        db.execSQL("INSERT OR IGNORE INTO `post_favorite` (`postKey`, `createdAtMs`) SELECT ?, `createdAtMs` FROM `post_favorite` WHERE `postKey` = ?", arrayOf(to, from))
+        db.execSQL("DELETE FROM `post_favorite` WHERE `postKey` = ?", arrayOf(from))
+        db.execSQL(
+            "UPDATE `notification_delivery` SET `postId` = ?, `dedupeKey` = ? || substr(`dedupeKey`, length(?) + 1) WHERE `postId` = ?",
+            arrayOf(to, to, from, from),
+        )
+    }
+
+    private fun rowIdsWithRemote(db: SupportSQLiteDatabase, remoteId: String): List<Pair<Long, Int>> =
+        db.query("SELECT `id`, `postRevision` FROM `content_item` WHERE `remoteId` = ? ORDER BY `id`", arrayOf(remoteId)).use { c ->
+            buildList { while (c.moveToNext()) add(c.getLong(0) to c.getInt(1)) }
+        }
+
+    private fun rowExists(db: SupportSQLiteDatabase, id: Long, unadoptedOnly: Boolean): Boolean =
+        db.query("SELECT 1 FROM `content_item` WHERE `id` = ?" + if (unadoptedOnly) " AND `remoteId` IS NULL" else "", arrayOf(id)).use { it.moveToFirst() }
+
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Shape 2 first, so each server id has at most one row below.
+        val dupRemote = db.query("SELECT `remoteId` FROM `content_item` WHERE `remoteId` IS NOT NULL GROUP BY `remoteId` HAVING COUNT(*) > 1").use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        for (remoteId in dupRemote) {
+            val rows = rowIdsWithRemote(db, remoteId)
+            val keep = rows.firstOrNull { it.first in com.wadhakkir.feature.content.data.ContentItemEntity.LEGACY_SEED_IDS }
+                ?: rows.sortedWith(compareByDescending<Pair<Long, Int>> { it.second }.thenBy { it.first }).first()
+            for ((id, _) in rows) {
+                if (id == keep.first) continue
+                moveKeys(db, stableKey(id, remoteId), stableKey(keep.first, remoteId))
+                db.execSQL("DELETE FROM `content_item` WHERE `id` = ?", arrayOf(id))
+            }
+        }
+        // Shape 1: bundled row + its server copy elsewhere.
+        for ((serverId, legacyId) in com.wadhakkir.feature.content.data.LegacyPostIds.BY_SERVER_ID) {
+            val copy = rowIdsWithRemote(db, serverId).firstOrNull { it.first != legacyId }?.first ?: continue
+            val copyKey = stableKey(copy, serverId)
+            if (rowExists(db, legacyId, unadoptedOnly = true)) {
+                val set = serverColumns.joinToString(", ") { "`$it` = (SELECT `$it` FROM `content_item` WHERE `id` = $copy)" }
+                db.execSQL(
+                    "UPDATE `content_item` SET $set, `notifyEligible` = (`notifyEligible` AND (SELECT `notifyEligible` FROM `content_item` WHERE `id` = $copy)) WHERE `id` = $legacyId",
+                )
+                db.execSQL("DELETE FROM `content_item` WHERE `id` = ?", arrayOf(copy))
+                db.execSQL("UPDATE `content_item` SET `remoteId` = ? WHERE `id` = ?", arrayOf(serverId, legacyId))
+            } else if (!rowExists(db, legacyId, unadoptedOnly = false)) {
+                // The bundled row was never seeded: the server copy takes its id, so seeding cannot add one.
+                db.execSQL("UPDATE `content_item` SET `id` = ? WHERE `id` = ?", arrayOf(legacyId, copy))
+            } else {
+                continue // the bundled id belongs to another server post: leave both untouched
+            }
+            moveKeys(db, copyKey, "local-$legacyId")
+        }
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_content_item_remoteId` ON `content_item` (`remoteId`)")
+    }
+}
+
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
     MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
-    MIGRATION_25_26,
+    MIGRATION_25_26, MIGRATION_26_27,
 )

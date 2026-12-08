@@ -342,3 +342,26 @@ Full audit, edition/rights evidence and inventory: `docs/HISN_AL_MUSLIM_AUDIT.md
 | H4 | Search matches source text written with Arabic presentation forms (NFKC) | IMPLEMENTED, test |
 | H5 | Reuse permission for the book text | BLOCKED — no licence found on IslamHouse or hisnmuslim.com; text already bundled since 11cd349, owner decision needed |
 | H6 | Word-by-word match with the IslamHouse DOCX; per-dhikr meaning; favorites; previous/next chapter | BACKLOG |
+
+### Duplicate posts: audit and fix at the source — phase 6 (2026-12-08)
+Audit before any change (`backend/bin/audit-duplicates.php`, read-only, run on production 2026-12-08):
+38 posts (38 published), 11 of them adopting a bundled app row; 0 duplicate post ids, 0 duplicate
+legacy ids, 0 same-title or same-body groups, 0 duplicate change revisions, 0 duplicate resend event ids.
+The server has one `topic_id` per post (no join table), so no API join can repeat a post; the change
+feed is keyset-paged on its primary key `revision`.
+
+Root causes, both on the device:
+1. `content_item.remoteId` had no unique constraint, and the periodic and one-time sync jobs (different
+   unique-work names) could run at the same time: two runs that both saw "no row yet" inserted the same
+   server post twice.
+2. A bundled post's server copy (11 such posts live) arriving before the background seeder wrote the
+   bundled row was inserted as a new row; the seeder then added the bundled row as well. Builds older
+   than the legacy adoption (2026-12-06) left the same pair.
+
+| ID | Fix | Status |
+|---|---|---|
+| D1 | Sync runs serialised (mutex in the single engine instance) | IMPLEMENTED, JVM test |
+| D2 | A bundled post's server copy takes the bundled row's id when that row does not exist yet; an occupied id is never overwritten | IMPLEMENTED, JVM tests |
+| D3 | Room v27: merges existing duplicates by server identity only (deterministic legacy server id, or equal remoteId; never by text), moves favorites and delivery history (incl. resend keys) to the surviving row, then a unique index on `remoteId` | IMPLEMENTED, real-SQLite migration test — CI pending |
+| D4 | Same-title posts with different ids stay separate; resends stay events, not posts; change feed paged with no repeat | backend test 52/52; migration test |
+| D5 | Affected rows on phones: not measurable from the server (local data); the v27 migration repairs them on upgrade | DEVICE NOT VERIFIED |

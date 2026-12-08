@@ -49,7 +49,11 @@ object ContentStatus {
     const val DELETED = "DELETED"
 }
 
-@Entity(tableName = "content_item")
+@Entity(
+    tableName = "content_item",
+    // One row per server post (SQLite allows many NULLs: bundled rows not adopted yet). Added in v27.
+    indices = [androidx.room.Index(value = ["remoteId"], unique = true)],
+)
 data class ContentItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val section: String,              // ContentSection.name
@@ -208,7 +212,8 @@ abstract class ContentLibraryDao {
     @Query("SELECT * FROM content_item WHERE id IN (:ids)")
     abstract suspend fun itemsByIdsAnyStatus(ids: List<Long>): List<ContentItemEntity>
 
-    @Query("SELECT * FROM content_item WHERE id IN (:ids) AND remoteId IS NULL")
+    /** Rows with these bundled ids in any state; the sync planner adopts only those without a server id. */
+    @Query("SELECT * FROM content_item WHERE id IN (:ids)")
     abstract suspend fun legacyItemsByIds(ids: List<Long>): List<ContentItemEntity>
 
     @Query("SELECT id FROM content_topic")

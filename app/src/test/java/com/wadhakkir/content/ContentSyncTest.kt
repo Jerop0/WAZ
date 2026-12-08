@@ -6,6 +6,7 @@ import com.wadhakkir.feature.content.data.ContentStatus
 import com.wadhakkir.feature.content.data.ContentSyncStateEntity
 import com.wadhakkir.feature.content.data.ContentTopicEntity
 import com.wadhakkir.feature.content.data.ContentWritePlan
+import com.wadhakkir.feature.content.data.LegacyPostIds
 import com.wadhakkir.feature.content.sync.ChangeSet
 import com.wadhakkir.feature.content.sync.ContentApi
 import com.wadhakkir.feature.content.sync.ContentChangePlanner
@@ -27,6 +28,7 @@ import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
 import com.wadhakkir.feature.reminder.domain.RotationCategory
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -251,6 +253,61 @@ class ContentSyncTest {
         assertEquals("videos/x.mp4", row.videoAssetPath) // local-only fields survive
         assertEquals("local-1001", row.stablePostId) // notification history identity is preserved
         assertTrue("adopting existing content must not re-notify", result.freshKeys.isEmpty())
+    }
+
+    // --- duplicates ------------------------------------------------------------------------------
+
+    @Test
+    fun aBundledPostsServerCopyArrivingBeforeTheSeederTakesTheBundledId() {
+        // Fresh install: the sync runs before the seeder wrote row 1001.
+        val change = upsert(1, post(LegacyPostIds.serverIdOf(1001), 1).copy(legacyLocalId = 1001L))
+        val row = ContentChangePlanner.plan(set(0, 1, change), 0L, emptyMap(), emptyMap(), emptyMap(), 1_000L).plan.items.single()
+        assertEquals(1001L, row.id) // the seeder then finds row 1001 (server-owned) and never adds a copy
+        assertEquals("local-1001", row.stablePostId)
+    }
+
+    @Test
+    fun anOccupiedBundledIdIsNeverOverwrittenByAnotherServerPost() {
+        val other = ContentItemEntity(id = 1001L, section = "POSTS", topicId = "t", type = "ARTICLE", titleAr = "x", remoteId = "srv-other")
+        val change = upsert(1, post("srv-new", 1).copy(legacyLocalId = 1001L))
+        val row = ContentChangePlanner.plan(
+            set(0, 1, change), 0L, emptyMap(), emptyMap(), emptyMap(), 1_000L, legacyItems = mapOf(1001L to other),
+        ).plan.items.single()
+        assertEquals(0L, row.id) // Room assigns a fresh id; row 1001 is untouched
+    }
+
+    @Test
+    fun repeatedResponsesAndOverlappingPagesUpdateOneRowPerPost() {
+        val store = FakeSyncStore()
+        // The same post revised twice across two pages, plus an identical replay of the first page.
+        applyTo(store, set(0, 2, upsert(1, post("p1", 1)), upsert(2, post("p2", 1))))
+        applyTo(store, set(2, 4, upsert(3, post("p1", 2)), upsert(4, post("p1", 3))))
+        applyTo(store, set(4, 5, upsert(5, post("p1", 1)))) // stale replay
+        assertEquals(2, store.items.size)
+        assertEquals(3, store.items.getValue("p1").postRevision)
+        assertEquals(store.items.size, store.items.values.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun legacyServerIdsMatchTheBackendAlgorithm() {
+        // Values produced by backend Uuid::fromName('post-<id>').
+        assertEquals("6938035c-9797-5b1b-93e4-30d1ea6a8d84", LegacyPostIds.serverIdOf(1001))
+        assertEquals("736e0638-5c2f-57a7-a67a-7096cad01b15", LegacyPostIds.serverIdOf(1101))
+        assertEquals("4b4caedb-4142-56ef-aa53-c04afef46a43", LegacyPostIds.serverIdOf(1301))
+        assertEquals(ContentItemEntity.LEGACY_SEED_IDS.size, LegacyPostIds.BY_SERVER_ID.size)
+    }
+
+    @Test
+    fun overlappingSyncRunsAreSerialised() = runBlocking {
+        val store = FakeSyncStore()
+        val api = FakeApi(Manifest(1, 1, ""))
+        api.pages += set(0, 1, upsert(1, post("p1", 1)))
+        val engine = ContentSyncEngine(store, api, Etags(), clock = { 5_000L })
+        kotlinx.coroutines.coroutineScope {
+            repeat(4) { launch(kotlinx.coroutines.Dispatchers.Default) { engine.sync() } }
+        }
+        assertEquals(1, store.items.size)
+        assertEquals(1, api.changeRequests) // later runs see the stored revision and stop
     }
 
     // --- validation: nothing is written for an invalid change set ----------------------------------

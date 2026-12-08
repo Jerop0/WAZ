@@ -67,7 +67,11 @@ object ContentChangePlanner {
                         val before = current(p.postId)
                             ?: p.legacyLocalId?.let { legacyItems[it] }?.takeIf { it.remoteId == null }
                         if (before != null && isStale(before, p.postRevision)) continue
-                        val row = toItem(p, before)
+                        // No local row yet: a bundled post's server copy takes the bundled row's own id,
+                        // so a seeder that runs after this sync finds the row and never adds a second copy.
+                        val row = toItem(p, before).let { r ->
+                            if (before == null) r.copy(id = reservedLegacyId(p.legacyLocalId, legacyItems)) else r
+                        }
                         items[p.postId] = row
                         val wasHidden = before == null || before.status == ContentStatus.ARCHIVED
                         if (wasHidden && row.notifyEligible) fresh += p.postId
@@ -217,6 +221,14 @@ object ContentChangePlanner {
             throw InvalidChangeSetException("post ${p.postId}: checksum mismatch")
         }
     }
+
+    /**
+     * The bundled row id a server post may occupy when that row does not exist on this device yet
+     * (fresh install, or seeding still running). [legacyItems] holds every existing row with those ids,
+     * whatever its state, so an occupied id is never overwritten. 0 = let Room assign an id.
+     */
+    private fun reservedLegacyId(legacyLocalId: Long?, legacyItems: Map<Long, ContentItemEntity>): Long =
+        legacyLocalId?.takeIf { it in ContentItemEntity.LEGACY_SEED_IDS && it !in legacyItems } ?: 0L
 
     private fun toItem(p: RemotePost, before: ContentItemEntity?): ContentItemEntity = ContentItemEntity(
         id = before?.id ?: 0L,

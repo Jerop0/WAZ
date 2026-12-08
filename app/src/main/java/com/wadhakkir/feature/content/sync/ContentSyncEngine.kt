@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.content.sync
 
+import kotlinx.coroutines.sync.withLock
+
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentSyncStateEntity
@@ -53,7 +55,15 @@ class ContentSyncEngine(
         suspend fun saveEtag(etag: String?)
     }
 
-    suspend fun sync(): SyncResult {
+    /**
+     * The periodic and the one-time sync are different WorkManager jobs and may overlap. Two runs that
+     * read "no row yet" for the same new post would each insert one: runs are serialised instead.
+     */
+    private val runLock = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun sync(): SyncResult = runLock.withLock { syncLocked() }
+
+    private suspend fun syncLocked(): SyncResult {
         if (!api.isConfigured) return SyncResult.Disabled
         val now = clock()
         val state = store.state()

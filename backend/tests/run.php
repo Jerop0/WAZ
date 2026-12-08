@@ -1063,6 +1063,35 @@ test('dashboard home is one posts list across topics with tabs, search, paginati
     same(200, $get('/admin/topics')->status);
 });
 
+test('one record per post: paging the change feed never repeats a change, the posts list never repeats a post, a resend is an event not a post', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $a = newPublished($c, ['title' => 'منشور أ']);
+    $b = newPublished($c, ['title' => 'منشور أ']); // same title on purpose: two separate posts, never merged
+    for ($i = 1; $i <= 3; $i++) {
+        $c->saveDraft($a, postInput(['title' => 'منشور أ', 'body' => "نص $i"]), null);
+        $c->publishPost($a, null, "edit $i");
+    }
+    $c->repost($a, null);
+    $c->repost($a, null);
+    $seen = [];
+    $since = 0;
+    do {
+        $page = $c->changesSince($since, 1);
+        foreach ($page['changes'] as $ch) {
+            check(!isset($seen[$ch['revision']]), 'change ' . $ch['revision'] . ' served twice');
+            $seen[$ch['revision']] = true;
+        }
+        $since = $page['revision'];
+    } while ($page['hasMore']);
+    same(count($seen), (int) $app->pdo->query('SELECT COUNT(*) FROM content_changes')->fetchColumn(), 'every change exactly once');
+    $ids = array_column($c->posts(), 'post_id');
+    same(count($ids), count(array_unique($ids)), 'posts list unique');
+    same(2, count(array_intersect($ids, [$a, $b])), 'same-title posts stay separate');
+    same(2, (int) $app->pdo->query("SELECT COUNT(*) FROM repost_events WHERE post_id = '$a'")->fetchColumn(), 'two distinct resend events');
+    same(2, (int) $app->pdo->query("SELECT COUNT(*) FROM posts WHERE post_id IN ('$a', '$b')")->fetchColumn(), 'resend creates no post');
+});
+
 test('dashboard repost sends a published post again without any content change', function () use ($app) {
     makeEditor($app);
     $c = $app->content;

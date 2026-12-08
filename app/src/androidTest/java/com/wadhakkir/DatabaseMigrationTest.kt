@@ -185,7 +185,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(26, db.openHelper.readableDatabase.version)
+            assertEquals(27, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -227,7 +227,74 @@ class DatabaseMigrationTest {
             assertFalse(dao.getItem(1004)!!.notifyEligible) // archived stays hidden
             assertFalse(dao.getItem(1006)!!.notifyEligible) // an article opt-out is the user's choice
             assertEquals(listOf(1003L), dao.notifyEligibleItems().map { it.id })
-            assertEquals(26, db.openHelper.readableDatabase.version)
+            assertEquals(27, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * v26 -> v27 on a real v26 file holding both duplicate shapes: one row per post remains, merged by
+     * server identity only; favorites and delivery history follow the surviving row; a same-title post
+     * with a different identity is NOT merged; afterwards the unique index refuses a duplicate.
+     */
+    @Test
+    fun v26DuplicatePosts_mergeByIdentity_keepFavoritesAndHistory() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(26) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        val s1001 = com.wadhakkir.feature.content.data.LegacyPostIds.serverIdOf(1001)
+        val s1002 = com.wadhakkir.feature.content.data.LegacyPostIds.serverIdOf(1002)
+        val w = helper.writableDatabase
+        val cols = "(id, section, topicId, type, titleAr, bodyAr, publishedAtMs, sortOrder, notifyEligible, remoteId, postRevision, status)"
+        // Shape 1: bundled 1001 (unadopted) + its server copy 5001 with newer server text.
+        w.execSQL("INSERT INTO content_item $cols VALUES (1001, 'POSTS', 'death_hereafter', 'ARTICLE', 'الموت مش بعيد', 'نص قديم', 0, 1, 1, NULL, 1, 'PUBLISHED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (5001, 'POSTS', 'death_hereafter', 'ARTICLE', 'الموت مش بعيد', 'نص الخادم', 0, 1, 1, '$s1001', 3, 'PUBLISHED')")
+        // Shape 1b: 1002 was never seeded, only its server copy exists.
+        w.execSQL("INSERT INTO content_item $cols VALUES (5002, 'POSTS', 'death_hereafter', 'ARTICLE', 'منشور 1002', 'ب', 0, 2, 1, '$s1002', 1, 'PUBLISHED')")
+        // Shape 2: one server post stored twice by overlapping syncs.
+        w.execSQL("INSERT INTO content_item $cols VALUES (6001, 'POSTS', 't', 'ARTICLE', 'مكرر', 'ج', 0, 3, 1, 'srv-x', 1, 'PUBLISHED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (6002, 'POSTS', 't', 'ARTICLE', 'مكرر', 'ج', 0, 3, 1, 'srv-x', 2, 'PUBLISHED')")
+        // Same title, different identity: intentionally separate, must stay two posts.
+        w.execSQL("INSERT INTO content_item $cols VALUES (7001, 'POSTS', 't', 'ARTICLE', 'عنوان واحد', 'د', 0, 4, 1, 'srv-a', 1, 'PUBLISHED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (7002, 'POSTS', 't', 'ARTICLE', 'عنوان واحد', 'د', 0, 5, 1, 'srv-b', 1, 'PUBLISHED')")
+        w.execSQL("INSERT INTO post_favorite (postKey, createdAtMs) VALUES ('$s1001', 11), ('$s1002', 12), ('srv-x', 13)")
+        w.execSQL(
+            "INSERT INTO notification_delivery (postId, revision, topicId, category, deliveredAtMs, repostEventId, dedupeKey) VALUES " +
+                "('$s1001', 3, 't', 'POST', 100, NULL, '$s1001'), ('$s1001', 3, 't', 'POST', 200, 'evt-1', '$s1001#evt-1')",
+        )
+        helper.close()
+
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val dao = db.contentLibraryDao()
+            val items = dao.allItems()
+            assertEquals(listOf(1001L, 1002L, 6002L, 7001L, 7002L), items.map { it.id }.sorted())
+            val merged = dao.getItem(1001)!!
+            assertEquals(s1001, merged.remoteId)
+            assertEquals("نص الخادم", merged.bodyAr)
+            assertEquals(3, merged.postRevision)
+            assertEquals(s1002, dao.getItem(1002)!!.remoteId)
+            assertEquals(2, dao.getItem(6002)!!.postRevision) // highest revision kept
+            assertEquals(setOf("local-1001", "local-1002", "srv-x"), dao.observeFavoriteKeys().first().toSet())
+            val history = db.openHelper.readableDatabase.query("SELECT postId, dedupeKey FROM notification_delivery ORDER BY deliveredAtMs").use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0) to c.getString(1)) }
+            }
+            assertEquals(listOf("local-1001" to "local-1001", "local-1001" to "local-1001#evt-1"), history)
+            val refused = runCatching {
+                db.openHelper.writableDatabase.execSQL("INSERT INTO content_item $cols VALUES (8001, 'POSTS', 't', 'ARTICLE', 'x', 'x', 0, 9, 1, 'srv-a', 1, 'PUBLISHED')")
+            }
+            assertTrue(refused.isFailure)
+            assertEquals(27, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -264,7 +331,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(26, db.openHelper.readableDatabase.version)
+            assertEquals(27, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -305,7 +372,7 @@ class DatabaseMigrationTest {
                 it.moveToFirst()
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(26, db.openHelper.readableDatabase.version)
+            assertEquals(27, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -316,7 +383,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(26, db.openHelper.readableDatabase.version)
+            assertEquals(27, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

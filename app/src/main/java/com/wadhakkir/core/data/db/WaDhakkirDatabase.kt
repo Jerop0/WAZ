@@ -89,7 +89,7 @@ import com.wadhakkir.feature.tasks.data.TaskSkipEntity
         ContentRepostEntity::class,
         ContentMediaEntity::class,
     ],
-    version = 26,
+    version = 27,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
