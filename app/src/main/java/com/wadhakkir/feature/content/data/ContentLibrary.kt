@@ -168,6 +168,16 @@ abstract class ContentLibraryDao {
     @Query("SELECT * FROM content_item WHERE section = :section AND status = 'PUBLISHED' ORDER BY sortOrder, publishedAtMs DESC")
     abstract fun observeItems(section: String): Flow<List<ContentItemEntity>>
 
+    // The unified Posts feed: every educational section in one list, filtered by topic id alone.
+    @Query("SELECT * FROM content_topic WHERE section IN (:sections) AND enabled = 1 ORDER BY sortOrder")
+    abstract fun observeTopicsIn(sections: List<String>): Flow<List<ContentTopicEntity>>
+
+    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND status = 'PUBLISHED' ORDER BY sortOrder, publishedAtMs DESC")
+    abstract fun observeItemsIn(sections: List<String>): Flow<List<ContentItemEntity>>
+
+    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND topicId = :topicId AND status = 'PUBLISHED' ORDER BY sortOrder, publishedAtMs DESC")
+    abstract fun observeItemsByTopicIn(sections: List<String>, topicId: String): Flow<List<ContentItemEntity>>
+
     @Query("SELECT * FROM content_item WHERE section = :section AND topicId = :topicId AND status = 'PUBLISHED' ORDER BY sortOrder, publishedAtMs DESC")
     abstract fun observeItemsByTopic(section: String, topicId: String): Flow<List<ContentItemEntity>>
 
@@ -317,6 +327,13 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     fun items(section: ContentSection): Flow<List<ContentItemEntity>> = dao.observeItems(section.name)
     fun itemsByTopic(section: ContentSection, topicId: String): Flow<List<ContentItemEntity>> =
         dao.observeItemsByTopic(section.name, topicId)
+    /** Topics of several sections, in section order (as given) then each section's own order. */
+    fun topicsIn(sections: List<ContentSection>): Flow<List<ContentTopicEntity>> =
+        dao.observeTopicsIn(sections.map { it.name }).map { UnifiedFeed.orderTopics(it, sections) }
+    fun itemsIn(sections: List<ContentSection>): Flow<List<ContentItemEntity>> =
+        dao.observeItemsIn(sections.map { it.name }).map { UnifiedFeed.orderItems(it, sections) }
+    fun itemsByTopicIn(sections: List<ContentSection>, topicId: String): Flow<List<ContentItemEntity>> =
+        dao.observeItemsByTopicIn(sections.map { it.name }, topicId)
     fun item(id: Long): Flow<ContentItemEntity?> = dao.observeItem(id)
     suspend fun getItem(id: Long): ContentItemEntity? = dao.getItem(id)
     suspend fun itemsOf(section: ContentSection): List<ContentItemEntity> = dao.itemsOf(section.name)
@@ -386,4 +403,25 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     /** Atomic, idempotent seed/repair of owner-supplied topics + items. */
     suspend fun upsertSeed(topics: List<ContentTopicEntity>, items: List<ContentItemEntity>) =
         dao.upsertSeed(topics, items)
+}
+
+/**
+ * One Posts feed over every educational section (المنشورات, حسن الخلق, النية). Pure ordering helpers so
+ * the merged feed is deterministic: sections in the given order, then each section's own sort order.
+ */
+object UnifiedFeed {
+    /** The sections the unified المنشورات feed shows. */
+    val POSTS_FEED: List<ContentSection> = listOf(ContentSection.POSTS, ContentSection.CHARACTER, ContentSection.INTENTION)
+
+    fun orderTopics(topics: List<ContentTopicEntity>, sections: List<ContentSection>): List<ContentTopicEntity> {
+        val rank = sections.withIndex().associate { (i, s) -> s.name to i }
+        return topics.sortedWith(compareBy<ContentTopicEntity> { rank[it.section] ?: Int.MAX_VALUE }.thenBy { it.sortOrder })
+    }
+
+    fun orderItems(items: List<ContentItemEntity>, sections: List<ContentSection>): List<ContentItemEntity> {
+        val rank = sections.withIndex().associate { (i, s) -> s.name to i }
+        return items.sortedWith(
+            compareBy<ContentItemEntity> { rank[it.section] ?: Int.MAX_VALUE }.thenBy { it.sortOrder }.thenByDescending { it.publishedAtMs },
+        )
+    }
 }

@@ -71,19 +71,22 @@ data class ContentSectionState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class ContentSectionViewModel(
     private val repo: ContentLibraryRepository,
-    private val section: ContentSection,
+    /** One section (حسن الخلق, النية) or several merged into one feed (المنشورات). */
+    private val sections: List<ContentSection>,
 ) : ViewModel() {
+    constructor(repo: ContentLibraryRepository, section: ContentSection) : this(repo, listOf(section))
+
 
     private val selectedTopic = MutableStateFlow<String?>(null)
     private val favoritesOnly = MutableStateFlow(false)
 
     val state: StateFlow<ContentSectionState> = combine(
-        repo.topics(section),
+        repo.topicsIn(sections),
         selectedTopic,
         favoritesOnly,
     ) { topics, sel, favOnly -> Triple(topics, sel, favOnly) }
         .flatMapLatest { (topics, sel, favOnly) ->
-            val itemsFlow = if (sel == null || favOnly) repo.items(section) else repo.itemsByTopic(section, sel)
+            val itemsFlow = if (sel == null || favOnly) repo.itemsIn(sections) else repo.itemsByTopicIn(sections, sel)
             combine(itemsFlow, repo.favoriteKeys()) { items, favs ->
                 val shown = if (favOnly) items.filter { it.stablePostId in favs } else items
                 ContentSectionState(topics, if (favOnly) null else sel, shown, favs, favOnly, loading = false)

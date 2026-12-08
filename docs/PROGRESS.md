@@ -292,3 +292,17 @@ content, T12–T15 complete Hisn al-Muslim with verified per-dhikr benefits, T16
 | T13 | Under every dhikr: its Hisn number; a «فضل ثابت بدليل» virtue only where verified (8 adhkar, quoted verbatim from Bukhari 6306/2311/3293/3705/5009, Muslim 2692/597, Tirmidhi 3388 with collection, number, grade) | IMPLEMENTED — the other 259 adhkar show their reference only: no verified per-dhikr virtue source (sunnah.com refuses automated reads; the azkar-db notes have no number or grade) |
 | T14 | Official text cross-checked against the community transcription: 267/267 identical (diacritics aside), counts identical; counts 83, 130, 148 corrected to the count stated in their own text; composite counts annotated | DONE (tools/build_hisn_full.py), tests |
 | T15 | The five daily sections keep text, order, counts and ids, so counters, progress and reminder settings are untouched; each item gains its Hisn number | IMPLEMENTED, tests — DEVICE NOT VERIFIED |
+
+### One Posts feed, intention and Hereafter collections — phase 3 (2026-12-08)
+Decision recorded: the request asked for one Posts system. المنشورات now shows every published post of
+every topic (المنشورات, حسن الخلق, النية) with topic filters and per-topic sections; حسن الخلق and النية keep
+their own destinations (nothing removed, no data moved, so no migration and no loss).
+
+| ID | Task | Status |
+|---|---|---|
+| T06/T07 | One المنشورات feed over all educational sections, topic chips + topic cards + favorites; category views unchanged | IMPLEMENTED, JVM tests — CI pending, DEVICE NOT VERIFIED |
+| T08 | The four Intention-screen examples not already a post (eating, marriage, sleep, learning) + «جدّد نيتك» published as one post each, eligible for notifications | DEPLOYED via the content backend (stable ids) |
+| T09 | 9 more intention posts (family spending, feeding family, planting, good word, walking to prayer, removing harm, helping, smiling, serving others), each quoting its hadith verbatim with number and grade | DEPLOYED via the content backend |
+| T10 | Good Character content stays in its rows and topics; it now also appears in the unified feed | IMPLEMENTED (no data moved) |
+| T11 | 10 Death/Hereafter posts: 6 Quran passages (bundled Uthmani text) + 4 hadith (Bukhari 6416, 6514, 6507; Muslim 1631) | DEPLOYED via the content backend |
+| T16 | New posts reach installed APKs through the existing change feed; owner deletions are never revived (stable ids + deletion records) | backend tested (51/51); DEVICE NOT VERIFIED |

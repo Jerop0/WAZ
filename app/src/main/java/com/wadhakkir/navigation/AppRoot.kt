@@ -47,6 +47,7 @@ import com.wadhakkir.feature.focus.ui.FocusViewModel
 import com.wadhakkir.feature.hijri.ui.HijriCalendarScreen
 import com.wadhakkir.feature.hijri.ui.HijriCalendarViewModel
 import com.wadhakkir.feature.content.data.ContentSection
+import com.wadhakkir.feature.content.data.UnifiedFeed
 import com.wadhakkir.feature.library.ui.ContentDetailScreen
 import com.wadhakkir.feature.library.ui.ContentDetailViewModel
 import com.wadhakkir.feature.library.ui.ContentSectionScreen
@@ -226,7 +227,9 @@ fun AppRoot(
                 }
 
                 composable(TopDestination.POSTS.route) {
-                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, ContentSection.POSTS) }
+                    // One Posts feed: every published post of every topic (including حسن الخلق and النية),
+                    // with topic filters; those sections keep their own destinations too.
+                    val vm = rememberVm { ContentSectionViewModel(container.contentLibraryRepository, UnifiedFeed.POSTS_FEED) }
                     ContentSectionScreen(
                         title = "المنشورات", viewModel = vm,
                         onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
