@@ -2,6 +2,7 @@ package com.wadhakkir.reminder
 
 import com.wadhakkir.feature.reminder.data.RotationPrefs
 import com.wadhakkir.feature.reminder.domain.ContentRotation
+import com.wadhakkir.feature.reminder.domain.DeliveryQueue
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
 import com.wadhakkir.feature.reminder.domain.PostCycle
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
@@ -103,5 +104,47 @@ class PostsOnlyStreamTest {
             val text = File(root, path).readText()
             for (token in forbidden) assertFalse("$path references $token", text.contains(token))
         }
+    }
+
+    @Test
+    fun explicitRepostIsDeliveredNextWithoutWaitingForTheCycleOrTopicCooldown() {
+        val config = RotationPrefs(topicCooldownHours = 6).toPostsOnlyConfig()
+        val posts = listOf(post("a", "death"), post("b", "repentance"), post("c", "provision"))
+        val now = 10 * day
+        // "a" (death topic) was shown a minute ago; "b" and "c" are still unseen in this cycle.
+        val history = listOf(DeliveryRecord("a", 1, "death", RotationCategory.POST, now - minute, null))
+        val reposted = posts.map { if (it.postId == "a") it.copy(repostEventId = "ev1") else it }
+        repeat(20) { seed ->
+            val pick = PostCycle.select(reposted, history, now - day, now, config, Random(seed))!!
+            assertEquals("a#ev1", pick.selection.candidate.dedupeKey)
+            assertEquals(now - day, pick.cycleStartMs) // the cycle is not reset by a repost
+        }
+        // Once shown, the same repost event is an ordinary member of the rotation again.
+        val after = listOf(DeliveryRecord("a", 1, "death", RotationCategory.POST, now, "ev1")) + history
+        val next = PostCycle.select(reposted, after, now - day, now + minute, config, Random(3))!!
+        assertTrue(next.selection.candidate.postId in setOf("b", "c"))
+    }
+
+    @Test
+    fun plainEditIsNotRedeliveredButEveryRepostEventIs() {
+        val config = RotationPrefs(topicCooldownHours = 0).toPostsOnlyConfig()
+        val edited = post("a", "death").copy(revision = 2)
+        val history = listOf(DeliveryRecord("a", 1, "death", RotationCategory.POST, 5 * day, null))
+        val other = post("b", "repentance")
+        val pick = PostCycle.select(listOf(edited, other), history, 4 * day, 5 * day + minute, config, Random(1))!!
+        assertEquals("b", pick.selection.candidate.postId) // the edit keeps its key: not sent again
+        val second = edited.copy(repostEventId = "ev2")
+        val again = PostCycle.select(listOf(second, other), history, 4 * day, 5 * day + minute, config, Random(1))!!
+        assertEquals("a#ev2", again.selection.candidate.dedupeKey)
+    }
+
+    @Test
+    fun repostIsNeverDeferredByTheFreshQueueButNewPostsAre() {
+        val fresh = (1..7).map { post("n$it", "t$it") } + post("old", "death").copy(repostEventId = "ev9")
+        val queue = DeliveryQueue.plan(fresh, emptyMap(), emptyList(), nowMs = day, perDayBudget = 3)
+        assertFalse("old#ev9" in queue)
+        assertTrue(queue.values.any { it > day }) // bulk new posts are still spread over days
+        val gated = DeliveryQueue.applyGates(fresh, queue)
+        assertEquals(0L, gated.single { it.repostEventId != null }.notBeforeMs)
     }
 }

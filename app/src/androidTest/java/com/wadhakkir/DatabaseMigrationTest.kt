@@ -185,7 +185,49 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(25, db.openHelper.readableDatabase.version)
+            assertEquals(26, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * v25 -> v26: published VIDEO posts become notification-eligible (they were stuck at 0 and the
+     * user could never toggle them); an archived video, an article the user opted out of and every
+     * other column are left exactly as they were.
+     */
+    @Test
+    fun v25VideoPosts_becomeNotificationEligible_userArticleChoiceKept() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(25) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        val w = helper.writableDatabase
+        val cols = "(id, section, topicId, type, titleAr, publishedAtMs, sortOrder, notifyEligible, remoteId, status)"
+        w.execSQL("INSERT INTO content_item $cols VALUES (1003, 'POSTS', 'death_hereafter', 'VIDEO', 'الموت والآخرة', 0, 3, 0, 'bf187714', 'PUBLISHED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (1004, 'POSTS', 'death_hereafter', 'VIDEO', 'الاستعداد للموت', 0, 4, 0, NULL, 'ARCHIVED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (1006, 'POSTS', 'repentance_istighfar', 'ARTICLE', 'لا تؤجل التوبة', 0, 6, 0, NULL, 'PUBLISHED')")
+        helper.close()
+
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val dao = db.contentLibraryDao()
+            val video = dao.getItem(1003)!!
+            assertTrue(video.notifyEligible)
+            assertEquals("bf187714", video.remoteId)
+            assertEquals("الموت والآخرة", video.titleAr)
+            assertFalse(dao.getItem(1004)!!.notifyEligible) // archived stays hidden
+            assertFalse(dao.getItem(1006)!!.notifyEligible) // an article opt-out is the user's choice
+            assertEquals(listOf(1003L), dao.notifyEligibleItems().map { it.id })
+            assertEquals(26, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -222,7 +264,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(25, db.openHelper.readableDatabase.version)
+            assertEquals(26, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -263,7 +305,7 @@ class DatabaseMigrationTest {
                 it.moveToFirst()
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(25, db.openHelper.readableDatabase.version)
+            assertEquals(26, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -274,7 +316,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(25, db.openHelper.readableDatabase.version)
+            assertEquals(26, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

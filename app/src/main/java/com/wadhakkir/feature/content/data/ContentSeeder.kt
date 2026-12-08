@@ -63,7 +63,8 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         //      and an extra Intention record; Character topics upserted for fresh installs.
         private const val SEED_PREFS = "content_seed"
         private const val SEED_VERSION_KEY = "seed_version"
-        private const val SEED_VERSION = 3
+        // v4 = bundled video posts are notification-eligible (death/Hereafter videos were never sent).
+        private const val SEED_VERSION = 4
 
         private val TOPICS = listOf(
             ContentTopicEntity(id = TOPIC_DEATH, section = ContentSection.POSTS.name, titleAr = "الموت والآخرة", sortOrder = 0),
@@ -126,6 +127,7 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                 videoAssetPath = assetPath,
                 sourceAr = "فيديو مُضمَّن داخل التطبيق — يُشغَّل دون اتصال بالإنترنت",
                 sortOrder = sortOrder,
+                notifyEligible = true, // a bundled video post is a complete post like any other
             )
 
         private fun externalVideo(id: Long, topicId: String, titleAr: String, authorAr: String, url: String, sortOrder: Int) =

@@ -488,10 +488,24 @@ val MIGRATION_24_25 = object : Migration(24, 25) {
     }
 }
 
+/**
+ * v26 — data only: published VIDEO posts become notification-eligible. They were stored with
+ * notifyEligible = 0 (bundled seed default and the server's legacy import), and the settings screen
+ * only ever listed ARTICLE rows, so a 0 on a video can never be the user's own opt-out. Without this
+ * the sync rule "the server never forces a post on over the user's choice" kept the death/Hereafter
+ * videos out of the notification rotation forever.
+ */
+val MIGRATION_25_26 = object : Migration(25, 26) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE `content_item` SET `notifyEligible` = 1 WHERE `type` = 'VIDEO' AND `status` = 'PUBLISHED'")
+    }
+}
+
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
     MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+    MIGRATION_25_26,
 )

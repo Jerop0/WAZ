@@ -266,3 +266,21 @@ Backlog added:
 | R5 | Verified Madinah page index kept (6 KB): page numbers, page/juz navigation | CI VERIFIED (aa2f588) |
 | R6 | Bookmarks, last read, page-reader bookmarks/last page preserved | IMPLEMENTED — DEVICE NOT VERIFIED |
 | R7 | Quran API via backend proxy | NOT IMPLEMENTED — local text is complete; Quran Foundation API needs client credentials (owner) |
+
+### Repost delivery and notification eligibility — phase 1 of the Posts / Hisn al-Muslim request (2026-12-08)
+Root cause of the missing death/Hereafter reminders: both live الموت والآخرة posts (video-only, legacy ids 1003/1004) were stored
+with `notification_eligible = 0` on the server; the dashboard kept that 0 on every edit; on phones the sync rule "the server never
+forces a post on over the user's choice" kept the local 0 forever; and the settings screen listed ARTICLE rows only, so nobody could
+switch a video on. Repost itself worked server-side, but it was hidden at the bottom of the editor with no confirmation; the phone
+deferred it like a bulk new post and picked it at random inside the cycle.
+
+| ID | Task | Status |
+|---|---|---|
+| T02 | Repost on every published row and in the editor; sends the post unchanged (no revision, new event); confirmation shown | IMPLEMENTED, backend tests 50/50 — NOT DEPLOYED |
+| T03 | Publish / silent edit (`نشر التعديل`) / edit + notify (`نشر التعديل وتنبيه المستخدمين`) / repost are distinct events | IMPLEMENTED, backend tests — NOT DEPLOYED |
+| T04 | Diagnosis above | DONE by inspection of the live DB and code |
+| T05 | Server: every published post eligible; `bin/enable-notifications.php` republishes old 0-rows through the feed (no re-notify). App: Room v26 (data only) turns published videos on, video posts listed in settings, video-only body text, explicit repost delivered next and never deferred | IMPLEMENTED, tests written — CI pending; repair script NOT RUN on production; DEVICE NOT VERIFIED |
+
+Remaining from the same request (not started): T06–T08/T10 unify Good Character and Intention under Posts (conflicts with the
+recorded invariant that they are independent destinations; owner decision needed), T09/T11 new sourced intention and Hereafter
+content, T12–T15 complete Hisn al-Muslim with verified per-dhikr benefits, T16 sync check for the new content.

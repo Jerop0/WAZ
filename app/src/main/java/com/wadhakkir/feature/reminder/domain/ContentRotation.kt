@@ -289,6 +289,8 @@ object DeliveryQueue {
     ): Map<String, Long> {
         val seen = history.map { it.dedupeKey }.toSet()
         val toPlan = fresh
+            // An explicit repost is never deferred: it is what the editor asked to send now.
+            .filter { it.repostEventId == null }
             .filter { it.dedupeKey !in seen && it.dedupeKey !in existing }
             .distinctBy { it.dedupeKey }
             // Time-sensitive first (soonest expiry first), then stable order.
@@ -391,6 +393,15 @@ object PostCycle {
         }.distinctBy { it.dedupeKey }
         if (live.isEmpty()) return null
         val last = history.firstOrNull()
+        // An explicit repost (or edit-with-notification) the device has never shown goes first: the editor
+        // asked for this post to be sent again, so it must not wait behind the rest of the cycle or a
+        // topic cooldown. It does not reset the cycle.
+        val everSeen = history.asSequence().map { it.dedupeKey }.toSet()
+        val reposts = live.filter { it.repostEventId != null && it.dedupeKey !in everSeen }
+        if (reposts.isNotEmpty()) {
+            val pick = reposts[random.nextInt(reposts.size)]
+            return CycleSelection(RotationSelection(pick, recycled = false, fellBackFrom = null), cycleStartMs)
+        }
         val seenInCycle = history.asSequence().filter { it.deliveredAtMs >= cycleStartMs }.map { it.dedupeKey }.toSet()
         var start = cycleStartMs
         var newCycle = false

@@ -4,6 +4,7 @@ import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentSection
+import com.wadhakkir.feature.content.data.ContentType
 import com.wadhakkir.feature.content.data.MediaState
 import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryQueue
@@ -159,6 +160,8 @@ class GeneralStream(
 
     private fun shortBody(item: ContentItemEntity): String {
         val raw = item.bodyAr?.takeIf { it.isNotBlank() }
+            // A video-only post (title + video, no text) is still a complete post.
+            ?: VIDEO_ONLY_BODY.takeIf { item.type == ContentType.VIDEO.name }
             ?: item.sourceAr?.takeIf { it.isNotBlank() }
             ?: item.authorAr?.takeIf { it.isNotBlank() }
             ?: return ""
@@ -169,5 +172,6 @@ class GeneralStream(
     private companion object {
         val WHITESPACE = Regex("\\s+")
         const val MAX_BODY = 140
+        const val VIDEO_ONLY_BODY = "فيديو قصير — اضغط للمشاهدة"
     }
 }

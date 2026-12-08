@@ -184,9 +184,9 @@ abstract class ContentLibraryDao {
     @Query("SELECT * FROM content_item WHERE notifyEligible = 1 AND status = 'PUBLISHED' ORDER BY section, sortOrder")
     abstract suspend fun notifyEligibleItems(): List<ContentItemEntity>
 
-    /** Items the user can toggle for notifications (text articles in the three content sections). */
-    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND type = :type AND status = 'PUBLISHED' ORDER BY section, sortOrder")
-    abstract fun observeNotifiableItems(sections: List<String>, type: String): Flow<List<ContentItemEntity>>
+    /** Items the user can toggle for notifications (articles and videos in the three content sections). */
+    @Query("SELECT * FROM content_item WHERE section IN (:sections) AND type IN (:types) AND status = 'PUBLISHED' ORDER BY section, sortOrder")
+    abstract fun observeNotifiableItems(sections: List<String>, types: List<String>): Flow<List<ContentItemEntity>>
 
     @Query("UPDATE content_item SET notifyEligible = :eligible WHERE id = :id")
     abstract suspend fun setNotifyEligible(id: Long, eligible: Boolean)
@@ -322,10 +322,10 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     suspend fun itemsOf(section: ContentSection): List<ContentItemEntity> = dao.itemsOf(section.name)
     suspend fun notifyEligibleItems(): List<ContentItemEntity> = dao.notifyEligibleItems()
 
-    /** Text items (POSTS/INTENTION/CHARACTER articles) the user can toggle for notifications. */
+    /** Posts (POSTS/INTENTION/CHARACTER articles and videos) the user can toggle for notifications. */
     fun notifiableItems(): Flow<List<ContentItemEntity>> = dao.observeNotifiableItems(
         listOf(ContentSection.POSTS.name, ContentSection.INTENTION.name, ContentSection.CHARACTER.name),
-        ContentType.ARTICLE.name,
+        listOf(ContentType.ARTICLE.name, ContentType.VIDEO.name),
     )
     suspend fun setNotifyEligible(id: Long, eligible: Boolean) = dao.setNotifyEligible(id, eligible)
 
