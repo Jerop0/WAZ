@@ -1152,5 +1152,25 @@ test('every published post is notification-eligible whatever its topic; old disa
     same(['republished' => [], 'draftOnly' => []], $c->enableNotificationsForAllPublished(null), 'idempotent');
 });
 
+test('a curated collection publishes once, with stable ids, sources kept, and never revives a deleted post', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $c->saveTopic(['topic_id' => 'intention_general', 'title' => 'النية', 'section' => 'INTENTION'], null, true);
+    $c->publishTopic('intention_general', '1.0', null);
+    $items = [
+        ['key' => 'a', 'topic_id' => 'intention_general', 'title' => 'نيّة الأكل', 'body' => "سطر\n\n«نص»", 'category' => 'intention', 'source' => 'صحيح البخاري (1)', 'reference_text' => 'صحيح البخاري (1)، عن عمر', 'grade' => 'صحيح', 'sort_order' => 100],
+        ['key' => 'b', 'topic_id' => 'death_hereafter', 'title' => 'كل نفس ذائقة الموت', 'body' => "سطر\n\n﴿آية﴾", 'category' => 'hereafter', 'source' => 'سورة آل عمران: 185', 'reference_text' => 'سورة آل عمران: 185', 'grade' => '', 'sort_order' => 101],
+    ];
+    $r = $c->publishCollection($items, null);
+    same(['a', 'b'], $r['published']);
+    $rows = $app->pdo->query("SELECT post_id, section, status, notification_eligible, source, grade FROM posts ORDER BY sort_order")->fetchAll();
+    same(['INTENTION', 'POSTS'], array_column($rows, 'section'), 'section comes from the topic');
+    check(array_unique(array_column($rows, 'status')) === ['PUBLISHED'] && array_unique(array_column($rows, 'notification_eligible')) === [1], 'published and eligible');
+    same('صحيح البخاري (1)', $rows[0]['source']);
+    same(['published' => [], 'skipped' => ['a', 'b']], $c->publishCollection($items, null), 'idempotent');
+    $app->lifecycle->deletePost($rows[1]['post_id'], null);
+    same(['published' => [], 'skipped' => ['a', 'b']], $c->publishCollection($items, null), 'a deleted post stays deleted');
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);

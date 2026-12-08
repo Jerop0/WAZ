@@ -627,6 +627,49 @@ final class ContentService
         });
     }
 
+    /**
+     * Publish a curated collection. Post ids derive from each item's stable key; an id that already
+     * exists (published, edited, archived) or was permanently deleted is skipped, so the editor's later
+     * decisions always win and a re-run never duplicates.
+     *
+     * @param array<int,array<string,mixed>> $items
+     * @return array{published:string[],skipped:string[]}
+     */
+    public function publishCollection(array $items, ?int $editorId): array
+    {
+        $out = ['published' => [], 'skipped' => []];
+        foreach ($items as $item) {
+            $key = (string) ($item['key'] ?? '');
+            if ($key === '') {
+                throw new ValidationError('عنصر بلا مفتاح.');
+            }
+            $id = Uuid::fromName('wadhakkir-collection:' . $key);
+            $deleted = $this->pdo->prepare("SELECT 1 FROM deletion_records WHERE entity_type = 'post' AND entity_id = ?");
+            $deleted->execute([$id]);
+            if ($this->postRow($id) !== null || $deleted->fetchColumn()) {
+                $out['skipped'][] = $key;
+                continue;
+            }
+            $topic = $this->topicRow((string) ($item['topic_id'] ?? ''));
+            if ($topic === null) {
+                throw new ValidationError('الموضوع غير موجود: ' . (string) ($item['topic_id'] ?? ''));
+            }
+            $this->transaction(function () use ($item, $topic, $id, $editorId): void {
+                $this->createPost([
+                    'topic_id' => $topic['topic_id'], 'section' => $topic['section'], 'type' => 'ARTICLE',
+                    'title' => (string) $item['title'], 'body' => (string) $item['body'],
+                    'category' => (string) ($item['category'] ?? ''), 'language' => 'ar',
+                    'source' => (string) ($item['source'] ?? ''), 'author' => '',
+                    'reference_text' => (string) ($item['reference_text'] ?? ''), 'grade' => (string) ($item['grade'] ?? ''),
+                    'notification_eligible' => 1, 'sort_order' => (int) ($item['sort_order'] ?? 0),
+                ], $editorId, $id);
+                $this->publishPost($id, $editorId, 'نشر مجموعة', false);
+            });
+            $out['published'][] = $key;
+        }
+        return $out;
+    }
+
     /** An explicit repost: a distinct event on the same stable post. */
     public function repost(string $postId, ?int $editorId): string
     {
