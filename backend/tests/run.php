@@ -1063,5 +1063,94 @@ test('dashboard home is one posts list across topics with tabs, search, paginati
     same(200, $get('/admin/topics')->status);
 });
 
+test('dashboard repost sends a published post again without any content change', function () use ($app) {
+    makeEditor($app);
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c, ['title' => 'منشور لإعادة الإرسال']);
+    $before = $app->pdo->query("SELECT post_revision, checksum, body, updated_at FROM posts WHERE post_id = '$pid'")->fetch();
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $dash = function (string $method, string $path, array $post = [], array $query = []) use ($app) {
+        return $app->dashboard()->handle(new Request($method, $path, $query, [], $post, [], '', '10.0.0.1', true));
+    };
+    check(strpos($dash('GET', '/admin')->body, "/admin/posts/$pid/repost") !== false, 'repost on the posts list row');
+    check(strpos($dash('GET', "/admin/posts/$pid")->body, "/admin/posts/$pid/repost") !== false, 'repost on the editor');
+    $rev = $c->manifest()['revision'];
+
+    $r = $dash('POST', "/admin/posts/$pid/repost", ['_csrf' => $csrf, 'back' => 'list']);
+    same(303, $r->status);
+    check(strpos($r->headers['Location'], 'reposted=1') !== false, 'list confirmation');
+    $r2 = $dash('POST', "/admin/posts/$pid/repost", ['_csrf' => $csrf]);
+    check(strpos($r2->headers['Location'], 'saved=reposted') !== false, 'editor confirmation');
+    check(strpos($dash('GET', "/admin/posts/$pid", [], ['saved' => 'reposted'])->body, 'تمت إعادة الإرسال') !== false, 'message shown');
+
+    $after = $app->pdo->query("SELECT post_revision, checksum, body FROM posts WHERE post_id = '$pid'")->fetch();
+    same((int) $before['post_revision'], (int) $after['post_revision'], 'no new revision');
+    same($before['checksum'], $after['checksum'], 'content untouched');
+    $events = $app->pdo->query("SELECT event_id, reason FROM repost_events WHERE post_id = '$pid'")->fetchAll();
+    same(2, count($events), 'each repost is its own event');
+    same(['repost', 'repost'], array_column($events, 'reason'));
+    $changes = $c->changesSince($rev, 100)['changes'];
+    same(['repost', 'repost'], array_column($changes, 'entityType'), 'only repost events in the feed, no post upsert');
+});
+
+test('dashboard keeps publish, silent edit, edit-with-notification and repost as distinct events', function () use ($app) {
+    makeEditor($app);
+    $c = $app->content;
+    seedTopic($c);
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $dash = function (string $method, string $path, array $post = []) use ($app) {
+        return $app->dashboard()->handle(new Request($method, $path, [], [], $post, [], '', '10.0.0.1', true));
+    };
+    $loc = $dash('POST', '/admin/posts', ['_csrf' => $csrf, 'topic_id' => 'death_hereafter', 'title' => 'أول نشر', 'body' => 'نص', 'action' => 'publish'])->headers['Location'];
+    preg_match('#/admin/posts/([0-9a-f-]{36})#', $loc, $m);
+    $pid = $m[1];
+    $reposts = function () use ($app, $pid) { return $app->pdo->query("SELECT reason FROM repost_events WHERE post_id = '$pid' ORDER BY change_revision")->fetchAll(PDO::FETCH_COLUMN); };
+    same([], $reposts(), 'first publication is not a repost');
+    $editor = $dash('GET', "/admin/posts/$pid")->body;
+    check(strpos($editor, 'value="publish_notify"') !== false, 'edit-with-notification offered for a published post');
+
+    $dash('POST', "/admin/posts/$pid", ['_csrf' => $csrf, 'title' => 'أول نشر', 'body' => 'تعديل صامت', 'action' => 'publish']);
+    same([], $reposts(), 'silent edit');
+    same(2, (int) $app->pdo->query("SELECT post_revision FROM posts WHERE post_id = '$pid'")->fetchColumn());
+
+    $r = $dash('POST', "/admin/posts/$pid", ['_csrf' => $csrf, 'title' => 'أول نشر', 'body' => 'تعديل مع تنبيه', 'action' => 'publish_notify']);
+    check(strpos($r->headers['Location'], 'saved=notified') !== false);
+    same(['update'], $reposts(), 'edit with notification');
+    same(3, (int) $app->pdo->query("SELECT post_revision FROM posts WHERE post_id = '$pid'")->fetchColumn());
+
+    $dash('POST', "/admin/posts/$pid/repost", ['_csrf' => $csrf]);
+    same(['update', 'repost'], $reposts(), 'explicit repost');
+    same(3, (int) $app->pdo->query("SELECT post_revision FROM posts WHERE post_id = '$pid'")->fetchColumn(), 'repost keeps the revision');
+    same(1, (int) $app->pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn(), 'one stable post');
+});
+
+test('every published post is notification-eligible whatever its topic; old disabled posts are repaired through the feed', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    seedTopic($c, 'repentance');
+    $death = newPublished($c, ['title' => 'الموت', 'notification_eligible' => 0]);
+    $withDraft = newPublished($c, ['title' => 'مع مسودة', 'topic_id' => 'repentance', 'notification_eligible' => 0]);
+    $c->saveDraft($withDraft, postInput(['title' => 'مع مسودة', 'body' => 'تعديل لم يُنشر', 'topic_id' => 'repentance', 'notification_eligible' => 0]), null);
+    $ok = newPublished($c, ['title' => 'مفعّل']);
+
+    // An editor edit can never keep an old 0.
+    $row = $c->postRow($ok);
+    same(1, $c->simplePostInput('', ['title' => 'x', 'body' => 'y'], array_merge($row, ['notification_eligible' => 0]), null, false)['notification_eligible']);
+
+    $rev = $c->manifest()['revision'];
+    $result = $c->enableNotificationsForAllPublished(null);
+    same([$death], $result['republished']);
+    same([$withDraft], $result['draftOnly']);
+    same(0, (int) $app->pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'PUBLISHED' AND notification_eligible = 0")->fetchColumn());
+    $changes = $c->changesSince($rev, 100)['changes'];
+    same(1, count($changes), 'one upsert for the repaired post');
+    same($death, $changes[0]['entityId']);
+    check($changes[0]['payload']['notificationEligible'] === true, 'the feed carries the new flag');
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM repost_events')->fetchColumn(), 'repair never re-notifies');
+    same('تعديل لم يُنشر', json_decode((string) $c->postRow($withDraft)['draft_payload'], true)['body'], 'pending edit kept, not published');
+    same(['republished' => [], 'draftOnly' => []], $c->enableNotificationsForAllPublished(null), 'idempotent');
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);

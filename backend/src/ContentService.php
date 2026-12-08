@@ -432,7 +432,9 @@ final class ContentService
             'grade' => (string) ($base['grade'] ?? ''),
             'thumbnail_media_id' => $thumb,
             'video_media_id' => $video,
-            'notification_eligible' => (int) ($base['notification_eligible'] ?? 1),
+            // Every published post, whatever its topic, can enter the general notification rotation.
+            // The editor has no switch for it, so an old stored 0 must never silently survive an edit.
+            'notification_eligible' => 1,
             'sort_order' => (int) ($base['sort_order'] ?? 0),
             'expires_at' => (string) ($base['expires_at'] ?? ''),
         ];
@@ -590,6 +592,39 @@ final class ContentService
     {
         $t = TextNormalizer::normalizeOrNull($validated);
         return $t === '' ? null : $t;
+    }
+
+    /**
+     * One-time repair: make every PUBLISHED post notification-eligible. A post without a pending edit
+     * is republished as its next revision (no repost, no re-notification) so installed apps receive the
+     * new flag through the normal change feed; a post with a pending edit only gets the flag in that
+     * edit, which ships when the editor publishes it. Idempotent: nothing left to do returns zeros.
+     *
+     * @return array{republished:string[],draftOnly:string[]}
+     */
+    public function enableNotificationsForAllPublished(?int $editorId): array
+    {
+        return $this->transaction(function () use ($editorId): array {
+            $rows = $this->pdo->query(
+                "SELECT post_id, draft_payload FROM posts WHERE status = 'PUBLISHED' AND notification_eligible = 0 ORDER BY post_id FOR UPDATE"
+            )->fetchAll();
+            $out = ['republished' => [], 'draftOnly' => []];
+            foreach ($rows as $r) {
+                $id = (string) $r['post_id'];
+                $this->pdo->prepare('UPDATE posts SET notification_eligible = 1 WHERE post_id = ?')->execute([$id]);
+                $draft = $r['draft_payload'] !== null && $r['draft_payload'] !== '' ? json_decode((string) $r['draft_payload'], true) : null;
+                if (is_array($draft)) {
+                    $draft['notification_eligible'] = 1;
+                    $this->pdo->prepare('UPDATE posts SET draft_payload = ? WHERE post_id = ?')
+                        ->execute([json_encode($draft, JSON_UNESCAPED_UNICODE), $id]);
+                    $out['draftOnly'][] = $id;
+                    continue;
+                }
+                $this->publishPost($id, $editorId, 'تفعيل الإشعارات', false);
+                $out['republished'][] = $id;
+            }
+            return $out;
+        });
     }
 
     /** An explicit repost: a distinct event on the same stable post. */

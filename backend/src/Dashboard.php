@@ -170,11 +170,15 @@ final class Dashboard
                 $video = $this->uploadedVideo($req, $uid);
                 $in = $this->content->simplePostInput('', $req->post, $this->merged($row), $video, !empty($req->post['remove_video']));
                 $this->content->saveDraft($m[1], $in, $uid);
-                $publish = ($req->post['action'] ?? '') === 'publish';
-                if ($publish) {
-                    $this->life->publishPost($m[1], $uid, 'تعديل', false);
+                $action = (string) ($req->post['action'] ?? '');
+                // publish = a silent edit (users already notified keep the post as seen);
+                // publish_notify = edit AND send it to users again as a distinct repost event.
+                $notify = $action === 'publish_notify' && (int) $row['post_revision'] > 0;
+                if ($action === 'publish' || $action === 'publish_notify') {
+                    $this->life->publishPost($m[1], $uid, $notify ? 'تعديل مع تنبيه' : 'تعديل', $notify);
+                    return Response::redirect('/admin/posts/' . $m[1] . '?saved=' . ($notify ? 'notified' : 'published'));
                 }
-                return Response::redirect('/admin/posts/' . $m[1] . '?saved=' . ($publish ? 'published' : 'draft'));
+                return Response::redirect('/admin/posts/' . $m[1] . '?saved=draft');
             }
             return $this->postForm($row, '', (string) ($req->query['saved'] ?? ''));
         }
@@ -196,8 +200,11 @@ final class Dashboard
                     $this->content->archivePost($m[1], $uid);
                     break;
                 case 'repost':
+                    // Sends the post again exactly as it is: no edit, no new revision, a new delivery event.
                     $this->content->repost($m[1], $uid);
-                    break;
+                    return ($req->post['back'] ?? '') === 'list'
+                        ? Response::redirect('/admin?reposted=1')
+                        : Response::redirect('/admin/posts/' . $m[1] . '?saved=reposted');
                 default:
                     $at = Validation::optionalDate((string) ($req->post['publish_at'] ?? ''), 'وقت النشر');
                     if ($at === null) {
@@ -498,6 +505,7 @@ final class Dashboard
             return '/admin?' . http_build_query(array_filter($p, function ($v) { return $v !== '' && $v !== 1; }));
         };
         $out = (!empty($req->query['deleted']) ? '<p class="ok">تم الحذف النهائي.</p>' : '')
+            . (!empty($req->query['reposted']) ? '<p class="ok">تمت إعادة الإرسال. سيصل المنشور كما هو إلى التطبيقات في مزامنتها التالية ويُعرض في الإشعار التالي.</p>' : '')
             . '<div class="pagehead"><div><h2>المنشورات</h2><p class="sub">كل المنشورات في مكان واحد. المنشور: عنوان ونص وفيديو اختياري.</p></div>'
             . '<a class="btn" href="/admin/posts/new">منشور جديد</a></div>'
             . '<div class="toolbar"><div class="tabs">';
@@ -522,6 +530,10 @@ final class Dashboard
                 . ($p['draft_payload'] ? '<span class="pill draft">تعديل غير منشور</span>' : '')
                 . '<time title="آخر تحديث">' . self::h(substr((string) $p['updated_at'], 0, 16)) . '</time>'
                 . '<a class="mini" href="/admin/posts/' . $id . '">تحرير</a>'
+                . ((string) $p['status'] === 'PUBLISHED'
+                    ? '<form method="post" action="/admin/posts/' . $id . '/repost" class="rowform">' . $this->csrf()
+                        . '<input type="hidden" name="back" value="list"><button class="mini" title="يرسل المنشور كما هو دون تعديل">إعادة إرسال</button></form>'
+                    : '')
                 . ((string) $p['status'] === 'ARCHIVED'
                     ? '<form method="post" action="/admin/posts/' . $id . '/restore" class="rowform">' . $this->csrf() . '<button class="mini">استعادة</button></form>'
                     : '<form method="post" action="/admin/posts/' . $id . '/archive" class="rowform">' . $this->csrf() . '<button class="mini">أرشفة</button></form>')
@@ -675,6 +687,10 @@ final class Dashboard
             . ($isNew ? 'منشور جديد' : 'تحرير') . '</p>';
         if ($saved === 'published') {
             $f .= '<p class="ok">تم النشر. سيصل المنشور إلى التطبيقات عند مزامنتها التالية.</p>';
+        } elseif ($saved === 'notified') {
+            $f .= '<p class="ok">تم نشر التعديل وإرساله إلى المستخدمين مرة أخرى.</p>';
+        } elseif ($saved === 'reposted') {
+            $f .= '<p class="ok">تمت إعادة الإرسال دون تعديل. سيصل المنشور كما هو إلى التطبيقات في مزامنتها التالية ويُعرض في الإشعار التالي.</p>';
         } elseif ($saved === 'draft') {
             $f .= '<p class="ok">حُفظت المسودة. لن يراها المستخدمون حتى تنشرها.</p>';
         }
@@ -696,7 +712,11 @@ final class Dashboard
             $f .= $this->videoUploader();
         }
         $f .= '<small class="hint">يُرفع الفيديو إلى خادم وَذَكِّر ويُجهَّز للتشغيل على الهواتف دون رفع دقته. لا تُقبل روابط خارجية.</small></div>'
-            . '<div class="actions"><button name="action" value="publish">نشر</button><button name="action" value="draft" class="secondary">حفظ كمسودة</button></div></form>';
+            . '<div class="actions"><button name="action" value="publish">' . ($isNew || (int) $p['post_revision'] === 0 ? 'نشر' : 'نشر التعديل') . '</button>'
+            . (!$isNew && (int) $p['post_revision'] > 0 ? '<button name="action" value="publish_notify" class="secondary">نشر التعديل وتنبيه المستخدمين</button>' : '')
+            . '<button name="action" value="draft" class="secondary">حفظ كمسودة</button></div>'
+            . (!$isNew && (int) $p['post_revision'] > 0 ? '<small class="hint">«نشر التعديل» يحدّث النص بصمت. «وتنبيه المستخدمين» يرسله مرة أخرى. لإرساله كما هو دون أي تعديل استخدم «إعادة إرسال للمستخدمين».</small>' : '')
+            . '</form>';
 
         $f .= '<aside><div class="card"><h3>المعاينة في التطبيق</h3>' . $this->floatingCard((string) $v['title'], (string) $v['body'], $topicTitle, !empty($v['video_media_id']))
             . '<small class="hint">تظهر هكذا في البطاقة العائمة، ويُفتح النص كاملًا والفيديو داخلها.</small></div>';
