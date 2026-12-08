@@ -41,6 +41,7 @@ object AzkarProvenance {
     val DAILY_CHAPTER: Map<String, Int> = mapOf(
         "morning" to 27, "evening" to 27, "sleep" to 28, "mosque_enter" to 13, "mosque_exit" to 14,
     )
+}
 
 /** Pure parsing of the bundled adhkar JSON (shared by the app and its JVM tests). */
 object AzkarJson {
