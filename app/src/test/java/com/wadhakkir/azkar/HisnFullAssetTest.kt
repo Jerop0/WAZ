@@ -1,6 +1,7 @@
 package com.wadhakkir.azkar
 
 import com.wadhakkir.feature.azkar.data.AzkarJson
+import com.wadhakkir.feature.azkar.data.AzkarProvenance
 import com.wadhakkir.feature.azkar.data.AzkarSection
 import com.wadhakkir.feature.azkar.domain.AdhkarBenefit
 import com.wadhakkir.feature.azkar.domain.BenefitVerification
@@ -105,5 +106,45 @@ class HisnFullAssetTest {
         assertTrue(AzkarSearch.filter(full, "اذكار النوم").any { it.hisnId == 28 })
         assertEquals(full.size, AzkarSearch.filter(full, "  ").size)
         assertTrue(AzkarSearch.filter(full, "zzzz").isEmpty())
+    }
+
+    @Test
+    fun chaptersAreStoredInTheBooksOrder() {
+        assertEquals((1..132).toList(), full.map { it.hisnId })
+    }
+
+    @Test
+    fun everyChapterHasItsOccasionAndMeaningLabelledAsTheGuidesExplanation() {
+        full.forEach { c ->
+            assertFalse("${c.hisnId}", c.occasion.isNullOrBlank())
+            assertFalse("${c.hisnId}", c.meaning.isNullOrBlank())
+            assertTrue("${c.hisnId}", c.meaningSource!!.contains("دليل"))
+        }
+        // The daily sections share their book chapter's explanation.
+        AzkarProvenance.DAILY_CHAPTER.forEach { (id, n) ->
+            assertTrue(id, daily.any { it.id == id })
+            assertNotNull(full.single { it.hisnId == n }.meaning)
+        }
+    }
+
+    @Test
+    fun noPromisedRewardIsPresentedAsAChapterMeaning() {
+        // The guide's eight reward statements are held for hadith review, never shown as meaning.
+        val reward = Regex("أبواب الجنة|من أهل الجنة|خرفة الجنة|حتى يصبح|كفتاه|كفاية آخر|لا يرد|حفظ الولد|الترمذي|2691")
+        full.forEach { c -> assertFalse("${c.hisnId}: ${c.meaning}", reward.containsMatchIn(c.meaning!!)) }
+    }
+
+    @Test
+    fun unverifiedAdhkarAreFlaggedAndQuranOnlyOnesAreNotGivenAHadithGrade() {
+        assertEquals(AzkarProvenance.QURAN_ONLY, AzkarProvenance.pendingLabel(byRef.getValue(75).text)) // آية الكرسي
+        assertEquals(AzkarProvenance.GRADE_UNVERIFIED, AzkarProvenance.pendingLabel(byRef.getValue(66).text))
+        assertEquals("لم يتم التحقق من الدرجة", AzkarProvenance.GRADE_UNVERIFIED)
+    }
+
+    @Test
+    fun searchMatchesTitlesWrittenWithArabicPresentationForms() {
+        // Source titles 84/85 are stored as «اﻟﻤﺠلس»; the user types «المجلس».
+        val hits = AzkarSearch.filter(full, "المجلس").mapNotNull { it.hisnId }
+        assertTrue(hits.containsAll(listOf(84, 85)))
     }
 }

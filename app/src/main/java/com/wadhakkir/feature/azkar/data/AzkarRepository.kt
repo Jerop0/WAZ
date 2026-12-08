@@ -19,7 +19,28 @@ data class AzkarSection(
     val source: String,
     val items: List<AzkarItem>,
     val hisnId: Int? = null,
+    /** When this chapter is said (owner's research guide); explanation, never text of the book. */
+    val occasion: String? = null,
+    /** «المعنى والفائدة» of the chapter (owner's research guide); never a promised reward. */
+    val meaning: String? = null,
+    val meaningSource: String? = null,
 )
+
+/**
+ * Provenance shown under a dhikr that has no verified virtue/grading record. Text the book marks as
+ * prophetic speech is wrapped in (( )); a dhikr made only of Quran (﴿ ﴾) has no hadith grade to verify.
+ */
+object AzkarProvenance {
+    const val GRADE_UNVERIFIED = "لم يتم التحقق من الدرجة"
+    const val QURAN_ONLY = "نص قرآني — لم تُطابق أرقام الآيات بعد"
+
+    fun pendingLabel(text: String): String =
+        if (!text.contains("((") && text.contains('﴿')) QURAN_ONLY else GRADE_UNVERIFIED
+
+    /** The book chapter whose explanation a daily section shares (its items come from that chapter). */
+    val DAILY_CHAPTER: Map<String, Int> = mapOf(
+        "morning" to 27, "evening" to 27, "sleep" to 28, "mosque_enter" to 13, "mosque_exit" to 14,
+    )
 
 /** Pure parsing of the bundled adhkar JSON (shared by the app and its JVM tests). */
 object AzkarJson {
@@ -46,6 +67,9 @@ object AzkarJson {
                 source = o.optString("source").ifBlank { SOURCE },
                 items = items,
                 hisnId = o.optInt("hisnId", 0).takeIf { it > 0 },
+                occasion = o.optString("occasionAr").takeIf { it.isNotBlank() && it != "null" },
+                meaning = o.optString("meaningAr").takeIf { it.isNotBlank() && it != "null" },
+                meaningSource = o.optString("meaningSource").takeIf { it.isNotBlank() && it != "null" },
             )
         }
     }
@@ -72,7 +96,7 @@ class AzkarRepository(context: Context) {
     /** Every chapter of حصن المسلم (132 chapters, 267 adhkar), in the book's order. */
     fun fullChapters(): List<AzkarSection> {
         fullCache?.let { return it }
-        val loaded = load("adhkar/hisn_full.json")
+        val loaded = load("adhkar/hisn_full.json").sortedBy { it.hisnId ?: Int.MAX_VALUE }
         fullCache = loaded
         return loaded
     }
@@ -80,6 +104,11 @@ class AzkarRepository(context: Context) {
     /** A daily section first (its counters and reminders are keyed by these ids), else a book chapter. */
     fun section(id: String): AzkarSection? =
         sections().firstOrNull { it.id == id } ?: fullChapters().firstOrNull { it.id == id }
+
+    /** The chapter explanation for [section]: its own, or for a daily section its book chapter's. */
+    fun guideFor(section: AzkarSection): AzkarSection? =
+        if (section.meaning != null) section
+        else AzkarProvenance.DAILY_CHAPTER[section.id]?.let { n -> fullChapters().firstOrNull { it.hisnId == n } }
 
     private fun load(path: String): List<AzkarSection> = runCatching {
         AzkarJson.parseSections(appContext.assets.open(path).bufferedReader().use { it.readText() })

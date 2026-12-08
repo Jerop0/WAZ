@@ -330,3 +330,15 @@ Remaining from the same request (not in this phase): remove the separate حسن 
 their rows into the POSTS section (Room migration; the owner now asks for this, superseding the phase 3
 decision); a sourced «المعنى والفائدة» for each of the 267 adhkar (no verified per-dhikr source yet) and
 the hisnmuslim.com redistribution permission; Dhikr screen redesign (reference screenshots not attached).
+
+### Hisn al-Muslim: book order, chapter meanings, grade flags, rights audit — phase 5 (2026-12-08)
+Full audit, edition/rights evidence and inventory: `docs/HISN_AL_MUSLIM_AUDIT.md`.
+
+| ID | Task | Status |
+|---|---|---|
+| H1 | Chapters stored in the book's order 1..132 (were in API order); dhikr texts, counts and titles byte-identical | IMPLEMENTED, asset tests — CI pending |
+| H2 | «المعنى والفائدة» + occasion for all 132 chapters (daily sections use their chapter's) from the owner's guide, labelled as explanation; the guide's 8 reward statements held out for hadith review | IMPLEMENTED, asset tests — CI pending, DEVICE NOT VERIFIED |
+| H3 | «لم يتم التحقق من الدرجة» under every dhikr without a verified record (Quran-only: own label) | IMPLEMENTED, tests |
+| H4 | Search matches source text written with Arabic presentation forms (NFKC) | IMPLEMENTED, test |
+| H5 | Reuse permission for the book text | BLOCKED — no licence found on IslamHouse or hisnmuslim.com; text already bundled since 11cd349, owner decision needed |
+| H6 | Word-by-word match with the IslamHouse DOCX; per-dhikr meaning; favorites; previous/next chapter | BACKLOG |

@@ -237,6 +237,7 @@ fun AzkarSectionScreen(
 ) {
     val section = remember(sectionId) { repository.section(sectionId) }
     val benefits = remember { repository.benefitsByRef() }
+    val guide = remember(section) { section?.let { repository.guideFor(it) } }
     val counts by viewModel.counts.collectAsStateWithLifecycle()
     var confirmResetAll by remember { mutableStateOf(false) }
     WaScreen(
@@ -263,6 +264,9 @@ fun AzkarSectionScreen(
                 item(key = "note") {
                     Text(section.note, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }
+            }
+            guide?.meaning?.let { meaning ->
+                item(key = "guide") { ChapterGuideCard(guide?.occasion, meaning, guide?.meaningSource) }
             }
             items(section.items.size, key = { it }) { i ->
                 AzkarItemCard(
@@ -350,6 +354,27 @@ private fun AzkarItemCard(
 }
 
 /**
+ * «المعنى والفائدة» of the chapter: occasion and meaning from the owner's research guide, labelled as
+ * explanation so it is never read as text of the book, as hadith, or as a promised reward.
+ */
+@Composable
+private fun ChapterGuideCard(occasion: String?, meaning: String, source: String?) {
+    WaCard {
+        Text("المعنى والفائدة", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        occasion?.let {
+            Text("المناسبة: $it", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        }
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(meaning, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(
+            "شرح تربوي للباب، وليس من نص الكتاب ولا حديثًا" + (source?.let { " — $it" } ?: ""),
+            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+        )
+    }
+}
+
+/**
  * The explanation block under every dhikr: its exact place in حصن المسلم and, only when a virtue has
  * been verified against its hadith (collection, number, grade), that virtue quoted verbatim. Nothing
  * is paraphrased or inferred; a dhikr without a verified virtue shows its reference alone.
@@ -374,13 +399,20 @@ private fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?) {
         "حصن المسلم — الذكر رقم ${WaDates.formatNumber(ref.toLong())}",
         style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
     )
+    if (benefit == null) {
+        Text(
+            com.wadhakkir.feature.azkar.data.AzkarProvenance.pendingLabel(item.text),
+            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+        )
+    }
 }
 
 /** Diacritic-insensitive search over chapter titles and adhkar text. Pure, JVM-tested. */
 object AzkarSearch {
     private val DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640]")
 
-    fun normalize(s: String): String = s.replace(DIACRITICS, "")
+    // NFKC first: some chapter titles and texts carry Arabic presentation forms (e.g. «اﻟﻤﺠلس»).
+    fun normalize(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).replace(DIACRITICS, "")
         .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي').trim()
 
     fun filter(chapters: List<AzkarSection>, query: String): List<AzkarSection> {

@@ -19,6 +19,7 @@ Outputs (app/src/main/assets/adhkar/):
                   each item only gains `ref`, the matching Hisn number, and an explicit-count fix.
 
 Usage: python3 -I tools/build_hisn_full.py <dir with husn_ar.json, ch/<n>.json and rn0x.json>
+Then: python3 -I tools/build_hisn_guide.py (adds each chapter's occasion and meaning from the owner's guide).
 """
 import difflib
 import json
@@ -83,6 +84,8 @@ def main(src):
             items.append(item)
             by_ref[ref] = item
         chapters.append({"id": f"hisn_{c['ID']}", "hisnId": int(c["ID"]), "title": title.strip(), "items": items})
+    # The API index lists 27 and 28 first; the book (and this asset) runs 1..132.
+    chapters.sort(key=lambda ch: ch["hisnId"])
     if len(by_ref) != 267 or len(chapters) != 132:
         sys.exit(f"incomplete: {len(chapters)} chapters, {len(by_ref)} adhkar")
     with open(os.path.join(OUT, "hisn_full.json"), "w", encoding="utf-8") as f:
