@@ -350,6 +350,28 @@ class ContentSyncTest {
     }
 
     @Test
+    fun resendDeliveryRunsAfterIncrementalSyncsButNeverOnAFreshInstallsFirstSync() = runBlocking {
+        val store = FakeSyncStore()
+        val api = FakeApi(Manifest(1, 2, ""))
+        // A fresh install receives the post and an old resend event together: no immediate burst.
+        api.pages += set(
+            0, 2, upsert(1, post("p1", 1)),
+            RemoteChange(2, EntityType.REPOST, "evt-1", Operation.UPSERT, 1, null, RemoteRepost("evt-1", "p1", "repost", 5L)),
+        )
+        var calls = 0
+        fun eng() = ContentSyncEngine(store, api, Etags(), clock = { 5_000L }, onIncrementalFresh = { calls++ })
+        eng().sync()
+        assertEquals(0, calls)
+
+        // The editor resends the unchanged post: the next incremental sync delivers it now.
+        api.manifest = Manifest(1, 3, "")
+        api.pages += set(2, 3, RemoteChange(3, EntityType.REPOST, "evt-2", Operation.UPSERT, 1, null, RemoteRepost("evt-2", "p1", "repost", 6L)))
+        eng().sync()
+        assertEquals(1, calls)
+        assertEquals(1, store.items.size) // a resend is an event, never a new post or revision
+    }
+
+    @Test
     fun conditionalRequestSendsTheStoredEtagAndHonoursNotModified() = runBlocking {
         val store = FakeSyncStore()
         store.state = ContentSyncStateEntity(revision = 7)

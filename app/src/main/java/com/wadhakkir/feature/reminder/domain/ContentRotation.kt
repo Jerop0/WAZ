@@ -43,6 +43,8 @@ data class RotationCandidate(
     val actionLabel: String = "فتح",
     /** Latest explicit repost/re-notify event for this post, if any. */
     val repostEventId: String? = null,
+    /** Server creation time of [repostEventId]; immediate delivery ignores events older than its window. */
+    val repostCreatedAtMs: Long? = null,
     /** Deferred-queue gate: not deliverable before this time (0 = no gate). */
     val notBeforeMs: Long = 0L,
     /** Time-sensitive content stops being deliverable after this time (null = evergreen). */

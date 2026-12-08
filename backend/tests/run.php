@@ -1075,6 +1075,7 @@ test('dashboard repost sends a published post again without any content change',
     };
     check(strpos($dash('GET', '/admin')->body, "/admin/posts/$pid/repost") !== false, 'repost on the posts list row');
     check(strpos($dash('GET', "/admin/posts/$pid")->body, "/admin/posts/$pid/repost") !== false, 'repost on the editor');
+    check(strpos($dash('GET', "/admin/posts/$pid")->body, 'إعادة إرسال الإشعار الآن') !== false, 'explicit resend label');
     $rev = $c->manifest()['revision'];
 
     $r = $dash('POST', "/admin/posts/$pid/repost", ['_csrf' => $csrf, 'back' => 'list']);

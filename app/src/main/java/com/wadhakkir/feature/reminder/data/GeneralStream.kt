@@ -9,6 +9,7 @@ import com.wadhakkir.feature.content.data.MediaState
 import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryQueue
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
+import com.wadhakkir.feature.reminder.domain.ImmediateResend
 import com.wadhakkir.feature.reminder.domain.PostCycle
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
 import com.wadhakkir.feature.reminder.domain.RotationCategory
@@ -65,6 +66,16 @@ class GeneralStream(
         )
     }
 
+    /**
+     * Explicit resend events received by the last sync that this device has never shown: they are
+     * delivered now, one notification per event, instead of waiting for the next rotation slot.
+     * Delivery history is the persisted processed-event set, so a retried sync never shows one twice.
+     */
+    suspend fun dueResends(nowMs: Long): List<RotationCandidate> {
+        val seen = history.history(nowMs).mapTo(HashSet()) { it.dedupeKey }
+        return ImmediateResend.due(candidates(nowMs), seen, nowMs)
+    }
+
     /** After a sync: spread newly published/reposted items over future days instead of a burst. */
     suspend fun enqueueFresh(freshKeys: List<String>, nowMs: Long) {
         if (freshKeys.isEmpty()) return
@@ -108,7 +119,7 @@ class GeneralStream(
     // --- sources -------------------------------------------------------------------------------
 
     private suspend fun contentCandidates(enabledTypes: Set<String>, nowMs: Long): List<RotationCandidate> {
-        val reposts = content.reposts().groupBy { it.postId }.mapValues { (_, v) -> v.maxBy { it.createdAtMs }.eventId }
+        val reposts = content.reposts().groupBy { it.postId }.mapValues { (_, v) -> v.maxBy { it.createdAtMs } }
         val media: Map<String, List<ContentMediaEntity>> = content.allMedia().groupBy { it.postId }
         return content.notifyEligibleItems().mapNotNull { item ->
             val type = sourceType(item.section)
@@ -138,7 +149,8 @@ class GeneralStream(
                 body = body,
                 route = "content/${item.id}",
                 actionLabel = if (videoPath != null) "مشاهدة" else "قراءة المنشور",
-                repostEventId = serverId?.let { reposts[it] },
+                repostEventId = serverId?.let { reposts[it]?.eventId },
+                repostCreatedAtMs = serverId?.let { reposts[it]?.createdAtMs },
                 expiresAtMs = item.expiresAtMs,
                 hasVideo = videoPath != null || uploadedVideo != null,
                 thumbnailPath = thumb,

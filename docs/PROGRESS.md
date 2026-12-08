@@ -311,3 +311,22 @@ Incident 2026-12-08 13:27–13:28 UTC: `deploy.sh` removed the release it had ju
 mtime; tar restores the checkout's older directory mtime), leaving `/srv/wadhakkir/app` dangling for about a
 minute. Rolled back to 20261208131625, fixed retention to sort by the timestamped name and never remove the
 live release, redeployed as 20261208132821 (API 200). No data was affected.
+
+### Explicit resend delivered now, one notification per event — phase 4 (2026-12-08)
+Root cause of "repost only arrives when something changed": the server already recorded every repost as
+a distinct event (unique `event_id`, no new revision), but the phone (1) only learns of it at its next
+content sync — there is no FCM push (N13, no Firebase project) — and (2) then held it for the next rotation
+slot, shown under the single fixed notification id 1001, so it replaced the previous reminder instead of
+appearing as a new notification.
+
+| ID | Task | Status |
+|---|---|---|
+| R1 | Identities kept apart: post = stable `postId`, content = revision, notification = resend `eventId`; an incremental sync that brings an unseen resend event shows it immediately with a notification id derived from the event (own PendingIntent), honouring reminders off/paused and Android permission | IMPLEMENTED, JVM tests (`ImmediateResendTest`, `ContentSyncTest`) — CI pending, DEVICE NOT VERIFIED |
+| R2 | Duplicate sync of the same event is ignored (delivery history = persisted processed-event set); events older than 72 h or for expired posts are left to the normal rotation; a fresh install's first sync never bursts old resends; an unshown event still falls back to "delivered next" | IMPLEMENTED, JVM tests |
+| R3 | Dashboard: button «إعادة إرسال الإشعار الآن» on every published row and in the editor; confirmation and history state only what is known: server event created — no FCM, no device receipt/render report | IMPLEMENTED, backend tests 51/51 — NOT DEPLOYED |
+| N13 | FCM push for prompt delivery (needs a Firebase project: app `google-services.json` + service-account key on the VPS only) | BLOCKED on owner credentials |
+
+Remaining from the same request (not in this phase): remove the separate حسن الخلق / النية tabs and move
+their rows into the POSTS section (Room migration; the owner now asks for this, superseding the phase 3
+decision); a sourced «المعنى والفائدة» for each of the 267 adhkar (no verified per-dhikr source yet) and
+the hisnmuslim.com redistribution permission; Dhikr screen redesign (reference screenshots not attached).

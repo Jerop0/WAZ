@@ -24,6 +24,8 @@ data class ReminderPayload(
     val videoPending: Boolean = false,
     val videoMediaId: String? = null,
     val videoDownloading: Boolean = false,
+    /** Notification id; an explicit resend uses one derived from its event id. */
+    val notificationId: Int = ReminderNotifier.NOTIFICATION_ID_REPEATING,
 )
 
 /**
@@ -70,6 +72,7 @@ class ReminderPresenter(
             actionLabel = payload.actionLabel,
             channel = payload.channel,
             fullBody = payload.fullBody,
+            notificationId = payload.notificationId,
         )
     }
 }

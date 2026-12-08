@@ -76,13 +76,16 @@ class ReminderNotifier(private val context: Context) {
         channel: String = CHANNEL_REPEATING,
         showTextOnLockScreen: Boolean = false,
         fullBody: String = body,
+        notificationId: Int = NOTIFICATION_ID_REPEATING,
     ): Boolean {
         if (title.isBlank() || body.isBlank() || route.isBlank()) return false
         if (!NotificationGate.masterEnabled || !areNotificationsEnabled() || !isChannelEnabled(channel)) return false
 
         val openIntent = PendingIntent.getActivity(
             appContext,
-            REQUEST_CODE_OPEN_CONTENT,
+            // A resend notification has its own id and must keep its own route: a shared request code
+            // with FLAG_UPDATE_CURRENT would retarget every earlier notification to the latest post.
+            if (notificationId == NOTIFICATION_ID_REPEATING) REQUEST_CODE_OPEN_CONTENT else notificationId,
             Intent(appContext, MainActivity::class.java).apply {
                 // SINGLE_TOP so an already-running MainActivity receives onNewIntent (and re-navigates)
                 // instead of being recreated — the deep-link works on warm start too.
@@ -128,7 +131,7 @@ class ReminderNotifier(private val context: Context) {
         }
 
         return try {
-            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID_REPEATING, builder.build())
+            NotificationManagerCompat.from(appContext).notify(notificationId, builder.build())
             true
         } catch (_: SecurityException) {
             false

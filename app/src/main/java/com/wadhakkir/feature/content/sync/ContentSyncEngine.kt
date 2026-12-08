@@ -42,6 +42,11 @@ class ContentSyncEngine(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Stable post ids that were archived, unpublished or deleted: drop them from pending queues. */
     private val onRemovedContent: suspend (List<String>) -> Unit = {},
+    /**
+     * After an incremental sync brought new posts or resend events: deliver explicit resends now.
+     * Never called for a fresh install's first sync, so old resend history is not shown as a burst.
+     */
+    private val onIncrementalFresh: suspend () -> Unit = {},
 ) {
     interface EtagStore {
         suspend fun etag(): String?
@@ -120,6 +125,7 @@ class ContentSyncEngine(
         }
         if (removed.isNotEmpty()) onRemovedContent(removed.toList())
         if (fresh.isNotEmpty()) onFreshContent(fresh)
+        if (fresh.isNotEmpty() && startRevision > 0) onIncrementalFresh()
         return SyncResult.Updated(total, local)
     }
 

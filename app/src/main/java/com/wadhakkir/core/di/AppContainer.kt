@@ -164,6 +164,10 @@ class AppContainer(context: Context) {
 
     val reminderPresenter: ReminderPresenter = ReminderPresenter(context, appPrefs, reminderNotifier)
 
+    /** Explicit resend events are shown right after the sync that brings them, one notification each. */
+    val resendDelivery: com.wadhakkir.feature.reminder.data.ResendDelivery =
+        com.wadhakkir.feature.reminder.data.ResendDelivery(generalStream, reminderPresenter, reminderRepository)
+
     // --- versioned content platform (offline-first; the network is only touched by sync) ---------
     val contentSyncPrefs: ContentSyncPrefs = ContentSyncPrefs(context)
 
@@ -173,6 +177,7 @@ class AppContainer(context: Context) {
         etags = contentSyncPrefs,
         onFreshContent = { keys -> generalStream.enqueueFresh(keys, System.currentTimeMillis()) },
         onRemovedContent = { ids -> generalStream.forget(ids) },
+        onIncrementalFresh = { resendDelivery.deliverDue(System.currentTimeMillis()) },
     )
 
     val mediaCache: MediaCache = MediaCache(

@@ -366,7 +366,7 @@ final class Dashboard
         $out .= '<a class="btn dangerlink" href="/admin/posts/' . $id . '/delete">حذف…</a></div>'
             . '<small class="hint">الأرشفة وإلغاء النشر يخفيان المنشور عن التطبيق وإشعاراته ويمكن التراجع عنهما. الحذف نهائي.</small></div>'
             . '<div class="card"><div class="actbar"><a class="btn ghost" href="/admin/posts/' . $id . '/history">سجل النشر</a>'
-            . ($status === 'PUBLISHED' ? $post('repost', 'إعادة إرسال للمستخدمين') : '') . '</div></div>';
+            . ($status === 'PUBLISHED' ? $post('repost', 'إعادة إرسال الإشعار الآن') : '') . '</div></div>';
         return $out;
     }
 
@@ -419,10 +419,10 @@ final class Dashboard
             . '<li>الحالة: ' . self::h($this->statusAr((string) $row['status'])) . '</li>'
             . '<li>رقم مراجعة المنشور: ' . (int) $row['post_revision'] . '</li>'
             . '<li>أول نشر: ' . self::h($row['published_at'] ?? '—') . ' (UTC)</li>'
-            . '<li>مرات إرسال المنشور للمستخدمين من الخادم: ' . (count($h['reposts']) + ((int) $row['post_revision'] > 0 ? 1 : 0))
+            . '<li>أحداث الإرسال المُنشأة على الخادم: ' . (count($h['reposts']) + ((int) $row['post_revision'] > 0 ? 1 : 0))
             . ' (النشر الأول + ' . count($h['reposts']) . ' إعادة إرسال)</li>'
             . '<li>نشر مجدول منتظر: ' . (count($h['pendingSchedules']) ? self::h($h['pendingSchedules'][0]['publish_at']) . ' (UTC)' : 'لا يوجد') . '</li></ul></div>'
-            . '<h3>إعادات الإرسال</h3><p class="sub">كل إعادة إرسال حدث مستقل؛ قد يعرض الهاتف المنشور مرة أخرى بسببه. التعديل العادي لا يعيد إرساله.</p>'
+            . '<h3>إعادات الإرسال</h3><p class="sub">كل إعادة إرسال حدث مستقل بمعرّف فريد؛ يعرض الهاتف لكل حدث إشعارًا واحدًا فقط عند مزامنته، ولا تُكرّر إعادة المزامنة الحدث نفسه. التعديل العادي لا يرسل إشعارًا. ما يظهر هنا هو «حدث أُنشئ على الخادم» فقط: لا يوجد إرسال فوري (FCM) ولا تقرير استلام أو عرض من الهواتف.</p>'
             . '<div class="table-wrap"><table><tr><th>الوقت (UTC)</th><th>السبب</th><th>معرّف الحدث</th></tr>';
         foreach ($h['reposts'] as $r) {
             $f .= '<tr><td>' . self::h($r['created_at']) . '</td><td>' . ($r['reason'] === 'update' ? 'تعديل مع تنبيه المستخدمين' : 'إعادة إرسال') . '</td><td><code>' . self::h($r['event_id']) . '</code></td></tr>';
@@ -505,7 +505,7 @@ final class Dashboard
             return '/admin?' . http_build_query(array_filter($p, function ($v) { return $v !== '' && $v !== 1; }));
         };
         $out = (!empty($req->query['deleted']) ? '<p class="ok">تم الحذف النهائي.</p>' : '')
-            . (!empty($req->query['reposted']) ? '<p class="ok">تمت إعادة الإرسال. سيصل المنشور كما هو إلى التطبيقات في مزامنتها التالية ويُعرض في الإشعار التالي.</p>' : '')
+            . (!empty($req->query['reposted']) ? '<p class="ok">تمت إعادة الإرسال: أُنشئ حدث إرسال جديد على الخادم. يعرضه كل هاتف إشعارًا مستقلًا فور مزامنته التالية (عادةً خلال 15 دقيقة عند الاتصال، وقد يؤخرها نظام أندرويد)، حتى لو لم يتغير المنشور. لا يوجد تأكيد استلام من الهواتف.</p>' : '')
             . '<div class="pagehead"><div><h2>المنشورات</h2><p class="sub">كل المنشورات في مكان واحد. المنشور: عنوان ونص وفيديو اختياري.</p></div>'
             . '<a class="btn" href="/admin/posts/new">منشور جديد</a></div>'
             . '<div class="toolbar"><div class="tabs">';
@@ -532,7 +532,7 @@ final class Dashboard
                 . '<a class="mini" href="/admin/posts/' . $id . '">تحرير</a>'
                 . ((string) $p['status'] === 'PUBLISHED'
                     ? '<form method="post" action="/admin/posts/' . $id . '/repost" class="rowform">' . $this->csrf()
-                        . '<input type="hidden" name="back" value="list"><button class="mini" title="يرسل المنشور كما هو دون تعديل">إعادة إرسال</button></form>'
+                        . '<input type="hidden" name="back" value="list"><button class="mini" title="يرسل المنشور كما هو دون تعديل، حدثًا جديدًا">إعادة إرسال الإشعار الآن</button></form>'
                     : '')
                 . ((string) $p['status'] === 'ARCHIVED'
                     ? '<form method="post" action="/admin/posts/' . $id . '/restore" class="rowform">' . $this->csrf() . '<button class="mini">استعادة</button></form>'
@@ -690,7 +690,7 @@ final class Dashboard
         } elseif ($saved === 'notified') {
             $f .= '<p class="ok">تم نشر التعديل وإرساله إلى المستخدمين مرة أخرى.</p>';
         } elseif ($saved === 'reposted') {
-            $f .= '<p class="ok">تمت إعادة الإرسال دون تعديل. سيصل المنشور كما هو إلى التطبيقات في مزامنتها التالية ويُعرض في الإشعار التالي.</p>';
+            $f .= '<p class="ok">تمت إعادة الإرسال: أُنشئ حدث إرسال جديد على الخادم. يعرضه كل هاتف إشعارًا مستقلًا فور مزامنته التالية (عادةً خلال 15 دقيقة عند الاتصال، وقد يؤخرها نظام أندرويد)، حتى لو لم يتغير المنشور. لا يوجد تأكيد استلام من الهواتف.</p>';
         } elseif ($saved === 'draft') {
             $f .= '<p class="ok">حُفظت المسودة. لن يراها المستخدمون حتى تنشرها.</p>';
         }
@@ -715,7 +715,7 @@ final class Dashboard
             . '<div class="actions"><button name="action" value="publish">' . ($isNew || (int) $p['post_revision'] === 0 ? 'نشر' : 'نشر التعديل') . '</button>'
             . (!$isNew && (int) $p['post_revision'] > 0 ? '<button name="action" value="publish_notify" class="secondary">نشر التعديل وتنبيه المستخدمين</button>' : '')
             . '<button name="action" value="draft" class="secondary">حفظ كمسودة</button></div>'
-            . (!$isNew && (int) $p['post_revision'] > 0 ? '<small class="hint">«نشر التعديل» يحدّث النص بصمت. «وتنبيه المستخدمين» يرسله مرة أخرى. لإرساله كما هو دون أي تعديل استخدم «إعادة إرسال للمستخدمين».</small>' : '')
+            . (!$isNew && (int) $p['post_revision'] > 0 ? '<small class="hint">«نشر التعديل» يحدّث النص بصمت. «وتنبيه المستخدمين» يرسله مرة أخرى. لإرساله كما هو دون أي تعديل استخدم «إعادة إرسال الإشعار الآن».</small>' : '')
             . '</form>';
 
         $f .= '<aside><div class="card"><h3>المعاينة في التطبيق</h3>' . $this->floatingCard((string) $v['title'], (string) $v['body'], $topicTitle, !empty($v['video_media_id']))
