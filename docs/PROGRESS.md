@@ -306,3 +306,8 @@ their own destinations (nothing removed, no data moved, so no migration and no l
 | T10 | Good Character content stays in its rows and topics; it now also appears in the unified feed | IMPLEMENTED (no data moved) |
 | T11 | 10 Death/Hereafter posts: 6 Quran passages (bundled Uthmani text) + 4 hadith (Bukhari 6416, 6514, 6507; Muslim 1631) | DEPLOYED via the content backend |
 | T16 | New posts reach installed APKs through the existing change feed; owner deletions are never revived (stable ids + deletion records) | backend tested (51/51); DEVICE NOT VERIFIED |
+
+Incident 2026-12-08 13:27–13:28 UTC: `deploy.sh` removed the release it had just created (retention sorted by
+mtime; tar restores the checkout's older directory mtime), leaving `/srv/wadhakkir/app` dangling for about a
+minute. Rolled back to 20261208131625, fixed retention to sort by the timestamped name and never remove the
+live release, redeployed as 20261208132821 (API 200). No data was affected.
