@@ -142,6 +142,47 @@ test('migrations are idempotent and create every required table', function () us
     check(strpos((string) $out, 'up to date') !== false, 'second migrate run must be a no-op: ' . $out);
 });
 
+test('migration 005 upgrades a pre-005 database without losing posts, topics, media or history', function () use ($app, $pdo) {
+    $c = $app->content;
+    seedTopic($c);
+    seedTopic($c, 'character_general');
+    $png = pngFile();
+    $thumb = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 'a.png'], null);
+    $kept = newPublished($c, ['title' => 'منشور باقٍ', 'thumbnail_media_id' => $thumb]);
+    $moved = newPublished($c, ['title' => 'حسن الخلق', 'topic_id' => 'character_general']);
+    // Rebuild the state a release before 005 left behind.
+    $pdo->exec("UPDATE topics SET section = 'CHARACTER' WHERE topic_id = 'character_general'");
+    $pdo->exec("UPDATE posts SET section = 'CHARACTER' WHERE post_id = " . $pdo->quote($moved));
+    $pdo->exec('DROP TABLE post_attachments');
+    $pdo->exec("DELETE FROM schema_migrations WHERE version = '005_attachments_ramadan'");
+    $snapshot = function () use ($pdo) {
+        $out = [];
+        foreach (['posts', 'topics'] as $t) {
+            $rows = $pdo->query("SELECT * FROM $t ORDER BY 1")->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as &$r) {
+                unset($r['section']);
+            }
+            unset($r);
+            $out[$t] = $rows;
+        }
+        foreach (['media_assets', 'content_revisions', 'content_changes', 'content_manifest'] as $t) {
+            $out[$t] = $pdo->query("SELECT * FROM $t ORDER BY 1")->fetchAll(PDO::FETCH_ASSOC);
+        }
+        return $out;
+    };
+    $before = $snapshot();
+    $migrate = 'WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath']) . ' php ' . escapeshellarg(__DIR__ . '/../bin/migrate.php') . ' 2>&1';
+    check(strpos((string) shell_exec($migrate), 'applied 005_attachments_ramadan') !== false, '005 applied');
+    check(strpos((string) shell_exec($migrate), 'up to date') !== false, 'second run is a no-op');
+    same($before, $snapshot(), 'everything except the section is untouched');
+    same('POSTS', $c->postRow($moved)['section'], 'former section is now a topic inside POSTS');
+    same('POSTS', $c->postRow($kept)['section']);
+    same(0, (int) $pdo->query('SELECT COUNT(*) FROM post_attachments')->fetchColumn(), 'attachments table ready and empty');
+    $c->addAttachment($moved, $thumb, [], null);
+    same(1, count($c->postPayload($c->postRow($moved))['attachments']), 'attachments work after the upgrade');
+    @unlink($png);
+});
+
 test('checksum matches the Android known vector', function () {
     same('e7ebdec7ec0da82b7aae5ba8f24f6f7248cbf60f14b2c4e98d288ebfc9eb5e36', Checksum::post('id', 2, 'عنوان', 'نص'));
 });
@@ -1127,9 +1168,89 @@ test('attachments: ordered image attachments ship in the post payload, change th
     throws(ValidationError::class, function () use ($c, $pid) { $c->addAttachment($pid, 'not-a-media-id', [], null); }, 'unknown media refused');
 });
 
+test('audio attachment: server-probed duration, transcript in the feed, byte ranges, no server paths', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c, ['title' => 'منشور بصوت']);
+    $base = tempnam(sys_get_temp_dir(), 'wda');
+    $mp3 = $base . '.mp3';
+    exec('ffmpeg -v error -f lavfi -i anullsrc=r=44100:cl=mono -t 2 -metadata title=test ' . escapeshellarg($mp3) . ' 2>&1', $o, $code);
+    if ($code !== 0) {
+        fwrite(STDOUT, "       (skipped: this machine cannot encode a test MP3)\n");
+        return;
+    }
+    $id = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $mp3, 'name' => 'a.mp3'], null);
+    same('AUDIO', $c->mediaRow($id)['kind']);
+    $c->addAttachment($pid, $id, ['caption' => 'تسجيل', 'transcript' => 'النص المكتوب'], null);
+    $payload = $c->postPayload($c->postRow($pid));
+    same('AUDIO', $payload['attachments'][0]['kind']);
+    same(2, (int) $payload['attachments'][0]['durationSec'], 'duration probed by the server');
+    same('النص المكتوب', $payload['attachments'][0]['transcript']);
+    $feed = json_encode($c->changesSince(0, 100));
+    check(strpos($feed, $c->mediaRow($id)['storage_key']) === false, 'storage key stays private');
+    $full = api($app, 'GET', "/api/v1/media/$id");
+    same(200, $full->status);
+    same('audio/mpeg', $full->headers['Content-Type']);
+    same('"' . hash_file('sha256', $mp3) . '"', $full->headers['ETag'], 'ETag is the checksum the app verifies');
+    $part = api($app, 'GET', "/api/v1/media/$id", [], ['Range' => 'bytes=100-199']);
+    same(206, $part->status);
+    same('bytes 100-199/' . filesize($mp3), $part->headers['Content-Range']);
+    @unlink($mp3);
+    @unlink($base);
+});
+
+test('dashboard attachments: sign-in and CSRF required; upload, edit, order, cover and confirmed removal', function () use ($app) {
+    makeEditor($app);
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c, ['title' => 'منشور بمرفقات']);
+    $base = "/admin/posts/$pid/attachments";
+    $dash = function (string $path, array $post = [], array $files = []) use ($app) {
+        return $app->dashboard()->handle(new Request('POST', $path, [], [], $post, $files, '', '10.0.0.1', true));
+    };
+    $png = function (int $w): array {
+        return ['file' => ['error' => UPLOAD_ERR_OK, 'tmp_name' => pngFile($w, 9), 'name' => "$w.png"]];
+    };
+    $dash($base, [], $png(10));
+    same(0, count($c->attachments($pid)), 'an anonymous upload stores nothing');
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'ed@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $dash($base, ['_csrf' => 'wrong'], $png(10));
+    same(0, count($c->attachments($pid)), 'a bad CSRF token stores nothing');
+    same(303, $dash($base, ['_csrf' => $csrf, 'alt_text' => 'أول'], $png(10))->status);
+    same(303, $dash($base, ['_csrf' => $csrf], $png(11))->status);
+    list($a, $b) = array_column($c->attachments($pid), 'media_id');
+    same(303, $dash("$base/$b/up", ['_csrf' => $csrf])->status);
+    same([$b, $a], array_column($c->attachments($pid), 'media_id'), 'order saved');
+    same(303, $dash("$base/$b/primary", ['_csrf' => $csrf])->status);
+    same(303, $dash("$base/$a/save", ['_csrf' => $csrf, 'alt_text' => 'نص بديل', 'caption' => 'تعليق'])->status);
+    $payload = $c->postPayload($c->postRow($pid));
+    same([true, false], array_column($payload['attachments'], 'primary'), 'cover saved');
+    same('نص بديل', $payload['attachments'][1]['altText'], 'edited text saved');
+    same(422, $dash("$base/$a/remove", ['_csrf' => $csrf])->status, 'removal needs confirmation');
+    same(2, count($c->attachments($pid)));
+    same(303, $dash("$base/$a/remove", ['_csrf' => $csrf, 'confirm' => '1'])->status);
+    same([$b], array_column($c->attachments($pid), 'media_id'));
+});
+
+test('export/import keeps the attachments of a post', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $pid = newPublished($c);
+    $a = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => pngFile(), 'name' => 'a.png'], null);
+    $c->addAttachment($pid, $a, ['alt_text' => 'وصف'], null);
+    $port = new Portability($app->pdo);
+    $data = json_decode((string) json_encode($port->export()), true);
+    reset_db($app->pdo);
+    $port->import($data);
+    $payload = $c->postPayload($c->postRow($pid));
+    same([$a], array_column($payload['attachments'], 'mediaId'), 'attachment restored');
+    same('وصف', $payload['attachments'][0]['altText']);
+});
+
 test('ramadan dates endpoint serves the expected Egypt date with its status and authority', function () use ($app) {
     $r = api($app, 'GET', '/api/v1/ramadan');
     same(200, $r->status);
+    same(304, api($app, 'GET', '/api/v1/ramadan', [], ['If-None-Match' => $r->headers['ETag']])->status, 'ETag revalidation');
     $d = decode($r);
     $eg = $d['regions'][0];
     same('EG', $eg['id']);

@@ -21,6 +21,7 @@ final class Portability
         'content_revisions' => 'id',
         'repost_events' => 'event_id',
         'media_assets' => 'media_id',
+        'post_attachments' => 'post_id, sort_order',
         'content_changes' => 'revision',
     ];
 
@@ -72,7 +73,7 @@ final class Portability
                 foreach ($data[$table] ?? [] as $row) {
                     $cols = array_keys($row);
                     foreach ($cols as $c) {
-                        if (!preg_match('/^[a-z_]+$/', (string) $c)) {
+                        if (!preg_match('/^[a-z][a-z0-9_]*$/', (string) $c)) {
                             throw new \RuntimeException('invalid column name in export');
                         }
                     }

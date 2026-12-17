@@ -105,10 +105,10 @@ class RamadanRepository(context: Context, private val dao: RamadanDao) {
 
     private fun load(): RamadanDates {
         val cached = runCatching { if (cacheFile.isFile) RamadanCalendar.parse(cacheFile.readText()) else null }.getOrNull()
-        if (cached != null && cached.regions.isNotEmpty()) return cached
-        return runCatching {
+        val bundled = runCatching {
             RamadanCalendar.parse(appContext.assets.open(ASSET).bufferedReader().use { it.readText() })
-        }.getOrDefault(RamadanDates(null, emptyList()))
+        }.getOrNull()
+        return RamadanCalendar.newest(cached, bundled) ?: RamadanDates(null, emptyList())
     }
 
     /** Fetches the current dates; keeps the cached copy when offline or on any error. */

@@ -35,6 +35,27 @@ class RamadanCalendarTest {
     }
 
     @Test
+    fun theNewerOfTheCachedAndBundledDatesIsUsed() {
+        val bundled = RamadanCalendar.parse(asset.readText())
+        val older = bundled.copy(updatedAt = "2026-01-01T00:00:00Z")
+        val newer = bundled.copy(updatedAt = "2027-02-07T18:00:00Z")
+        assertEquals(bundled, RamadanCalendar.newest(older, bundled))
+        assertEquals(newer, RamadanCalendar.newest(newer, bundled))
+        assertEquals(bundled, RamadanCalendar.newest(bundled.copy(updatedAt = null), bundled))
+        assertEquals(bundled, RamadanCalendar.newest(null, bundled)) // offline first run
+        assertEquals(older, RamadanCalendar.newest(older, null))
+        assertEquals(bundled, RamadanCalendar.newest(newer.copy(regions = emptyList()), bundled))
+    }
+
+    @Test
+    fun onlyAnExplicitConfirmationIsShownAsConfirmed() {
+        listOf("expected", "", "CONFIRMED?", "announced").forEach { status ->
+            val json = asset.readText().replace("\"expected\"", "\"$status\"")
+            assertFalse(status, RamadanCalendar.parse(json).region("EG")!!.seasons.single().confirmed)
+        }
+    }
+
+    @Test
     fun countdownCountsLocalCalendarDatesAndNeverGoesNegative() {
         val p = RamadanCalendar.phase(egypt, LocalDate.of(2026, 12, 10))
         assertEquals(60, (p as RamadanPhase.Preparing).daysLeft)

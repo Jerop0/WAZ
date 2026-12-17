@@ -85,6 +85,17 @@ object RamadanCalendar {
         RamadanPhase.Unknown -> null
     }
 
+    /**
+     * Which copy of the dates to use. An app update can bundle newer dates than the copy cached from
+     * the server long ago, so the cached one wins only when it is at least as recent.
+     */
+    fun newest(cached: RamadanDates?, bundled: RamadanDates?): RamadanDates? {
+        val usable = cached?.takeIf { it.regions.isNotEmpty() } ?: return bundled
+        if (bundled == null || bundled.regions.isEmpty()) return usable
+        fun at(d: RamadanDates): Instant = runCatching { Instant.parse(d.updatedAt.orEmpty()) }.getOrDefault(Instant.EPOCH)
+        return if (at(usable).isBefore(at(bundled))) bundled else usable
+    }
+
     /** Parses the shared dates file (backend/data/ramadan_dates.json, served at /api/v1/ramadan). */
     fun parse(json: String): RamadanDates {
         val o = JSONObject(json)
