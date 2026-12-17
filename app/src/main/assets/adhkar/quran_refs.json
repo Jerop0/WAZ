@@ -1,0 +1,249 @@
+{
+ "schemaVersion": 1,
+ "method": "consonant match with the bundled Tanzil text",
+ "items": [
+  {
+   "ref": 4,
+   "ayat": [
+    {
+     "surah": 3,
+     "from": 190,
+     "to": 200,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "آل عمران: 190-200"
+    }
+   ]
+  },
+  {
+   "ref": 50,
+   "ayat": [
+    {
+     "surah": 23,
+     "from": 14,
+     "to": 14,
+     "whole": false,
+     "alsoElsewhere": false,
+     "labelAr": "المؤمنون: 14"
+    }
+   ]
+  },
+  {
+   "ref": 70,
+   "ayat": [
+    {
+     "surah": 112,
+     "from": 1,
+     "to": 4,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الإخلاص: 1-4"
+    },
+    {
+     "surah": 113,
+     "from": 1,
+     "to": 5,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الفلق: 1-5"
+    },
+    {
+     "surah": 114,
+     "from": 1,
+     "to": 6,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الناس: 1-6"
+    }
+   ]
+  },
+  {
+   "ref": 71,
+   "ayat": [
+    {
+     "surah": 2,
+     "from": 255,
+     "to": 255,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "البقرة: 255"
+    }
+   ]
+  },
+  {
+   "ref": 74,
+   "ayat": [
+    {
+     "surah": 3,
+     "from": 159,
+     "to": 159,
+     "whole": false,
+     "alsoElsewhere": false,
+     "labelAr": "آل عمران: 159"
+    }
+   ]
+  },
+  {
+   "ref": 75,
+   "ayat": [
+    {
+     "surah": 2,
+     "from": 255,
+     "to": 255,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "البقرة: 255"
+    }
+   ]
+  },
+  {
+   "ref": 76,
+   "ayat": [
+    {
+     "surah": 112,
+     "from": 1,
+     "to": 4,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الإخلاص: 1-4"
+    },
+    {
+     "surah": 113,
+     "from": 1,
+     "to": 5,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الفلق: 1-5"
+    },
+    {
+     "surah": 114,
+     "from": 1,
+     "to": 6,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الناس: 1-6"
+    }
+   ]
+  },
+  {
+   "ref": 99,
+   "ayat": [
+    {
+     "surah": 112,
+     "from": 1,
+     "to": 4,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الإخلاص: 1-4"
+    },
+    {
+     "surah": 113,
+     "from": 1,
+     "to": 5,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الفلق: 1-5"
+    },
+    {
+     "surah": 114,
+     "from": 1,
+     "to": 6,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الناس: 1-6"
+    }
+   ]
+  },
+  {
+   "ref": 100,
+   "ayat": [
+    {
+     "surah": 2,
+     "from": 255,
+     "to": 255,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "البقرة: 255"
+    }
+   ]
+  },
+  {
+   "ref": 101,
+   "ayat": [
+    {
+     "surah": 2,
+     "from": 285,
+     "to": 286,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "البقرة: 285-286"
+    }
+   ]
+  },
+  {
+   "ref": 135,
+   "ayat": [
+    {
+     "surah": 57,
+     "from": 3,
+     "to": 3,
+     "whole": true,
+     "alsoElsewhere": false,
+     "labelAr": "الحديد: 3"
+    }
+   ]
+  },
+  {
+   "ref": 206,
+   "ayat": [
+    {
+     "surah": 43,
+     "from": 13,
+     "to": 14,
+     "whole": false,
+     "alsoElsewhere": false,
+     "labelAr": "الزخرف: 13-14"
+    }
+   ]
+  },
+  {
+   "ref": 207,
+   "ayat": [
+    {
+     "surah": 43,
+     "from": 13,
+     "to": 14,
+     "whole": false,
+     "alsoElsewhere": false,
+     "labelAr": "الزخرف: 13-14"
+    }
+   ]
+  },
+  {
+   "ref": 235,
+   "ayat": [
+    {
+     "surah": 2,
+     "from": 201,
+     "to": 201,
+     "whole": false,
+     "alsoElsewhere": false,
+     "labelAr": "البقرة: 201"
+    }
+   ]
+  },
+  {
+   "ref": 236,
+   "ayat": [
+    {
+     "surah": 2,
+     "from": 158,
+     "to": 158,
+     "whole": false,
+     "alsoElsewhere": false,
+     "labelAr": "البقرة: 158"
+    }
+   ]
+  }
+ ]
+}

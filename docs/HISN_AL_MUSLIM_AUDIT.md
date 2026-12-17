@@ -1,6 +1,6 @@
 # حصن المسلم — edition, rights and data-quality audit
 
-Updated 2026-12-08. Specification: `docs/sources/Husn_Al_Muslim_Audit_and_Benefit_Guide_AR.docx`
+Updated 2026-12-17. Specification: `docs/sources/Husn_Al_Muslim_Audit_and_Benefit_Guide_AR.docx`
 (owner's research guide: 132 chapter headings, each chapter's occasion and meaning, examples of
 independently referenced virtues; it does not contain the individual adhkar texts).
 
@@ -8,14 +8,14 @@ independently referenced virtues; it does not contain the individual adhkar text
 
 | Area | Finding |
 |---|---|
-| Storage | Bundled assets, no Room: `assets/adhkar/hisn_full.json` (132 chapters, 267 adhkar), `adhkar.json` (5 daily sections, 60 items, each with its Hisn `ref`), `benefits.json` (11 verified virtue records on 8 adhkar). Fully offline. |
+| Storage | Bundled assets, no Room: `assets/adhkar/hisn_full.json` (132 chapters, 267 adhkar), `adhkar.json` (5 daily sections, 60 items, each with its Hisn `ref`), `benefits.json` (25 virtue records on 22 adhkar), `meanings.json` (194 editorial meanings), `quran_refs.json` (15 adhkar with exact ayat). Fully offline. |
 | User state | Per-day counters in DataStore `adhkar_progress`, keyed `sectionId:index`; no favorites; reminder toggles/times in their own prefs. No Room schema touches adhkar, so no migration is needed for this work. |
 | Text source | Built by `tools/build_hisn_full.py` from the hisnmuslim.com API (`/api/ar/husn_ar.json` + per-chapter files), cross-checked against the rn0x/Adhkar-json transcription (same text without diacritics, same counts). |
 | Order | **Defect, fixed:** chapters were stored in the API index order (27, 28, 1, 6…15, 2…5, 16…). Now 1..132 as in the book (asset + defensive sort in `AzkarRepository.fullChapters`). |
 | Search | **Defect, fixed:** titles 47, 84, 85 and 16 adhkar texts contain Arabic presentation-form glyphs from the source (e.g. «اﻟﻤﺠلس»), so typed queries did not match. Search now applies NFKC before comparing; the stored text is unchanged. |
 | Explanation | Was missing. Now every chapter (and the 5 daily sections through their book chapter) shows «المعنى والفائدة» with its occasion, labelled as the guide's explanation, not book text or hadith. |
-| Grade | Every dhikr without a verified record now shows «لم يتم التحقق من الدرجة» (Quran-only adhkar, 7, show «نص قرآني — لم تُطابق أرقام الآيات بعد» instead). |
-| Not yet built | Favorites, previous/next chapter navigation, per-dhikr (not per-chapter) meaning, per-entry narrator/grade/grader records. |
+| Grade | Every dhikr without a verified record shows «لم يتم التحقق من الدرجة» in its source line (commit `1a5db52` had removed it; restored 2026-12-17). Quran-only adhkar show their ayat instead, e.g. «نص قرآني (البقرة: 255)». |
+| Not yet built | Narrator, grade and grader for the 240 adhkar still in the review queue. Favorites and chapter navigation exist since 2026-12-08. |
 
 ## 2. Edition and reuse permission
 
@@ -49,33 +49,56 @@ independently referenced virtues; it does not contain the individual adhkar text
 | 111 | دعاء نباح الكلاب بالليل | الدعاء عند سماع نباح الكلاب بالليل |
 | 116 | التكبير إذا أتى الركن الأسود | التكبير إذا أتى الحجر الأسود |
 
-## 4. Benefit and virtue status
+## 4. Totals on 2026-12-17
 
-| Field | Count | Note |
-|---|---:|---|
-| «المعنى والفائدة» per chapter | 132 / 132 | From the guide, `tools/build_hisn_guide.py`. Chapter-level, not per dhikr. |
-| «المعنى والفائدة» per individual dhikr | 0 / 267 | Not written: the guide is chapter-level. |
-| Verified «الفضل الوارد» | 8 adhkar (11 records) | `benefits.json`: refs 69, 79, 86, 91, 93, 100, 101, 106; quoted verbatim with collection, number, grade. |
-| Grade/narrator verified | 8 adhkar | Same records. The other 259 show «لم يتم التحقق من الدرجة» or the Quran label. |
+Produced by `tools/build_religious_review_queue.py` from the shipped assets.
 
-Reward statements in the guide's chapter notes, cut from the displayed meaning and held for hadith review
-(not shown in the app until matched to the narration and to a specific dhikr):
+| Item | Count |
+|---|---:|
+| Chapters / adhkar | 132 / 267 |
+| Chapter explanations («المعنى والفائدة», owner's guide) | 132 |
+| Per-dhikr «المعنى» (editorial, **not reviewed by a scholar**) | 194 |
+| Adhkar with a verified virtue text | 22 (25 records); 20 of them confirmed in two sources |
+| Quran-only adhkar matched to exact ayat | 5, plus 2 that also have a verified virtue |
+| Adhkar still unverified | 240 |
+| Hadith records: reviewed and verified / unverified | 0 / 82 |
+| Hadith with a separately cited parallel narration | 23 |
 
-| Chapter | Statement (guide) | Reference given by the guide |
-|---:|---|---|
-| 9 | فتح أبواب الجنة الثمانية لمن أتم الوضوء وقال الشهادة | Muslim 234a |
-| 15 | الدعاء بين الأذان والإقامة لا يرد | Tirmidhi 212 (حسّنه الترمذي) |
-| 28 | آية الكرسي عند النوم: حافظ من الله…؛ آخر آيتين من البقرة: كفتاه | Bukhari 2311; 4008, 5040 (already verified per dhikr: 2311 on ref 100, 5009 on ref 101) |
-| 50 | عائد المريض في خرفة الجنة حتى يرجع | Muslim 2568a |
-| 81 | حفظ الولد من الشيطان بالدعاء قبل الجماع | Bukhari 6388 |
-| 88 | أوائل سورة الكهف عصمة من الدجال | Muslim (no number given) |
-| 129 | سيد الاستغفار: من أهل الجنة بشرطه | Bukhari 6306 (already verified on ref 79) |
-| 130 | التهليل مئة والتسبيح مئة | Muslim 2691 |
+**What «verified virtue» means here:** the quoted Arabic is found word for word under the stated number in the
+collection's text, the narration names this dhikr, its time and its count, and (for 20 of 22) the HadeethEnc
+encyclopedia lists the same narration as sahih. It is a text check, **not** a scholar's review. No record names a
+reviewer, because nobody has signed one.
 
-## 5. Remaining actions, in order
+**What «المعنى» means here:** a one-sentence paraphrase of the dhikr's words, written for the app. It quotes no hadith,
+states no reward and gives no ruling. The app prints «شرح تحريري مبسّط للألفاظ، لم يُراجَع علميًا بعد، وليس من نص الكتاب ولا
+حديثًا» under each one. If the dhikr's text changes, its meaning disappears (`textHash`).
 
-1. Owner: obtain reuse permission (or decide how to handle the already bundled text).
-2. Word-by-word comparison of the 267 texts with the IslamHouse DOCX; record each difference.
-3. Verify the eight held statements against their narrations; add each to `benefits.json` only on the
-   specific dhikr, wording, count and time the narration names.
-4. Per-dhikr «المعنى والفائدة», favorites, previous/next chapter navigation.
+## 5. The eight held reward statements
+
+| Chapter | Result |
+|---:|---|
+| 9 | Not added. Muslim 234 read; a second source is still needed |
+| 15 | Added on dhikr 26 (Tirmidhi 212) |
+| 28 | Already on dhikr 100 and 101 |
+| 50 | Not added. The bundled text is a different narration from Muslim 2568 |
+| 81 | Added on dhikr 192 (Bukhari 6388) |
+| 88 | Added on dhikr 199 (Muslim 809) |
+| 129 | Already on dhikr 79 |
+| 130 | Tasbih added on dhikr 254 (Muslim 2691); tahlil already on dhikr 93 |
+
+Also added: dhikr 16, 23, 25, 94, 154, 216, 256, 257, 258 and 261.
+
+## 6. Review queue
+
+- `docs/content-review/adhkar_review_queue.csv`: all 267, daily adhkar first, with what is missing and any finding.
+- `docs/content-review/hadith_review_queue.csv`: all 82, with the takhrij printed in the record's own text.
+
+Findings a reviewer should start with: the count of three on dhikr 97, one word in dhikr 224, and the source of
+dhikr 149 and 219.
+
+## 7. Remaining actions, in order
+
+1. Owner: reuse permission, or a decision on the text already bundled (section 2). **Still blocked.**
+2. A qualified reviewer signs the 194 meanings and the 22 virtues (name and date go into the assets).
+3. Word-by-word comparison of the 267 texts with the IslamHouse edition.
+4. Work through the queue: source, number, grade and grader for the 240 adhkar and the 82 hadith.

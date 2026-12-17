@@ -4,6 +4,7 @@ import android.content.Context
 import com.wadhakkir.feature.azkar.domain.AdhkarBenefit
 import com.wadhakkir.feature.azkar.domain.BenefitVerification
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * One supplication with its source-stated repeat count. Text is verbatim from حصن المسلم; [ref] is its
@@ -33,9 +34,17 @@ data class AzkarSection(
 object AzkarProvenance {
     const val GRADE_UNVERIFIED = "لم يتم التحقق من الدرجة"
     const val QURAN_ONLY = "نص قرآني — لم تُطابق أرقام الآيات بعد"
+    const val MEANING_LABEL = "المعنى"
+    const val MEANING_NOTE = "شرح تحريري مبسّط للألفاظ، لم يُراجَع علميًا بعد، وليس من نص الكتاب ولا حديثًا."
 
-    fun pendingLabel(text: String): String =
-        if (!text.contains("((") && text.contains('﴿')) QURAN_ONLY else GRADE_UNVERIFIED
+    private fun isQuranOnly(text: String): Boolean = !text.contains("((") && text.contains('﴿')
+
+    /** Status of a dhikr without a verified record. Quran has no hadith grade: it shows its ayat. */
+    fun pendingLabel(text: String, ayat: List<String> = emptyList()): String = when {
+        !isQuranOnly(text) -> GRADE_UNVERIFIED
+        ayat.isEmpty() -> QURAN_ONLY
+        else -> "نص قرآني (${ayat.joinToString("، ")})"
+    }
 
     /** Provenance of the bundled text (docs/HISN_AL_MUSLIM_AUDIT.md): honest, shown under every section. */
     const val EDITION_NOTE = "النص من واجهة hisnmuslim.com، ولم يُطابَق بعد كلمةً كلمةً مع طبعة IslamHouse المرجعية."
@@ -49,9 +58,35 @@ object AzkarProvenance {
     )
 }
 
+/**
+ * An editorial explanation of one dhikr. [textHash] ties it to the exact text it explains: when the text
+ * changes, the explanation is no longer shown. It never states a reward (see [AdhkarBenefit]).
+ */
+data class AdhkarMeaning(val ref: Int, val textHash: String, val meaningAr: String)
+
 /** Pure parsing of the bundled adhkar JSON (shared by the app and its JVM tests). */
 object AzkarJson {
     const val SOURCE = "حصن المسلم"
+
+    fun parseMeanings(json: String): List<AdhkarMeaning> {
+        val items = JSONObject(json).getJSONArray("items")
+        return (0 until items.length()).map { i ->
+            items.getJSONObject(i).let { AdhkarMeaning(it.getInt("ref"), it.getString("textHash"), it.getString("meaningAr")) }
+        }
+    }
+
+    /** Hisn number -> the ayat quoted in it, e.g. «البقرة: 255». */
+    fun parseQuranRefs(json: String): Map<Int, List<String>> {
+        val items = JSONObject(json).getJSONArray("items")
+        return (0 until items.length()).associate { i ->
+            val o = items.getJSONObject(i)
+            val ayat = o.getJSONArray("ayat")
+            o.getInt("ref") to (0 until ayat.length()).map { ayat.getJSONObject(it).getString("labelAr") }
+        }
+    }
+
+    fun textHash(text: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray(Charsets.UTF_8)).take(8).joinToString("") { "%02x".format(it) }
 
     fun parseSections(json: String): List<AzkarSection> {
         val arr = JSONArray(json)
@@ -135,6 +170,21 @@ class AzkarRepository(context: Context) {
         AzkarJson.parseSections(appContext.assets.open(path).bufferedReader().use { it.readText() })
     }.onFailure { android.util.Log.e("AzkarRepository", "could not read $path: ${it.javaClass.simpleName}") }
         .getOrDefault(emptyList())
+
+    /** Explanations by Hisn number, only where the bundled text is still the one that was explained. */
+    val meaningsByRef: Map<Int, String> by lazy {
+        val texts = fullChapters().flatMap { it.items }.associate { it.ref to it.text }
+        read("adhkar/meanings.json", emptyList(), AzkarJson::parseMeanings)
+            .filter { m -> texts[m.ref]?.let(AzkarJson::textHash) == m.textHash }
+            .associate { it.ref to it.meaningAr }
+    }
+
+    val quranRefs: Map<Int, List<String>> by lazy { read("adhkar/quran_refs.json", emptyMap(), AzkarJson::parseQuranRefs) }
+
+    private fun <T> read(path: String, fallback: T, parse: (String) -> T): T = runCatching {
+        parse(appContext.assets.open(path).bufferedReader().use { it.readText() })
+    }.onFailure { android.util.Log.e("AzkarRepository", "could not read $path: ${it.javaClass.simpleName}") }
+        .getOrDefault(fallback)
 
     /** Verified virtues by Hisn number, for the benefit block under each dhikr. */
     fun benefitsByRef(): Map<Int, AdhkarBenefit> = benefits()

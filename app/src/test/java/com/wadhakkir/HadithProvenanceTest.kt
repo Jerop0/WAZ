@@ -37,6 +37,46 @@ class HadithProvenanceTest {
         assertFalse(HadithProvenance.isGradeVerified(record))
     }
 
+    @Test
+    fun aVerifiedHadithNeedsEveryPieceOfEvidence() {
+        val complete = base.copy(
+            gradeAr = "صحيح", graderAr = "g", gradingReferenceAr = "r", reviewer = "p", verifiedAt = "2026-12-17",
+            verificationStatus = HadithVerification.VERIFIED,
+        )
+        assertTrue(HadithProvenance.isGradeVerified(complete))
+        val broken = listOf(
+            complete.copy(numberAr = null), complete.copy(collectionAr = " "), complete.copy(gradeAr = null), complete.copy(graderAr = ""),
+            complete.copy(gradingReferenceAr = null), complete.copy(reviewer = null), complete.copy(verifiedAt = null),
+            complete.copy(verificationStatus = HadithVerification.UNVERIFIED),
+        )
+        broken.forEach { assertFalse(HadithProvenance.missingEvidence(it).toString(), HadithProvenance.isGradeVerified(it)) }
+    }
+
+    @Test
+    fun noBundledHadithClaimsAVerificationItCannotProve() {
+        val file = listOf("src/main/assets/hadith/hadith.json", "app/src/main/assets/hadith/hadith.json")
+            .map { java.io.File(it) }.first { it.exists() }
+        val rows = org.json.JSONArray(file.readText())
+        assertEquals(82, rows.length())
+        val text = StringBuilder()
+        for (i in 0 until rows.length()) {
+            val o = rows.getJSONObject(i)
+            fun get(k: String) = o.optString(k).takeIf { it.isNotBlank() && it != "null" }
+            val h = HadithEntity(
+                collectionAr = o.getString("collectionAr"), numberAr = get("numberAr"), textAr = o.getString("textAr"), gradeAr = get("gradeAr"),
+                graderAr = get("graderAr"), gradingReferenceAr = get("gradingReferenceAr"), reviewer = get("reviewer"), verifiedAt = get("verifiedAt"),
+            )
+            if (get("verificationStatus") == HadithVerification.VERIFIED) {
+                assertEquals("${h.collectionAr} ${h.numberAr}", emptyList<String>(), HadithProvenance.missingEvidence(h))
+            }
+            if (i > 0) text.append("\n")
+            text.append("${h.collectionAr}|${h.numberAr}|${h.textAr}")
+        }
+        // The audited wording. Update only together with the review queue in docs/content-review.
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(text.toString().toByteArray())
+        assertEquals("145e760e0f932ac2cbabaa6202f8ce8ad44c734c5e0c36a2d05116a678e763db", digest.joinToString("") { "%02x".format(it) })
+    }
+
     private val base = HadithEntity(id = 1, collectionAr = "الأربعون النووية", numberAr = "1", textAr = "متن")
 
     private fun value(h: HadithEntity, label: String) = HadithProvenance.lines(h).firstOrNull { it.label == label }?.value

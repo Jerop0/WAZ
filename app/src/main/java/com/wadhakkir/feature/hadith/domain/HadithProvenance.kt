@@ -27,9 +27,15 @@ object HadithProvenance {
         }
     }
 
+    /** What a VERIFIED hadith must carry. A missing item means it is not shown as verified. */
+    fun missingEvidence(h: HadithEntity): List<String> = listOf(
+        "text" to h.textAr, "collection" to h.collectionAr, "number" to h.numberAr, "grade" to h.gradeAr,
+        "grader" to h.graderAr, "grading reference" to h.gradingReferenceAr, "reviewer" to h.reviewer,
+        "review date" to h.verifiedAt,
+    ).filter { (_, value) -> value.isNullOrBlank() }.map { it.first }
+
     fun isGradeVerified(h: HadithEntity): Boolean =
-        h.verificationStatus == HadithVerification.VERIFIED &&
-            !h.gradeAr.isNullOrBlank() && !h.graderAr.isNullOrBlank()
+        h.verificationStatus == HadithVerification.VERIFIED && missingEvidence(h).isEmpty()
 
     // A single named route of transmission for the parallel report, never a grade for the imported text.
     private data class Parallel(val phrase: String, val source: String, val chain: String)

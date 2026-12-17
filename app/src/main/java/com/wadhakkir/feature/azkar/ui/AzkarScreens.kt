@@ -61,6 +61,7 @@ import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.azkar.data.AdhkarReminderSettings
 import com.wadhakkir.feature.azkar.data.AzkarItem
+import com.wadhakkir.feature.azkar.data.AzkarProvenance
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.azkar.data.AzkarSection
 import com.wadhakkir.feature.azkar.domain.AdhkarBenefit
@@ -306,6 +307,8 @@ fun AzkarSectionScreen(
                     onToggleFavorite = section.items[i].ref?.takeIf { favorites != null }?.let { ref -> { favorites?.toggle(ref); Unit } },
                     item = section.items[i],
                     benefit = section.items[i].ref?.let { benefits[it] },
+                    meaning = section.items[i].ref?.let { repository.meaningsByRef[it] },
+                    ayat = section.items[i].ref?.let { repository.quranRefs[it] }.orEmpty(),
                     done = counts[i] ?: 0,
                     onIncrement = { viewModel.increment(i, section.items[i].count) },
                     onReset = { viewModel.resetItem(i) },
@@ -356,6 +359,8 @@ fun AzkarSectionScreen(
 private fun AzkarItemCard(
     item: AzkarItem,
     benefit: AdhkarBenefit?,
+    meaning: String?,
+    ayat: List<String>,
     done: Int,
     onIncrement: () -> Unit,
     onReset: () -> Unit,
@@ -410,7 +415,7 @@ private fun AzkarItemCard(
         item.countNote?.let {
             Text(it, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
         }
-        AzkarExplanation(item, benefit)
+        AzkarExplanation(item, benefit, meaning, ayat)
     }
 }
 
@@ -436,13 +441,19 @@ private fun ChapterGuideCard(occasion: String?, meaning: String, source: String?
 }
 
 /**
- * The explanation block under every dhikr: its exact place in حصن المسلم and, only when a virtue has
- * been verified against its hadith (collection, number, grade), that virtue quoted verbatim. Nothing
- * is paraphrased or inferred; a dhikr without a verified virtue shows its reference alone.
+ * The explanation block under every dhikr. Three kinds of text that are never mixed: an editorial
+ * «المعنى» marked as not yet reviewed; a virtue quoted verbatim, only when verified against its hadith
+ * (collection, number, grade); and one source line that says when the grade is not verified.
  */
 @Composable
-private fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?) {
+fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?, meaning: String?, ayat: List<String>) {
     val ref = item.ref ?: return
+    if (meaning != null) {
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(AzkarProvenance.MEANING_LABEL, style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
+        Text(meaning, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
+        Text(AzkarProvenance.MEANING_NOTE, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+    }
     Spacer(Modifier.height(WaTheme.spacing.xs))
     if (benefit != null) {
         Text(AdhkarReminderContent.LABEL_VERIFIED, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -456,11 +467,11 @@ private fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?) {
             style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
         )
     }
+    val status = if (benefit == null) " — ${AzkarProvenance.pendingLabel(item.text, ayat)}" else ""
     Text(
-        "حصن المسلم — الذكر رقم ${WaDates.formatNumber(ref.toLong())}",
+        "حصن المسلم، الذكر رقم ${WaDates.formatNumber(ref.toLong())}$status",
         style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
     )
-
 }
 
 /** Diacritic-insensitive search over chapter titles and adhkar text. Pure, JVM-tested. */

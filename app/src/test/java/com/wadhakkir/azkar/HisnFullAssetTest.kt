@@ -147,4 +147,76 @@ class HisnFullAssetTest {
         val hits = AzkarSearch.filter(full, "المجلس").mapNotNull { it.hisnId }
         assertTrue(hits.containsAll(listOf(84, 85)))
     }
+
+    private fun fingerprint(rows: List<String>): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(rows.joinToString("\n").toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /**
+     * Text, order, numbers and counts exactly as audited on 2026-12-17. A failure means religious text
+     * changed: review the change against the book, then update docs/HISN_AL_MUSLIM_AUDIT.md and this value.
+     */
+    @Test
+    fun theAuditedTextAndCountsHaveNotChanged() {
+        assertEquals(
+            "141cdee560f3cf901425f568a2cb4d4a0c31c6423c8ac8091c36804655cf5ace",
+            fingerprint(full.flatMap { s -> s.items.map { "${it.ref}|${it.count}|${it.text}" } }),
+        )
+        assertEquals(
+            "441945707e8464baabb5c569fc26c34f2e07da4f45751222bebfd99843533a38",
+            fingerprint(daily.flatMap { s -> s.items.map { "${s.id}|${it.ref}|${it.count}|${it.text}" } }),
+        )
+    }
+
+    @Test
+    fun everyMeaningExplainsTheCurrentTextAndPromisesNothing() {
+        val json = file("meanings.json").readText()
+        val meanings = AzkarJson.parseMeanings(json)
+        assertEquals(194, meanings.size)
+        assertEquals(meanings.size, meanings.map { it.ref }.toSet().size)
+        val promise = Regex("من قال|غفر له|حسنة|رقاب|لم يضره|وجبت|كفتاه|قال رسول|قال النبي|رواه|صحيح")
+        meanings.forEach { m ->
+            assertEquals("dhikr ${m.ref}", AzkarJson.textHash(byRef.getValue(m.ref).text), m.textHash)
+            assertTrue("dhikr ${m.ref}", m.meaningAr.isNotBlank())
+            assertFalse("dhikr ${m.ref}: ${m.meaningAr}", promise.containsMatchIn(strip(m.meaningAr)))
+            assertFalse("no Quran or hadith quotation marks", m.meaningAr.contains('﴿') || m.meaningAr.contains("(("))
+        }
+        // Not reviewed until a named person signs it; the app's note says so.
+        val o = org.json.JSONObject(json)
+        assertEquals("PENDING_SCHOLAR_REVIEW", o.getString("reviewStatus"))
+        assertTrue(o.isNull("reviewer"))
+        assertTrue(AzkarProvenance.MEANING_NOTE.contains("لم يُراجَع"))
+    }
+
+    @Test
+    fun dailyAdhkarAreExplainedOrWaitInTheReviewQueue() {
+        val explained = AzkarJson.parseMeanings(file("meanings.json").readText()).map { it.ref }.toSet()
+        val quran = AzkarJson.parseQuranRefs(file("quran_refs.json").readText()).keys
+        val missing = daily.flatMap { it.items }.mapNotNull { it.ref }.toSet() - explained - quran
+        assertEquals(setOf(110), missing) // a described practice (two suras before sleep), not a supplication
+    }
+
+    @Test
+    fun quotedAyatCarryTheirExactReference() {
+        val refs = AzkarJson.parseQuranRefs(file("quran_refs.json").readText())
+        assertEquals(listOf("البقرة: 255"), refs[75])
+        assertEquals(listOf("البقرة: 285-286"), refs[101])
+        assertEquals(listOf("الإخلاص: 1-4", "الفلق: 1-5", "الناس: 1-6"), refs[76])
+        // Every dhikr with a Quran passage has one, except 110, which only names two suras.
+        assertEquals(setOf(110), byRef.values.filter { it.text.contains('﴿') }.map { it.ref!! }.toSet() - refs.keys)
+        assertEquals("نص قرآني (البقرة: 255)", AzkarProvenance.pendingLabel(byRef.getValue(75).text, refs.getValue(75)))
+        assertEquals(AzkarProvenance.GRADE_UNVERIFIED, AzkarProvenance.pendingLabel(byRef.getValue(206).text, refs.getValue(206)))
+    }
+
+    @Test
+    fun newVirtuesHaveASecondSourceAndNoInventedReviewer() {
+        val arr = JSONArray(file("benefits.json").readText())
+        val rows = (0 until arr.length()).map { arr.getJSONObject(it) }
+        assertEquals(22, rows.map { it.getString("adhkarId") }.toSet().size)
+        rows.forEach { o ->
+            val single = o.getString("adhkarId") in setOf("hisn-91", "hisn-100") // accepted before the rule; queued
+            assertEquals(o.getString("id"), single, o.isNull("secondSourceUrl"))
+            assertTrue(o.getString("id"), o.isNull("scholarReviewer"))
+            assertEquals("${o.getString("hadithId")}", o.getString("hadithId").substringAfter(':'), o.getString("hadithNumber"))
+        }
+    }
 }
