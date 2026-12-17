@@ -12,6 +12,13 @@ import java.time.ZonedDateTime
 
 class ReminderScheduleRecoveryTest {
     @Test
+    fun impossibleWindowsDoNotRecurseForever() {
+        val settings = ReminderSettings(enabled = true, activeHoursStart = 420, activeHoursEnd = 480,
+            quietHoursStart = 360, quietHoursEnd = 540)
+        assertEquals(null, ReminderSchedule.nextReminder(settings, at(0, 6, 0), zone))
+    }
+
+    @Test
     fun morningIntentionsAndEveningPostHaveSeparateSlots() {
         val settings = ReminderSettings(enabled = true)
         assertEquals(at(0, 7, 0), ReminderSchedule.nextReminder(settings, at(0, 6, 30), zone))

@@ -75,6 +75,7 @@ class ReminderPreferencesRepository(context: Context) {
         val CATEGORY_FILTER = stringPreferencesKey("reminder_category_filter")
         val ROTATION_MODE = stringPreferencesKey("reminder_rotation_mode")
         val INTERVAL_MINUTES = intPreferencesKey("reminder_interval_minutes")
+        val RHYTHM_SAVED = booleanPreferencesKey("daily_rhythm_saved")
         val QUIET_START = intPreferencesKey("reminder_quiet_start")
         val QUIET_END = intPreferencesKey("reminder_quiet_end")
         val ACTIVE_START = intPreferencesKey("reminder_active_start")
@@ -103,7 +104,7 @@ class ReminderPreferencesRepository(context: Context) {
     }
 
     val settings: Flow<ReminderSettings> = store.data.map { p ->
-        val fixedTimes = parseFixedTimes(p[Keys.FIXED_TIMES])
+        val fixedTimes = parseFixedTimes(p[Keys.FIXED_TIMES], p[Keys.RHYTHM_SAVED] == true)
         ReminderSettings(
             enabled = p[Keys.ENABLED] ?: false,
             mode = parseEnum(p[Keys.MODE], ReminderMode.FIXED_TIMES),
@@ -138,7 +139,7 @@ class ReminderPreferencesRepository(context: Context) {
             val current = ReminderSettings(
                 enabled = prefs[Keys.ENABLED] ?: false,
                 mode = parseEnum(prefs[Keys.MODE], ReminderMode.FIXED_TIMES),
-                fixedTimes = parseFixedTimes(prefs[Keys.FIXED_TIMES]),
+                fixedTimes = parseFixedTimes(prefs[Keys.FIXED_TIMES], prefs[Keys.RHYTHM_SAVED] == true),
                 weekdays = parseWeekdays(prefs[Keys.WEEKDAYS]),
                 categoryFilter = parseEnum(prefs[Keys.CATEGORY_FILTER], CategoryFilter.BOTH),
                 rotationMode = parseEnum(prefs[Keys.ROTATION_MODE], RotationMode.SEQUENTIAL),
@@ -156,6 +157,7 @@ class ReminderPreferencesRepository(context: Context) {
             val next = transform(current)
             prefs[Keys.ENABLED] = next.enabled
             prefs[Keys.MODE] = next.mode.name
+            prefs[Keys.RHYTHM_SAVED] = true
             prefs[Keys.FIXED_TIMES] = next.fixedTimes.joinToString(",") { it.toString() }
             prefs[Keys.WEEKDAYS] = next.weekdays.joinToString(",") { it.name }
             prefs[Keys.CATEGORY_FILTER] = next.categoryFilter.name
@@ -259,12 +261,12 @@ class ReminderPreferencesRepository(context: Context) {
         }
     }
 
-    private fun parseFixedTimes(value: String?): List<LocalTime> {
+    private fun parseFixedTimes(value: String?, saved: Boolean): List<LocalTime> {
         if (value.isNullOrBlank()) return ReminderSettings().fixedTimes
         return value.split(",").mapNotNull {
             runCatching { LocalTime.parse(it) }.getOrNull()
         }.let { times ->
-            if (times == listOf(LocalTime.of(9, 0), LocalTime.of(21, 0))) ReminderSettings().fixedTimes else times
+            if (!saved && times == listOf(LocalTime.of(9, 0), LocalTime.of(21, 0))) ReminderSettings().fixedTimes else times
         }
     }
 

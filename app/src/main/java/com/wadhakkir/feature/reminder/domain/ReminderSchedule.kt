@@ -84,6 +84,7 @@ object ReminderSchedule {
     fun nextReminder(settings: ReminderSettings, nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
         if (!settings.enabled) return null
         if (settings.pausedUntilEpochMs == Long.MAX_VALUE) return null
+        if (settings.weekdays.isEmpty()) return null
 
         // Do not cancel the engine during a temporary pause or after reaching today's cap: schedule
         // the resume/next-local-day alarm instead, otherwise reminders would never restart alone.
@@ -187,8 +188,14 @@ object ReminderSchedule {
      * falls outside active hours, jump to the start of active hours on the next
      * valid day. Returns null when no valid time exists within the search bound.
      */
-    private fun clampAndSkip(settings: ReminderSettings, candidateMs: Long, zone: ZoneId): Long? {
+    private fun clampAndSkip(settings: ReminderSettings, candidateMs: Long, zone: ZoneId, jumps: Int = 0): Long? {
+        // Quiet hours may cover the entire active window.
+        if (jumps > 32) return null
         val date = WaDates.localDate(candidateMs, zone)
+        if (date.dayOfWeek !in settings.weekdays) {
+            val next = nextWeekday(date.plusDays(1), settings.weekdays) ?: return null
+            return clampAndSkip(settings, next.atStartOfDay(zone).toInstant().toEpochMilli(), zone, jumps + 1)
+        }
         val minuteOfDay = minuteOfDay(candidateMs, zone)
 
         // Quiet hours: skip to the end (handles overnight windows).
@@ -208,11 +215,11 @@ object ReminderSchedule {
                 val nextMs = if (quietStart <= quietEnd) {
                     ZonedDateTime.of(date, LocalTime.of(quietEnd / 60, quietEnd % 60), zone).toInstant().toEpochMilli()
                 } else if (minuteOfDay >= quietStart) {
-                    date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + quietEnd * 60_000L
+                    date.plusDays(1).atTime(quietEnd / 60, quietEnd % 60).atZone(zone).toInstant().toEpochMilli()
                 } else {
                     ZonedDateTime.of(date, LocalTime.of(quietEnd / 60, quietEnd % 60), zone).toInstant().toEpochMilli()
                 }
-                return clampAndSkip(settings, nextMs, zone)
+                return clampAndSkip(settings, nextMs, zone, jumps + 1)
             }
         }
 
@@ -224,13 +231,13 @@ object ReminderSchedule {
             if (minuteOfDay < activeStart) {
                 val startMs = ZonedDateTime.of(date, LocalTime.of(activeStart / 60, activeStart % 60), zone)
                     .toInstant().toEpochMilli()
-                return clampAndSkip(settings, startMs, zone)
+                return clampAndSkip(settings, startMs, zone, jumps + 1)
             }
             if (minuteOfDay > activeEnd) {
                 val nextDate = nextWeekday(date.plusDays(1), settings.weekdays) ?: return null
                 val startMs = ZonedDateTime.of(nextDate, LocalTime.of(activeStart / 60, activeStart % 60), zone)
                     .toInstant().toEpochMilli()
-                return clampAndSkip(settings, startMs, zone)
+                return clampAndSkip(settings, startMs, zone, jumps + 1)
             }
         }
 

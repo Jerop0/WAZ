@@ -36,23 +36,24 @@ class DailyCapTest {
     }
 
     @Test
-    fun oneMinuteIntervalKeepsSchedulingPastSixtyAndTwentyDeliveries() {
+    fun legacyMinuteIntervalRunsHourlyAcrossDaysWithoutHiddenCaps() {
         var now = at(0, 6, 0)
         var s = ReminderSettings(enabled = true, mode = ReminderMode.INTERVAL, intervalMinutes = 1, lastReminderEpochMs = now)
         repeat(300) {
             val next = ReminderSchedule.nextReminder(s, now, zone)!!
-            assertEquals("tick $it stays on the 1-minute cadence", now + 60_000L, next)
+            assertEquals("hourly tick $it", now + 3_600_000L, next)
             now = next
             s = ReminderSchedule.recordShown(s, now, zone)
         }
-        assertEquals(300, s.todayShownCount)
+        assertEquals(19, s.todayShownCount) // day 12 at 18:00, including midnight
         assertFalse(ReminderSchedule.isDailyCapReached(s, now, zone))
     }
 
     @Test
     fun userSelectedIntervalsDriveTheCadence() {
-        for (minutes in listOf(3, 5, 10)) {
-            val last = at(0, 10, 0)
+        for (legacy in listOf(1, 3, 5, 10, 15, 30)) assertEquals(60, ReminderSchedule.interval(legacy))
+        for (minutes in listOf(60, 180, 360, 720)) {
+            val last = at(0, 7, 0)
             val s = ReminderSettings(
                 enabled = true, mode = ReminderMode.INTERVAL, intervalMinutes = minutes,
                 lastReminderEpochMs = last, todayShownCount = 500, todayCountEpochDay = 0,

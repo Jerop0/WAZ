@@ -27,6 +27,7 @@ data class PrayerLocation(
     val asrHanafi: Boolean = false,
     val remindersEnabled: Boolean = false,
     val advanceMinutes: Int = 10,
+    val fromDevice: Boolean = false,
 ) {
     val isConfigured: Boolean get() = lat != null && lon != null
     val asrMethod: PrayerTimes.AsrMethod
@@ -49,6 +50,7 @@ class PrayerLocationPrefs(context: Context) {
         val ASR_HANAFI = booleanPreferencesKey("asr_hanafi")
         val REMINDERS = booleanPreferencesKey("reminders_enabled")
         val ADVANCE = intPreferencesKey("advance_minutes")
+        val FROM_DEVICE = booleanPreferencesKey("device_fix")
     }
 
     val location: Flow<PrayerLocation> = store.data.map { p ->
@@ -61,12 +63,14 @@ class PrayerLocationPrefs(context: Context) {
             asrHanafi = p[Keys.ASR_HANAFI] ?: false,
             remindersEnabled = p[Keys.REMINDERS] ?: false,
             advanceMinutes = p[Keys.ADVANCE] ?: 10,
+            fromDevice = p[Keys.FROM_DEVICE] ?: false,
         )
     }
 
-    suspend fun setCity(city: City) {
+    suspend fun setCity(city: City, fromDevice: Boolean = false) {
         store.edit {
             it[Keys.CITY] = city.nameAr
+            it[Keys.FROM_DEVICE] = fromDevice
             it[Keys.COUNTRY] = city.countryAr
             it[Keys.LAT] = city.lat
             it[Keys.LON] = city.lon

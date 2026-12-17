@@ -110,9 +110,13 @@ class PrayerTrackerViewModel(
         com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext()
     }
 
-    fun selectCity(city: City) {
+    fun selectCity(city: City) = saveCity(city, false)
+
+    fun selectDeviceFix(city: City) = saveCity(city, true)
+
+    private fun saveCity(city: City, fromDevice: Boolean) {
         viewModelScope.launch {
-            locationPrefs.setCity(city)
+            locationPrefs.setCity(city, fromDevice)
             repository.autofillTimes(today, locationPrefs.location.first(), tzHours())
             refreshAlarms()
         }
@@ -150,7 +154,7 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            item(key = "location") { LocationCard(state.location, onPickCity = { showCityPicker = true }, onLocated = viewModel::selectCity) }
+            item(key = "location") { LocationCard(state.location, onPickCity = { showCityPicker = true }, onLocated = viewModel::selectDeviceFix) }
             if (state.location.isConfigured) {
                 item(key = "times") { TimesCard(state.row, viewModel) }
                 item(key = "method") { MethodCard(state.location, viewModel) }

@@ -614,18 +614,18 @@ private fun StreamCard(state: NotificationsUiState, viewModel: NotificationsView
         SectionHeader("محتوى التذكيرات")
         Spacer(Modifier.height(WaTheme.spacing.xs))
         SwitchRow(
-            title = "التذكيرات المتجددة",
-            subtitle = "منشورات منصة المحتوى المنشورة فقط، بالتناوب بين المواضيع ودون تكرار قريب.",
+            title = "النوايا ومنشور المساء",
+            subtitle = "تذكّر نية العمل والطعام في بداية يومك.",
             checked = state.generalEnabled,
             enabled = state.masterEnabled,
             onCheckedChange = viewModel::setGeneral,
         )
         val on = state.masterEnabled && state.generalEnabled
         ThinDivider()
-        SwitchRow("المنشورات", "منشور واحد في موعد المساء.", state.rotation.posts, on) {
+        SwitchRow("المنشورات", "منشور واحد في موعد المساء.", state.rotation.posts && state.contentEnabled, on) {
+            viewModel.setContent(it)
             viewModel.setCategory(RotationCategory.POST, it)
         }
-        SwitchRow("محتوى المكتبة", "المنشورات والنية وحسن الخلق المنشورة من منصة المحتوى.", state.contentEnabled, on, viewModel::setContent)
         LinkRow("اختيار المنشورات", onOpenContentSettings)
         Text(
             "الموعد الافتراضي للنيّة ٧ صباحًا، وللمنشور ٩ مساءً.",

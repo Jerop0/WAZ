@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.wadhakkir"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.wadhakkir"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // Single source of truth. Bump versionCode monotonically (never reset); use a
         // semantic versionName. See downloads/versions/README.md for the release procedure.
         versionCode = 2

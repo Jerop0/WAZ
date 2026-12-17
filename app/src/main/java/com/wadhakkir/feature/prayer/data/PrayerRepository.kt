@@ -91,8 +91,9 @@ class PrayerRepository(
                 ishaMinute = times[PrayerName.ISHA],
                 city = location.cityAr,
                 country = location.countryAr,
-                latitude = location.lat,
-                longitude = location.lon,
+                // Keep the device fix only in the backup-excluded preferences, not in daily history.
+                latitude = if (location.fromDevice) null else location.lat,
+                longitude = if (location.fromDevice) null else location.lon,
                 method = location.method,
                 updatedAtMs = clock(),
             ),

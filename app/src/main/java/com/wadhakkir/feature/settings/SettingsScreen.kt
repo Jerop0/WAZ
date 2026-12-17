@@ -197,7 +197,6 @@ fun SettingsScreen(
                 )
             }
 
-            PermissionsCard(viewModel)
 
             WaCard {
                 SectionHeader("الخصوصية والبيانات")

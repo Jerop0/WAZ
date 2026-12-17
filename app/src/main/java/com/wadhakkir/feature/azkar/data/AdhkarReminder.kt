@@ -170,7 +170,7 @@ class AdhkarReminderScheduler(
     }
 
     private fun atMs(epochDay: Long, minute: Int, zone: ZoneId): Long =
-        LocalDate.ofEpochDay(epochDay).atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+        LocalDate.ofEpochDay(epochDay).atStartOfDay().plusMinutes(minute.toLong()).atZone(zone).toInstant().toEpochMilli()
 
     private suspend fun nextDue(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Due? {
         val s = adhkarPrefs.settings.first()

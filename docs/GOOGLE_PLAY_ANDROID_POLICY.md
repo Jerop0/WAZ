@@ -121,12 +121,9 @@ Official source: https://support.google.com/googleplay/android-developer/answer/
 
 ## 8. Prayer and location
 
-V1 design uses a user-selected city and saved coordinates; it does not need GPS or background location.
+Users can choose a city manually or request a one-time approximate fix on the prayer screen. Explain storage before the tap. The app requests ACCESS_COARSE_LOCATION only in the foreground. Manual city entry remains available after denial. Time calculations use the device time zone. No background tracking.
 
-- Do not request location permissions if manual city selection is enough.
-- Explain city selection and allow editing it.
-- Use device time zone/date for schedule calculation.
-- If location is ever added later, disclose purpose and background use before requesting permission; do not collect location continuously without a necessary feature.
+Exclude prayer location preferences from backup and transfer. Do not copy device coordinates into prayer history. Verify denial, revocation, provider timeout, travel and local time changes on a phone. Update Play declarations and the published privacy policy before release. See https://developer.android.com/develop/sensors-and-location/location/permissions and https://developer.android.com/identity/data/autobackup.
 
 ## 9. User-generated content and moderation
 

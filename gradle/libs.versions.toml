@@ -1,7 +1,7 @@
 # Centralized dependency versions (Gradle Version Catalog).
 # RULE for contributors: add/upgrade dependencies HERE, never hardcode versions in build.gradle.kts.
 [versions]
-agp = "8.7.3"
+agp = "8.10.1"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.28"
 coreKtx = "1.15.0"
