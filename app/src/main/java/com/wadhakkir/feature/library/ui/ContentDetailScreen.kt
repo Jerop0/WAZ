@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +69,10 @@ class ContentDetailViewModel(
     val video: StateFlow<ContentMediaEntity?> = combine(item, repo.observeMedia()) { row, media ->
         row?.remoteId?.let { rid -> media.firstOrNull { it.postId == rid && it.kind == "VIDEO" } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val videoPosts = repo.observeMedia().map { media ->
+        media.filter { it.kind == "VIDEO" }.map { it.postId }.toSet()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun downloadVideo(mediaId: String) { onDownloadVideo?.invoke(mediaId) }
 
@@ -115,6 +120,7 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
     val related by viewModel.related.collectAsStateWithLifecycle()
+    val videoPosts by viewModel.videoPosts.collectAsStateWithLifecycle()
     WaScreen(
         title = item?.titleAr ?: "",
         onBack = onBack,
@@ -190,12 +196,12 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
                     }
                 }
             }
-            Text(typeLabel(it.typeEnum), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
+            Text(if (uploaded != null) "فيديو" else itemKindLabel(it), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
             if (related.isNotEmpty()) {
                 Text("منشورات ذات صلة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
-                related.forEach { r -> ContentItemCard(r, onClick = { onOpenItem(r.id) }) }
+                related.forEach { r -> ContentItemCard(r, onClick = { onOpenItem(r.id) }, hasVideo = com.wadhakkir.feature.content.data.PostFeed.isVideo(r, r.remoteId?.let { id -> id in videoPosts } == true)) }
             }
-            delivery?.let { d -> LocalDeliveryCard(d, it) }
+
         }
     }
 }
@@ -273,7 +279,7 @@ private fun ExternalVideoCard(url: String) {
     WaCard {
         Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
             Text(
-                "فيديو خارجي على يوتيوب — يُفتح خارج التطبيق ويتطلب اتصالاً بالإنترنت.",
+                "يتطلب اتصالًا بالإنترنت.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = WaTheme.colors.textSecondary,
             )

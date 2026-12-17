@@ -20,6 +20,15 @@ import org.junit.Test
 
 /** The unified «كل المنشورات» feed, topic filters, favorites, search, and image/audio attachments in sync. */
 class PostFeedAndMediaTest {
+    @Test
+    fun videoMetadataOverridesAnArticleLabel() {
+        val post = item(7, "work")
+        assertEquals(false, PostFeed.isVideo(post, false))
+        assertTrue(PostFeed.isVideo(post, true))
+        assertTrue(PostFeed.isVideo(post.copy(type = "VIDEO"), false))
+        assertTrue(PostFeed.isVideo(post.copy(videoUrl = "https://example.com/watch"), false))
+    }
+
     private fun item(id: Long, topic: String, title: String = "منشور $id", body: String = "نص", remote: String? = "srv-$id", status: String = ContentStatus.PUBLISHED) =
         ContentItemEntity(id = id, section = "POSTS", topicId = topic, type = "ARTICLE", titleAr = title, bodyAr = body, remoteId = remote, status = status)
 

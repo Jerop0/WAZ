@@ -209,7 +209,7 @@ fun SettingsScreen(
                 SectionHeader("الخصوصية والبيانات")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "كل ما تكتبه — غايتك وأهدافك وإجاباتك — يُحفظ على جهازك فقط. لا يحتاج التطبيق إلى اتصال بالإنترنت، ولا يرفع بياناتك، ولا يستخدم أدوات تتبّع أو تحليلات.",
+                    "تُحفظ أهدافك وإجاباتك على جهازك. يستخدم التطبيق الإنترنت لتحديث المحتوى وتنزيل الوسائط.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
                 )
                 Spacer(Modifier.height(WaTheme.spacing.xs))
@@ -229,6 +229,7 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(WaTheme.spacing.md))
                 Text("وَذَكِّر — الإصدار $version", style = MaterialTheme.typography.bodyMedium)
+                Text("Ancients Secrets · ancientssecrets.com", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "الخط: IBM Plex Sans Arabic — مرخّص برخصة SIL Open Font License 1.1.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,

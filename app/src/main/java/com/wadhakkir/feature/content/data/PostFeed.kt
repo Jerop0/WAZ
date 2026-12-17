@@ -12,6 +12,10 @@ data class TopicCount(val topic: ContentTopicEntity, val count: Int)
  * never appear twice whatever filter is active. Topics are data-driven filters on the same feed.
  */
 object PostFeed {
+    fun isVideo(item: ContentItemEntity, uploaded: Boolean): Boolean =
+        uploaded || item.typeEnum == ContentType.VIDEO ||
+            !item.videoAssetPath.isNullOrBlank() || !item.videoUrl.isNullOrBlank()
+
     private val DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640]")
 
     fun normalize(s: String): String =

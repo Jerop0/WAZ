@@ -76,15 +76,17 @@ data class ContentSectionState(
     /** «المفضلة»: show only starred posts. */
     val favoritesOnly: Boolean = false,
     val query: String = "",
+    val videos: Boolean? = null,
+    val videoIds: Set<Long> = emptySet(),
     /** Item id -> cover media for its card. */
     val media: Map<Long, CardMedia> = emptyMap(),
     /** True until the first database emission arrives (never a false "no content" during the seed). */
     val loading: Boolean = true,
 ) {
-    val filtered: Boolean get() = selectedTopicId != null || favoritesOnly || query.isNotBlank()
+    val filtered: Boolean get() = videos != null || selectedTopicId != null || favoritesOnly || query.isNotBlank()
 }
 
-private data class Filters(val topic: String?, val favoritesOnly: Boolean, val query: String)
+private data class Filters(val topic: String?, val favoritesOnly: Boolean, val query: String, val videos: Boolean? = null)
 
 /**
  * The one Posts destination: every published post of every topic in a single feed, with search, topic
@@ -102,7 +104,11 @@ class ContentSectionViewModel(
     private val mediaInfo = combine(repo.observeAttachments(), repo.observeMedia()) { a, m -> a to m }
 
     val state: StateFlow<ContentSectionState> = combine(library, mediaInfo, filters) { (topics, items, favs), (atts, media), f ->
+        val uploads = media.filter { it.kind == "VIDEO" }.mapTo(hashSetOf()) { it.postId }
+        val ids = items.filter { PostFeed.isVideo(it, it.remoteId?.let { id -> id in uploads } == true) }
+            .mapTo(hashSetOf()) { it.id }
         val shown = PostFeed.filter(items, f.topic, f.favoritesOnly, favs, f.query)
+            .filter { f.videos == null || (it.id in ids) == f.videos }
         val byPost = atts.groupBy { it.postId }
         val mediaById = media.associateBy { it.mediaId }
         val cards = HashMap<Long, CardMedia>()
@@ -116,17 +122,19 @@ class ContentSectionViewModel(
                     imagePath = if (cover.kind == "IMAGE") localFileOf(mediaById[cover.mediaId]) else null,
                     durationSec = cover.durationSec, attachmentCount = list.size,
                 )
-                item.typeEnum == ContentType.VIDEO || media.any { it.postId == rid && it.kind == "VIDEO" } ->
+                item.id in ids ->
                     cards[item.id] = CardMedia(kind = "VIDEO")
             }
         }
         ContentSectionState(
             topics = PostFeed.topicCounts(topics, items),
+            videoIds = ids, videos = f.videos,
             selectedTopicId = f.topic, items = shown, total = PostFeed.filter(items).size,
             favorites = favs, favoritesOnly = f.favoritesOnly, query = f.query, media = cards, loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContentSectionState())
 
+    fun format(videos: Boolean?) { filters.value = filters.value.copy(videos = videos) }
     fun selectTopic(id: String?) { filters.value = filters.value.copy(topic = id) }
     fun showFavorites(on: Boolean) { filters.value = filters.value.copy(favoritesOnly = on) }
     fun search(q: String) { filters.value = filters.value.copy(query = q) }
@@ -169,6 +177,13 @@ fun ContentSectionScreen(
                     label = { Text("ابحث في العناوين والنصوص") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            item(key = "format") {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
+                    TopicChip("الكل", state.videos == null) { viewModel.format(null) }
+                    TopicChip("فيديو", state.videos == true) { viewModel.format(true) }
+                    TopicChip("مقال", state.videos == false) { viewModel.format(false) }
+                }
             }
             item(key = "filters") {
                 Row(
@@ -221,6 +236,7 @@ fun ContentSectionScreen(
                         favorite = item.stablePostId in state.favorites,
                         onToggleFavorite = { viewModel.toggleFavorite(item) },
                         media = state.media[item.id],
+                        hasVideo = item.id in state.videoIds,
                     )
                 }
             }
@@ -257,6 +273,7 @@ fun ContentItemCard(
     favorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     media: CardMedia? = null,
+    hasVideo: Boolean = PostFeed.isVideo(item, media?.kind == "VIDEO"),
 ) {
     WaCard(modifier = Modifier.clickable(onClick = onClick)) {
         // One restrained cover: an image preview, or an audio/video marker. Never autoplays.
@@ -268,7 +285,7 @@ fun ContentItemCard(
             Spacer(Modifier.height(WaTheme.spacing.sm))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (item.typeEnum == ContentType.VIDEO || media?.kind == "VIDEO") {
+            if (hasVideo) {
                 Icon(Icons.Outlined.PlayCircle, contentDescription = "فيديو", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.size(WaTheme.spacing.sm))
             } else if (media?.kind == "AUDIO") {
@@ -287,7 +304,7 @@ fun ContentItemCard(
                     audioSec?.let { "صوت " + formatDuration(it.toLong()) },
                     media?.attachmentCount?.takeIf { it > 1 }?.let { WaDates.formatNumber(it.toLong()) + " مرفقات" },
                 )
-                Text((listOf(itemKindLabel(item)) + extra).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
+                Text((listOf(if (hasVideo) "فيديو" else itemKindLabel(item)) + extra).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
             }
             if (onToggleFavorite != null) {
                 androidx.compose.material3.IconButton(onClick = onToggleFavorite) {
@@ -302,15 +319,8 @@ fun ContentItemCard(
     }
 }
 
-/**
- * Honest type label. For videos we distinguish a BUNDLED in-app clip (plays offline) from an
- * EXTERNAL link (opens outside the app) so a YouTube reference is never shown as offline.
- */
-fun itemKindLabel(item: ContentItemEntity): String = when {
-    item.typeEnum == ContentType.VIDEO && item.videoAssetPath != null -> "فيديو داخل التطبيق"
-    item.typeEnum == ContentType.VIDEO && !item.videoUrl.isNullOrBlank() -> "فيديو خارجي (يوتيوب)"
-    else -> typeLabel(item.typeEnum)
-}
+fun itemKindLabel(item: ContentItemEntity): String =
+    if (PostFeed.isVideo(item, false)) "فيديو" else typeLabel(item.typeEnum)
 
 fun typeLabel(type: ContentType): String = when (type) {
     ContentType.ARTICLE -> "مقال"
