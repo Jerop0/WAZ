@@ -77,8 +77,8 @@ Lifecycle (`src/ContentLifecycle.php`, migration `003_deletion.sql`):
 
 ## Production status
 
-Checked 2026-12-17: production runs `e6e74d0`, without migration 005 and without `/api/v1/ramadan`. Evidence, backup and
-the deployment steps: `docs/BACKEND_COMPATIBILITY_REPORT.md`.
+Deployed 2026-12-17: release `20261217105525`, migration 005 applied, `/api/v1/ramadan` live. Evidence, backups and rollback:
+`docs/BACKEND_COMPATIBILITY_REPORT.md`. CI runs the media tests with FFmpeg (a skip fails the build) and parses every file on PHP 7.4.
 
 ## Portability
 

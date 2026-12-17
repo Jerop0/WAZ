@@ -1,5 +1,23 @@
 # Temporary development handoff
 
+## Session 2 (2026-12-17, from `e9eb5e3`)
+
+| Area | What happened | State |
+|---|---|---|
+| Backend | Deployed release `20261217105525` after a fresh backup; migration 005 applied; PHP-FPM reloaded. `/ramadan` live and identical to the app's copy | **DEPLOYED** (`BACKEND_COMPATIBILITY_REPORT.md`) |
+| Backend CI | FFmpeg installed, a skipped media check now fails the build, every file parsed on PHP 7.4 (`7d4466f`) | green, Backend #17 |
+| Reminders | Each alarm carries its kind (a post moved by quiet hours stays a post); hourly intentions give way to the 7:00/21:00 slots; blocked reminders no longer use the daily cap; one post per local day, editor resends included and never in quiet hours (`deb9b69`) | CI green |
+| Adhan | One notification per prayer per day (2101 only for the playing service); a 0-minute advance reminder merges into the Adhan with its intention (`deb9b69`). Licensed Fajr recording bundled with checksum (`05499ca`) | Fajr: bundled. Other prayers: **OWNER AUDIO ASSET REQUIRED** |
+| Fasting | New feature: calendar with regional Ramadan dates, Eid, Tashreeq, the days before Ramadan; evening question with actions, daytime reminders only for days the user intends; Today card; guide screen; 19 two-source narrations (`9de62d0`) | CI green; DEVICE NOT VERIFIED |
+| Play | Protected Day moved to the debug manifest; signed AAB from secrets in `android-release.yml`; unsigned release bundle built in every CI run; setup reminder only for the essential permission (`62b780c`) | CI green; signing secrets not added |
+| Content | Technical wording removed from screens; meaning note once per section; `docs/content-review/hadith_evidence.csv`: 59 of 82 hadith matched to an encyclopedia entry with grade, 12 partial, 11 not found (`d07bf1c`) | Evidence only; 0 hadith marked verified |
+
+Remaining after session 2: an Adhan recording for the other prayers; signing secrets and the Play Console forms; phone tests;
+scholar review; reuse permission for حصن المسلم; the Monday virtue (Muslim 1162) needs a second source.
+
+---
+
+
 Work of 2026-12-17 on `main`, from `e9f61b4`. Written so the next session can continue without repeating anything.
 
 ## Status

@@ -19,7 +19,7 @@ manifest and this table stop matching.
 | `RECEIVE_BOOT_COMPLETED` | boot receivers | re-arming alarms | yes | install time | not needed | keep |
 | `WAKE_LOCK` | WorkManager, media playback | CPU while a job or playback runs | yes | install time | not needed | keep |
 | `SYSTEM_ALERT_WINDOW` | `OverlayPresenter` (floating reminder card) | drawing over apps; reads nothing | no, falls back to a notification | special access | setup card and notifications screen | keep |
-| `PACKAGE_USAGE_STATS` | `UsageStatsDetector` (Protected Day) | name of the foreground package, never stored or sent | **no: no V1 screen reaches the feature** | special access; the app never asks for it today | none reachable | **owner decision** |
+| `PACKAGE_USAGE_STATS` (debug builds only) | `UsageStatsDetector` (Protected Day) | name of the foreground package, never stored or sent | **no: no V1 screen reaches the feature** | special access; the app never asks for it today | none reachable | **owner decision** |
 | `ProtectedDayAccessibilityService` | same feature, optional | package name of `typeWindowStateChanged` only; `canRetrieveWindowContent=false` | **no** | only if the user finds it in system settings | the service description shown there | **owner decision** |
 | `RestrictionService` (`specialUse`) | same feature | keeps the detector running | **no** | started by a system receiver, only when `ProtectedDay.shouldRunDetector` holds | persistent notification | **owner decision** |
 | `FocusForegroundService` (`specialUse`) | focus session started by the user | countdown | yes, for focus | user starts it | persistent notification with pause and finish | keep; needs a Play declaration |
@@ -28,18 +28,14 @@ manifest and this table stop matching.
 
 No component other than the launcher activity and the system-bound accessibility service is exported.
 
-### Owner decision needed: the dormant Protected Day stack
+### Protected Day is excluded from the Play build (2026-12-17)
 
-Evidence that it is dormant: nothing navigates to `Routes.PROTECTED_DAY`, nothing calls
-`toggleRestrictedPackage` / `saveRestrictedPackages`, and every new day's snapshot starts inactive.
-It still costs a Play declaration for Accessibility, Usage Access and `specialUse`.
+Nothing in the app reaches the feature, so its Usage Access permission, launcher `<queries>`, accessibility service,
+restriction service, blocking activity and receivers now live in `app/src/debug/AndroidManifest.xml`. The release (Play)
+manifest has none of them; `ManifestPolicyTest` keeps it that way. Code and Room data are kept. To ship the feature,
+move the entries back together with an in-app prominent disclosure and the Play declarations.
 
-- **Option A, recommended for the first Play release:** remove the accessibility service, Usage Access,
-  `RestrictionService` and the launcher `<queries>` from the manifest. Keep the Room tables and code.
-- **Option B:** bring the feature back with a visible screen, a prominent disclosure and consent before each
-  special access, and the Play declarations.
-
-Nothing was removed, because the owner may still expect the feature.
+The rows above marked "owner decision" for Protected Day therefore apply to debug builds only.
 
 ### Changed on 2026-12-17
 
@@ -172,12 +168,12 @@ If future versions allow users to post public content, comments or uploads, add 
 - [ ] Data safety form matches code, SDKs and all release variants.
 - [ ] All runtime/special permissions have a core purpose and in-app explanation.
 - [x] `USE_EXACT_ALARM` is not declared.
-- [ ] Accessibility/UsageStats/overlay/special-use FGS: reviewed 2026-12-17; owner decision on Protected Day pending (section 0).
+- [x] Accessibility and Usage Access are not in the Play build. Remaining declarations: `specialUse` (focus session), `mediaPlayback` (Adhan), `SYSTEM_ALERT_WINDOW` (optional floating card).
 - [x] Notification prompt is contextual in code; app remains usable if denied (phone check pending).
 - [ ] No fake/unsupported religious attribution or claims.
 - [ ] Quran/hadith/adhkar sources and licenses are documented.
 - [ ] Third-party media rights verified.
-- [ ] Release signing, versionCode, versionName and GitHub Release artifacts are correct.
+- [ ] Release signing: workflow ready (`android-release.yml`, four `WAZ_*` secrets); secrets not yet added. Release bundle builds unsigned in CI. versionCode 2 / versionName 0.2.0.
 - [ ] Data deletion/contact/support details are available where required.
 
 ## 11. Do not treat this file as a generated privacy policy

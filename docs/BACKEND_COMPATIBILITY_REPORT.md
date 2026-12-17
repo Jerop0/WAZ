@@ -4,23 +4,29 @@ Checked 2026-12-17. No secrets are recorded here.
 
 ## Result
 
-**Production is behind `main` and was not changed.** The deployment step was refused by the permission check of the tool that
-was doing this work, after the backup and the rehearsal. The owner can finish it with the runbook below.
+**Deployed on 2026-12-17 at 10:55 UTC.** Release `20261217105525` (backend of `main` `7d4466f`, identical to the tested
+`23c6626` except the README). Migration 005 applied. PHP-FPM gracefully reloaded.
 
-| Question | Answer | Evidence |
-|---|---|---|
-| What runs in production? | Commit `e6e74d0` | `/srv/wadhakkir/app` points to `releases/20261208132821`, identical to that commit's `backend/` |
-| Is migration 005 applied? | **No** | `schema_migrations` ends at `004_upload_sessions`; there is no `post_attachments` table |
-| `GET /api/v1/manifest` | 200, JSON, ETag, revision 186 | live request |
-| `GET /api/v1/ramadan` | **404** | live request; the route is not in `e6e74d0` |
-| Media (one published video) | 200 with matching SHA-256, 206 for a range, 304 for a known ETag | live requests |
-| Private paths | `.env` 403, `src/` and `data/` 404, admin API 401 without sign-in | live requests |
+| Check after deployment | Result |
+|---|---|
+| `GET /api/v1/ramadan` | 200, JSON identical to the copy bundled in the app, Egypt 2027-02-08 `expected`, ETag, 304 on revalidation |
+| `GET /api/v1/manifest`, `/changes` | 200, revision 186, paging and an empty delta from 186 correct |
+| Content | 40 posts (now all in `POSTS`), 6 media files, revision 186: unchanged |
+| `post_attachments` | table present, empty |
+| Media | 200 with matching SHA-256, 206 for ranges, 304 for a known ETag (checked before the deployment, same code) |
 
-Effect on phones today: Ramadan dates come from the copy in the APK (`expected`, 2027-02-08) and nothing breaks. Image
-and audio attachments cannot be published yet.
+Older `post` changes in the feed have no `attachments` field because they were published before 005; the app treats a missing
+field as "no attachments". The next publication of a post includes it.
 
-Published media is served to anyone who has its random ID, including after a post is unpublished. Permanent delete removes it.
-The media cache header is `no-cache`, so a deleted file also stops being served through Cloudflare.
+`amporia.net` returned HTTP 500 after the reload. Its own error log shows the same PHP parse error in
+`/var/www/html/classes/configlua.php` since midnight, long before this deployment. Not related, not touched.
+
+Backups: `/srv/wadhakkir/backups/20261217T040306Z-before-005` and `/srv/wadhakkir/backups/20261217T105524Z-before-005`.
+Rollback: point `/srv/wadhakkir/app` back to `releases/20261208132821` and reload PHP-FPM; the new table does not disturb old code.
+
+## Before the deployment (kept for the record)
+
+Production ran `e6e74d0` without migration 005; `/api/v1/ramadan` returned 404.
 
 ## Fixed in `main` (`23c6626`)
 
