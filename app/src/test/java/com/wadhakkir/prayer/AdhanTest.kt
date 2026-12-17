@@ -95,6 +95,22 @@ class AdhanTest {
         assertEquals("a row is missing its provenance", rows, catalog.recordings.size)
         val audio = File(dir, "adhan").listFiles().orEmpty().filter { it.extension != "json" }.map { "adhan/${it.name}" }.toSet()
         assertEquals(audio, catalog.recordings.map { it.assetPath }.toSet())
+        // Every file is the one that was checked and licensed: its checksum and attribution are recorded.
+        catalog.recordings.forEach { r ->
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(File(dir, r.assetPath).readBytes())
+            assertEquals(r.id, r.sha256, digest.joinToString("") { "%02x".format(it) })
+            assertTrue(r.id, r.attributionAr.isNotBlank())
+        }
+    }
+
+    @Test
+    fun theBundledFajrRecordingIsNeverUsedForAnotherPrayer() {
+        val dir = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
+        val catalog = AdhanCatalog.parse(File(dir, AdhanCatalog.ASSET_PATH).readText())
+        assertEquals("fajr_malmo_2012", catalog.recordingFor(PrayerName.FAJR, null)?.id)
+        listOf(PrayerName.DHUHR, PrayerName.ASR, PrayerName.MAGHRIB, PrayerName.ISHA).forEach {
+            assertNull("no licensed general recording yet: the tone is used", catalog.recordingFor(it, "fajr_malmo_2012"))
+        }
     }
 
     @Test

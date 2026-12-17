@@ -1,4 +1,17 @@
 {
   "schemaVersion": 1,
-  "recordings": []
+  "recordings": [
+    {
+      "id": "fajr_malmo_2012",
+      "titleAr": "أذان الفجر — المركز الإسلامي في مالمو",
+      "assetPath": "adhan/fajr_malmo.ogg",
+      "fajrOnly": true,
+      "creator": "Islamic Center Malmö (Besim Azemi)",
+      "source": "https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm (from the Islamic Center Malmö YouTube channel, video 0IHfm4Y82xA; licence reviewed on Commons)",
+      "license": "CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes: audio only, cut at 238.5 s before an added supplication, faded, loudness-normalised, re-encoded.",
+      "attributionAr": "تسجيل: المركز الإسلامي في مالمو — رخصة CC BY 3.0، بعد اقتطاع ما بعد الأذان وتسوية الصوت.",
+      "sha256": "42407338e25f618622d8fda4ce9f33dbf0ce36b753608e61d03d86189314defa",
+      "checkedContent": "Speech-recognition and pause check on 2026-12-17: 4 takbir, shahadatayn twice each, hayya 'ala al-salah and al-falah twice each, al-salatu khayrun min al-nawm twice (189 s, 200 s), 2 takbir, tahlil; nothing else before the cut."
+    }
+  ]
 }

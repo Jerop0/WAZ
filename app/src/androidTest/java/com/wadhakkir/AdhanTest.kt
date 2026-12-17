@@ -110,6 +110,18 @@ class AdhanTest {
         onMain { player.stop() }
     }
 
+    /** The bundled Fajr recording decodes and starts on a real Android media stack, and stop releases it. */
+    @Test
+    fun theBundledFajrRecordingPlaysAndStops() {
+        val recording = prefs.catalog.recordingFor(PrayerName.FAJR, null)!!
+        val player = onMain { AdhanPlayer(context) }
+        val finished = CountDownLatch(1)
+        assertTrue(onMain { player.play(recording) { finished.countDown() } })
+        Thread.sleep(1_500)
+        onMain { player.stop() }
+        assertFalse("stopping is not a completion", finished.await(1, TimeUnit.SECONDS))
+    }
+
     @Test
     fun settingsScreenIsHonestWhenNoRecordingOrAccessIsAvailable() {
         var settings by mutableStateOf(AdhanSettings())

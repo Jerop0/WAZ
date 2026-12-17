@@ -184,6 +184,9 @@ fun AdhanSettingsContent(
                 val hasRecordings = catalog.recordings.isNotEmpty()
                 ChoiceRow(AdhanSound.FULL.labelAr, settings.sound == AdhanSound.FULL, hasRecordings) { onSound(AdhanSound.FULL) }
                 if (!hasRecordings) Hint("لا يتوفر تسجيل أذان مرخّص في هذا الإصدار بعد.")
+                if (hasRecordings && catalog.general.isEmpty()) {
+                    Hint("الأذان الكامل متاح حاليًا لصلاة الفجر فقط. بقية الصلوات تُنبَّه بالنغمة القصيرة حتى يتوفر تسجيل مرخّص لها.")
+                }
                 catalog.general.forEach { recording ->
                     val selected = catalog.recordingFor(PrayerName.DHUHR, settings.recordingId)?.id == recording.id
                     ChoiceRow(recording.titleAr, selected, settings.sound == AdhanSound.FULL) { onRecording(recording.id) }
@@ -207,7 +210,7 @@ private fun Preview(recording: AdhanRecording, previewing: String?, onPlay: (Adh
     } else {
         TextButton(onClick = { onPlay(recording) }) { Text("استماع") }
     }
-    Hint("${recording.creator} — ${recording.license}")
+    Hint(recording.attributionAr.ifBlank { "${recording.creator} — ${recording.license}" })
 }
 
 @Composable

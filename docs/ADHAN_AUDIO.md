@@ -1,7 +1,16 @@
 # Adhan at the prayer time
 
-**Status: code complete, recording missing. OWNER AUDIO ASSET REQUIRED.** No Adhan audio was found in the
-repository or in the owner's untracked files on 2026-12-17, and none was downloaded.
+**Status (2026-12-17): Fajr recording bundled; no licensed recording for the other prayers yet.**
+
+| Prayer | Sound |
+|---|---|
+| Fajr | `adhan/fajr_malmo.ogg`: Islamic Center Malmö, CC BY 3.0, via Wikimedia Commons (licence reviewed there). Cut at 238.5 s before a supplication the muezzin adds after the Adhan, faded, loudness-normalised. Content checked by speech recognition and pauses: complete, «الصلاة خير من النوم» twice. Checksum in `catalog.json`. |
+| Other prayers | Short tone. **OWNER AUDIO ASSET REQUIRED** |
+
+Candidates rejected for the general Adhan: `Adhan.ogg` and `Adhan in Istanbul` (CC0, 42 s and 50 s, incomplete);
+`Adhan, Great Mosque of Mecca 2013` (stops before the closing takbir); `The Adhan - Aaqib Azeez` (uploader is not the
+reciter and gives no source); Mecca Maghrib 2012, Hassan II and Shalqar (crowd noise or too quiet to verify).
+A person should still listen to the Fajr recording once before release.
 
 ## Behaviour
 

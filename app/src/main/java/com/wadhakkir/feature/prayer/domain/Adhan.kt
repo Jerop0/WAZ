@@ -34,6 +34,9 @@ data class AdhanRecording(
     val creator: String,
     val source: String,
     val license: String,
+    /** Shown to the user; required by the CC BY licence. */
+    val attributionAr: String = "",
+    val sha256: String = "",
 )
 
 data class AdhanCatalog(val recordings: List<AdhanRecording>) {
@@ -63,6 +66,8 @@ data class AdhanCatalog(val recordings: List<AdhanRecording>) {
                         creator = text("creator") ?: return@mapNotNull null,
                         source = text("source") ?: return@mapNotNull null,
                         license = text("license") ?: return@mapNotNull null,
+                        attributionAr = text("attributionAr").orEmpty(),
+                        sha256 = text("sha256").orEmpty(),
                     )
                 }.distinctBy { it.id },
             )
