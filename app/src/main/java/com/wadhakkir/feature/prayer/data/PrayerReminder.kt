@@ -50,8 +50,9 @@ class PrayerNotifier(context: Context) {
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
             !NotificationAccess.isChannelEnabled(appContext, CHANNEL)
         ) return false
+        val deliveryId = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
         val open = PendingIntent.getActivity(
-            appContext, 0x0461,
+            appContext, deliveryId,
             Intent(appContext, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_ROUTE, "prayer_tracker")
@@ -78,7 +79,7 @@ class PrayerNotifier(context: Context) {
             .setContentIntent(open)
             .build()
         return try {
-            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, n)
+            NotificationManagerCompat.from(appContext).notify(deliveryId, n)
             true
         } catch (_: SecurityException) {
             false

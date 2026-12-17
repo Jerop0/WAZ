@@ -112,7 +112,7 @@ data class NotificationsUiState(
     val overlayDurationSec: Int = 10,
     val rotation: RotationPrefs = RotationPrefs(),
     val intervalMode: Boolean = false,
-    val intervalMinutes: Int = 5,
+    val intervalMinutes: Int = 60,
     val quietHoursStart: Int? = null,
     val quietHoursEnd: Int? = null,
     val distribution: Map<RotationCategory, Double> = emptyMap(),
@@ -310,7 +310,6 @@ class NotificationsViewModel(
         historyStore.setCategory(category, enabled)
     }
 
-    /** Frequency: any of 1/3/5/10/15/30/60 minutes. Alarms (not WorkManager) drive these. */
     fun setIntervalMinutes(minutes: Int) = launchUpdate {
         reminderRepository.updateSettings { it.copy(mode = ReminderMode.INTERVAL, intervalMinutes = minutes) }
         reminderScheduler.scheduleNext()
@@ -623,14 +622,13 @@ private fun StreamCard(state: NotificationsUiState, viewModel: NotificationsView
         )
         val on = state.masterEnabled && state.generalEnabled
         ThinDivider()
-        SwitchRow("المنشورات", "المصدر الوحيد للتذكيرات المتجددة في هذا الإصدار.", state.rotation.posts, on) {
+        SwitchRow("المنشورات", "منشور واحد في موعد المساء.", state.rotation.posts, on) {
             viewModel.setCategory(RotationCategory.POST, it)
         }
         SwitchRow("محتوى المكتبة", "المنشورات والنية وحسن الخلق المنشورة من منصة المحتوى.", state.contentEnabled, on, viewModel::setContent)
         LinkRow("اختيار المنشورات", onOpenContentSettings)
         Text(
-            "لا تُرسل في هذا الإصدار جمل التذكير ولا الآيات ولا نصوص الأذكار كتذكيرات متجددة. " +
-                "تنبيهات الصلاة وأذكار الصباح والمساء والنوم مستقلة وتُضبط من أقسامها.",
+            "الموعد الافتراضي للنيّة ٧ صباحًا، وللمنشور ٩ مساءً.",
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
         )
@@ -643,22 +641,18 @@ private fun FrequencyCard(state: NotificationsUiState, viewModel: NotificationsV
         SectionHeader("التكرار")
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-            listOf(1, 3, 5, 10, 15, 30, 60).forEach { minutes ->
+            com.wadhakkir.feature.reminder.domain.ReminderSchedule.intervals.forEach { (minutes, label) ->
                 FilterChip(
                     selected = state.intervalMode && state.intervalMinutes == minutes,
                     onClick = { viewModel.setIntervalMinutes(minutes) },
                     enabled = state.masterEnabled && state.generalEnabled,
-                    label = { Text(if (minutes == 60) "ساعة" else "${arabicNumber(minutes)} د") },
+                    label = { Text(label) },
                 )
             }
         }
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            if (state.intervalMode && state.intervalMinutes == 1) {
-                "كل دقيقة خيار متاح لك، لكن Android قد يؤخّر التذكيرات أو يجمعها أثناء توفير الطاقة (Doze) أو قيود البطارية؛ لا نعد بدقة التوقيت."
-            } else {
-                "Android قد يؤخّر التذكيرات أثناء توفير الطاقة بحسب الجهاز."
-            },
+            "التكرار للنوايا فقط. مواعيد الصلاة والأذكار مستقلة.",
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
         )

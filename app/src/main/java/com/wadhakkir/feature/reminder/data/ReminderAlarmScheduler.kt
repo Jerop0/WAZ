@@ -47,6 +47,7 @@ class ReminderAlarmScheduler(
 
         val intent = Intent(appContext, ReminderAlarmReceiver::class.java).apply {
             action = ReminderAlarmReceiver.ACTION_REMINDER
+            putExtra("scheduled_ms", nextMs)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             appContext,

@@ -184,7 +184,7 @@ class AppContainer(context: Context) {
         etags = contentSyncPrefs,
         onFreshContent = { keys -> generalStream.enqueueFresh(keys, System.currentTimeMillis()) },
         onRemovedContent = { ids -> generalStream.forget(ids) },
-        onIncrementalFresh = { resendDelivery.deliverDue(System.currentTimeMillis()) },
+        // Fresh posts wait for the scheduled evening slot, including resends.
     )
 
     val mediaCache: MediaCache = MediaCache(

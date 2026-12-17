@@ -32,7 +32,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         receiverScope.launch {
             try {
                 when (action) {
-                    ACTION_REMINDER -> deliverReminder(app, repository, notifier, scheduler)
+                    ACTION_REMINDER -> deliverReminder(app, repository, notifier, scheduler, intent.getLongExtra("scheduled_ms", System.currentTimeMillis()))
                     ACTION_PAUSE -> {
                         repository.pauseUntil(System.currentTimeMillis() + 60 * 60 * 1000L)
                         notifier.cancelReminder()
@@ -53,6 +53,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         repository: ReminderRepository,
         notifier: ReminderNotifier,
         scheduler: ReminderAlarmScheduler,
+        scheduledMs: Long,
     ) {
         if (!NotificationGate.masterEnabled) {
             scheduler.cancel()
@@ -83,7 +84,21 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             // to show. Prayer alerts and morning/evening/sleep adhkar are separate alarms and are
             // never displaced by it.
             var delivered = false
-            val selection = stream?.next(now)
+            val zone = java.time.ZoneId.systemDefault()
+            val posts = com.wadhakkir.feature.reminder.domain.ReminderSchedule.isPostSlot(scheduledMs, zone)
+            if (!posts) {
+                presenter.present(
+                    ReminderPayload(
+                        title = "جدّد نيّتك",
+                        body = com.wadhakkir.feature.reminder.domain.ReminderSchedule.intention(scheduledMs, zone),
+                        categoryLabel = "نية اليوم",
+                        route = "today",
+                        actionLabel = "افتح اليوم",
+                        channel = channel,
+                    ),
+                )
+            }
+            val selection = if (posts) stream?.next(now) else null
             if (stream != null && selection != null) {
                 val c = selection.candidate
                 delivered = presenter.present(

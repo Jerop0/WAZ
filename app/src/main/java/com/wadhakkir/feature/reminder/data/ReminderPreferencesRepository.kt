@@ -15,6 +15,7 @@ import com.wadhakkir.feature.reminder.domain.DailyCapMigration
 import com.wadhakkir.feature.reminder.domain.NotificationContentSelector
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
+import com.wadhakkir.feature.reminder.domain.ReminderSchedule
 import com.wadhakkir.feature.reminder.domain.RotationMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -110,7 +111,7 @@ class ReminderPreferencesRepository(context: Context) {
             weekdays = parseWeekdays(p[Keys.WEEKDAYS]),
             categoryFilter = parseEnum(p[Keys.CATEGORY_FILTER], CategoryFilter.BOTH),
             rotationMode = parseEnum(p[Keys.ROTATION_MODE], RotationMode.SEQUENTIAL),
-            intervalMinutes = p[Keys.INTERVAL_MINUTES] ?: 5,
+            intervalMinutes = ReminderSchedule.interval(p[Keys.INTERVAL_MINUTES]),
             quietHoursStart = p[Keys.QUIET_START],
             quietHoursEnd = p[Keys.QUIET_END],
             activeHoursStart = p[Keys.ACTIVE_START],
@@ -141,7 +142,7 @@ class ReminderPreferencesRepository(context: Context) {
                 weekdays = parseWeekdays(prefs[Keys.WEEKDAYS]),
                 categoryFilter = parseEnum(prefs[Keys.CATEGORY_FILTER], CategoryFilter.BOTH),
                 rotationMode = parseEnum(prefs[Keys.ROTATION_MODE], RotationMode.SEQUENTIAL),
-                intervalMinutes = prefs[Keys.INTERVAL_MINUTES] ?: 5,
+                intervalMinutes = ReminderSchedule.interval(prefs[Keys.INTERVAL_MINUTES]),
                 quietHoursStart = prefs[Keys.QUIET_START],
                 quietHoursEnd = prefs[Keys.QUIET_END],
                 activeHoursStart = prefs[Keys.ACTIVE_START],
@@ -159,7 +160,7 @@ class ReminderPreferencesRepository(context: Context) {
             prefs[Keys.WEEKDAYS] = next.weekdays.joinToString(",") { it.name }
             prefs[Keys.CATEGORY_FILTER] = next.categoryFilter.name
             prefs[Keys.ROTATION_MODE] = next.rotationMode.name
-            prefs[Keys.INTERVAL_MINUTES] = next.intervalMinutes
+            prefs[Keys.INTERVAL_MINUTES] = ReminderSchedule.interval(next.intervalMinutes)
             next.quietHoursStart?.let { prefs[Keys.QUIET_START] = it } ?: prefs.remove(Keys.QUIET_START)
             next.quietHoursEnd?.let { prefs[Keys.QUIET_END] = it } ?: prefs.remove(Keys.QUIET_END)
             next.activeHoursStart?.let { prefs[Keys.ACTIVE_START] = it } ?: prefs.remove(Keys.ACTIVE_START)
@@ -259,9 +260,11 @@ class ReminderPreferencesRepository(context: Context) {
     }
 
     private fun parseFixedTimes(value: String?): List<LocalTime> {
-        if (value.isNullOrBlank()) return listOf(LocalTime.of(9, 0), LocalTime.of(21, 0))
+        if (value.isNullOrBlank()) return ReminderSettings().fixedTimes
         return value.split(",").mapNotNull {
             runCatching { LocalTime.parse(it) }.getOrNull()
+        }.let { times ->
+            if (times == listOf(LocalTime.of(9, 0), LocalTime.of(21, 0))) ReminderSettings().fixedTimes else times
         }
     }
 

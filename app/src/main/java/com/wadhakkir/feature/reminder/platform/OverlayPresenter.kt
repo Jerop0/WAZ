@@ -80,7 +80,7 @@ data class OverlayCard(
  *   position are remembered.
  * - A prominent close button is always visible. The auto-dismiss duration (user preference) applies
  *   only to the untouched compact card; touching, dragging or expanding cancels it.
- * - One overlay at a time. A new reminder replaces an untouched compact card, but never interrupts
+ * - One overlay at a time. A second reminder falls back to a notification without interrupting
  *   a viewer the user is reading/watching: then [show] returns false and the caller falls back to
  *   an ordinary notification.
  * - Every attach is paired with one detach; the player, timers and callbacks are released together.
@@ -132,7 +132,7 @@ object OverlayPresenter {
             return false
         }
         // Never interrupt someone reading or watching; never show two overlays.
-        if (root != null && (expanded || touched)) return false
+        if (root != null) return false
         removeOnMain()
 
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager

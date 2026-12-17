@@ -374,47 +374,17 @@ private fun FilterCard(state: ReminderUiState, viewModel: ReminderViewModel) {
 @Composable
 private fun IntervalCard(state: ReminderUiState, viewModel: ReminderViewModel) {
     if (state.settings.mode != ReminderMode.INTERVAL) return
-    var showAdvancedWarning by remember { mutableStateOf(false) }
-
     WaCard {
-        SectionHeader("فاصل التكرار")
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(
-                selected = state.settings.intervalMinutes == 5,
-                onClick = { viewModel.setIntervalMinutes(5) },
-            )
-            Text("كل 5 دقائق", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = WaTheme.spacing.sm))
+        SectionHeader("تكرار النوايا")
+        com.wadhakkir.feature.reminder.domain.ReminderSchedule.intervals.forEach { (minutes, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(
+                    selected = state.settings.intervalMinutes == minutes,
+                    onClick = { viewModel.setIntervalMinutes(minutes) },
+                )
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(
-                selected = state.settings.intervalMinutes == 1,
-                onClick = { showAdvancedWarning = true },
-            )
-            Text("كل دقيقة (متقدم)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = WaTheme.spacing.sm))
-        }
-        if (state.settings.intervalMinutes == 1) {
-            Spacer(Modifier.height(WaTheme.spacing.sm))
-            WaInlineMessage(
-                text = "يستخدم وضع الدقيقة AlarmManager بدون خدمة دائمة. يعمل بدقة عند السماح بالتنبيهات الدقيقة، وقد يتأخر في الخلفية بسبب Doze أو قيود الجهاز.",
-                isError = false,
-            )
-        }
-    }
-
-    if (showAdvancedWarning) {
-        AlertDialog(
-            onDismissRequest = { showAdvancedWarning = false },
-            title = { Text("تنبيه: وضع الدقيقة") },
-            text = { Text("الفاصل دقيقة واحدة مخصّص للاختبار أو الجلسات القصيرة التي تبدأها بنفسك. التوصيل الدقيق غير مضمون على كل جهاز بسبب قيود Android/Doze.") },
-            confirmButton = {
-                TextButton(onClick = { showAdvancedWarning = false; viewModel.setIntervalMinutes(1) }) {
-                    Text("فهمت")
-                }
-            },
-            dismissButton = { TextButton(onClick = { showAdvancedWarning = false }) { Text("إلغاء") } },
-            containerColor = MaterialTheme.colorScheme.surface,
-        )
     }
 }
 

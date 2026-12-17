@@ -11,6 +11,25 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class ReminderScheduleRecoveryTest {
+    @Test
+    fun morningIntentionsAndEveningPostHaveSeparateSlots() {
+        val settings = ReminderSettings(enabled = true)
+        assertEquals(at(0, 7, 0), ReminderSchedule.nextReminder(settings, at(0, 6, 30), zone))
+        assertEquals(at(0, 21, 0), ReminderSchedule.nextReminder(settings, at(0, 7, 0), zone))
+        assertEquals(false, ReminderSchedule.isPostSlot(at(0, 7, 0), zone))
+        assertEquals(true, ReminderSchedule.isPostSlot(at(0, 21, 0), zone))
+        assertEquals(true, ReminderSchedule.intention(at(0, 7, 0), zone).contains("بطعامك"))
+    }
+
+    @Test
+    fun shortLegacyIntervalsAreRaisedAndLongIntervalsKeepThePostSlot() {
+        val settings = ReminderSettings(enabled = true, mode = ReminderMode.INTERVAL,
+            lastReminderEpochMs = at(0, 12, 0), intervalMinutes = 5)
+        assertEquals(at(0, 13, 0), ReminderSchedule.nextReminder(settings, at(0, 12, 0), zone))
+        assertEquals(at(0, 21, 0), ReminderSchedule.nextReminder(settings.copy(intervalMinutes = 720), at(0, 12, 0), zone))
+        assertEquals(listOf(60, 180, 360, 720), ReminderSchedule.intervals.keys.toList())
+    }
+
     private val zone: ZoneId = ZoneId.of("UTC")
 
     private fun at(day: Long, hour: Int, minute: Int): Long =

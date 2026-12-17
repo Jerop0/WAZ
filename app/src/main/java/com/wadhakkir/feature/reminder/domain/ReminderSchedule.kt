@@ -32,11 +32,11 @@ enum class CategoryFilter {
 data class ReminderSettings(
     val enabled: Boolean = false,
     val mode: ReminderMode = ReminderMode.FIXED_TIMES,
-    val fixedTimes: List<LocalTime> = listOf(LocalTime.of(9, 0), LocalTime.of(21, 0)),
+    val fixedTimes: List<LocalTime> = listOf(LocalTime.of(7, 0), LocalTime.of(21, 0)),
     val weekdays: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
     val categoryFilter: CategoryFilter = CategoryFilter.BOTH,
     val rotationMode: RotationMode = RotationMode.SEQUENTIAL,
-    val intervalMinutes: Int = 5,
+    val intervalMinutes: Int = 60,
     val quietHoursStart: Int? = null, // minutes from midnight, null = disabled
     val quietHoursEnd: Int? = null,
     val activeHoursStart: Int? = null,
@@ -50,6 +50,27 @@ data class ReminderSettings(
 )
 
 object ReminderSchedule {
+    val intervals = linkedMapOf(60 to "كل ساعة", 180 to "كل ٣ ساعات", 360 to "كل ٦ ساعات", 720 to "كل ١٢ ساعة")
+    fun interval(value: Int?): Int = intervals.keys.firstOrNull { it >= (value ?: 60) } ?: 720
+
+    fun isPostSlot(due: Long, zone: ZoneId): Boolean {
+        val local = java.time.Instant.ofEpochMilli(due).atZone(zone)
+        return local.hour == 21 && local.minute == 0
+    }
+
+    fun intention(due: Long, zone: ZoneId): String {
+        val local = java.time.Instant.ofEpochMilli(due).atZone(zone)
+        if (local.hour == 7) return "حوّل العادة إلى عبادة. انوِ بعملك الكسب الحلال ونفع الناس، وبطعامك التقوّي على الطاعة. وجدّد نيتك في الصلاة حتى لا تؤدّيها وأنت غافل."
+        val lines = listOf(
+            "قبل أن تبدأ عملك، انوِ أن تتقنه وتنفع به غيرك.",
+            "عند طعامك سمِّ الله، وانوِ أن تتقوّى به على طاعته.",
+            "في المواصلات أو وقت الانتظار، جرّب أن تقرأ صفحة من القرآن.",
+            "قبل صلاتك توقّف لحظة واستحضر أنك تقف بين يدي الله.",
+            "انوِ بكلمتك الطيبة أن تُدخل السرور على قلب إنسان.",
+        )
+        return lines[Math.floorMod(local.toLocalDate().toEpochDay() + local.hour, lines.size.toLong()).toInt()]
+    }
+
 
     /**
      * Compute the next reminder wall-clock time in epoch millis, or `null` when:
@@ -79,7 +100,10 @@ object ReminderSchedule {
 
         return when (settings.mode) {
             ReminderMode.FIXED_TIMES -> nextFixedTime(settings, from, limitDay, zone)
-            ReminderMode.INTERVAL -> nextIntervalTime(settings, from, limitDay, zone)
+            ReminderMode.INTERVAL -> listOfNotNull(
+                nextIntervalTime(settings, from, limitDay, zone),
+                nextFixedTime(settings.copy(fixedTimes = ReminderSettings().fixedTimes), from, limitDay, zone),
+            ).minOrNull()
         }
     }
 
@@ -138,7 +162,7 @@ object ReminderSchedule {
         limitDay: LocalDate,
         zone: ZoneId,
     ): Long? {
-        val intervalMs = settings.intervalMinutes.coerceAtLeast(1) * 60_000L
+        val intervalMs = interval(settings.intervalMinutes) * 60_000L
         val base = settings.lastReminderEpochMs?.let { it + intervalMs } ?: fromMs
         var candidateMs = base.coerceAtLeast(fromMs)
         var candidateDate = WaDates.localDate(candidateMs, zone)

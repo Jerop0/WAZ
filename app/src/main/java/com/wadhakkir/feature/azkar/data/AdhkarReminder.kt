@@ -112,8 +112,9 @@ object AdhkarReminderNotifier {
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(context) ||
             !NotificationAccess.isChannelEnabled(context, CHANNEL)
         ) return false
+        val deliveryId = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
         val open = PendingIntent.getActivity(
-            context, 0x0471,
+            context, deliveryId,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_ROUTE, message.route)
@@ -130,7 +131,7 @@ object AdhkarReminderNotifier {
             .setContentIntent(open)
             .build()
         return try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+            NotificationManagerCompat.from(context).notify(deliveryId, n)
             true
         } catch (_: SecurityException) {
             false

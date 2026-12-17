@@ -42,6 +42,7 @@ class ReminderPresenter(
 
     /** @return true when the user was actually shown the reminder by either path. */
     suspend fun present(payload: ReminderPayload): Boolean {
+        if (!com.wadhakkir.core.notifications.NotificationGate.masterEnabled) return false
         val settings = appPrefs.settings.first()
         val via = PresentationPolicy.choose(settings.presentationMode, OverlayAccess.canDrawOverlays(appContext))
         if (via == DeliverVia.OVERLAY) {
