@@ -258,8 +258,6 @@ private fun TimesCard(state: ReminderUiState, viewModel: ReminderViewModel) {
         Text("٩ مساءً للمنشور، وباقي الأوقات للنوايا.", style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = { viewModel.setFixedTimes(com.wadhakkir.feature.reminder.domain.ReminderSettings().fixedTimes) }) {
             Text("استعادة ٧ صباحًا و٩ مساءً")
-        }) {
-            Text("إضافة وقت جديد")
         }
     }
 
