@@ -10,8 +10,8 @@ Work of 2026-12-17 on `main`, from `e9f61b4`. Written so the next session can co
 | 2 | Production backend | done, `23c6626` | green, #117 and backend #15 | **not deployed**, see "Deployment" |
 | 3 | Reminder reliability | done, `0ca3892` | green in #119 | **real phone test pending** |
 | 4 | Adhan | done, `61c360a` | green, #119 | **licensed recording needed**; phone check |
-| 5 | Hadith and dhikr evidence | done, `8c41860` | see "CI" | scholar review; reuse permission for the book text |
-| 6 | Today screen | done, `bff12af` | see "CI" | phone check |
+| 5 | Hadith and dhikr evidence | done, `8c41860` | green in #123 | scholar review; reuse permission for the book text |
+| 6 | Today screen | done, `bff12af` | green in #123 | phone check |
 
 Item 4 of the owner's list (overlay grouping) was excluded and not touched.
 
@@ -78,8 +78,10 @@ Item 4 of the owner's list (overlay grouping) was excluded and not touched.
 | [#122](https://github.com/Jerop0/WAZ/actions/runs/49975485671) | `f71deac` | JVM tests and APK passed. **Emulator job failed** the same way after 127 s |
 | [Backend #16](https://github.com/Jerop0/WAZ/actions/runs/49975485572) | `f71deac` | success |
 
-The cause of the two emulator failures is not known: the logs need a signed-in GitHub account. Until a newer run is green, treat
-the emulator tests of workstreams 5 and 6 as **not verified**.
+| [#123](https://github.com/Jerop0/WAZ/actions/runs/49976955179) | `fca423e` (same app code as `f71deac`) | **success**: build, JVM and emulator tests, test report produced |
+
+The cause of the two earlier emulator failures is not known (the logs need a signed-in GitHub account). Neither produced a test
+report, and #123 passed the same code, so they most likely stopped before any test ran.
 
 ## Deployment
 

@@ -389,5 +389,5 @@ Full record: `docs/CLAUDE_TEMPORARY_HANDOFF.md`. Overlay grouping was excluded b
 | T2 | Production backend for Ramadan and post media | Code and tests CI VERIFIED (#117, backend #15). **NOT DEPLOYED**: production is `e6e74d0` without migration 005; runbook in `docs/BACKEND_COMPATIBILITY_REPORT.md` |
 | T3 | Reminder reliability | IMPLEMENTED, CI VERIFIED (#119). **REAL DEVICE TEST PENDING** (`docs/DEVICE_TEST_REMINDERS.md`) |
 | T4 | Adhan at the prayer time | IMPLEMENTED, CI VERIFIED (#119). **OWNER AUDIO ASSET REQUIRED** (`docs/ADHAN_AUDIO.md`) |
-| T5 | Hadith and dhikr evidence | IMPLEMENTED, CI in the handoff. 22 of 267 adhkar with a verified virtue, 0 of 82 hadith verified; scholar review and text reuse permission BLOCKED |
-| T6 | Today: prayer, intention and Wird first | IMPLEMENTED, CI in the handoff. DEVICE NOT VERIFIED |
+| T5 | Hadith and dhikr evidence | IMPLEMENTED, CI VERIFIED (#123). 22 of 267 adhkar with a verified virtue, 0 of 82 hadith verified; scholar review and text reuse permission BLOCKED |
+| T6 | Today: prayer, intention and Wird first | IMPLEMENTED, CI VERIFIED (#123). DEVICE NOT VERIFIED |
