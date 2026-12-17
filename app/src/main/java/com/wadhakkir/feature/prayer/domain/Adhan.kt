@@ -77,6 +77,16 @@ object AdhanPolicy {
     /** After this an Adhan is no longer "the prayer time" and is skipped, never queued. */
     const val MAX_LATE_MS = 10 * 60_000L
 
+    /** One notification per prayer per day, so one prayer's alert never replaces another's. */
+    fun notificationId(prayer: PrayerName, epochDay: Long): Int = 0x52000 + Math.floorMod(epochDay, 1000L).toInt() * 8 + prayer.ordinal
+
+    /**
+     * An advance reminder set to 0 minutes would arrive together with the Adhan. Then only the Adhan alert is
+     * sent, and it carries the intention the advance reminder would have shown.
+     */
+    fun mergesAdvanceReminder(remindersEnabled: Boolean, advanceMinutes: Int, adhan: AdhanSettings, prayer: PrayerName): Boolean =
+        remindersEnabled && advanceMinutes == 0 && adhan.isOn(prayer)
+
     /** The next enabled prayer time strictly in the future, or null. */
     fun next(times: List<AdhanDue>, settings: AdhanSettings, nowMs: Long): AdhanDue? =
         times.filter { settings.isOn(it.prayer) && it.atMs > nowMs + 1_000L }.minByOrNull { it.atMs }

@@ -42,6 +42,7 @@ import java.time.ZoneId
 object AdhanNotifier {
     const val CHANNEL_TONE = "adhan_tone"
     const val CHANNEL_SILENT = "adhan_silent"
+    /** Only the playing foreground service uses this; finished and ordinary alerts get [AdhanPolicy.notificationId]. */
     const val NOTIFICATION_ID = 2101
 
     fun ensureChannels(context: Context) {
@@ -66,9 +67,16 @@ object AdhanNotifier {
             NotificationAccess.isChannelEnabled(context, channel)
 
     /** [stop] is set only while a recording plays: the action and dismissing both stop it. */
-    fun build(context: Context, prayer: PrayerName, channel: String, stop: PendingIntent? = null): Notification {
+    fun build(
+        context: Context,
+        prayer: PrayerName,
+        channel: String,
+        stop: PendingIntent? = null,
+        id: Int = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay()),
+        intention: String? = null,
+    ): Notification {
         val open = PendingIntent.getActivity(
-            context, NOTIFICATION_ID,
+            context, id,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_ROUTE, "prayer_tracker")
@@ -83,6 +91,7 @@ object AdhanNotifier {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(stop == null)
+        if (intention != null) builder.setStyle(NotificationCompat.BigTextStyle().bigText(intention))
         if (stop != null) {
             builder.addAction(0, "إيقاف الأذان", stop).setDeleteIntent(stop).setOngoing(true)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -90,11 +99,12 @@ object AdhanNotifier {
         return builder.build()
     }
 
-    fun show(context: Context, prayer: PrayerName, sound: AdhanSound): Boolean {
+    fun show(context: Context, prayer: PrayerName, sound: AdhanSound, intention: String? = null): Boolean {
         val channel = if (sound == AdhanSound.SILENT) CHANNEL_SILENT else CHANNEL_TONE
         if (!canPost(context, channel)) return false
+        val id = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay())
         return try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(context, prayer, channel))
+            NotificationManagerCompat.from(context).notify(id, build(context, prayer, channel, id = id, intention = intention))
             true
         } catch (_: SecurityException) {
             false
@@ -198,7 +208,12 @@ class AdhanReceiver : BroadcastReceiver() {
     private suspend fun deliver(app: Context, prefs: AdhanPrefs, location: PrayerLocationPrefs, prayer: PrayerName, dueMs: Long) {
         val settings = prefs.settings.first()
         // The choice may have changed after this alarm was set.
-        if (!NotificationGate.masterEnabled || !settings.isOn(prayer) || !location.location.first().isConfigured) return
+        val place = location.location.first()
+        if (!NotificationGate.masterEnabled || !settings.isOn(prayer) || !place.isConfigured) return
+        // The advance reminder at 0 minutes was not scheduled (see PrayerReminderScheduler): its intention goes here.
+        val intention = if (AdhanPolicy.mergesAdvanceReminder(place.remindersEnabled, place.advanceMinutes, settings, prayer)) {
+            com.wadhakkir.feature.prayer.domain.PrayerContextContent.intention(prayer, WaDates.todayEpochDay())
+        } else null
         val now = System.currentTimeMillis()
         val log = ReminderDeliveryLog.get(app)
         val exact = NotificationAccess.canScheduleExactAlarms(app)
@@ -212,9 +227,9 @@ class AdhanReceiver : BroadcastReceiver() {
                 val shown = if (sound == AdhanSound.FULL) {
                     // Without a visible stop control a recording must not play.
                     AdhanNotifier.canPost(app, AdhanNotifier.CHANNEL_SILENT) && AdhanPlaybackService.start(app, prayer) ||
-                        AdhanNotifier.show(app, prayer, AdhanSound.TONE)
+                        AdhanNotifier.show(app, prayer, AdhanSound.TONE, intention)
                 } else {
-                    AdhanNotifier.show(app, prayer, sound)
+                    AdhanNotifier.show(app, prayer, sound, intention)
                 }
                 if (shown) DeliveryOutcome.POSTED else DeliveryOutcome.BLOCKED
             }

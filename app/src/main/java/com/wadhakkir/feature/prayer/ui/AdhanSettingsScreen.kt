@@ -64,6 +64,8 @@ class AdhanSettingsViewModel(private val prefs: AdhanPrefs, private val schedule
         viewModelScope.launch(Dispatchers.IO) {
             block()
             scheduler.scheduleNext()
+            // The advance reminder depends on the Adhan choice when it is set to 0 minutes.
+            com.wadhakkir.feature.prayer.data.PrayerDependencies.scheduler?.scheduleNext()
         }
     }
 

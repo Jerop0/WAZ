@@ -1,5 +1,6 @@
 package com.wadhakkir.core.di
 
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.net.ConnectivityManager
 import java.io.File
@@ -101,10 +102,11 @@ class AppContainer(context: Context) {
 
     val prayerLocationPrefs: PrayerLocationPrefs = PrayerLocationPrefs(context)
 
-    val prayerReminderScheduler: PrayerReminderScheduler =
-        PrayerReminderScheduler(context, prayerRepository, prayerLocationPrefs)
-
     val adhanPrefs: com.wadhakkir.feature.prayer.data.AdhanPrefs = com.wadhakkir.feature.prayer.data.AdhanPrefs(context)
+
+    val prayerReminderScheduler: PrayerReminderScheduler =
+        PrayerReminderScheduler(context, prayerRepository, prayerLocationPrefs) { adhanPrefs.settings.first() }
+
     val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler =
         com.wadhakkir.feature.prayer.data.AdhanScheduler(context, prayerRepository, prayerLocationPrefs, adhanPrefs)
 

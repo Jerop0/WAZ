@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.reminder.data
 
+import com.wadhakkir.feature.reminder.domain.ReminderSlot
+
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
 import com.wadhakkir.feature.reminder.domain.ReminderSchedule
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
@@ -72,17 +74,18 @@ class ReminderRepository(
     /**
      * Compute the next alarm time from the current settings.
      */
-    suspend fun nextReminderTime(nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
-        val s = prefs.settings.first()
-        return ReminderSchedule.nextReminder(s, nowEpochMs, zone)
-    }
+    suspend fun nextReminderTime(nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? =
+        nextSlot(nowEpochMs, zone)?.atMs
+
+    suspend fun nextSlot(nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderSlot? =
+        ReminderSchedule.nextSlot(prefs.settings.first(), nowEpochMs, zone)
 
     /**
      * Record that a reminder was just shown. Returns the updated settings.
      */
-    suspend fun recordShown(shownAtEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderSettings {
+    suspend fun recordShown(shownAtEpochMs: Long, zone: ZoneId = ZoneId.systemDefault(), delivered: Boolean = true): ReminderSettings {
         prefs.updateSettings { current ->
-            ReminderSchedule.recordShown(current, shownAtEpochMs, zone)
+            ReminderSchedule.recordShown(current, shownAtEpochMs, zone, delivered)
         }
         return prefs.settings.first()
     }

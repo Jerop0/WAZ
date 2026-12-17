@@ -96,4 +96,21 @@ class AdhanTest {
         val audio = File(dir, "adhan").listFiles().orEmpty().filter { it.extension != "json" }.map { "adhan/${it.name}" }.toSet()
         assertEquals(audio, catalog.recordings.map { it.assetPath }.toSet())
     }
+
+    @Test
+    fun everyPrayerOfEveryDayHasItsOwnNotification() {
+        val ids = (0L..400L).flatMap { day -> PrayerName.entries.map { AdhanPolicy.notificationId(it, 20_000 + day) } }
+        assertEquals(ids.size, ids.toSet().size)
+        assertFalse(2101 in ids) // reserved for the playing service
+    }
+
+    @Test
+    fun aZeroMinuteReminderMergesIntoTheAdhanOnlyForPrayersWithAnAdhan() {
+        val adhan = on.copy(prayers = setOf(PrayerName.FAJR))
+        assertTrue(AdhanPolicy.mergesAdvanceReminder(true, 0, adhan, PrayerName.FAJR))
+        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 0, adhan, PrayerName.DHUHR)) // no Adhan: reminder stays
+        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 10, adhan, PrayerName.FAJR)) // ten minutes before: both
+        assertFalse(AdhanPolicy.mergesAdvanceReminder(false, 0, adhan, PrayerName.FAJR))
+        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 0, AdhanSettings(), PrayerName.FAJR)) // Adhan off
+    }
 }

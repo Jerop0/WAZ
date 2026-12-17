@@ -39,15 +39,17 @@ class ReminderAlarmScheduler(
             cancel()
             return
         }
-        val nextMs = runBlocking { repository.nextReminderTime(System.currentTimeMillis(), zone) }
-        if (nextMs == null) {
+        val slot = runBlocking { repository.nextSlot(System.currentTimeMillis(), zone) }
+        if (slot == null) {
             cancel()
             return
         }
+        val nextMs = slot.atMs
 
         val intent = Intent(appContext, ReminderAlarmReceiver::class.java).apply {
             action = ReminderAlarmReceiver.ACTION_REMINDER
             putExtra("scheduled_ms", nextMs)
+            putExtra(ReminderAlarmReceiver.EXTRA_KIND, slot.kind.name)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             appContext,

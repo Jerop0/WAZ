@@ -37,7 +37,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         receiverScope.launch {
             try {
                 when (action) {
-                    ACTION_REMINDER -> deliverReminder(app, repository, notifier, scheduler, intent.getLongExtra("scheduled_ms", System.currentTimeMillis()))
+                    ACTION_REMINDER -> deliverReminder(
+                        app, repository, notifier, scheduler,
+                        intent.getLongExtra("scheduled_ms", System.currentTimeMillis()),
+                        intent.getStringExtra(EXTRA_KIND),
+                    )
                     ACTION_PAUSE -> {
                         repository.pauseUntil(System.currentTimeMillis() + 60 * 60 * 1000L)
                         notifier.cancelReminder()
@@ -59,6 +63,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         notifier: ReminderNotifier,
         scheduler: ReminderAlarmScheduler,
         scheduledMs: Long,
+        kindName: String?,
     ) {
         if (!NotificationGate.masterEnabled) {
             scheduler.cancel()
@@ -117,7 +122,10 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             // to show. Prayer alerts and morning/evening/sleep adhkar are separate alarms and are
             // never displaced by it.
             var delivered = false
-            val posts = com.wadhakkir.feature.reminder.domain.ReminderSchedule.isPostSlot(scheduledMs, zone)
+            // Alarms set by older versions carry no kind: infer it as those versions did.
+            val posts = com.wadhakkir.feature.reminder.domain.SlotKind.entries.firstOrNull { it.name == kindName }
+                ?.let { it == com.wadhakkir.feature.reminder.domain.SlotKind.POST }
+                ?: com.wadhakkir.feature.reminder.domain.ReminderSchedule.isPostSlot(scheduledMs, zone)
             if (!posts) {
                 delivered = presenter.present(
                     ReminderPayload(
@@ -130,7 +138,9 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                     ),
                 )
             }
-            val selection = if (posts) stream?.next(now) else null
+            // One evening post per local day, whatever path (slot or editor resend) delivered it.
+            val postAlreadyToday = posts && stream?.postDeliveredOn(now, zone) == true
+            val selection = if (posts && !postAlreadyToday) stream?.next(now) else null
             if (stream != null && selection != null) {
                 val c = selection.candidate
                 delivered = presenter.present(
@@ -156,6 +166,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             record(
                 when {
                     delivered -> DeliveryOutcome.POSTED
+                    postAlreadyToday -> DeliveryOutcome.SKIPPED_DUPLICATE
                     posts && selection == null -> DeliveryOutcome.NOTHING_TO_SHOW
                     else -> DeliveryOutcome.BLOCKED
                 },
@@ -165,7 +176,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             // alarm is still scheduled below, so the cadence resumes as soon as content exists.
             // Record the alarm tick even when Android currently blocks display. This preserves the
             // selected interval/daily cadence and prevents a tight retry loop while denied.
-            repository.recordShown(now)
+            repository.recordShown(now, delivered = delivered)
             // Keep deletions and edits flowing to this phone: queue a background content check at most
             // every 10 minutes (runs only when online; never blocks this delivery).
             runCatching {
@@ -181,6 +192,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_REMINDER = "com.wadhakkir.action.REMINDER_ALARM"
         const val ACTION_PAUSE = "com.wadhakkir.action.REMINDER_PAUSE"
+        const val EXTRA_KIND = "slot_kind"
 
         private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }

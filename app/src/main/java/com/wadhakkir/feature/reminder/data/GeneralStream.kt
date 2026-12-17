@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.reminder.data
 
+import com.wadhakkir.feature.reminder.domain.ResendPolicy
+
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentMediaEntity
@@ -75,6 +77,10 @@ class GeneralStream(
         val seen = history.history(nowMs).mapTo(HashSet()) { it.dedupeKey }
         return ImmediateResend.due(candidates(nowMs), seen, nowMs)
     }
+
+    /** True when a post was already shown on the local day of [nowMs] (rotation or resend). */
+    suspend fun postDeliveredOn(nowMs: Long, zone: java.time.ZoneId): Boolean =
+        ResendPolicy.deliveredOnSameDay(history.history(nowMs).map { it.deliveredAtMs }, nowMs, zone)
 
     /** After a sync: spread newly published/reposted items over future days instead of a burst. */
     suspend fun enqueueFresh(freshKeys: List<String>, nowMs: Long) {

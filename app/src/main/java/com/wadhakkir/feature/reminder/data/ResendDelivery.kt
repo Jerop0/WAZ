@@ -21,6 +21,11 @@ class ResendDelivery(
         val settings = reminders.settings.first()
         if (!settings.enabled) return 0
         if (settings.pausedUntilEpochMs != null && settings.pausedUntilEpochMs > nowMs) return 0
+        val zone = java.time.ZoneId.systemDefault()
+        // A sync must not bypass the user's limits: never in quiet hours, never a second post on the same day.
+        // A resend that waits here is delivered by the evening slot instead.
+        if (com.wadhakkir.feature.reminder.domain.ReminderSchedule.isQuiet(settings, nowMs, zone)) return 0
+        if (stream.postDeliveredOn(nowMs, zone)) return 0
         val channel = when (settings.mode) {
             ReminderMode.FIXED_TIMES -> ReminderNotifier.CHANNEL_SCHEDULED
             ReminderMode.INTERVAL -> ReminderNotifier.CHANNEL_REPEATING
@@ -50,6 +55,7 @@ class ResendDelivery(
             if (ok) {
                 stream.recordDelivered(c, nowMs)
                 shown++
+                break // one post a day
             }
         }
         return shown

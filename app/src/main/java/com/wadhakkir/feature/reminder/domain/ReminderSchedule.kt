@@ -49,7 +49,18 @@ data class ReminderSettings(
     val todayCountEpochDay: Long? = null,
 )
 
+/** What a general-reminder alarm is for. Decided when it is scheduled, never guessed from the delivery time. */
+enum class SlotKind { INTENTION, POST }
+
+data class ReminderSlot(val atMs: Long, val kind: SlotKind)
+
 object ReminderSchedule {
+    /** The evening post slot. */
+    val POST_TIME: LocalTime = LocalTime.of(21, 0)
+
+    /** An hourly intention that would land this close before a fixed slot is dropped: the fixed one comes instead. */
+    const val FIXED_SLOT_GUARD_MS = 60 * 60_000L
+
     val intervals = linkedMapOf(60 to "كل ساعة", 180 to "كل ٣ ساعات", 360 to "كل ٦ ساعات", 720 to "كل ١٢ ساعة")
     fun interval(value: Int?): Int = intervals.keys.firstOrNull { it >= (value ?: 60) } ?: 720
 
@@ -81,7 +92,15 @@ object ReminderSchedule {
      *
      * [nowEpochMs] is injected for testability. [zone] defaults to the device zone.
      */
-    fun nextReminder(settings: ReminderSettings, nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? {
+    fun nextReminder(settings: ReminderSettings, nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long? =
+        nextSlot(settings, nowEpochMs, zone)?.atMs
+
+    /**
+     * The next alarm and what it is for. A slot moved by quiet hours keeps its kind, so a delayed evening
+     * post stays a post. In interval mode an intention due less than [FIXED_SLOT_GUARD_MS] before a fixed
+     * slot gives way to it, so two reminders never arrive minutes apart.
+     */
+    fun nextSlot(settings: ReminderSettings, nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderSlot? {
         if (!settings.enabled) return null
         if (settings.pausedUntilEpochMs == Long.MAX_VALUE) return null
         if (settings.weekdays.isEmpty()) return null
@@ -100,11 +119,17 @@ object ReminderSchedule {
         val limitDay = LocalDate.ofEpochDay(WaDates.epochDayOf(nowEpochMs, zone)).plusDays(14)
 
         return when (settings.mode) {
-            ReminderMode.FIXED_TIMES -> nextFixedTime(settings, from, limitDay, zone)
-            ReminderMode.INTERVAL -> listOfNotNull(
-                nextIntervalTime(settings, from, limitDay, zone),
-                nextFixedTime(settings.copy(fixedTimes = ReminderSettings().fixedTimes), from, limitDay, zone),
-            ).minOrNull()
+            ReminderMode.FIXED_TIMES -> nextFixed(settings, from, limitDay, zone)
+            ReminderMode.INTERVAL -> {
+                val fixed = nextFixed(settings.copy(fixedTimes = ReminderSettings().fixedTimes), from, limitDay, zone)
+                val interval = nextIntervalTime(settings, from, limitDay, zone)
+                when {
+                    interval == null -> fixed
+                    fixed == null -> ReminderSlot(interval, SlotKind.INTENTION)
+                    fixed.atMs <= interval || fixed.atMs - interval < FIXED_SLOT_GUARD_MS -> fixed
+                    else -> ReminderSlot(interval, SlotKind.INTENTION)
+                }
+            }
         }
     }
 
@@ -116,9 +141,16 @@ object ReminderSchedule {
     }
 
     /** Advance counters when a reminder is shown. */
-    fun recordShown(settings: ReminderSettings, shownAtEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderSettings {
+    fun recordShown(
+        settings: ReminderSettings,
+        shownAtEpochMs: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+        /** False when Android blocked it: the cadence moves on, but the daily cap counts only what was seen. */
+        delivered: Boolean = true,
+    ): ReminderSettings {
         val today = WaDates.epochDayOf(shownAtEpochMs, zone)
-        val count = if (settings.todayCountEpochDay == today) settings.todayShownCount + 1 else 1
+        val before = if (settings.todayCountEpochDay == today) settings.todayShownCount else 0
+        val count = if (delivered) before + 1 else before
         return settings.copy(
             lastReminderEpochMs = shownAtEpochMs,
             todayShownCount = count,
@@ -143,12 +175,12 @@ object ReminderSchedule {
     fun resume(settings: ReminderSettings): ReminderSettings =
         settings.copy(pausedUntilEpochMs = null)
 
-    private fun nextFixedTime(
+    private fun nextFixed(
         settings: ReminderSettings,
         fromMs: Long,
         limitDay: LocalDate,
         zone: ZoneId,
-    ): Long? {
+    ): ReminderSlot? {
         if (settings.fixedTimes.isEmpty()) return null
         val sortedTimes = settings.fixedTimes.sorted()
         var candidateDate = WaDates.localDate(fromMs, zone)
@@ -159,7 +191,7 @@ object ReminderSchedule {
                 if (candidateMs < fromMs) continue
                 if (!settings.weekdays.contains(candidateDate.dayOfWeek)) continue
                 val adjusted = clampAndSkip(settings, candidateMs, zone)
-                if (adjusted != null) return adjusted
+                if (adjusted != null) return ReminderSlot(adjusted, if (time == POST_TIME) SlotKind.POST else SlotKind.INTENTION)
             }
             candidateDate = candidateDate.plusDays(1)
         }

@@ -144,6 +144,8 @@ class PrayerReminderScheduler(
     context: Context,
     private val repository: PrayerRepository,
     private val locationPrefs: PrayerLocationPrefs,
+    /** Read to avoid a second alert when the Adhan already sounds at the same minute. */
+    private val adhanSettings: suspend () -> com.wadhakkir.feature.prayer.domain.AdhanSettings = { com.wadhakkir.feature.prayer.domain.AdhanSettings() },
 ) {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -159,6 +161,7 @@ class PrayerReminderScheduler(
         val loc = locationPrefs.location.first()
         if (!loc.remindersEnabled || !loc.isConfigured) return null
         val today = WaDates.epochDayOf(nowMs, zone)
+        val adhan = adhanSettings()
         val candidates = mutableListOf<PrayerDue>()
         for (day in listOf(today, today + 1)) {
             repository.autofillTimes(day, loc, offsetHours(day, zone))
@@ -168,7 +171,9 @@ class PrayerReminderScheduler(
                 val start = LocalDate.ofEpochDay(day).atTime(minute / 60, minute % 60).atZone(zone)
                 val remindAt = start.minusMinutes(loc.advanceMinutes.toLong()).toInstant().toEpochMilli()
                 val followUp = start.plusMinutes(20).toInstant().toEpochMilli()
-                if (remindAt > nowMs + 1000L) candidates += PrayerDue(name, remindAt)
+                val merged = com.wadhakkir.feature.prayer.domain.AdhanPolicy
+                    .mergesAdvanceReminder(loc.remindersEnabled, loc.advanceMinutes, adhan, name)
+                if (remindAt > nowMs + 1000L && !merged) candidates += PrayerDue(name, remindAt)
                 if (followUp > nowMs + 1000L) candidates += PrayerDue(name, followUp, true)
             }
             if (candidates.isNotEmpty()) break

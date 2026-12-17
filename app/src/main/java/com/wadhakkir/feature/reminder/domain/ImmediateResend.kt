@@ -39,3 +39,11 @@ object ImmediateResend {
      */
     fun notificationIdOf(eventId: String): Int = 0x40000000 or (eventId.hashCode() and 0x0FFFFFFF)
 }
+
+/** The one-post-a-day rule shared by the evening slot and editor resends. Pure. */
+object ResendPolicy {
+    fun deliveredOnSameDay(deliveries: List<Long>, nowMs: Long, zone: java.time.ZoneId): Boolean {
+        val today = com.wadhakkir.core.time.WaDates.epochDayOf(nowMs, zone)
+        return deliveries.any { com.wadhakkir.core.time.WaDates.epochDayOf(it, zone) == today }
+    }
+}
