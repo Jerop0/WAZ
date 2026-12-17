@@ -46,7 +46,7 @@ class PrayerNotifier(context: Context) {
         )
     }
 
-    fun show(prayer: PrayerName, minutesBefore: Int): Boolean {
+    fun show(prayer: PrayerName, minutesBefore: Int, after: Boolean = false, fasting: String? = null): Boolean {
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
             !NotificationAccess.isChannelEnabled(appContext, CHANNEL)
         ) return false
@@ -55,11 +55,16 @@ class PrayerNotifier(context: Context) {
             appContext, deliveryId,
             Intent(appContext, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, "prayer_tracker")
+                putExtra(MainActivity.EXTRA_OPEN_ROUTE, if (after) "adhkar/hisn_25" else "prayer_tracker")
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val lead = PrayerContextContent.lead(prayer, WaDates.formatNumber(minutesBefore.toLong()))
+        val day = WaDates.todayEpochDay()
+        val lead = when {
+            after -> PrayerContextContent.after(prayer, day)
+            minutesBefore == 0 -> "حان وقت ${prayer.labelAr}."
+            else -> PrayerContextContent.lead(prayer, WaDates.formatNumber(minutesBefore.toLong()))
+        }
         val lines = runCatching {
             PrayerLearningRepository(appContext).lessons().flatMap { lesson ->
                 lesson.items.filter { it.isNotBlank() }.map { PrayerContextLine(lesson.title, it, lesson.school, lesson.source) }
@@ -68,15 +73,38 @@ class PrayerNotifier(context: Context) {
         val line = PrayerContextContent.lineFor(
             lines, prayer, WaDates.epochDayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault()),
         )
-        val big = if (line == null) lead else lead + "\n\n" + PrayerContextContent.lessonText(line)
+        val big = buildString {
+            append(lead)
+            if (!after) {
+                append("\n\n").append(PrayerContextContent.intention(prayer, day))
+                if (line != null) append("\n\n").append(PrayerContextContent.lessonText(line))
+            }
+            if (fasting != null) append("\n\nغدًا $fasting بحسب التقويم. إن نويت الصيام فاحفظ لسانك وجوارحك. راجع تقويم بلدك.")
+        }
         val n = NotificationCompat.Builder(appContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(PrayerContextContent.title(prayer))
+            .setContentTitle(when {
+                after -> if (prayer == PrayerName.FAJR) "أذكار الفجر وورد القرآن" else "أذكار بعد ${prayer.labelAr}"
+                minutesBefore == 0 -> "صلاة ${prayer.labelAr}"
+                else -> PrayerContextContent.title(prayer)
+            })
             .setContentText(lead)
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(open)
+            .apply {
+                if (after && prayer == PrayerName.FAJR) {
+                    val read = Intent(appContext, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        action = "com.wadhakkir.READ_QURAN"
+                        putExtra(MainActivity.EXTRA_OPEN_ROUTE, "quran_surahs")
+                    }
+                    addAction(R.drawable.ic_notification, "ورد القرآن", PendingIntent.getActivity(
+                        appContext, deliveryId, read, PendingIntent.FLAG_IMMUTABLE,
+                    ))
+                }
+            }
             .build()
         return try {
             NotificationManagerCompat.from(appContext).notify(deliveryId, n)
@@ -120,7 +148,7 @@ class PrayerReminderScheduler(
         return zone.rules.getOffset(instant).totalSeconds / 3600.0
     }
 
-    private data class PrayerDue(val prayer: PrayerName, val atMs: Long)
+    private data class PrayerDue(val prayer: PrayerName, val atMs: Long, val after: Boolean = false)
 
     private suspend fun nextDue(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): PrayerDue? {
         val loc = locationPrefs.location.first()
@@ -132,10 +160,11 @@ class PrayerReminderScheduler(
             val row = repository.getOrCreateToday(day)
             for (name in PrayerSchedule.all) {
                 val minute = row.minuteOf(name) ?: continue
-                val remindAt = LocalDate.ofEpochDay(day).atStartOfDay(zone)
-                    .plusMinutes((minute - loc.advanceMinutes).toLong())
-                    .toInstant().toEpochMilli()
+                val start = LocalDate.ofEpochDay(day).atTime(minute / 60, minute % 60).atZone(zone)
+                val remindAt = start.minusMinutes(loc.advanceMinutes.toLong()).toInstant().toEpochMilli()
+                val followUp = start.plusMinutes(20).toInstant().toEpochMilli()
                 if (remindAt > nowMs + 1000L) candidates += PrayerDue(name, remindAt)
+                if (followUp > nowMs + 1000L) candidates += PrayerDue(name, followUp, true)
             }
             if (candidates.isNotEmpty()) break
         }
@@ -152,7 +181,7 @@ class PrayerReminderScheduler(
         if (!NotificationGate.masterEnabled) { cancel(); return }
         val due = runBlocking { nextDue(System.currentTimeMillis()) }
         if (due == null) { cancel(); return }
-        val pi = pendingIntent(due.prayer)
+        val pi = pendingIntent(due.prayer, due.after, due.atMs)
         val canExact = NotificationAccess.canScheduleExactAlarms(appContext)
         if (canExact) {
             try { alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due.atMs, pi); return }
@@ -163,11 +192,13 @@ class PrayerReminderScheduler(
 
     fun cancel() { alarmManager.cancel(pendingIntent()) }
 
-    private fun pendingIntent(prayer: PrayerName? = null): PendingIntent = PendingIntent.getBroadcast(
+    private fun pendingIntent(prayer: PrayerName? = null, after: Boolean = false, due: Long = 0L): PendingIntent = PendingIntent.getBroadcast(
         appContext, REQUEST_CODE,
         Intent(appContext, PrayerReminderReceiver::class.java).apply {
             action = ACTION
             prayer?.let { putExtra(EXTRA_PRAYER, it.name) }
+            putExtra("after", after)
+            putExtra("due", due)
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
@@ -205,7 +236,19 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                 val explicitPrayer = intent.getStringExtra(PrayerReminderScheduler.EXTRA_PRAYER)
                                     ?.let { name -> runCatching { PrayerName.valueOf(name) }.getOrNull() }
                                 if (explicitPrayer != null) {
-                                    PrayerNotifier(app).show(explicitPrayer, loc.advanceMinutes)
+                                    val after = intent.getBooleanExtra("after", false)
+                                    val now = System.currentTimeMillis()
+                                    val late = (now - intent.getLongExtra("due", now)).coerceAtLeast(0)
+                                    val fasting = if (after && explicitPrayer == PrayerName.ISHA) {
+                                        val tomorrow = LocalDate.now().plusDays(1)
+                                        val adjustment = com.wadhakkir.core.data.prefs.AppPrefs(app).settings.first().hijriAdjustment
+                                        val h = com.wadhakkir.core.time.HijriDates.from(tomorrow, adjustment)
+                                        PrayerContextContent.fastingReason(h.month, h.day, tomorrow.dayOfWeek)
+                                    } else null
+                                    val remaining = (loc.advanceMinutes - (late / 60_000L).toInt()).coerceAtLeast(0)
+                                    if (late < (if (after) 60L else loc.advanceMinutes + 15L) * 60_000L) {
+                                        PrayerNotifier(app).show(explicitPrayer, remaining, after, fasting)
+                                    }
                                 } else {
                                     // Compatibility with an alarm persisted by an older app version.
                                     val zone = ZoneId.systemDefault()

@@ -180,6 +180,16 @@ fun RamadanHubScreen(
                     }
                 }
             }
+            if (phase is RamadanPhase.Preparing) {
+                item(key = "fasting") {
+                    WaCard {
+                        Text("تدرّب على الصيام", style = MaterialTheme.typography.titleLarge)
+                        Text("اختر ما يناسبك من الاثنين والخميس أو الأيام البيض (١٣ و١٤ و١٥ هجريًا)، وتحقّق من تقويم بلدك. تجنّب العيدين وأيام التشريق.", style = MaterialTheme.typography.bodyLarge)
+                        Text("الصوم وقاية. جرّب أن تترك الكذب والخصام كما تترك الطعام والشراب، وإذا استفزّك أحد فتذكّر أنك صائم.", style = MaterialTheme.typography.bodyLarge)
+                        Text("البخاري ١٩٠٣ و١٩٠٤ · الترمذي ٧٤٥ و٧٦١", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             if (RamadanCalendar.planYear(phase) != null) {
                 item(key = "prep_header") {
                     Column {

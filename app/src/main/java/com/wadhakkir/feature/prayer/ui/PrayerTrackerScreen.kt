@@ -105,20 +105,25 @@ class PrayerTrackerViewModel(
         }
     }
 
+    private suspend fun refreshAlarms() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        reminderScheduler.scheduleNext()
+        com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext()
+    }
+
     fun selectCity(city: City) {
         viewModelScope.launch {
             locationPrefs.setCity(city)
             repository.autofillTimes(today, locationPrefs.location.first(), tzHours())
-            reminderScheduler.scheduleNext()
+            refreshAlarms()
         }
     }
 
     fun setMethod(method: CalculationMethod) {
-        viewModelScope.launch { locationPrefs.setMethod(method); recalc(); reminderScheduler.scheduleNext() }
+        viewModelScope.launch { locationPrefs.setMethod(method); recalc(); refreshAlarms() }
     }
 
     fun setAsrHanafi(hanafi: Boolean) {
-        viewModelScope.launch { locationPrefs.setAsrHanafi(hanafi); recalc(); reminderScheduler.scheduleNext() }
+        viewModelScope.launch { locationPrefs.setAsrHanafi(hanafi); recalc(); refreshAlarms() }
     }
 
     fun setRemindersEnabled(enabled: Boolean) {
@@ -145,7 +150,7 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            item(key = "location") { LocationCard(state.location, onPickCity = { showCityPicker = true }) }
+            item(key = "location") { LocationCard(state.location, onPickCity = { showCityPicker = true }, onLocated = viewModel::selectCity) }
             if (state.location.isConfigured) {
                 item(key = "times") { TimesCard(state.row, viewModel) }
                 item(key = "method") { MethodCard(state.location, viewModel) }
@@ -174,7 +179,42 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
 }
 
 @Composable
-private fun LocationCard(location: PrayerLocation, onPickCity: () -> Unit) {
+private fun LocationCard(location: PrayerLocation, onPickCity: () -> Unit, onLocated: (City) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val permission = android.Manifest.permission.ACCESS_COARSE_LOCATION
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf(false) }
+    var request by remember { mutableStateOf<androidx.core.os.CancellationSignal?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { request?.cancel() }
+    }
+    fun locate() {
+        problem = false
+        val manager = context.getSystemService(android.location.LocationManager::class.java)
+        if (manager == null || context.checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            problem = true
+            return
+        }
+        val signal = androidx.core.os.CancellationSignal()
+        request = signal
+        busy = true
+        runCatching {
+            val provider = listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
+                .first { manager.isProviderEnabled(it) }
+            androidx.core.location.LocationManagerCompat.getCurrentLocation(
+                manager, provider, signal, androidx.core.content.ContextCompat.getMainExecutor(context),
+            ) { point ->
+                if (!signal.isCanceled) {
+                    busy = false
+                    problem = point == null
+                    if (point != null) onLocated(City("موقعي التقريبي", "توقيت الجهاز", point.latitude, point.longitude))
+                }
+            }
+        }.onFailure { busy = false; problem = true }
+    }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) locate() else problem = true }
     WaCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -182,13 +222,19 @@ private fun LocationCard(location: PrayerLocation, onPickCity: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 SectionHeader("المدينة")
                 Text(
-                    if (location.isConfigured) "${location.cityAr}، ${location.countryAr}" else "اختر مدينتك لحساب المواقيت (بدون تحديد الموقع)",
+                    if (location.isConfigured) "${location.cityAr}، ${location.countryAr}" else "اختر مدينتك أو حدّد موقعك لحساب المواقيت",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
                 )
             }
         }
         Spacer(Modifier.height(WaTheme.spacing.sm))
-        WaPrimaryButton(text = if (location.isConfigured) "تغيير المدينة" else "اختيار المدينة", onClick = onPickCity, modifier = Modifier.fillMaxWidth())
+        WaPrimaryButton(text = if (location.isConfigured) "تغيير المدينة" else "اختيار المدينة", onClick = { request?.cancel(); busy = false; onPickCity() }, modifier = Modifier.fillMaxWidth())
+        TextButton(onClick = {
+            if (context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) locate()
+            else launcher.launch(permission)
+        }, enabled = !busy) { Text(if (busy) "جارٍ تحديد الموقع…" else "استخدام موقعي التقريبي مرة واحدة") }
+        Text("تُحفظ الإحداثيات على الجهاز لحساب المواقيت. حدّثها عند السفر.", style = MaterialTheme.typography.bodySmall)
+        if (problem) Text("تعذّر تحديد الموقع. اختر مدينتك أو فعّل الموقع وحاول مجددًا.")
     }
 }
 
@@ -250,9 +296,9 @@ private fun RemindersCard(location: PrayerLocation, viewModel: PrayerTrackerView
     WaCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                SectionHeader("تذكير قبل الصلاة")
+                SectionHeader("تذكيرات الصلاة")
                 Text(
-                    "تنبيه هادئ قبل دخول وقت كل صلاة.",
+                    "نية قبل الصلاة، وأذكار بعد دخول الوقت بعشرين دقيقة، وورد بعد الفجر.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
                 )
             }

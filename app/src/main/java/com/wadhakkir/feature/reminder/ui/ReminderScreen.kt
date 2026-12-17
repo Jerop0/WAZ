@@ -121,7 +121,6 @@ fun ReminderScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item { StatusCard(state, viewModel) }
-            item { PermissionsCard(state, viewModel) }
             item { ModeCard(state, viewModel) }
             item { TimesCard(state, viewModel) }
             item { WeekdaysCard(state, viewModel) }
@@ -132,18 +131,7 @@ fun ReminderScreen(
             item { ActiveHoursCard(state, viewModel) }
             item { DailyCapCard(state, viewModel) }
             item { PauseCard(state, viewModel) }
-            item { PreviewCard(viewModel) }
-            item {
-                WaCard(modifier = Modifier.clickable(onClick = onOpenContentSettings)) {
-                    Text("تذكيرات المحتوى", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-                    Text(
-                        "المنشورات والنية وحسن الخلق — التحكم في التضمين والنِّسبة والعناصر.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WaTheme.colors.textSecondary,
-                    )
-                }
-            }
-            item { HonestNotesCard() }
+
         }
     }
 }

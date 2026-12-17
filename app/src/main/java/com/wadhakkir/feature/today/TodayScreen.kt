@@ -82,10 +82,24 @@ fun TodayScreen(
     onOpenHijriCalendar: () -> Unit,
     onOpenQuranAt: (surah: Int, ayah: Int) -> Unit,
     onOpenHadith: () -> Unit,
+    prayerLocation: kotlinx.coroutines.flow.Flow<com.wadhakkir.feature.prayer.data.PrayerLocation> = kotlinx.coroutines.flow.emptyFlow(),
+    onOpenPrayer: () -> Unit = onOpenSettings,
+    onOpenAlerts: () -> Unit = onOpenSettings,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val city by prayerLocation.collectAsStateWithLifecycle(initialValue = null)
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var status by remember { mutableStateOf(com.wadhakkir.core.notifications.SetupStatusReader.read(context, emptyList())) }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) status = com.wadhakkir.core.notifications.SetupStatusReader.read(context, emptyList())
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
 
     WaScreen(
@@ -103,6 +117,19 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "date") { DateHeader(state.nowMs, state.hijriAdjustment, onOpenHijriCalendar) }
+            if (city?.isConfigured == false || city?.remindersEnabled == false) {
+                item(key = "prayer_setup") {
+                    TextButton(onClick = onOpenPrayer) {
+                        Text(if (city?.isConfigured == false) "حدّد مدينتك أو موقعك لمواقيت الصلاة" else "ضبط تذكير الصلاة")
+                    }
+                }
+            }
+            if (!state.showNotificationWelcome && (!status.notificationsAllowed || !status.exactAlarmAllowed ||
+                    !status.batteryUnrestricted || status.backgroundRestricted)) {
+                item(key = "alert_setup") {
+                    TextButton(onClick = onOpenAlerts) { Text("مراجعة أذونات التنبيهات والبطارية") }
+                }
+            }
             if (state.showNotificationWelcome) {
                 item(key = "notif_welcome") {
                     NotificationWelcomeCard(viewModel, state.notificationPermissionAsked)

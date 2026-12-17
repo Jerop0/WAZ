@@ -217,6 +217,9 @@ fun AppRoot(
                     }
                     TodayScreen(
                         viewModel = vm,
+                        prayerLocation = container.prayerLocationPrefs.location,
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenAlerts = { navController.navigate(Routes.NOTIFICATIONS) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onOpenMore = { navController.navigate(Routes.MORE) },
                         onOpenHijriCalendar = { navController.navigate(Routes.HIJRI_CALENDAR) },

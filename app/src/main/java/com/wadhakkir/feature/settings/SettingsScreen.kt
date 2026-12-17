@@ -159,16 +159,10 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text("اللغة: العربية (اللغة المتاحة حاليًا).", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
             }
 
             WaCard {
                 SectionHeader("الجدول والوقت")
-                Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text("أول يوم في الأسبوع", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
-                listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY, DayOfWeek.MONDAY).forEach { d ->
-                    RadioLine(WaDates.weekdayFullAr(d), settings.firstDayOfWeek == d) { viewModel.setFirstDay(d) }
-                }
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text("تنسيق الوقت", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
                 RadioLine("١٢ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = false)})", !settings.use24hTime) { viewModel.setUse24h(false) }
@@ -198,7 +192,7 @@ fun SettingsScreen(
                 SectionHeader("التذكيرات والإشعارات")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "تفعيل الإشعارات، تذكيرات الصلاة والأذكار والنية والمنشورات وجمل التذكير — ومن هنا تصل إلى ضبط التوقيت.",
+                    "الصلاة والأذكار والنوايا ومنشور المساء",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
                 )
             }
@@ -209,14 +203,10 @@ fun SettingsScreen(
                 SectionHeader("الخصوصية والبيانات")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "تُحفظ أهدافك وإجاباتك على جهازك. يستخدم التطبيق الإنترنت لتحديث المحتوى وتنزيل الوسائط.",
+                    "تُحفظ أهدافك وإجاباتك وموقع الصلاة على جهازك. يستخدم التطبيق الإنترنت لتحديث المحتوى وتنزيل الوسائط.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
                 )
-                Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text(
-                    "تصدير البيانات والنسخ الاحتياطي لم يُبنَ بعد (مخطط له في المهمة WAZ-026).",
-                    style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-                )
+
             }
 
             WaCard {
@@ -229,7 +219,12 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(WaTheme.spacing.md))
                 Text("وَذَكِّر — الإصدار $version", style = MaterialTheme.typography.bodyMedium)
-                Text("Ancients Secrets · ancientssecrets.com", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(com.wadhakkir.R.drawable.as_publisher),
+                    contentDescription = "AS",
+                    modifier = Modifier.fillMaxWidth().height(72.dp),
+                )
+                Text("AS · ancientssecrets.com", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "الخط: IBM Plex Sans Arabic — مرخّص برخصة SIL Open Font License 1.1.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,

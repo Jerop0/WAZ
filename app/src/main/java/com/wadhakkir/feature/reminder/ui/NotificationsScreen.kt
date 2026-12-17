@@ -487,7 +487,7 @@ fun NotificationsScreen(
                     Spacer(Modifier.height(WaTheme.spacing.sm))
                     SwitchRow(
                         title = "تذكيرات الصلاة",
-                        subtitle = if (state.prayerConfigured) "تذكير قبل دخول وقت كل صلاة." else "اختر مدينتك في شاشة الصلاة ليعمل التذكير.",
+                        subtitle = if (state.prayerConfigured) "نيّة قبل الصلاة وأذكار بعدها، وورد بعد الفجر." else "اختر المدينة أو حدّد موقعك لتفعيل المواقيت.",
                         checked = state.prayerEnabled,
                         enabled = state.masterEnabled,
                         onCheckedChange = viewModel::setPrayer,
@@ -509,7 +509,7 @@ fun NotificationsScreen(
 
             item(key = "background") { BackgroundReliabilityCard(state, viewModel) }
 
-            item(key = "note") { HonestNoteCard() }
+
         }
     }
 }
