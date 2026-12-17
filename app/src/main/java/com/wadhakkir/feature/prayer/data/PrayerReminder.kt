@@ -12,8 +12,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.DeliveryLogEntry
+import com.wadhakkir.core.notifications.DeliveryOutcome
+import com.wadhakkir.core.notifications.DeliveryPolicy
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.ReminderDeliveryLog
+import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerContextContent
@@ -246,9 +251,20 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                         PrayerContextContent.fastingReason(h.month, h.day, tomorrow.dayOfWeek)
                                     } else null
                                     val remaining = (loc.advanceMinutes - (late / 60_000L).toInt()).coerceAtLeast(0)
-                                    if (late < (if (after) 60L else loc.advanceMinutes + 15L) * 60_000L) {
-                                        PrayerNotifier(app).show(explicitPrayer, remaining, after, fasting)
+                                    val slot = if (after) "${explicitPrayer.name}:after" else explicitPrayer.name
+                                    val log = ReminderDeliveryLog.get(app)
+                                    val outcome = when {
+                                        late >= (if (after) 60L else loc.advanceMinutes + 15L) * 60_000L -> DeliveryOutcome.SKIPPED_LATE
+                                        DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.PRAYER, slot, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
+                                        PrayerNotifier(app).show(explicitPrayer, remaining, after, fasting) -> DeliveryOutcome.POSTED
+                                        else -> DeliveryOutcome.BLOCKED
                                     }
+                                    log.record(
+                                        DeliveryLogEntry(
+                                            ReminderFamily.PRAYER, slot, intent.getLongExtra("due", now), now,
+                                            System.currentTimeMillis(), outcome, NotificationAccess.canScheduleExactAlarms(app),
+                                        ),
+                                    )
                                 } else {
                                     // Compatibility with an alarm persisted by an older app version.
                                     val zone = ZoneId.systemDefault()

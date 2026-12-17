@@ -3,28 +3,37 @@ package com.wadhakkir.feature.reminder.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import com.wadhakkir.WaDhakkirApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
- * Reacts to exact-alarm permission state changes on Android 12+.
- *
- * When the user grants or revokes [android.Manifest.permission.SCHEDULE_EXACT_ALARM]
- * from system settings, the framework sends SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.
- * We recompute the next alarm so the app uses exact delivery when allowed and falls
- * back to inexact delivery when denied.
+ * The user granted exact-alarm access (Android 12+). Every enabled family is re-armed, so prayer and
+ * adhkar reminders become exact as well, not only the general ones. Android does not send this
+ * broadcast on revocation: it stops the app and cancels its exact alarms, and the next process start
+ * re-arms them as inexact alarms (see [WaDhakkirApp.onCreate]).
  */
 class ExactAlarmPermissionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED") return
+        val container = (context.applicationContext as? WaDhakkirApp)?.container ?: return
+        val pendingResult = goAsync()
+        receiverScope.launch {
+            try {
+                container.notificationCoordinator.reconcile()
+            } catch (e: java.io.IOException) {
+                Log.e("WaReminder", "re-arming after the exact-alarm change failed", e)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
 
-        val app = context.applicationContext
-        val prefs = ReminderPreferencesRepository(app)
-        val fallbackRepo = ReminderRepository(prefs, InMemoryReminderSentenceDao())
-        val repository = ReminderDependencies.repository ?: fallbackRepo
-        val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app, repository)
-
-        // Reconcile both grant and revocation: exact when allowed, inexact otherwise, or cancel
-        // when the user has disabled this reminder family.
-        scheduler.scheduleNext()
+    private companion object {
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

@@ -126,6 +126,15 @@ object ReminderSchedule {
         )
     }
 
+    /** True when [epochMs] is inside the user's quiet hours (start inclusive, end exclusive). */
+    fun isQuiet(settings: ReminderSettings, epochMs: Long, zone: ZoneId): Boolean {
+        val start = settings.quietHoursStart ?: return false
+        val end = settings.quietHoursEnd ?: return false
+        if (start == end) return false
+        val minute = minuteOfDay(epochMs, zone)
+        return if (start < end) minute in start until end else minute >= start || minute < end
+    }
+
     /** Pause reminders until [untilEpochMs]. Use Long.MAX_VALUE for indefinite. */
     fun pauseUntil(settings: ReminderSettings, untilEpochMs: Long): ReminderSettings =
         settings.copy(pausedUntilEpochMs = untilEpochMs)

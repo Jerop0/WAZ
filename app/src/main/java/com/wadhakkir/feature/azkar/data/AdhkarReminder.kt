@@ -18,8 +18,13 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.DeliveryLogEntry
+import com.wadhakkir.core.notifications.DeliveryOutcome
+import com.wadhakkir.core.notifications.DeliveryPolicy
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.ReminderDeliveryLog
+import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.azkar.domain.AdhkarReminderContent
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
@@ -194,13 +199,16 @@ class AdhkarReminderScheduler(
         return all.filter { it.atMs > nowMs + 1000L }.minByOrNull { it.atMs }
     }
 
+    /** Next reminder wall-clock ms, or null when every period is off or has no time. */
+    suspend fun nextReminderMs(nowMs: Long): Long? = nextDue(nowMs)?.atMs
+
     @Synchronized
     fun scheduleNext() {
         // Master switch (الإشعارات العامة): when off, cancel and schedule nothing.
         if (!NotificationGate.masterEnabled) { cancel(); return }
         val due = runBlocking { nextDue(System.currentTimeMillis()) }
         if (due == null) { cancel(); return }
-        val pi = pendingIntent(due.sectionId, due.title)
+        val pi = pendingIntent(due.sectionId, due.title, due.atMs)
         val canExact = NotificationAccess.canScheduleExactAlarms(appContext)
         if (canExact) {
             try { alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due.atMs, pi); return }
@@ -211,12 +219,13 @@ class AdhkarReminderScheduler(
 
     fun cancel() = alarmManager.cancel(pendingIntent("", ""))
 
-    private fun pendingIntent(sectionId: String, title: String): PendingIntent = PendingIntent.getBroadcast(
+    private fun pendingIntent(sectionId: String, title: String, dueMs: Long = 0L): PendingIntent = PendingIntent.getBroadcast(
         appContext, REQUEST_CODE,
         Intent(appContext, AdhkarReminderReceiver::class.java).apply {
             action = ACTION
             putExtra("section", sectionId)
             putExtra("title", title)
+            putExtra("due", dueMs)
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
@@ -248,7 +257,7 @@ class AdhkarReminderReceiver : BroadcastReceiver() {
                     }
                     // A switch may have changed after this alarm was created; never post stale work.
                     if (stillEnabled && !section.isNullOrEmpty()) {
-                        AdhkarReminderNotifier.show(app, section, title)
+                        deliver(app, section, title, intent.getLongExtra("due", System.currentTimeMillis()))
                     }
                 }
                 scheduler.scheduleNext()
@@ -258,6 +267,24 @@ class AdhkarReminderReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    /** Shows the reminder unless Android held it back for hours or it was already shown. */
+    private fun deliver(app: Context, section: String, title: String, dueMs: Long) {
+        val now = System.currentTimeMillis()
+        val log = ReminderDeliveryLog.get(app)
+        val outcome = when {
+            DeliveryPolicy.isTooLate(dueMs, now, DeliveryPolicy.MAX_LATE_ADHKAR_MS) -> DeliveryOutcome.SKIPPED_LATE
+            DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.ADHKAR, section, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
+            AdhkarReminderNotifier.show(app, section, title) -> DeliveryOutcome.POSTED
+            else -> DeliveryOutcome.BLOCKED
+        }
+        log.record(
+            DeliveryLogEntry(
+                ReminderFamily.ADHKAR, section, dueMs, now, System.currentTimeMillis(), outcome,
+                NotificationAccess.canScheduleExactAlarms(app),
+            ),
+        )
     }
 
     companion object {

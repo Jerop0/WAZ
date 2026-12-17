@@ -3,7 +3,12 @@ package com.wadhakkir.feature.reminder.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.wadhakkir.core.notifications.DeliveryLogEntry
+import com.wadhakkir.core.notifications.DeliveryOutcome
+import com.wadhakkir.core.notifications.DeliveryPolicy
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.ReminderDeliveryLog
+import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +76,34 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             return
         }
 
+        val zone = java.time.ZoneId.systemDefault()
+        val log = ReminderDeliveryLog.get(appContext)
+        fun record(outcome: DeliveryOutcome) = log.record(
+            DeliveryLogEntry(
+                family = ReminderFamily.GENERAL,
+                slot = scheduledMs.toString(),
+                scheduledMs = scheduledMs,
+                receivedMs = now,
+                finishedMs = System.currentTimeMillis(),
+                outcome = outcome,
+                exactAllowed = scheduler.canScheduleExactAlarms(),
+            ),
+        )
+        // Android may hold an alarm back for hours. Skip it instead of showing a stale or second
+        // reminder, or one inside quiet hours; the next slot is scheduled as usual.
+        val skip = when {
+            settings.mode == ReminderMode.FIXED_TIMES &&
+                DeliveryPolicy.isTooLate(scheduledMs, now, DeliveryPolicy.MAX_LATE_GENERAL_MS) -> DeliveryOutcome.SKIPPED_LATE
+            com.wadhakkir.feature.reminder.domain.ReminderSchedule.isQuiet(settings, now, zone) -> DeliveryOutcome.SKIPPED_QUIET
+            DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.GENERAL, scheduledMs.toString(), now) -> DeliveryOutcome.SKIPPED_DUPLICATE
+            else -> null
+        }
+        if (skip != null) {
+            record(skip)
+            scheduler.scheduleNext()
+            return
+        }
+
         try {
             val channel = when (settings.mode) {
                 ReminderMode.FIXED_TIMES -> ReminderNotifier.CHANNEL_SCHEDULED
@@ -84,10 +117,9 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             // to show. Prayer alerts and morning/evening/sleep adhkar are separate alarms and are
             // never displaced by it.
             var delivered = false
-            val zone = java.time.ZoneId.systemDefault()
             val posts = com.wadhakkir.feature.reminder.domain.ReminderSchedule.isPostSlot(scheduledMs, zone)
             if (!posts) {
-                presenter.present(
+                delivered = presenter.present(
                     ReminderPayload(
                         title = "جدّد نيّتك",
                         body = com.wadhakkir.feature.reminder.domain.ReminderSchedule.intention(scheduledMs, zone),
@@ -121,6 +153,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 // History is written only for what the user was actually shown.
                 if (delivered) stream.recordDelivered(c, now)
             }
+            record(
+                when {
+                    delivered -> DeliveryOutcome.POSTED
+                    posts && selection == null -> DeliveryOutcome.NOTHING_TO_SHOW
+                    else -> DeliveryOutcome.BLOCKED
+                },
+            )
             // Nothing deliverable (empty library, everything cooling down, or a cold alarm before
             // app init): show nothing rather than an unrelated or fabricated reminder. The next
             // alarm is still scheduled below, so the cadence resumes as soon as content exists.
