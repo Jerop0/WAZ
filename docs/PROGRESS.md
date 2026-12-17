@@ -379,3 +379,15 @@ Owner instruction: implement everything in one commit.
 | M1 | Image and audio attachments: `post_attachments` (order, primary, alt text, caption, transcript), audio upload (MP3/M4A/AAC/OGG, server-probed duration), dashboard card (upload, preview, reorder, cover, edit, remove with confirmation); attachment edits are silent content revisions that never publish a pending draft | IMPLEMENTED, backend tests 54/54 — NOT DEPLOYED |
 | M2 | App: attachments synced into Room, images cached after sync (<= 8 MB), audio with the video download rules; feed cover (image / audio / video marker), detail images with full viewer, audio player (local file only, no autoplay, audio focus, transcript) | IMPLEMENTED, JVM tests — DEVICE NOT VERIFIED |
 | H7 | Hisn: favorites (by book number), previous/next chapter, edition provenance under every chapter | IMPLEMENTED — per-dhikr meaning and reuse permission still BLOCKED (see HISN_AL_MUSLIM_AUDIT.md) |
+
+### Temporary assignment, six workstreams (2026-12-17)
+Full record: `docs/CLAUDE_TEMPORARY_HANDOFF.md`. Overlay grouping was excluded by the owner and not touched.
+
+| ID | Workstream | Status |
+|---|---|---|
+| T1 | Permissions, foreground services, privacy | IMPLEMENTED, CI VERIFIED (#116). Owner decision on the dormant Protected Day permissions; privacy draft needs owner facts; DEVICE NOT VERIFIED |
+| T2 | Production backend for Ramadan and post media | Code and tests CI VERIFIED (#117, backend #15). **NOT DEPLOYED**: production is `e6e74d0` without migration 005; runbook in `docs/BACKEND_COMPATIBILITY_REPORT.md` |
+| T3 | Reminder reliability | IMPLEMENTED, CI VERIFIED (#119). **REAL DEVICE TEST PENDING** (`docs/DEVICE_TEST_REMINDERS.md`) |
+| T4 | Adhan at the prayer time | IMPLEMENTED, CI VERIFIED (#119). **OWNER AUDIO ASSET REQUIRED** (`docs/ADHAN_AUDIO.md`) |
+| T5 | Hadith and dhikr evidence | IMPLEMENTED, CI in the handoff. 22 of 267 adhkar with a verified virtue, 0 of 82 hadith verified; scholar review and text reuse permission BLOCKED |
+| T6 | Today: prayer, intention and Wird first | IMPLEMENTED, CI in the handoff. DEVICE NOT VERIFIED |

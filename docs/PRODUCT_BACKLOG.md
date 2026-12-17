@@ -255,3 +255,13 @@ Not started or not verified — do not treat as done:
 - **App:** in-app (foreground) presentation of the floating card, explicit "download video" button in the post detail screen (the cache + Wi-Fi-only rule exist), per-category weight sliders, diagnostics screen for the rotation history.
 - **Play:** disclose `SYSTEM_ALERT_WINDOW` for the floating reminder in the Data safety / permissions declaration.
 - **Retention:** prune old `content_revisions` and `rate_limits` rows on the server by policy.
+
+## Found during the six workstreams (2026-12-17)
+
+- **Protected Day (owner decision):** remove its Accessibility, Usage Access and service from the first Play release, or bring the feature back with disclosures. If it returns: the plan is observed for the start day only, the allowlist knows few phone and camera apps, and `UnlockReminderReceiver` cannot receive screen events from the manifest.
+- **Dashboard:** show where each media file is used, and warn when an upload is attached twice.
+- **Server:** `publish-scheduled.php` has no cron entry on the VPS, so scheduled posts do not publish by themselves.
+- **Server:** decide whether media of an unpublished post should stay reachable by its ID.
+- **Adhkar:** 73 adhkar without a meaning and 240 without verified evidence: `docs/content-review/adhkar_review_queue.csv`.
+- **Hadith:** 82 records to verify: `docs/content-review/hadith_review_queue.csv`.
+- **Wird:** let the user reach «وردي» from the Adhkar screen as well as from Today.

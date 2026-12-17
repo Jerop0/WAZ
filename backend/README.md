@@ -75,6 +75,11 @@ Lifecycle (`src/ContentLifecycle.php`, migration `003_deletion.sql`):
     no post or draft references (a video takes its poster and stored original with it).
 - **Topic deletion** requires `archive` or `delete` for its posts.
 
+## Production status
+
+Checked 2026-12-17: production runs `e6e74d0`, without migration 005 and without `/api/v1/ramadan`. Evidence, backup and
+the deployment steps: `docs/BACKEND_COMPATIBILITY_REPORT.md`.
+
 ## Portability
 
 `bin/export.php > export.json` / `bin/import.php export.json` (empty target only, one transaction).
