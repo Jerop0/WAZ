@@ -64,6 +64,7 @@ object Routes {
     const val REMINDER = "reminder"
     const val CONTENT_NOTIF_SETTINGS = "content_notif_settings"
     const val PRAYER_TRACKER = "prayer_tracker"
+    const val ADHAN_SETTINGS = "adhan_settings"
     const val PRAYER_LEARNING = "prayer_learning"
     const val PRAYER_LEARNING_CATEGORY = "prayer_learning/{id}"
     fun prayerLearningCategory(id: String) = "prayer_learning/$id"

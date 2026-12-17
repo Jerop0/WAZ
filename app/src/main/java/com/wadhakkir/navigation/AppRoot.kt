@@ -377,6 +377,7 @@ fun AppRoot(
                             contentRepository = container.contentLibraryRepository,
                             syncPrefs = container.contentSyncPrefs,
                             mediaCache = container.mediaCache,
+                            adhanScheduler = container.adhanScheduler,
                         )
                     }
                     com.wadhakkir.feature.reminder.ui.NotificationsScreen(
@@ -524,13 +525,22 @@ fun AppRoot(
                     val vm = rememberVm {
                         PrayerTrackerViewModel(
                             prayer, container.cityRepository, container.prayerLocationPrefs, container.prayerReminderScheduler,
+                            container.adhanScheduler,
                         )
                     }
                     PrayerTrackerScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onOpenLearning = { navController.navigate(Routes.PRAYER_LEARNING) },
+                        onOpenAdhan = { navController.navigate(Routes.ADHAN_SETTINGS) },
                     )
+                }
+
+                composable(Routes.ADHAN_SETTINGS) {
+                    val vm = rememberVm {
+                        com.wadhakkir.feature.prayer.ui.AdhanSettingsViewModel(container.adhanPrefs, container.adhanScheduler)
+                    }
+                    com.wadhakkir.feature.prayer.ui.AdhanSettingsScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
                 composable(Routes.PRAYER_LEARNING) {

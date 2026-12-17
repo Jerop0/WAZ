@@ -104,6 +104,10 @@ class AppContainer(context: Context) {
     val prayerReminderScheduler: PrayerReminderScheduler =
         PrayerReminderScheduler(context, prayerRepository, prayerLocationPrefs)
 
+    val adhanPrefs: com.wadhakkir.feature.prayer.data.AdhanPrefs = com.wadhakkir.feature.prayer.data.AdhanPrefs(context)
+    val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler =
+        com.wadhakkir.feature.prayer.data.AdhanScheduler(context, prayerRepository, prayerLocationPrefs, adhanPrefs)
+
     val contentLibraryRepository: ContentLibraryRepository =
         ContentLibraryRepository(database.contentLibraryDao())
 
@@ -204,6 +208,7 @@ class AppContainer(context: Context) {
         reminderNotifier = reminderNotifier,
         prayerScheduler = prayerReminderScheduler,
         adhkarScheduler = adhkarReminderScheduler,
+        adhanScheduler = adhanScheduler,
     )
 
     /** True only with a validated internet connection: no transfer is ever attempted offline. */

@@ -1,0 +1,99 @@
+package com.wadhakkir.prayer
+
+import com.wadhakkir.core.notifications.DeliveryPolicy
+import com.wadhakkir.feature.prayer.domain.AdhanCatalog
+import com.wadhakkir.feature.prayer.domain.AdhanDue
+import com.wadhakkir.feature.prayer.domain.AdhanPolicy
+import com.wadhakkir.feature.prayer.domain.AdhanSettings
+import com.wadhakkir.feature.prayer.domain.AdhanSound
+import com.wadhakkir.feature.prayer.domain.PrayerName
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class AdhanTest {
+    private val day = listOf(PrayerName.FAJR to 5L, PrayerName.DHUHR to 12L, PrayerName.ASR to 15L, PrayerName.MAGHRIB to 17L, PrayerName.ISHA to 19L)
+        .map { (prayer, hour) -> AdhanDue(prayer, hour * 3_600_000L) }
+    private val on = AdhanSettings(enabled = true)
+    private fun hour(h: Long) = h * 3_600_000L
+
+    @Test
+    fun theAdhanIsOffAndQuietByDefault() {
+        val defaults = AdhanSettings()
+        assertFalse(defaults.enabled)
+        assertEquals(AdhanSound.TONE, defaults.sound)
+        assertNull(AdhanPolicy.next(day, defaults, 0L))
+        PrayerName.entries.forEach { assertFalse(defaults.isOn(it)) }
+    }
+
+    @Test
+    fun onlyEnabledPrayersAreScheduledAndOnlyInTheFuture() {
+        assertEquals(PrayerName.FAJR, AdhanPolicy.next(day, on, 0L)?.prayer)
+        assertEquals(PrayerName.DHUHR, AdhanPolicy.next(day, on, hour(5))?.prayer) // the one firing now is not re-armed
+        val someOff = on.copy(prayers = setOf(PrayerName.MAGHRIB))
+        assertEquals(PrayerName.MAGHRIB, AdhanPolicy.next(day, someOff, hour(6))?.prayer)
+        assertNull(AdhanPolicy.next(day, someOff, hour(18)))
+        assertNull(AdhanPolicy.next(day, on.copy(prayers = emptySet()), 0L))
+    }
+
+    @Test
+    fun changedPrayerTimesMoveTheNextAdhan() {
+        val later = day.map { if (it.prayer == PrayerName.DHUHR) it.copy(atMs = it.atMs + 5 * 60_000L) else it }
+        assertEquals(hour(12) + 5 * 60_000L, AdhanPolicy.next(later, on, hour(11))?.atMs)
+    }
+
+    @Test
+    fun aMissedAdhanIsNeverPlayedLater() {
+        assertFalse(DeliveryPolicy.isTooLate(hour(5), hour(5) + 9 * 60_000L, AdhanPolicy.MAX_LATE_MS))
+        assertTrue(DeliveryPolicy.isTooLate(hour(5), hour(5) + 11 * 60_000L, AdhanPolicy.MAX_LATE_MS))
+    }
+
+    @Test
+    fun aFullRecordingFallsBackToTheToneWheneverItCannotOrShouldNotPlay() {
+        fun choose(recording: Boolean = true, audible: Boolean = true, start: Boolean = true) =
+            AdhanPolicy.presentation(AdhanSound.FULL, recording, audible, start)
+        assertEquals(AdhanSound.FULL, choose())
+        assertEquals(AdhanSound.TONE, choose(recording = false))
+        assertEquals(AdhanSound.TONE, choose(audible = false))
+        assertEquals(AdhanSound.TONE, choose(start = false))
+        assertEquals(AdhanSound.SILENT, AdhanPolicy.presentation(AdhanSound.SILENT, true, true, true))
+        assertEquals(AdhanSound.TONE, AdhanPolicy.presentation(AdhanSound.TONE, true, true, true))
+    }
+
+    private fun row(id: String, fajr: Boolean = false, license: String = "CC0") =
+        """{"id":"$id","titleAr":"t","assetPath":"adhan/$id.ogg","fajrOnly":$fajr,"creator":"c","source":"s","license":"$license"}"""
+
+    @Test
+    fun aRecordingWithoutALicenceIsNotPlayable() {
+        val catalog = AdhanCatalog.parse("""{"recordings":[${row("a", license = " ")},${row("b")},{"id":"c"}]}""")
+        assertEquals(listOf("b"), catalog.recordings.map { it.id })
+        assertTrue(AdhanCatalog.parse("{}").recordings.isEmpty())
+    }
+
+    @Test
+    fun theFajrRecordingIsUsedForFajrOnly() {
+        val catalog = AdhanCatalog.parse("""{"recordings":[${row("fajr", fajr = true)},${row("a")},${row("b")}]}""")
+        assertEquals("fajr", catalog.recordingFor(PrayerName.FAJR, "b")?.id)
+        assertEquals("b", catalog.recordingFor(PrayerName.ASR, "b")?.id)
+        assertEquals("a", catalog.recordingFor(PrayerName.ASR, "removed")?.id)
+        assertEquals("a", catalog.recordingFor(PrayerName.ASR, "fajr")?.id)
+        val onlyFajr = AdhanCatalog(catalog.recordings.filter { it.fajrOnly })
+        assertNull(onlyFajr.recordingFor(PrayerName.ISHA, null))
+        assertEquals("a", AdhanCatalog(catalog.general).recordingFor(PrayerName.FAJR, null)?.id)
+    }
+
+    /** Guards the bundle: every audio file needs a complete catalog row, and every row needs its file. */
+    @Test
+    fun everyBundledRecordingIsDocumentedAndPresent() {
+        val dir = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
+        val text = File(dir, AdhanCatalog.ASSET_PATH).readText()
+        val catalog = AdhanCatalog.parse(text)
+        val rows = org.json.JSONObject(text).getJSONArray("recordings").length()
+        assertEquals("a row is missing its provenance", rows, catalog.recordings.size)
+        val audio = File(dir, "adhan").listFiles().orEmpty().filter { it.extension != "json" }.map { "adhan/${it.name}" }.toSet()
+        assertEquals(audio, catalog.recordings.map { it.assetPath }.toSet())
+    }
+}

@@ -23,6 +23,7 @@ manifest and this table stop matching.
 | `ProtectedDayAccessibilityService` | same feature, optional | package name of `typeWindowStateChanged` only; `canRetrieveWindowContent=false` | **no** | only if the user finds it in system settings | the service description shown there | **owner decision** |
 | `RestrictionService` (`specialUse`) | same feature | keeps the detector running | **no** | started by a system receiver, only when `ProtectedDay.shouldRunDetector` holds | persistent notification | **owner decision** |
 | `FocusForegroundService` (`specialUse`) | focus session started by the user | countdown | yes, for focus | user starts it | persistent notification with pause and finish | keep; needs a Play declaration |
+| `AdhanPlaybackService` (`mediaPlayback`), `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | full Adhan recording, opt-in, at the exact prayer time | none | no; cannot start until a licensed recording is bundled | install time; needs exact-alarm access | Adhan settings screen | keep; Play declaration and review risk in `ADHAN_AUDIO.md` |
 | `<queries>` MAIN/LAUNCHER | `InstalledAppsProvider` | names of launchable apps | **no: no call site** | none | none | **owner decision** |
 
 No component other than the launcher activity and the system-bound accessibility service is exported.

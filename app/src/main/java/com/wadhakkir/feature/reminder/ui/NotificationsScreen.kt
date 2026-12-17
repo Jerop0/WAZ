@@ -170,6 +170,7 @@ class NotificationsViewModel(
     private val contentRepository: ContentLibraryRepository,
     private val syncPrefs: ContentSyncPrefs,
     private val mediaCache: com.wadhakkir.feature.content.sync.MediaCache? = null,
+    private val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler? = null,
 ) : AndroidViewModel(application) {
 
     private val updateMutex = Mutex()
@@ -411,6 +412,7 @@ class NotificationsViewModel(
             "general" to reminderRepository.nextReminderTime(now),
             "prayer" to prayerScheduler.nextReminderMs(now),
             "adhkar" to adhkarScheduler.nextReminderMs(now),
+            "adhan" to adhanScheduler?.nextDue(now)?.atMs,
         )
         ReminderDiagnostics.report(
             facts = ReminderDiagnostics.facts(app, channelIds, next),

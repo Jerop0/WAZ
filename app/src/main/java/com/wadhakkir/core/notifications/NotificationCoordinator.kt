@@ -5,6 +5,8 @@ import android.util.Log
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
+import com.wadhakkir.feature.prayer.data.AdhanNotifier
+import com.wadhakkir.feature.prayer.data.AdhanScheduler
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
@@ -30,6 +32,7 @@ class NotificationCoordinator(
     private val reminderNotifier: ReminderNotifier,
     private val prayerScheduler: PrayerReminderScheduler,
     private val adhkarScheduler: AdhkarReminderScheduler,
+    private val adhanScheduler: AdhanScheduler,
 ) {
     private val appContext = context.applicationContext
     private val reconcileMutex = Mutex()
@@ -40,13 +43,15 @@ class NotificationCoordinator(
             reminderNotifier.ensureChannels()
             PrayerNotifier(appContext).ensureChannel()
             AdhkarReminderNotifier.ensureChannel(appContext)
+            AdhanNotifier.ensureChannels(appContext)
 
             // Each scheduler keeps its own saved on/off settings and cancels itself when disabled.
-            // The three families are independent: one failing is logged with its stack trace and must
-            // not prevent the other two from being restored. Cancellation is never swallowed.
+            // The families are independent: one failing is logged with its stack trace and must
+            // not prevent the others from being restored. Cancellation is never swallowed.
             isolate("general") { reminderScheduler.scheduleNext() }
             isolate("prayer") { prayerScheduler.scheduleNext() }
             isolate("adhkar") { adhkarScheduler.scheduleNext() }
+            isolate("adhan") { adhanScheduler.scheduleNext() }
 
             // A revoked "display over other apps" access must not leave a floating card behind.
             OverlayPresenter.dismissIfNotPermitted(appContext)

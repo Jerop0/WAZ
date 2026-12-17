@@ -54,6 +54,9 @@ Device: ______ · Android/API: ______ · Commit: ______ · Time zone: ______ · 
 | 17 | Three families in one hour | set close times | all three arrive | | | | | PENDING |
 | 18 | Offline during content sync | aeroplane mode | reminders unaffected | | | | | PENDING |
 | 19 | Force stop | `force-stop` | nothing until the app is opened, then resumes | | | | | PENDING |
+| 20 | Adhan, short tone, per prayer | enable one prayer | only that prayer; correct minute | | | | | PENDING |
+| 21 | Adhan in silent mode and in Do Not Disturb | phone settings | no sound; notification present | | | | | PENDING |
+| 22 | Full Adhan: stop action, call, headset removal | needs a licensed recording | stops at once | | | | | BLOCKED: audio asset |
 
 Run `tools/device/reminder_reliability.sh reset` when finished.
 

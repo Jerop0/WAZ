@@ -25,6 +25,8 @@
     <!-- Foreground service for restriction polling and advanced reminder sessions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Only while a full Adhan recording the user chose is playing, with a visible stop action. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- Optional floating reminder card (user-approved) and the Protected Day blocking overlay. This is
          special app access: the user grants it in system settings and can revoke it at any time; without
@@ -88,6 +90,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="focus_session" />
         </service>
+
+        <!-- Full Adhan recording at the prayer time, opt-in (see docs/ADHAN_AUDIO.md) -->
+        <service
+            android:name=".feature.prayer.data.AdhanPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Focus Mode notification-action receiver -->
         <receiver
@@ -174,6 +182,19 @@
         <!-- Prayer advance-reminder: alarm callback + reboot/time/timezone rescheduling -->
         <receiver
             android:name=".feature.prayer.data.PrayerReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Adhan at the prayer time: alarm callback + recovery. Separate from the advance reminder. -->
+        <receiver
+            android:name=".feature.prayer.data.AdhanReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

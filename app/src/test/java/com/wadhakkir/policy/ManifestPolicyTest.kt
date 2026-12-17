@@ -94,11 +94,13 @@ class ManifestPolicyTest {
         val INVENTORY = setOf(
             "POST_NOTIFICATIONS", "INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_NETWORK_STATE",
             "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "PACKAGE_USAGE_STATS",
-            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "SYSTEM_ALERT_WINDOW",
+            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+            "SYSTEM_ALERT_WINDOW",
         )
         val FOREGROUND_SERVICES = mapOf(
             "RestrictionService" to "specialUse",
             "FocusForegroundService" to "specialUse",
+            "AdhanPlaybackService" to "mediaPlayback",
         )
     }
 }

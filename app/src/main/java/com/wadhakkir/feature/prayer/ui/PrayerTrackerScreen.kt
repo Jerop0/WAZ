@@ -80,6 +80,7 @@ class PrayerTrackerViewModel(
     private val cityRepository: CityRepository,
     private val locationPrefs: PrayerLocationPrefs,
     private val reminderScheduler: PrayerReminderScheduler,
+    private val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler,
 ) : ViewModel() {
 
     private val today = WaDates.todayEpochDay()
@@ -108,6 +109,7 @@ class PrayerTrackerViewModel(
     private suspend fun refreshAlarms() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         reminderScheduler.scheduleNext()
         com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext()
+        adhanScheduler.scheduleNext()
     }
 
     fun selectCity(city: City) = saveCity(city, false)
@@ -144,7 +146,7 @@ class PrayerTrackerViewModel(
 }
 
 @Composable
-fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, onOpenLearning: () -> Unit = {}) {
+fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, onOpenLearning: () -> Unit = {}, onOpenAdhan: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showCityPicker by remember { mutableStateOf(false) }
 
@@ -159,6 +161,16 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
                 item(key = "times") { TimesCard(state.row, viewModel) }
                 item(key = "method") { MethodCard(state.location, viewModel) }
                 item(key = "reminders") { RemindersCard(state.location, viewModel) }
+                item(key = "adhan") {
+                    WaCard(modifier = Modifier.clickable(onClick = onOpenAdhan)) {
+                        SectionHeader("الأذان عند دخول الوقت")
+                        Spacer(Modifier.height(WaTheme.spacing.xs))
+                        Text(
+                            "اختر الصلوات والصوت. متوقف حتى تفعّله.",
+                            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                        )
+                    }
+                }
             }
             item(key = "learning") {
                 WaCard(modifier = Modifier.clickable(onClick = onOpenLearning)) {

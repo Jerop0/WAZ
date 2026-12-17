@@ -36,7 +36,7 @@ import java.time.ZoneId
 /**
  * Simple pre-prayer (advance) reminder. A quiet local notification [advanceMinutes] before
  * each prayer, using the same AlarmManager approach as the editorial reminders (exact when
- * permitted, inexact fallback otherwise). No Adhan audio (no approved asset). Honest about
+ * permitted, inexact fallback otherwise). The Adhan at the prayer time is a separate family: see [AdhanScheduler]. Honest about
  * Doze/OEM delays. Reschedules on reboot / time / time-zone change.
  */
 class PrayerNotifier(context: Context) {
