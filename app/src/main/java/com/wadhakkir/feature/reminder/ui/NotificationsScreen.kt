@@ -710,7 +710,7 @@ private fun UpdatesCard(state: NotificationsUiState, viewModel: NotificationsVie
             if (!state.syncConfigured) {
                 "خادم المحتوى غير مفعّل في هذا الإصدار؛ يعمل التطبيق بالمحتوى المضمّن دون إنترنت."
             } else if (state.lastSyncSuccessMs > 0) {
-                "آخر تحديث ناجح: رقم الإصدار ${arabicNumber(state.syncRevision.toInt())}."
+                "المحتوى محدَّث."
             } else {
                 "لم يتم التحديث بعد. يعمل التطبيق بالمحتوى المضمّن."
             },
@@ -1034,7 +1034,7 @@ private fun ThinDivider() {
 private fun HonestNoteCard() {
     WaCard {
         Text(
-            "التذكيرات محلية على جهازك وتعمل دون إنترنت. Android قد يؤخّر بعض التذكيرات أثناء وضع توفير الطاقة (Doze) بحسب الجهاز والمصنّع؛ نستخدم تنبيهًا دقيقًا عند السماح به وبديلًا تقريبيًا عند عدمه.",
+            "التذكيرات تعمل على جهازك دون إنترنت، وقد يؤخّر هاتفك بعضها قليلًا لتوفير البطارية.",
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
         )

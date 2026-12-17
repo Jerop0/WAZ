@@ -35,7 +35,7 @@ object AzkarProvenance {
     const val GRADE_UNVERIFIED = "لم يتم التحقق من الدرجة"
     const val QURAN_ONLY = "نص قرآني — لم تُطابق أرقام الآيات بعد"
     const val MEANING_LABEL = "المعنى"
-    const val MEANING_NOTE = "شرح تحريري مبسّط للألفاظ، لم يُراجَع علميًا بعد، وليس من نص الكتاب ولا حديثًا."
+    const val MEANING_NOTE = "«المعنى» شرح مبسّط للألفاظ كتبه فريق التطبيق، لم يُراجَع علميًا بعد، وليس من نص الكتاب."
 
     private fun isQuranOnly(text: String): Boolean = !text.contains("((") && text.contains('﴿')
 
@@ -47,7 +47,7 @@ object AzkarProvenance {
     }
 
     /** Provenance of the bundled text (docs/HISN_AL_MUSLIM_AUDIT.md): honest, shown under every section. */
-    const val EDITION_NOTE = "النص من واجهة hisnmuslim.com، ولم يُطابَق بعد كلمةً كلمةً مع طبعة IslamHouse المرجعية."
+    const val EDITION_NOTE = "لم تكتمل بعد مقابلة النص كلمةً كلمةً بالطبعة المرجعية."
 
     /** Route id of the virtual «المفضلة» section (starred adhkar, by their Hisn number). */
     const val FAVORITES_ID = "favorites"

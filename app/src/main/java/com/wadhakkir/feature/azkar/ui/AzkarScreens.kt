@@ -331,7 +331,8 @@ fun AzkarSectionScreen(
                 }
             }
             item(key = "src") {
-                Text("المصدر: ${section.source} — سعيد بن علي بن وهف القحطاني. " + com.wadhakkir.feature.azkar.data.AzkarProvenance.EDITION_NOTE, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text("المصدر: ${section.source} — سعيد بن علي بن وهف القحطاني. " + com.wadhakkir.feature.azkar.data.AzkarProvenance.EDITION_NOTE +
+                    (if (section.items.any { it.ref != null && repository.meaningsByRef.containsKey(it.ref) }) "\n" + AzkarProvenance.MEANING_NOTE else ""), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
@@ -452,7 +453,6 @@ fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?, meaning: String?,
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(AzkarProvenance.MEANING_LABEL, style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary)
         Text(meaning, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
-        Text(AzkarProvenance.MEANING_NOTE, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
     }
     Spacer(Modifier.height(WaTheme.spacing.xs))
     if (benefit != null) {

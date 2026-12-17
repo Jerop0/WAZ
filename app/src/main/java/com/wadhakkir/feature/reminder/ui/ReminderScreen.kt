@@ -582,8 +582,7 @@ private fun HonestNotesCard() {
         SectionHeader("ملاحظات")
         Text(
             "التذكيرات العامة منشورات من منصة المحتوى فقط؛ تذكيرات الصلاة والأذكار منفصلة. " +
-                "Android لا يضمن توصيل التذكير بالدقيقة على كل جهاز بسبب Doze والمصنّعين؛ " +
-                "نستخدم AlarmManager مع fallback غير دقيق عند الحاجة.",
+                "قد يؤخّر هاتفك بعض التذكيرات قليلًا لتوفير البطارية، ويختلف ذلك من جهاز لآخر.",
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
             textAlign = TextAlign.Start,
