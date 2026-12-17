@@ -135,10 +135,11 @@ fun TodayScreen(
                     TextButton(onClick = onOpenPrayer) { Text("ضبط تذكير الصلاة") }
                 }
             }
-            if (!state.showNotificationWelcome && (!status.notificationsAllowed || !status.exactAlarmAllowed ||
-                    !status.batteryUnrestricted || status.backgroundRestricted)) {
+            // A quiet, non-blocking reminder on later launches, only while the essential permission is missing.
+            // It opens the settings screen; the system dialog is never re-launched on its own.
+            if (!state.showNotificationWelcome && !status.notificationsAllowed) {
                 item(key = "alert_setup") {
-                    TextButton(onClick = onOpenAlerts) { Text("مراجعة أذونات التنبيهات والبطارية") }
+                    TextButton(onClick = onOpenAlerts) { Text("التذكيرات متوقفة. تفعيل الإشعارات") }
                 }
             }
             if (state.showNotificationWelcome) {

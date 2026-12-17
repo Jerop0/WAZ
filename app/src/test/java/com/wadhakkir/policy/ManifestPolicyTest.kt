@@ -44,16 +44,28 @@ class ManifestPolicyTest {
     }
 
     @Test
-    fun onlyTheLauncherAndTheSystemBoundServiceAreExported() {
+    fun onlyTheLauncherIsExported() {
         val exported = listOf("activity", "service", "receiver", "provider")
             .flatMap { manifest.all(it) }
             .filter { it.a("exported") == "true" }
+        assertEquals(setOf(".MainActivity"), exported.map { it.a("name") }.toSet())
+    }
+
+    /** Protected Day is unreachable, so the Play build must not ask for Usage Access or Accessibility. */
+    @Test
+    fun protectedDayIsDeclaredForDebugBuildsOnly() {
+        val main = manifest.all("uses-permission").map { it.a("name") } + listOf("activity", "service", "receiver").flatMap { manifest.all(it) }.map { it.a("name") }
+        assertFalse(main.any { "protectedday" in it || it.endsWith("PACKAGE_USAGE_STATS") })
+        assertTrue(manifest.all("queries").isEmpty())
+        val debug = xml("src/debug/AndroidManifest.xml")
+        val components = listOf("activity", "service", "receiver").flatMap { debug.all(it) }
         assertEquals(
-            setOf(".MainActivity", ".feature.protectedday.platform.ProtectedDayAccessibilityService"),
-            exported.map { it.a("name") }.toSet(),
+            setOf("BlockingActivity", "RestrictionService", "ProtectedDayAccessibilityService", "ProtectedDaySystemReceiver", "UnlockReminderReceiver"),
+            components.map { it.a("name").substringAfterLast('.') }.toSet(),
         )
-        val accessibility = exported.first { it.a("name").endsWith("AccessibilityService") }
+        val accessibility = components.single { it.a("name").endsWith("AccessibilityService") }
         assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", accessibility.a("permission"))
+        assertTrue(components.filter { it.a("name").endsWith("Receiver") || it.a("name").endsWith("Activity") }.all { it.a("exported") == "false" })
     }
 
     @Test
@@ -93,12 +105,11 @@ class ManifestPolicyTest {
     private companion object {
         val INVENTORY = setOf(
             "POST_NOTIFICATIONS", "INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_NETWORK_STATE",
-            "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "PACKAGE_USAGE_STATS",
+            "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED",
             "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
             "SYSTEM_ALERT_WINDOW",
         )
         val FOREGROUND_SERVICES = mapOf(
-            "RestrictionService" to "specialUse",
             "FocusForegroundService" to "specialUse",
             "AdhanPlaybackService" to "mediaPlayback",
         )

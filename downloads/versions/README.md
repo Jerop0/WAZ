@@ -11,8 +11,11 @@
    git push origin v0.3.0
    ```
 5. The `Android Release` workflow builds the APK and publishes a GitHub Release with
-   auto-generated notes and the APK attached. It builds the **debug** APK (no signing
-   secrets committed). To ship a signed release APK, add a keystore via encrypted repo
-   secrets and switch the workflow to `assembleRelease` with a signing config.
+   auto-generated notes and the debug APK attached.
+6. Google Play bundle: add four repository secrets once — `WAZ_KEYSTORE_BASE64` (the upload
+   keystore, `base64 -w0 upload.jks`), `WAZ_KEYSTORE_PASSWORD`, `WAZ_KEY_ALIAS`, `WAZ_KEY_PASSWORD`.
+   A tag, or a manual run of `Android Release`, then also builds a signed `.aab` and keeps it as the
+   `wadhakkir-release-aab` workflow artifact. Nothing is uploaded to Google Play automatically.
+   The release build leaves out Protected Day (see `app/src/debug/AndroidManifest.xml`).
 
 The installed version is shown in **الإعدادات → عن التطبيق**.

@@ -13,6 +13,8 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # Manual run: builds the Play bundle (AAB) as a workflow artifact only. Nothing is published to Google Play.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -45,6 +47,33 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug
 
+      # Signed Android App Bundle for Google Play, only when the four signing secrets exist:
+      # WAZ_KEYSTORE_BASE64 (the upload keystore, base64), WAZ_KEYSTORE_PASSWORD, WAZ_KEY_ALIAS, WAZ_KEY_PASSWORD.
+      - name: Build signed release bundle (AAB)
+        env:
+          WAZ_KEYSTORE_BASE64: ${{ secrets.WAZ_KEYSTORE_BASE64 }}
+          WAZ_KEYSTORE_PASSWORD: ${{ secrets.WAZ_KEYSTORE_PASSWORD }}
+          WAZ_KEY_ALIAS: ${{ secrets.WAZ_KEY_ALIAS }}
+          WAZ_KEY_PASSWORD: ${{ secrets.WAZ_KEY_PASSWORD }}
+        run: |
+          if [ -z "$WAZ_KEYSTORE_BASE64" ]; then
+            echo "No signing secrets: skipping the release bundle."
+            exit 0
+          fi
+          export WAZ_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          echo "$WAZ_KEYSTORE_BASE64" | base64 -d > "$WAZ_KEYSTORE_FILE"
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$WAZ_KEYSTORE_FILE"
+          mkdir -p dist
+          cp app/build/outputs/bundle/release/*.aab "dist/wadhakkir-${GITHUB_REF_NAME}-release.aab"
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: wadhakkir-release-aab
+          path: dist/*.aab
+          if-no-files-found: ignore
+
       - name: Stage APK artifact
         run: |
           mkdir -p dist
@@ -53,6 +82,7 @@ jobs:
           cp "$APK" "dist/wadhakkir-${GITHUB_REF_NAME}-debug.apk"
 
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

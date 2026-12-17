@@ -19,9 +19,6 @@
     <!-- Reboot / timezone recovery -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- App restriction: UsageStatsManager -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
-
     <!-- Foreground service for restriction polling and advanced reminder sessions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -32,14 +29,6 @@
          special app access: the user grants it in system settings and can revoke it at any time; without
          it every reminder is delivered as an ordinary notification. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
 
     <application
         android:name=".WaDhakkirApp"
@@ -63,24 +52,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Protected Day blocking screen -->
-        <activity
-            android:name=".feature.protectedday.platform.BlockingActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:theme="@style/Theme.WaDhakkir" />
-
-        <!-- Protected Day restriction foreground service -->
-        <service
-            android:name=".feature.protectedday.platform.RestrictionService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="protected_day_restriction" />
-        </service>
-
         <!-- Focus Mode persistent-session foreground service (mm:ss notification + pause/resume/complete) -->
         <service
             android:name=".feature.focus.platform.FocusForegroundService"
@@ -102,46 +73,8 @@
             android:name=".feature.focus.platform.FocusActionReceiver"
             android:exported="false" />
 
-        <!-- Optional enhanced detector: AccessibilityService -->
-        <service
-            android:name=".feature.protectedday.platform.ProtectedDayAccessibilityService"
-            android:exported="true"
-            android:label="وَذَكِّر — كشف التطبيقات المشتتة"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/protected_day_accessibility_service_config" />
-        </service>
-
         <!-- Every receiver below is exported="false": the system still delivers its broadcasts to a
              non-exported receiver, while other apps cannot trigger our alarm actions. -->
-
-        <!-- Protected Day reboot / timezone / package replacement receiver -->
-        <receiver
-            android:name=".feature.protectedday.platform.ProtectedDaySystemReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                <action android:name="android.intent.action.TIME_SET" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-
-        <!-- Unlock reminder receiver -->
-        <receiver
-            android:name=".feature.protectedday.platform.UnlockReminderReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.USER_PRESENT" />
-                <action android:name="android.intent.action.SCREEN_OFF" />
-                <action android:name="android.intent.action.SCREEN_ON" />
-            </intent-filter>
-        </receiver>
 
         <!-- Reminder alarm receiver -->
         <receiver

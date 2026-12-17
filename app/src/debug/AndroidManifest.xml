@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Protected Day ("يوم محمي") is not reachable from the current app, so its special-access permissions and components
+  are declared for DEBUG builds only. The Play release does not ask for Usage Access or Accessibility and has no
+  restriction service. Code and Room data are kept; to ship the feature again, move these entries back to
+  src/main/AndroidManifest.xml together with an in-app disclosure (docs/GOOGLE_PLAY_ANDROID_POLICY.md, section 0).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- App restriction: UsageStatsManager -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- Protected Day blocking screen -->
+        <activity
+            android:name=".feature.protectedday.platform.BlockingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.WaDhakkir" />
+
+        <!-- Protected Day restriction foreground service -->
+        <service
+            android:name=".feature.protectedday.platform.RestrictionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="protected_day_restriction" />
+        </service>
+
+        <!-- Optional enhanced detector: AccessibilityService -->
+        <service
+            android:name=".feature.protectedday.platform.ProtectedDayAccessibilityService"
+            android:exported="true"
+            android:label="وَذَكِّر — كشف التطبيقات المشتتة"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/protected_day_accessibility_service_config" />
+        </service>
+
+        <!-- Protected Day reboot / timezone / package replacement receiver -->
+        <receiver
+            android:name=".feature.protectedday.platform.ProtectedDaySystemReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Unlock reminder receiver -->
+        <receiver
+            android:name=".feature.protectedday.platform.UnlockReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.SCREEN_OFF" />
+                <action android:name="android.intent.action.SCREEN_ON" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

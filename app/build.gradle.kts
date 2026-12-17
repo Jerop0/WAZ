@@ -21,12 +21,27 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // Release signing comes only from the environment (GitHub Secrets in .github/workflows/android-release.yml).
+    // Without it the release build stays unsigned; no keystore or password is ever stored in the repository.
+    val releaseKeystore = System.getenv("WAZ_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.isFile }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("WAZ_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WAZ_KEY_ALIAS")
+                keyPassword = System.getenv("WAZ_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
         }
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

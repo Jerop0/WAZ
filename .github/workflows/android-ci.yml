@@ -55,6 +55,11 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug
 
+      # The Play build (release type, Protected Day excluded) must keep compiling. Unsigned here: signing
+      # happens only in android-release.yml with GitHub Secrets.
+      - name: Build release bundle (unsigned check)
+        run: ./gradlew --no-daemon bundleRelease
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
