@@ -73,8 +73,13 @@ Item 4 of the owner's list (overlay grouping) was excluded and not touched.
 | [Backend #15](https://github.com/Jerop0/WAZ/actions/runs/49972499871) | `23c6626` | success |
 | #118 | `0ca3892` | cancelled: a newer push replaced it in the queue |
 | [#119](https://github.com/Jerop0/WAZ/actions/runs/49973737750) | `61c360a` (includes `0ca3892`) | success |
-| [#120](https://github.com/Jerop0/WAZ/actions/runs/49974781472) | `8c41860` | IN PROGRESS when this was written |
-| #121 or later | `bff12af` and this document | PENDING when this was written |
+| [#120](https://github.com/Jerop0/WAZ/actions/runs/49974781472) | `8c41860` | JVM tests and APK passed. **Emulator job failed** after 136 s without running a test (no report was produced) |
+| #121 | `bff12af` | cancelled: a newer push replaced it in the queue |
+| [#122](https://github.com/Jerop0/WAZ/actions/runs/49975485671) | `f71deac` | JVM tests and APK passed. **Emulator job failed** the same way after 127 s |
+| [Backend #16](https://github.com/Jerop0/WAZ/actions/runs/49975485572) | `f71deac` | success |
+
+The cause of the two emulator failures is not known: the logs need a signed-in GitHub account. Until a newer run is green, treat
+the emulator tests of workstreams 5 and 6 as **not verified**.
 
 ## Deployment
 
