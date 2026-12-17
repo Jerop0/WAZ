@@ -1,23 +1,72 @@
 # WADHAKKIR — Google Play / Android Policy Checklist
 
-**Policy snapshot checked:** 2026-12-05  
+**Policy pages last checked:** 2026-12-17 · **Code checked:** `main` after `e9f61b4`  
 **Package:** `com.wadhakkir`
 
 This is an engineering and release-readiness checklist, not legal advice and not a completed privacy policy. The Play Console declarations must match the final shipped code, manifest, SDKs, backend and actual data flows.
 
+## 0. Permission and component inventory
+
+Taken from `app/src/main/AndroidManifest.xml` and its call sites. `ManifestPolicyTest` fails when the
+manifest and this table stop matching.
+
+| Permission / component | Used by | Data or capability | V1 essential? | How it is granted | In-app disclosure | Recommendation |
+|---|---|---|---|---|---|---|
+| `POST_NOTIFICATIONS` | every notifier | showing notifications | yes (declinable) | runtime, on a tap under the explanation in «لا يفوتك التذكير» or the notifications screen | yes, before the prompt | keep |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | `HttpContentApi`, `HttpMediaFetcher`, `RamadanRepository`, WorkManager constraints | content download, HTTPS GET only | yes | install time | settings › الخصوصية والبيانات | keep |
+| `ACCESS_COARSE_LOCATION` | `PrayerTrackerScreen` (`getCurrentLocation`, once per tap) | approximate position, kept on the device | no, a city can be picked | runtime, on tap | under the button, before the prompt | keep |
+| `SCHEDULE_EXACT_ALARM` | the general, prayer and adhkar schedulers | exact alarm time | no, inexact fallback | special access | notifications screen | keep |
+| `RECEIVE_BOOT_COMPLETED` | boot receivers | re-arming alarms | yes | install time | not needed | keep |
+| `WAKE_LOCK` | WorkManager, media playback | CPU while a job or playback runs | yes | install time | not needed | keep |
+| `SYSTEM_ALERT_WINDOW` | `OverlayPresenter` (floating reminder card) | drawing over apps; reads nothing | no, falls back to a notification | special access | setup card and notifications screen | keep |
+| `PACKAGE_USAGE_STATS` | `UsageStatsDetector` (Protected Day) | name of the foreground package, never stored or sent | **no: no V1 screen reaches the feature** | special access; the app never asks for it today | none reachable | **owner decision** |
+| `ProtectedDayAccessibilityService` | same feature, optional | package name of `typeWindowStateChanged` only; `canRetrieveWindowContent=false` | **no** | only if the user finds it in system settings | the service description shown there | **owner decision** |
+| `RestrictionService` (`specialUse`) | same feature | keeps the detector running | **no** | started by a system receiver, only when `ProtectedDay.shouldRunDetector` holds | persistent notification | **owner decision** |
+| `FocusForegroundService` (`specialUse`) | focus session started by the user | countdown | yes, for focus | user starts it | persistent notification with pause and finish | keep; needs a Play declaration |
+| `<queries>` MAIN/LAUNCHER | `InstalledAppsProvider` | names of launchable apps | **no: no call site** | none | none | **owner decision** |
+
+No component other than the launcher activity and the system-bound accessibility service is exported.
+
+### Owner decision needed: the dormant Protected Day stack
+
+Evidence that it is dormant: nothing navigates to `Routes.PROTECTED_DAY`, nothing calls
+`toggleRestrictedPackage` / `saveRestrictedPackages`, and every new day's snapshot starts inactive.
+It still costs a Play declaration for Accessibility, Usage Access and `specialUse`.
+
+- **Option A, recommended for the first Play release:** remove the accessibility service, Usage Access,
+  `RestrictionService` and the launcher `<queries>` from the manifest. Keep the Room tables and code.
+- **Option B:** bring the feature back with a visible screen, a prominent disclosure and consent before each
+  special access, and the Play declarations.
+
+Nothing was removed, because the owner may still expect the feature.
+
+### Changed on 2026-12-17
+
+- The notification prompt no longer opens by itself over its own explanation.
+- `RestrictionService` runs only when it can help (active gate, chosen apps, Usage Access) and stops itself.
+  Before this it had no stop path.
+- Both foreground services use `ServiceCompat.startForeground`. The old call does not exist on Android 8-9
+  (`minSdk` is 26).
+- System receivers are no longer exported, so other apps cannot trigger the reminder actions.
+- Coordinates are no longer copied into the daily prayer rows. Rows written earlier for a manually chosen
+  city may still hold that city's public coordinates.
+
 ## 1. Target API requirement
 
-The Android app uses `compileSdk = 36` and `targetSdk = 36`. Both CI and the tag workflow install platform 36. The tag workflow still builds a debug APK.
+`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`. Google Play: since 2026-08-31, new apps and updates must
+target Android 16 (API 36), with exceptions for Wear OS, Automotive, TV and XR.
 
-Google's current target API level page says that starting **2026-08-31**, new apps and app updates submitted to Google Play must target **Android 16 / API level 36** (with specified platform exceptions). Therefore, before a normal Play submission/update, plan and complete:
+Android 15/16 behaviour that matters here:
 
-- `compileSdk` 36 (or the current supported SDK required by the toolchain).
-- `targetSdk` 36.
-- Review Android 16 behavior changes and permission changes.
-- Update Gradle/AGP/Kotlin only as required by the selected compile SDK; avoid unrelated upgrades.
-- Check release build, target API policy and Play Console declarations before release.
+- Edge-to-edge cannot be opted out of at target 36. `MainActivity` calls `enableEdgeToEdge()`; insets need a phone check.
+- A `BOOT_COMPLETED` receiver may not start a `mediaPlayback` service (target 35+). `specialUse` is not on that list.
+- Audio focus is granted only to the top app or to an app running a foreground service (target 35+).
+- WorkManager jobs get a runtime quota that depends on the standby bucket (Android 16). Content sync is deferrable, so this is acceptable.
 
-Official source: https://developer.android.com/google/play/requirements/target-sdk
+Sources: https://developer.android.com/google/play/requirements/target-sdk ·
+https://developer.android.com/about/versions/15/behavior-changes-15 ·
+https://developer.android.com/about/versions/16/behavior-changes-16 ·
+https://developer.android.com/about/versions/16/behavior-changes-all
 
 ## 2. Data safety and public privacy policy
 
@@ -69,44 +118,29 @@ Official sources:
 
 ## 5. Exact alarm permissions
 
-The manifest currently declares both:
-- `SCHEDULE_EXACT_ALARM`
-- `USE_EXACT_ALARM`
+Only `SCHEDULE_EXACT_ALARM` is declared. `USE_EXACT_ALARM` is **not** declared and must not be: Play limits it to
+alarm, timer and calendar apps. Every scheduler checks `canScheduleExactAlarms()` and otherwise uses
+`setAndAllowWhileIdle`. When the user revokes access the system stops the app and cancels its exact alarms;
+they are re-armed as inexact alarms the next time the app process starts (opening the app, boot, or update).
 
-Review this before Play release.
+Sources: https://support.google.com/googleplay/android-developer/answer/16558241 ·
+https://developer.android.com/develop/background-work/services/alarms
 
-`USE_EXACT_ALARM` is highly restricted. Google Play describes acceptable cases such as dedicated alarm/timer apps or calendar apps with event notifications. It should not be kept merely because the app sends general reminders. For other eligible user-facing use cases, evaluate `SCHEDULE_EXACT_ALARM`, which requires user-granted special app access on supported Android versions.
+## 6. Accessibility, Usage Access, overlay and foreground services
 
-Do not request exact-alarm special access immediately on first launch without explaining the precise user-facing feature. If the user denies it, provide an inexact fallback and explain timing limits.
+See the inventory in section 0. Rules that apply if the Protected Day stack ships:
 
-Official sources:
-- https://support.google.com/googleplay/android-developer/answer/16558241
-- https://developer.android.com/about/versions/14/changes/schedule-exact-alarms
-- https://developer.android.com/develop/background-work/services/alarms
+- The app is not an accessibility tool, so `isAccessibilityTool` stays off. Play then requires an in-app prominent
+  disclosure, affirmative consent and a Permissions Declaration Form.
+- `specialUse` is reviewed by Play. `focus_session` and `protected_day_restriction` each need a declaration and
+  a short video showing the user starting the feature.
+- Foreground services must be user-perceptible, stoppable and started for a user-facing reason.
+- Never use Accessibility or Usage Access data for advertising, profiling or tracking.
 
-## 6. Accessibility, UsageStats, overlay and app restrictions
-
-The inspected manifest declares or configures:
-- `PACKAGE_USAGE_STATS`
-- `SYSTEM_ALERT_WINDOW`
-- an `AccessibilityService`
-- `FOREGROUND_SERVICE_SPECIAL_USE`
-- `specialUse` foreground services for restriction/focus behavior
-
-The user removed Protected Day from the V1 visible experience. The app must review whether these components still run or are necessary.
-
-Before shipping:
-- Remove permissions/services that are not needed by the approved V1.
-- Do not leave background app monitoring running solely because the service exists.
-- If a future feature needs Usage Access, overlay or Accessibility, provide a dedicated clear disclosure, user action and opt-out.
-- Accessibility API is not a general automation or app-control shortcut. It is restricted and requires declaration/review; uses must comply with Play's Accessibility policy.
-- A foreground service must serve a valid, user-beneficial, core use case, be user-perceptible, stoppable and use the correct declared type. `specialUse` needs careful policy justification and declaration.
-- Do not use Accessibility or UsageStats data for advertising, profiling or undisclosed tracking.
-
-Official sources:
-- https://support.google.com/googleplay/android-developer/answer/10964491
-- https://support.google.com/googleplay/android-developer/answer/18265346
-- https://support.google.com/googleplay/android-developer/answer/16558241
+Sources: https://support.google.com/googleplay/android-developer/answer/10964491 ·
+https://support.google.com/googleplay/android-developer/answer/13392821 ·
+https://developer.android.com/develop/background-work/services/fgs/service-types ·
+https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
 
 ## 7. Media, photos and user-provided videos
 
@@ -131,14 +165,14 @@ If future versions allow users to post public content, comments or uploads, add 
 
 ## 10. Store readiness checklist
 
-- [ ] Target API at least 36 for new app/update submissions after 2026-08-31.
+- [x] Target API 36.
 - [ ] App title, short description, full description and screenshots match actual V1 features.
 - [ ] Privacy policy public URL works and reflects actual behavior.
 - [ ] Data safety form matches code, SDKs and all release variants.
 - [ ] All runtime/special permissions have a core purpose and in-app explanation.
-- [ ] `USE_EXACT_ALARM` reviewed and removed unless the app genuinely qualifies.
-- [ ] Accessibility/UsageStats/overlay/special-use FGS reviewed and declared only if still necessary.
-- [ ] Notification prompt is contextual; app remains usable if denied.
+- [x] `USE_EXACT_ALARM` is not declared.
+- [ ] Accessibility/UsageStats/overlay/special-use FGS: reviewed 2026-12-17; owner decision on Protected Day pending (section 0).
+- [x] Notification prompt is contextual in code; app remains usable if denied (phone check pending).
 - [ ] No fake/unsupported religious attribution or claims.
 - [ ] Quran/hadith/adhkar sources and licenses are documented.
 - [ ] Third-party media rights verified.
@@ -148,3 +182,5 @@ If future versions allow users to post public content, comments or uploads, add 
 ## 11. Do not treat this file as a generated privacy policy
 
 A privacy policy must be written only after inspecting the exact shipped app behavior and SDK list. It needs the actual developer/controller contact, categories of data, purposes, processors, retention, security, deletion and jurisdiction-specific notices. Do not invent a developer legal entity, address or contact email.
+
+Drafts prepared for the owner: `docs/PRIVACY_POLICY_DRAFT.md` and `docs/DATA_SAFETY_INVENTORY.md`. Neither is published or legally reviewed.

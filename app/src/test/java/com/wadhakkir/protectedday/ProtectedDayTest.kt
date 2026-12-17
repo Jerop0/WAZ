@@ -145,4 +145,20 @@ class ProtectedDayTest {
         val essay = next.commitments.first { it.id == "essay" }
         assertEquals(12, essay.progress) // state preserved, not reset
     }
+
+    @Test
+    fun detectorRunsOnlyWhileItCanActuallyHelp() {
+        val restricting = plan(req("quran", CommitmentKind.QURAN, target = 2))
+        val apps = setOf("com.example.social")
+        assertTrue(ProtectedDay.shouldRunDetector(restricting, apps, usageAccessGranted = true, nowMinute = 600))
+        // No chosen apps, no Usage Access, no plan, inactive or released: no background detection.
+        assertFalse(ProtectedDay.shouldRunDetector(restricting, emptySet(), usageAccessGranted = true, nowMinute = 600))
+        assertFalse(ProtectedDay.shouldRunDetector(restricting, apps, usageAccessGranted = false, nowMinute = 600))
+        assertFalse(ProtectedDay.shouldRunDetector(null, apps, usageAccessGranted = true, nowMinute = 600))
+        assertFalse(ProtectedDay.shouldRunDetector(restricting.copy(active = false), apps, usageAccessGranted = true, nowMinute = 600))
+        val done = ProtectedDay.setProgress(restricting, "quran", 2, nowMinute = 600)
+        assertFalse(ProtectedDay.shouldRunDetector(done, apps, usageAccessGranted = true, nowMinute = 601))
+        val exit = restricting.copy(emergencyUntilMinute = 630)
+        assertFalse(ProtectedDay.shouldRunDetector(exit, apps, usageAccessGranted = true, nowMinute = 600))
+    }
 }

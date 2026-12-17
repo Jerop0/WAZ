@@ -91,9 +91,10 @@ class PrayerRepository(
                 ishaMinute = times[PrayerName.ISHA],
                 city = location.cityAr,
                 country = location.countryAr,
-                // Keep the device fix only in the backup-excluded preferences, not in daily history.
-                latitude = if (location.fromDevice) null else location.lat,
-                longitude = if (location.fromDevice) null else location.lon,
+                // Coordinates (device fix or chosen city) live only in the backup-excluded
+                // preferences, never in the daily history, which Android may back up.
+                latitude = null,
+                longitude = null,
                 method = location.method,
                 updatedAtMs = clock(),
             ),

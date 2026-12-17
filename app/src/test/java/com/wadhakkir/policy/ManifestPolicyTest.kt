@@ -1,0 +1,104 @@
+package com.wadhakkir.policy
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * Keeps the source manifest in step with the permission inventory in
+ * docs/GOOGLE_PLAY_ANDROID_POLICY.md. Adding a permission, exporting a component or widening the
+ * accessibility service must be a deliberate change here AND in that document.
+ */
+class ManifestPolicyTest {
+
+    private fun xml(path: String): Element {
+        val file = listOf(File(path), File("app/$path")).first { it.isFile }
+        return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+    }
+
+    private fun Element.all(tag: String): List<Element> =
+        getElementsByTagName(tag).let { n -> (0 until n.length).map { n.item(it) as Element } }
+
+    private fun Element.a(name: String): String = getAttribute("android:$name")
+
+    private val manifest = xml("src/main/AndroidManifest.xml")
+
+    @Test
+    fun declaredPermissionsMatchTheInventory() {
+        val declared = manifest.all("uses-permission").map { it.a("name").removePrefix("android.permission.") }.toSet()
+        assertEquals(INVENTORY, declared)
+    }
+
+    @Test
+    fun restrictedPermissionsAreNeverDeclared() {
+        val declared = manifest.all("uses-permission").map { it.a("name").removePrefix("android.permission.") }
+        val forbidden = listOf(
+            "USE_EXACT_ALARM", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "QUERY_ALL_PACKAGES",
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO",
+        )
+        forbidden.forEach { assertFalse("$it must not be declared", it in declared) }
+    }
+
+    @Test
+    fun onlyTheLauncherAndTheSystemBoundServiceAreExported() {
+        val exported = listOf("activity", "service", "receiver", "provider")
+            .flatMap { manifest.all(it) }
+            .filter { it.a("exported") == "true" }
+        assertEquals(
+            setOf(".MainActivity", ".feature.protectedday.platform.ProtectedDayAccessibilityService"),
+            exported.map { it.a("name") }.toSet(),
+        )
+        val accessibility = exported.first { it.a("name").endsWith("AccessibilityService") }
+        assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", accessibility.a("permission"))
+    }
+
+    @Test
+    fun everyForegroundServiceDeclaresItsTypeAndPermission() {
+        val typed = manifest.all("service").filter { it.a("foregroundServiceType").isNotEmpty() }
+        assertEquals(FOREGROUND_SERVICES, typed.associate { it.a("name").substringAfterLast('.') to it.a("foregroundServiceType") })
+        typed.filter { it.a("foregroundServiceType") == "specialUse" }.forEach { service ->
+            val subtype = service.all("property").map { it.a("name") }
+            assertTrue(service.a("name"), "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in subtype)
+        }
+    }
+
+    @Test
+    fun accessibilityServiceCannotReadWindowContent() {
+        val config = xml("src/main/res/xml/protected_day_accessibility_service_config.xml")
+        assertEquals("false", config.a("canRetrieveWindowContent"))
+        assertEquals("typeWindowStateChanged", config.a("accessibilityEventTypes"))
+        listOf("canTakeScreenshot", "canRequestFilterKeyEvents", "canPerformGestures", "isAccessibilityTool").forEach {
+            assertFalse("$it must stay off", config.a(it) == "true")
+        }
+    }
+
+    @Test
+    fun prayerLocationIsExcludedFromEveryBackupPath() {
+        val application = manifest.all("application").single()
+        assertEquals("@xml/waz_backup", application.a("fullBackupContent"))
+        assertEquals("@xml/waz_extraction", application.a("dataExtractionRules"))
+
+        val path = "datastore/prayer_location_prefs.preferences_pb"
+        fun excludes(e: Element) = e.all("exclude").any { it.getAttribute("domain") == "file" && it.getAttribute("path") == path }
+        assertTrue(excludes(xml("src/main/res/xml/waz_backup.xml")))
+        val extraction = xml("src/main/res/xml/waz_extraction.xml")
+        assertTrue(excludes(extraction.all("cloud-backup").single()))
+        assertTrue(excludes(extraction.all("device-transfer").single()))
+    }
+
+    private companion object {
+        val INVENTORY = setOf(
+            "POST_NOTIFICATIONS", "INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_NETWORK_STATE",
+            "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "PACKAGE_USAGE_STATS",
+            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "SYSTEM_ALERT_WINDOW",
+        )
+        val FOREGROUND_SERVICES = mapOf(
+            "RestrictionService" to "specialUse",
+            "FocusForegroundService" to "specialUse",
+        )
+    }
+}

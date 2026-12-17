@@ -35,7 +35,8 @@ class ProtectedDaySystemReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
                 val plan = repo.getOrCreateSnapshot(repo.todayEpochDay())
-                settingsRepo.settings.first()
+                val settings = settingsRepo.settings.first()
+                val detectorNeeded = container.protectedDayRestrictionManager.shouldRunDetector(plan, settings)
                 val nowMinute = LocalTime.now().hour * 60 + LocalTime.now().minute
 
                 when (action) {
@@ -44,19 +45,14 @@ class ProtectedDaySystemReceiver : BroadcastReceiver() {
                     Intent.ACTION_TIMEZONE_CHANGED,
                     Intent.ACTION_TIME_CHANGED,
                     -> {
-                        if (ProtectedDay.isRestricting(plan, nowMinute)) {
-                            RestrictionService.start(context)
-                        } else {
-                            reminderManager.cancel()
-                        }
+                        if (detectorNeeded) RestrictionService.start(context)
+                        if (!ProtectedDay.isRestricting(plan, nowMinute)) reminderManager.cancel()
                     }
 
                     android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                         // Nothing to reschedule here (unlock reminders are event-driven), but we
                         // ensure the service state matches the current gate.
-                        if (ProtectedDay.isRestricting(plan, nowMinute)) {
-                            RestrictionService.start(context)
-                        }
+                        if (detectorNeeded) RestrictionService.start(context)
                     }
                 }
             } finally {

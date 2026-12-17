@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
@@ -50,18 +51,16 @@ class FocusForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(
+        // ServiceCompat picks the right overload: the three-argument one does not exist before API 29.
+        ServiceCompat.startForeground(
+            this,
             NOTIFICATION_ID,
             buildNotification(
                 title = "جلسة تركيز",
                 content = "جارٍ التجهيز…",
                 paused = false,
             ),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            } else {
-                0
-            },
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
         observeSession()
         return START_STICKY

@@ -237,7 +237,7 @@ private fun LocationCard(location: PrayerLocation, onPickCity: () -> Unit, onLoc
             if (context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) locate()
             else launcher.launch(permission)
         }, enabled = !busy) { Text(if (busy) "جارٍ تحديد الموقع…" else "استخدام موقعي التقريبي مرة واحدة") }
-        Text("تُحفظ الإحداثيات على الجهاز لحساب المواقيت. حدّثها عند السفر.", style = MaterialTheme.typography.bodySmall)
+        Text("يُقرأ موقعك التقريبي مرة واحدة عند الضغط فقط، ويُحفظ على جهازك لحساب المواقيت ولا يُرسل إلى أي خادم. يمكنك اختيار المدينة بدلًا منه، وسحب الإذن من إعدادات النظام. حدّثه عند السفر.", style = MaterialTheme.typography.bodySmall)
         if (problem) Text("تعذّر تحديد الموقع. اختر مدينتك أو فعّل الموقع وحاول مجددًا.")
     }
 }

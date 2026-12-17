@@ -153,8 +153,8 @@ fun TodayScreen(
 
 /**
  * First-launch setup for the three SEPARATE capabilities reminders rely on:
- *  A. notification permission (essential) - requested immediately through the Activity Result API,
- *     verified afterwards, never re-requested automatically;
+ *  A. notification permission (essential) - requested only when the user taps the button under this
+ *     explanation, verified afterwards, never requested automatically;
  *  B. floating reminder card (optional special access, granted only in system settings);
  *  C. background operation / battery (optional reliability, user-controlled system setting).
  * Every row shows the real state, re-read on resume. Declining optional rows never blocks the app.
@@ -180,18 +180,6 @@ private fun NotificationWelcomeCard(
         // Verify the real state instead of trusting the callback boolean (the app-level switch also counts).
         notificationsOn = NotificationAccess.areNotificationsEnabled(context)
         if (notificationsOn) viewModel.enableRemindersFromWelcome()
-    }
-
-    LaunchedEffect(permissionAlreadyAsked) {
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !NotificationAccess.hasRuntimePermission(context) &&
-            !permissionAlreadyAsked && !promptLaunched
-        ) {
-            promptLaunched = true
-            viewModel.markNotificationPermissionAsked()
-            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     val owner = LocalLifecycleOwner.current

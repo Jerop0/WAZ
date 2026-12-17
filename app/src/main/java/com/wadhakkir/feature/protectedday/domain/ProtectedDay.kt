@@ -111,6 +111,18 @@ object ProtectedDay {
         return !isReleased(plan)
     }
 
+    /**
+     * Should the foreground detection service run at all? Only while it can do something for the
+     * user: today's gate is restricting, at least one app was chosen to be restricted, and Usage
+     * Access is granted. Otherwise no background app detection may stay alive.
+     */
+    fun shouldRunDetector(
+        plan: ProtectedDayPlan?,
+        restrictedPackages: Set<String>,
+        usageAccessGranted: Boolean,
+        nowMinute: Int,
+    ): Boolean = plan != null && usageAccessGranted && restrictedPackages.isNotEmpty() && isRestricting(plan, nowMinute)
+
     fun status(plan: ProtectedDayPlan, nowMinute: Int): ProtectedStatus = ProtectedStatus(
         active = plan.active,
         released = isReleased(plan),

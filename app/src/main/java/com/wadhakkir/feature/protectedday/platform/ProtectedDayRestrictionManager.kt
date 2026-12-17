@@ -99,6 +99,17 @@ class ProtectedDayRestrictionManager(
         return ProtectedDay.isRestricting(plan, nowMinute)
     }
 
+    /** Whether the foreground detection service has anything to do for [plan] right now. */
+    fun shouldRunDetector(plan: ProtectedDayPlan?, settings: ProtectedDaySettings): Boolean {
+        val now = LocalTime.now()
+        return ProtectedDay.shouldRunDetector(
+            plan = plan,
+            restrictedPackages = settings.restrictedPackages,
+            usageAccessGranted = detector.hasAccess(),
+            nowMinute = now.hour * 60 + now.minute,
+        )
+    }
+
     /** Emergency exit: suspend restriction until [untilMinute]. null disables the exit. */
     fun requestEmergencyExit(untilMinute: Int?) {
         scope.launch {

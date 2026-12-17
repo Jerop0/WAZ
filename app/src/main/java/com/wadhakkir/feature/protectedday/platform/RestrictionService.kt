@@ -10,20 +10,35 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Foreground service that keeps the UsageStats-based detector alive while Protected Day
- * is active. It is started/stopped by the app and receivers when today's gate status changes.
+ * is active. Receivers start it only when `ProtectedDay.shouldRunDetector` holds, and it stops itself
+ * within a minute once that is no longer true (released, emergency exit, access revoked).
  *
  * A persistent notification is shown so the user knows restriction is active. The
  * notification is *not* a marketing channel — it is low-interruption and provides a
  * quick path back to the app.
  */
 class RestrictionService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var watchJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,25 +48,46 @@ class RestrictionService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        manager()?.startUsageStatsPolling()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createChannel()
-        startForeground(
+        // ServiceCompat picks the right overload: the three-argument one does not exist before API 29.
+        ServiceCompat.startForeground(
+            this,
             NOTIFICATION_ID,
             buildNotification(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            } else {
-                0
-            },
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
-        manager()?.startUsageStatsPolling()
+        val manager = manager()
+        if (manager == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        manager.startUsageStatsPolling()
+        watchGate(manager)
         return START_STICKY
     }
 
+    /** Stops the service by itself as soon as it has nothing left to do for the user. */
+    private fun watchGate(manager: ProtectedDayRestrictionManager) {
+        val container = (application as? WaDhakkirApp)?.container ?: return
+        watchJob?.cancel()
+        watchJob = scope.launch {
+            while (true) {
+                val repository = container.protectedDayRepository
+                val plan = repository.getOrCreateSnapshot(repository.todayEpochDay())
+                if (!manager.shouldRunDetector(plan, container.appSelectionRepository.settings.first())) {
+                    stopSelf()
+                    return@launch
+                }
+                delay(GATE_CHECK_MS)
+            }
+        }
+    }
+
     override fun onDestroy() {
+        scope.cancel()
         manager()?.stopUsageStatsPolling()
         super.onDestroy()
     }
@@ -92,13 +128,14 @@ class RestrictionService : Service() {
     companion object {
         private const val CHANNEL_ID = "protected_day_service"
         private const val NOTIFICATION_ID = 101
+        private const val GATE_CHECK_MS = 60_000L
 
         fun start(context: Context) {
-            val intent = Intent(context, RestrictionService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, RestrictionService::class.java))
+            } catch (e: IllegalStateException) {
+                // Android 12+ may refuse a background start; protection resumes on the next allowed start.
+                Log.w("WaRestriction", "foreground start refused: ${e.javaClass.simpleName}")
             }
         }
 

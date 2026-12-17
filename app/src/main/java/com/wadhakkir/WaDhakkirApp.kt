@@ -16,7 +16,6 @@ import com.wadhakkir.feature.azkar.data.AdhkarDependencies
 import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.prayer.data.PrayerDependencies
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
-import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
 import com.wadhakkir.feature.reminder.data.ReminderDependencies
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 
@@ -76,7 +75,8 @@ class WaDhakkirApp : Application() {
         ReminderDependencies.presenter = container.reminderPresenter
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.
         com.wadhakkir.feature.content.sync.ContentSyncScheduler.schedulePeriodic(this)
-        ProtectedDayRestrictionManager(this, container.protectedDayRepository)
+        // The one shared instance: the service, the accessibility detector and the blocking screen read it.
+        container.protectedDayRestrictionManager
             .startMonitoring(container.appSelectionRepository.settings)
 
         PrayerNotifier(this).ensureChannel()
