@@ -25,14 +25,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * V1 اليوم. Shows (in order): greeting + Gregorian + Hijri, آية اليوم, حديث اليوم,
- * غايتنا كلنا (static), تذكير اليوم (rotating from the 100 editorial sentences), and
- * حاسب نفسك (5 prayers + 5 worship items). Prayer/worship state is only ever set by
+ * V1 اليوم, below the worship cards ([TodayWorshipViewModel]): آية اليوم, حديث اليوم,
+ * غايتنا كلنا (static), تذكير اليوم (rotating from the Hereafter half of the 100 editorial
+ * sentences), and حاسب نفسك (5 worship items; the 5 prayers are on the prayer card). Prayer/worship state is only ever set by
  * explicit user action. The daily ayah/hadith/reminder are deterministic per local day.
  */
 data class TodayState(
@@ -51,12 +53,13 @@ data class TodayState(
     val notificationPermissionAsked: Boolean = false,
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class TodayViewModel(
     private val content: ContentRepository,
     private val prayerRepository: PrayerRepository,
     private val accountabilityRepository: AccountabilityRepository,
     private val hadithRepository: HadithRepository,
-    settings: Flow<AppSettings>,
+    private val settings: Flow<AppSettings>,
     private val appPrefs: AppPrefs,
     private val notificationCoordinator: NotificationCoordinator,
 ) : ViewModel() {
@@ -65,22 +68,24 @@ class TodayViewModel(
     val message: StateFlow<String?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
 
-    private val today = WaDates.todayEpochDay()
-    private val hadith = MutableStateFlow<HadithEntity?>(null)
-
-    init {
-        viewModelScope.launch { hadith.value = runCatching { hadithRepository.hadithForDay(today) }.getOrNull() }
+    private fun hadithOf(today: Long): Flow<HadithEntity?> = flow {
+        emit(null)
+        emit(runCatching { hadithRepository.hadithForDay(today) }.getOrNull())
     }
 
-    val state: StateFlow<TodayState> = combine(
+    val state: StateFlow<TodayState> = localDay().flatMapLatest { today -> observe(today) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+
+    private fun observe(today: Long): Flow<TodayState> = combine(
         content.observeSavedRefs(),
         prayerRepository.observeToday(today),
         accountabilityRepository.observeToday(today),
         settings,
-        hadith,
+        hadithOf(today),
     ) { savedRefs, prayerRow, accountability, s, dailyHadith ->
         val ayah = DailyContent.ayahFor(today)
-        val reminder = SentenceCatalog.all[Math.floorMod(today, SentenceCatalog.all.size.toLong()).toInt()]
+        // The intention has its own card, so this one always speaks of the Hereafter.
+        val reminder = HEREAFTER_PROMPTS[Math.floorMod(today, HEREAFTER_PROMPTS.size.toLong()).toInt()]
         TodayState(
             loading = false,
             nowMs = System.currentTimeMillis(),
@@ -95,7 +100,7 @@ class TodayViewModel(
             showNotificationWelcome = !s.notificationWelcomeSeen,
             notificationPermissionAsked = s.notificationPermissionAsked,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+    }
 
     /** Dismiss the first-launch welcome without changing anything (the "لاحقًا" path). */
     fun dismissNotificationWelcome() {
@@ -134,6 +139,7 @@ class TodayViewModel(
 
     fun togglePrayer(name: PrayerName) {
         val done = name in state.value.prayerDone
+        val today = state.value.today
         viewModelScope.launch {
             runCatching { prayerRepository.setDone(today, name, !done) }
             if (!done) _message.value = "تقبّل الله"
@@ -143,7 +149,14 @@ class TodayViewModel(
     fun toggleAccountability(item: AccountabilityItem) {
         val current = state.value.accountability
         val done = current != null && current.isDone(item)
+        val today = state.value.today
         viewModelScope.launch { runCatching { accountabilityRepository.setDone(today, item, !done) } }
+    }
+
+    private companion object {
+        val HEREAFTER_PROMPTS = SentenceCatalog.all.filter {
+            it.category == com.wadhakkir.feature.reminder.domain.SentenceCategory.HEREAFTER
+        }
     }
 
     fun toggleSaveAyah() {

@@ -70,6 +70,19 @@ class RoomRepositoryTest {
     }
 
     @Test
+    fun quranTarget_carriesToTheNextDay_onRealSql() = runTest {
+        val quran = com.wadhakkir.feature.quran.data.DailyQuranRepository(db.dailyQuranDao())
+        quran.setTargets(day, pages = 5, ayahs = 0)
+        quran.addPages(day, 2)
+        quran.setTargets(day - 3, pages = 9, ayahs = 0) // an older day must not win
+        val next = quran.observeToday(day + 1).first()!!
+        assertEquals(5, next.targetPages); assertEquals(0, next.pagesRead)
+        quran.addPages(day + 1, 1)
+        assertEquals(1, quran.observeToday(day + 1).first()!!.pagesRead)
+        assertEquals(2, quran.observeToday(day).first()!!.pagesRead)
+    }
+
+    @Test
     fun task_dateAndTime_persistExactly() = runTest {
         val id = tasks.save(TaskInput(title = "read", dateEpochDay = day, startMinute = 8 * 60, endMinute = 8 * 60 + 30))
         val t = tasks.getById(id)!!

@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -67,7 +68,6 @@ import com.wadhakkir.feature.accountability.data.AccountabilityItem
 import com.wadhakkir.feature.accountability.data.isDone
 import com.wadhakkir.feature.content.data.Ayah
 import com.wadhakkir.feature.hadith.data.HadithEntity
-import com.wadhakkir.feature.prayer.domain.PrayerName
 import kotlinx.coroutines.launch
 
 /** غايتنا كلنا — the shared ultimate purpose of every Muslim. Static; never an editor, a
@@ -77,6 +77,7 @@ private const val SHARED_PURPOSE = "غايتنا كلنا الاستعداد ل�
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
+    worshipViewModel: TodayWorshipViewModel,
     onOpenSettings: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenHijriCalendar: () -> Unit,
@@ -85,8 +86,14 @@ fun TodayScreen(
     prayerLocation: kotlinx.coroutines.flow.Flow<com.wadhakkir.feature.prayer.data.PrayerLocation> = kotlinx.coroutines.flow.emptyFlow(),
     onOpenPrayer: () -> Unit = onOpenSettings,
     onOpenAlerts: () -> Unit = onOpenSettings,
+    onOpenItem: (Long) -> Unit = {},
+    onReadQuran: () -> Unit = {},
+    onOpenQuranPlan: () -> Unit = {},
+    onOpenAdhkar: (String) -> Unit = {},
+    onOpenMyWird: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val worship by worshipViewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val city by prayerLocation.collectAsStateWithLifecycle(initialValue = null)
@@ -112,17 +119,17 @@ fun TodayScreen(
     ) { padding ->
         if (state.loading) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize().padding(padding).testTag("today_list"),
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "date") { DateHeader(state.nowMs, state.hijriAdjustment, onOpenHijriCalendar) }
-            state.ayah?.let { item(key = "ayah") { AyahCard(it, state.ayahSaved, viewModel::toggleSaveAyah, onOpenQuranAt) } }
-            if (city?.isConfigured == false || city?.remindersEnabled == false) {
+            if (!worship.loading) {
+                item(key = "prayer") { PrayerTodayCard(worship, viewModel::togglePrayer, onOpenPrayer) }
+            }
+            if (city?.isConfigured == true && city?.remindersEnabled == false) {
                 item(key = "prayer_setup") {
-                    TextButton(onClick = onOpenPrayer) {
-                        Text(if (city?.isConfigured == false) "حدّد مدينتك أو موقعك لمواقيت الصلاة" else "ضبط تذكير الصلاة")
-                    }
+                    TextButton(onClick = onOpenPrayer) { Text("ضبط تذكير الصلاة") }
                 }
             }
             if (!state.showNotificationWelcome && (!status.notificationsAllowed || !status.exactAlarmAllowed ||
@@ -136,14 +143,19 @@ fun TodayScreen(
                     NotificationWelcomeCard(viewModel, state.notificationPermissionAsked)
                 }
             }
+            worship.intention?.let { prompt ->
+                item(key = "intention") { IntentionTodayCard(prompt, onOpenItem) }
+            }
+            if (!worship.loading) {
+                item(key = "wird") { WirdTodayCard(worship, onReadQuran, onOpenQuranPlan, onOpenAdhkar, onOpenMyWird) }
+            }
+            state.ayah?.let { item(key = "ayah") { AyahCard(it, state.ayahSaved, viewModel::toggleSaveAyah, onOpenQuranAt) } }
             item(key = "hadith") { HadithCard(state.hadith, onOpenHadith) }
             item(key = "purpose") { SharedPurposeCard() }
             item(key = "reminder") { ReminderCard(state.reminderText) }
             item(key = "accountability") {
                 AccountabilityCard(
-                    prayerDone = state.prayerDone,
                     accountability = state.accountability,
-                    onTogglePrayer = viewModel::togglePrayer,
                     onToggleItem = viewModel::toggleAccountability,
                 )
             }
@@ -382,21 +394,12 @@ private fun ReminderCard(text: String) {
 
 @Composable
 private fun AccountabilityCard(
-    prayerDone: Set<PrayerName>,
     accountability: com.wadhakkir.feature.accountability.data.AccountabilityEntity?,
-    onTogglePrayer: (PrayerName) -> Unit,
     onToggleItem: (AccountabilityItem) -> Unit,
 ) {
     WaCard {
         SectionHeader("حاسب نفسك")
-        Text("هل صليت الصلاة في وقتها؟", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        PrayerName.entries.forEachIndexed { i, p ->
-            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
-            CheckRow(p.labelAr, p in prayerDone) { onTogglePrayer(p) }
-        }
-        Spacer(Modifier.height(WaTheme.spacing.md))
-        SectionHeader("الأذكار والقرآن")
+        Text("الأذكار والقرآن. تسجيل الصلوات في بطاقة الصلاة أعلى الصفحة.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
         Spacer(Modifier.height(WaTheme.spacing.xs))
         AccountabilityItem.entries.forEachIndexed { i, item ->
             if (i > 0) HorizontalDivider(color = WaTheme.colors.border)

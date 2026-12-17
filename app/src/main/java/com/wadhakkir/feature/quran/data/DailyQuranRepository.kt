@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.quran.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /**
  * Repository for daily Quran reading progress.
@@ -14,14 +15,22 @@ class DailyQuranRepository(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
 
-    fun observeToday(todayEpochDay: Long): Flow<DailyQuranEntity?> = dao.observe(todayEpochDay)
+    /** Today's row, or an empty day with the user's last own target. Null when there is neither. */
+    fun observeToday(todayEpochDay: Long): Flow<DailyQuranEntity?> =
+        combine(dao.observe(todayEpochDay), dao.observeLatestBefore(todayEpochDay)) { row, previous ->
+            row ?: previous?.let { emptyDay(todayEpochDay, it) }
+        }
 
-    private suspend fun getOrCreate(epochDay: Long): DailyQuranEntity {
-        return dao.get(epochDay) ?: DailyQuranEntity(
-            dateEpochDay = epochDay,
-            updatedAtMs = clock(),
-        ).also { dao.upsert(it) }
-    }
+    private suspend fun getOrCreate(epochDay: Long): DailyQuranEntity =
+        dao.get(epochDay) ?: emptyDay(epochDay, dao.latestBefore(epochDay)).also { dao.upsert(it) }
+
+    /** The target is the user's standing choice and carries over; progress starts at zero every day. */
+    private fun emptyDay(epochDay: Long, previous: DailyQuranEntity?) = DailyQuranEntity(
+        dateEpochDay = epochDay,
+        targetPages = previous?.targetPages ?: 0,
+        targetAyahs = previous?.targetAyahs ?: 0,
+        updatedAtMs = clock(),
+    )
 
     suspend fun addPages(epochDay: Long, pages: Int) {
         val current = getOrCreate(epochDay)

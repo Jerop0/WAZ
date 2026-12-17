@@ -8,7 +8,11 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +71,15 @@ class CoreFlowsUiTest {
         if (tagExists("intro_enter")) rule.onNodeWithTag("intro_enter").performClick()
 
         step("Today") { textExists("السلام عليكم") }
+        // Worship first: the prayer card leads, with a setup action because no city is chosen yet.
+        step("prayer card leads Today") { tagExists("today_prayer") && textExists("ضبط المواقيت") }
+        rule.onNodeWithTag("today_list").performScrollToNode(hasText("وردي اليوم"))
+        rule.onNodeWithTag("today_list").performScrollToNode(hasText("تحديد الورد"))
+        rule.onNodeWithText("تحديد الورد").performClick()
+        step("the daily Quran screen opens from Today") { textExists("الهدف اليومي") }
+        rule.onNodeWithContentDescription("رجوع").performClick()
+        step("back on Today") { tagExists("today_list") }
+        rule.onNodeWithTag("today_list").performScrollToNode(hasText("آية اليوم"))
         step("daily ayah is present on Today") { textExists("آية اليوم") } // mandatory feature, on device
 
         // Posts tab: one feed («كل المنشورات (N)» chip) with search, even before content is added.

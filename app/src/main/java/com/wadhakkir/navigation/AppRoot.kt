@@ -215,8 +215,26 @@ fun AppRoot(
                             notificationCoordinator = container.notificationCoordinator,
                         )
                     }
+                    val worshipVm = rememberVm {
+                        com.wadhakkir.feature.today.TodayWorshipViewModel(
+                            prayers = prayer,
+                            location = container.prayerLocationPrefs.location,
+                            settings = settingsFlow,
+                            quran = dailyQuran,
+                            dhikr = dhikr,
+                            progress = container.adhkarProgressPrefs,
+                            azkar = container.azkarRepository,
+                            content = container.contentLibraryRepository,
+                        )
+                    }
                     TodayScreen(
                         viewModel = vm,
+                        worshipViewModel = worshipVm,
+                        onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
+                        onReadQuran = { navController.navigate(Routes.QURAN_SURAHS) },
+                        onOpenQuranPlan = { navController.navigate(Routes.DAILY_QURAN) },
+                        onOpenAdhkar = { navController.navigate(Routes.adhkarSection(it)) },
+                        onOpenMyWird = { navController.navigate(Routes.MY_WIRD) },
                         prayerLocation = container.prayerLocationPrefs.location,
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenAlerts = { navController.navigate(Routes.NOTIFICATIONS) },
