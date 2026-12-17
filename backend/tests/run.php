@@ -56,6 +56,15 @@ function test(string $name, callable $fn): void
     }
 }
 
+/** A media check that cannot run here. Allowed locally; a failure when WADHAKKIR_REQUIRE_MEDIA is set (CI). */
+function skip_media(string $why): void
+{
+    if (getenv('WADHAKKIR_REQUIRE_MEDIA')) {
+        throw new RuntimeException('media check could not run: ' . trim($why));
+    }
+    fwrite(STDOUT, $why);
+}
+
 function check($cond, string $msg = 'assertion failed'): void
 {
     if (!$cond) {
@@ -588,7 +597,7 @@ test('media metadata travels in the change feed (thumbnail + video) with verifia
     exec('ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=10 -t 1 -c:v libx264 -pix_fmt yuv420p ' . escapeshellarg($mp4), $o, $code);
     $mime = $code === 0 ? (new finfo(FILEINFO_MIME_TYPE))->file($mp4) : 'none';
     if ($mime !== 'video/mp4') {
-        fwrite(STDOUT, "       (skipping video part: finfo reports $mime)\n");
+        skip_media("       (skipping video part: finfo reports $mime)\n");
         $video = null;
     } else {
         $video = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $mp4, 'name' => 'v.mp4'], null);
@@ -1036,7 +1045,7 @@ test('chunked upload: a real video is assembled, checked, processed in the backg
     $mp4 = tempnam(sys_get_temp_dir(), 'wdk') . '.mp4';
     exec('ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=10 -t 1 -c:v libx264 -pix_fmt yuv420p ' . escapeshellarg($mp4), $o, $code);
     if ($code !== 0) {
-        fwrite(STDOUT, "       (skipped: ffmpeg unavailable)\n");
+        skip_media("       (skipped: ffmpeg unavailable)\n");
         return;
     }
     $bytes = file_get_contents($mp4);
@@ -1176,7 +1185,7 @@ test('audio attachment: server-probed duration, transcript in the feed, byte ran
     $mp3 = $base . '.mp3';
     exec('ffmpeg -v error -f lavfi -i anullsrc=r=44100:cl=mono -t 2 -metadata title=test ' . escapeshellarg($mp3) . ' 2>&1', $o, $code);
     if ($code !== 0) {
-        fwrite(STDOUT, "       (skipped: this machine cannot encode a test MP3)\n");
+        skip_media("       (skipped: this machine cannot encode a test MP3)\n");
         return;
     }
     $id = $app->media->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $mp3, 'name' => 'a.mp3'], null);

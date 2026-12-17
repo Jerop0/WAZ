@@ -23,10 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Production runs PHP 7.4 (see backend/README.md); the runner has a newer PHP. Lint every file on 7.4.
+      - name: PHP 7.4 syntax check
+        run: |
+          docker run --rm -v "$PWD/backend:/b:ro" php:7.4-cli sh -c 'set -e; find /b -name "*.php" -print0 | xargs -0 -n1 php -l > /dev/null && echo "all files parse on PHP $(php -r "echo PHP_VERSION;")"'
+
       - name: Start the runner's MySQL and create a throwaway test database
         run: |
           sudo systemctl start mysql.service
           mysql -uroot -proot -e "CREATE DATABASE wadhakkir_content_test CHARACTER SET utf8mb4; CREATE USER 'wdk_ci'@'localhost' IDENTIFIED BY 'ci-only-password'; GRANT ALL ON wadhakkir_content_test.* TO 'wdk_ci'@'localhost';"
+
+      # Video and audio checks need FFmpeg. Without it they used to be skipped silently; in CI a skip is a failure.
+      - name: Install FFmpeg for the media tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
 
       - name: Write a CI-only env file (no real secrets)
         run: |
@@ -48,4 +60,4 @@ jobs:
         run: |
           php -v
           WADHAKKIR_ENV="$RUNNER_TEMP/wdk/.env" php backend/bin/migrate.php
-          WADHAKKIR_ENV="$RUNNER_TEMP/wdk/.env" WADHAKKIR_TEST_ENV="$RUNNER_TEMP/wdk/.env" php backend/tests/run.php
+          WADHAKKIR_ENV="$RUNNER_TEMP/wdk/.env" WADHAKKIR_TEST_ENV="$RUNNER_TEMP/wdk/.env" WADHAKKIR_REQUIRE_MEDIA=1 php backend/tests/run.php
