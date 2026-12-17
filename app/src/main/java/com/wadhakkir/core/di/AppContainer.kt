@@ -202,6 +202,14 @@ class AppContainer(context: Context) {
         isConnected = { isConnectedNetwork(context.applicationContext) },
     )
 
+    val fastingRepository: com.wadhakkir.feature.fasting.data.FastingRepository =
+        com.wadhakkir.feature.fasting.data.FastingRepository(
+            context, com.wadhakkir.feature.fasting.data.FastingPrefs(context), ramadanRepository,
+        ) { appPrefs.settings.first().hijriAdjustment }
+
+    val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler =
+        com.wadhakkir.feature.fasting.data.FastingReminderScheduler(context, fastingRepository, prayerRepository, prayerLocationPrefs)
+
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,
         appPrefs = appPrefs,
@@ -211,6 +219,7 @@ class AppContainer(context: Context) {
         prayerScheduler = prayerReminderScheduler,
         adhkarScheduler = adhkarReminderScheduler,
         adhanScheduler = adhanScheduler,
+        fastingScheduler = fastingScheduler,
     )
 
     /** True only with a validated internet connection: no transfer is ever attempted offline. */

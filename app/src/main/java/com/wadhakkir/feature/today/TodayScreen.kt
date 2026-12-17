@@ -78,6 +78,7 @@ private const val SHARED_PURPOSE = "غايتنا كلنا الاستعداد ل�
 fun TodayScreen(
     viewModel: TodayViewModel,
     worshipViewModel: TodayWorshipViewModel,
+    fastingViewModel: com.wadhakkir.feature.fasting.ui.FastingCardViewModel? = null,
     onOpenSettings: () -> Unit,
     onOpenMore: () -> Unit,
     onOpenHijriCalendar: () -> Unit,
@@ -91,9 +92,11 @@ fun TodayScreen(
     onOpenQuranPlan: () -> Unit = {},
     onOpenAdhkar: (String) -> Unit = {},
     onOpenMyWird: () -> Unit = {},
+    onOpenFasting: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val worship by worshipViewModel.state.collectAsStateWithLifecycle()
+    val fastingCard = fastingViewModel?.card?.collectAsStateWithLifecycle()?.value
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val city by prayerLocation.collectAsStateWithLifecycle(initialValue = null)
@@ -145,6 +148,17 @@ fun TodayScreen(
             }
             worship.intention?.let { prompt ->
                 item(key = "intention") { IntentionTodayCard(prompt, onOpenItem) }
+            }
+            if (fastingCard != null && fastingViewModel != null) {
+                item(key = "fasting") {
+                    com.wadhakkir.feature.fasting.ui.FastingTodayCard(
+                        card = fastingCard,
+                        onIntend = { fastingViewModel.answer(it, true) },
+                        onNotNow = { fastingCard.askFor?.let { d -> fastingViewModel.answer(d, false) } ?: fastingViewModel.notToday() },
+                        onRemindMe = fastingViewModel::remindMe,
+                        onOpenGuide = onOpenFasting,
+                    )
+                }
             }
             if (!worship.loading) {
                 item(key = "wird") { WirdTodayCard(worship, onReadQuran, onOpenQuranPlan, onOpenAdhkar, onOpenMyWird) }

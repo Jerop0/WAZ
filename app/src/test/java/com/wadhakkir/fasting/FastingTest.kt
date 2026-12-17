@@ -1,0 +1,161 @@
+package com.wadhakkir.fasting
+
+import com.wadhakkir.feature.fasting.domain.DayTimes
+import com.wadhakkir.feature.fasting.domain.FastingAlertKind
+import com.wadhakkir.feature.fasting.domain.FastingAnswers
+import com.wadhakkir.feature.fasting.domain.FastingCalendar
+import com.wadhakkir.feature.fasting.domain.FastingDay
+import com.wadhakkir.feature.fasting.domain.FastingMessages
+import com.wadhakkir.feature.fasting.domain.FastingOccasion
+import com.wadhakkir.feature.fasting.domain.FastingPlan
+import com.wadhakkir.feature.fasting.domain.FastingSettings
+import com.wadhakkir.feature.fasting.domain.HijriDay
+import com.wadhakkir.feature.fasting.domain.NoFastReason
+import com.wadhakkir.feature.fasting.domain.OccasionGroup
+import com.wadhakkir.feature.fasting.ui.FastingCardRule
+import com.wadhakkir.feature.ramadan.domain.RamadanSeason
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+
+class FastingTest {
+    private val zone = ZoneId.of("Africa/Cairo")
+    private val monday = LocalDate.of(2026, 12, 21)
+    private fun day(date: LocalDate, m: Int, d: Int, y: Int = 1448, seasons: List<RamadanSeason> = emptyList()) =
+        FastingCalendar.day(date, HijriDay(y, m, d), seasons)
+
+    @Test
+    fun mondaysAndThursdaysButNotOtherWeekdays() {
+        assertEquals(listOf(FastingOccasion.MONDAY), day(monday, 6, 2).occasions)
+        assertEquals(listOf(FastingOccasion.THURSDAY), day(monday.plusDays(3), 6, 5).occasions)
+        assertTrue(day(monday.plusDays(4), 6, 6).occasions.isEmpty()) // Friday is never suggested on its own
+    }
+
+    @Test
+    fun whiteDaysAndOverlapsStayOneDay() {
+        val d = day(monday, 6, 14)
+        assertEquals(listOf(FastingOccasion.MONDAY, FastingOccasion.WHITE_DAY), d.occasions)
+        val text = FastingMessages.eve(d.occasions, shaban = false)
+        assertTrue(text.contains("الأيام البيض") && text.contains("الاثنين"))
+        assertTrue("one message for the day", text.count { it == '؟' } <= 1)
+    }
+
+    @Test
+    fun yearlyOccasions() {
+        assertEquals(listOf(FastingOccasion.ARAFAH), day(monday.plusDays(1), 12, 9).occasions)
+        assertEquals(listOf(FastingOccasion.TASUA), day(monday.plusDays(1), 1, 9).occasions)
+        assertEquals(listOf(FastingOccasion.ASHURA), day(monday.plusDays(1), 1, 10).occasions)
+        assertEquals(listOf(FastingOccasion.DHUL_HIJJAH), day(monday.plusDays(1), 12, 3).occasions)
+        assertEquals(listOf(FastingOccasion.SHAWWAL), day(monday.plusDays(1), 10, 2).occasions)
+    }
+
+    @Test
+    fun eidTashreeqAndRamadanAreNeverSuggested() {
+        assertEquals(NoFastReason.EID, day(monday, 10, 1).noFast)
+        assertEquals(NoFastReason.EID, day(monday, 12, 10).noFast)
+        listOf(11, 12, 13).forEach { assertEquals(NoFastReason.TASHREEQ, day(monday, 12, it).noFast) }
+        assertTrue(day(monday, 12, 13).occasions.isEmpty()) // a white day that is also Tashreeq
+        assertEquals(NoFastReason.RAMADAN, day(monday, 9, 14).noFast)
+        assertFalse(day(monday, 9, 14).suggested)
+    }
+
+    @Test
+    fun theRegionsRamadanDatesWinOverTheCalculatedMonth() {
+        val start = LocalDate.of(2027, 2, 8)
+        val season = RamadanSeason(1448, start, LocalDate.of(2027, 3, 9), confirmed = false)
+        // The calculation still says Sha'ban 30, but the region starts Ramadan that day.
+        assertEquals(NoFastReason.RAMADAN, day(start, 8, 30, seasons = listOf(season)).noFast)
+        assertEquals(NoFastReason.BEFORE_RAMADAN, day(start.minusDays(1), 8, 29, seasons = listOf(season)).noFast)
+        assertEquals(NoFastReason.BEFORE_RAMADAN, day(start.minusDays(2), 8, 28, seasons = listOf(season)).noFast)
+        // The region's Eid is the day after its announced end, even if the calculation is a day off.
+        assertEquals(NoFastReason.EID, day(LocalDate.of(2027, 3, 10), 9, 30, seasons = listOf(season)).noFast)
+        // A Monday in Sha'ban, well before Ramadan, is suggested and mentions Sha'ban.
+        val shaban = day(LocalDate.of(2027, 1, 25), 8, 16, seasons = listOf(season))
+        assertTrue(shaban.suggested && shaban.inShaban)
+    }
+
+    @Test
+    fun aHijriAdjustmentMovesTheWhiteDays() {
+        // The same date is the 12th with one adjustment and the 13th with another.
+        assertFalse(day(monday.plusDays(1), 6, 12).suggested)
+        assertTrue(day(monday.plusDays(1), 6, 13).suggested)
+    }
+
+    @Test
+    fun switchedOffGroupsAreNotOffered() {
+        val d = day(monday, 6, 14)
+        assertEquals(listOf(FastingOccasion.WHITE_DAY), FastingCalendar.wanted(d, setOf(OccasionGroup.MONTHLY)))
+        assertTrue(FastingCalendar.wanted(d, emptySet()).isEmpty())
+    }
+
+    private val noTimes: (LocalDate) -> DayTimes? = { null }
+    private fun cal(map: Map<LocalDate, FastingDay>): (LocalDate) -> FastingDay = { map[it] ?: FastingCalendar.day(it, HijriDay(1448, 6, 20), emptyList()) }
+    private fun at(date: LocalDate, h: Int, m: Int) = date.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+
+    @Test
+    fun theEveningBeforeAsksAndAnAnswerStopsTheQuestion() {
+        val sunday = monday.minusDays(1)
+        val next = FastingPlan.next(at(sunday, 12, 0), zone, FastingSettings(), FastingAnswers(), cal(emptyMap()), noTimes)!!
+        assertEquals(FastingAlertKind.EVE to monday, next.kind to next.date)
+        assertEquals(at(sunday, 21, 30), next.atMs)
+        val declined = FastingPlan.next(at(sunday, 12, 0), zone, FastingSettings(), FastingAnswers(declined = setOf(monday.toEpochDay())), cal(emptyMap()), noTimes)!!
+        assertTrue(declined.date != monday)
+    }
+
+    @Test
+    fun onlyAnIntendedDayGetsDaytimeReminders() {
+        val times: (LocalDate) -> DayTimes? = { DayTimes(fajr = 300, dhuhr = 720, maghrib = 1020, isha = 1100) }
+        val intended = FastingAnswers(intended = setOf(monday.toEpochDay()))
+        val kinds = generateSequence(FastingPlan.next(at(monday, 0, 0), zone, FastingSettings(beforeFajr = true), intended, cal(emptyMap()), times)) {
+            FastingPlan.next(it.atMs, zone, FastingSettings(beforeFajr = true), intended, cal(emptyMap()), times)
+        }.takeWhile { it.date == monday }.map { it.kind }.toList()
+        assertEquals(listOf(FastingAlertKind.BEFORE_FAJR, FastingAlertKind.MIDDAY, FastingAlertKind.BEFORE_MAGHRIB), kinds)
+        // Without an answer there is no daytime reminder, and before-Fajr follows its own switch.
+        val unanswered = FastingPlan.next(at(monday, 0, 0), zone, FastingSettings(), FastingAnswers(), cal(emptyMap()), times)!!
+        assertTrue(unanswered.kind == FastingAlertKind.EVE)
+        val noFajr = FastingPlan.next(at(monday, 0, 0), zone, FastingSettings(), intended, cal(emptyMap()), times)!!
+        assertEquals(FastingAlertKind.MIDDAY, noFajr.kind)
+    }
+
+    @Test
+    fun disabledMeansNothingAndStaleAlertsAreDropped() {
+        assertNull(FastingPlan.next(at(monday, 0, 0), zone, FastingSettings(enabled = false), FastingAnswers(), cal(emptyMap()), noTimes))
+        val alert = com.wadhakkir.feature.fasting.domain.FastingAlert(FastingAlertKind.EVE, monday, at(monday.minusDays(1), 21, 30))
+        assertFalse(FastingPlan.isStale(alert, at(monday.minusDays(1), 22, 0), zone))
+        assertTrue(FastingPlan.isStale(alert, at(monday.minusDays(1), 23, 30), zone)) // after a reboot or Doze
+        assertTrue(FastingPlan.isStale(alert, at(monday.plusDays(1), 0, 10), zone))
+    }
+
+    @Test
+    fun theTodayCardAsksOnceAndRespectsAnswers() {
+        val sunday = day(monday.minusDays(1), 6, 1)
+        val mon = day(monday, 6, 2)
+        val ask = FastingCardRule.card(sunday, mon, FastingSettings(), FastingAnswers(), null)!!
+        assertEquals(monday, ask.askFor)
+        assertNull(FastingCardRule.card(sunday, mon, FastingSettings(), FastingAnswers(declined = setOf(monday.toEpochDay())), null))
+        val fasting = FastingCardRule.card(mon, day(monday.plusDays(1), 6, 3), FastingSettings(), FastingAnswers(intended = setOf(monday.toEpochDay())), null)!!
+        assertTrue(fasting.fastingToday && fasting.askFor == null)
+        val ramadan = FastingCardRule.card(day(monday.plusDays(1), 7, 20), day(monday.plusDays(2), 7, 21), FastingSettings(), FastingAnswers(), 20)!!
+        assertTrue(ramadan.message.contains("رمضان"))
+    }
+
+    @Test
+    fun everyOccasionAndRuleHasAVerifiedSource() {
+        val file = listOf(File("src/main/assets/fasting/sources.json"), File("app/src/main/assets/fasting/sources.json")).first { it.isFile }
+        val rows = JSONObject(file.readText()).getJSONArray("records")
+        val ids = (0 until rows.length()).map { rows.getJSONObject(it) }.onEach { o ->
+            listOf("quoteAr", "collectionAr", "number", "narratorAr", "gradeAr", "graderAr", "secondSourceUrl").forEach {
+                assertTrue("${o.getString("id")} $it", o.optString(it).isNotBlank())
+            }
+            assertTrue(o.isNull("scholarReviewer"))
+        }.map { it.getString("id") }.toSet()
+        FastingOccasion.entries.forEach { assertTrue(it.name, it.sourceId in ids) }
+        NoFastReason.entries.mapNotNull { it.sourceId }.forEach { assertTrue(it, it in ids) }
+    }
+}

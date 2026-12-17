@@ -227,9 +227,16 @@ fun AppRoot(
                             content = container.contentLibraryRepository,
                         )
                     }
+                    val fastingVm = rememberVm {
+                        com.wadhakkir.feature.fasting.ui.FastingCardViewModel(
+                            container.fastingRepository, container.fastingScheduler, container.ramadanRepository,
+                        )
+                    }
                     TodayScreen(
                         viewModel = vm,
                         worshipViewModel = worshipVm,
+                        fastingViewModel = fastingVm,
+                        onOpenFasting = { navController.navigate(Routes.FASTING) },
                         onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
                         onReadQuran = { navController.navigate(Routes.QURAN_SURAHS) },
                         onOpenQuranPlan = { navController.navigate(Routes.DAILY_QURAN) },
@@ -405,6 +412,7 @@ fun AppRoot(
                         onOpenContentSettings = { navController.navigate(Routes.CONTENT_NOTIF_SETTINGS) },
                         onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenFasting = { navController.navigate(Routes.FASTING) },
                     )
                 }
 
@@ -551,6 +559,17 @@ fun AppRoot(
                         onBack = { navController.popBackStack() },
                         onOpenLearning = { navController.navigate(Routes.PRAYER_LEARNING) },
                         onOpenAdhan = { navController.navigate(Routes.ADHAN_SETTINGS) },
+                    )
+                }
+
+                composable(Routes.FASTING) {
+                    val vm = rememberVm {
+                        com.wadhakkir.feature.fasting.ui.FastingGuideViewModel(container.fastingRepository, container.fastingScheduler)
+                    }
+                    com.wadhakkir.feature.fasting.ui.FastingGuideScreen(
+                        viewModel = vm,
+                        onBack = { navController.popBackStack() },
+                        onOpenRamadan = { navController.openTab(TopDestination.RAMADAN) },
                     )
                 }
 

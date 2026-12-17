@@ -434,6 +434,7 @@ fun NotificationsScreen(
     onOpenContentSettings: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPrayer: () -> Unit,
+    onOpenFasting: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -532,6 +533,8 @@ fun NotificationsScreen(
                         onCheckedChange = viewModel::setAdhkar,
                     )
                     LinkRow("أوقات الأذكار التفصيلية", onOpenAdhkar)
+                    ThinDivider()
+                    LinkRow("تذكيرات الصيام", onOpenFasting)
                 }
             }
 
@@ -905,6 +908,7 @@ private fun familyLabel(family: ReminderFamily): String = when (family) {
     ReminderFamily.PRAYER -> "الصلاة"
     ReminderFamily.ADHKAR -> "الأذكار"
     ReminderFamily.ADHAN -> "الأذان"
+    ReminderFamily.FASTING -> "الصيام"
 }
 
 private fun outcomeLabel(e: DeliveryLogEntry): String = when (e.outcome) {

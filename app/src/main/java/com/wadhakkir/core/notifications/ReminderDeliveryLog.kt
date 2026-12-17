@@ -5,7 +5,7 @@ import java.io.File
 import java.io.IOException
 
 /** The independent reminder families. Each has its own alarm and never cancels another. */
-enum class ReminderFamily { GENERAL, PRAYER, ADHKAR, ADHAN }
+enum class ReminderFamily { GENERAL, PRAYER, ADHKAR, ADHAN, FASTING }
 
 enum class DeliveryOutcome { POSTED, BLOCKED, NOTHING_TO_SHOW, SKIPPED_LATE, SKIPPED_QUIET, SKIPPED_DUPLICATE }
 

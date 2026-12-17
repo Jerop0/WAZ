@@ -1,0 +1,188 @@
+package com.wadhakkir.feature.fasting.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.fasting.data.FastingSource
+import com.wadhakkir.feature.fasting.domain.FastingMessages
+import com.wadhakkir.feature.fasting.domain.OccasionGroup
+import java.time.ZoneId
+
+/** The fasting card on Today. Asks; never assumes that the user fasts. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FastingTodayCard(
+    card: FastingCard,
+    onIntend: (java.time.LocalDate) -> Unit,
+    onNotNow: () -> Unit,
+    onRemindMe: () -> Unit,
+    onOpenGuide: () -> Unit,
+) {
+    WaCard(Modifier.testTag("today_fasting")) {
+        Text("الصيام", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
+        Spacer(Modifier.height(WaTheme.spacing.xs))
+        Text(card.message, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+        Spacer(Modifier.height(WaTheme.spacing.sm))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+            card.askFor?.let { day ->
+                WaPrimaryButton("ناوي أصوم", onClick = { onIntend(day) })
+                OutlinedButton(onClick = onRemindMe) { Text("ذكّرني") }
+            }
+            TextButton(onClick = onOpenGuide) { Text("فوائد الصيام") }
+            if (!card.fastingToday) TextButton(onClick = onNotNow) { Text("ليس الآن") }
+        }
+    }
+}
+
+@Composable
+fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onOpenRamadan: () -> Unit) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+    val sources = viewModel.sources
+    fun of(topic: String) = sources.filter { it.topic == topic }
+
+    WaScreen(title = "الصيام", onBack = onBack) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, top = WaTheme.spacing.sm, bottom = WaTheme.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+        ) {
+            item(key = "settings") {
+                WaCard {
+                    ToggleRow("تذكيرات الصيام", settings.enabled, Modifier.testTag("fasting_enabled")) { viewModel.setEnabled(it) }
+                    if (settings.enabled) {
+                        Text("مناسبات الصيام", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                        OccasionGroup.entries.forEach { g ->
+                            ToggleRow(g.labelAr, g in settings.groups) { viewModel.setGroup(g, it) }
+                        }
+                        ToggleRow("التذكير قبل الفجر", settings.beforeFajr) { viewModel.setBeforeFajr(it) }
+                        Hint("نذكّرك مساء اليوم السابق. وفي اليوم الذي تنوي صيامه فقط: بعد الظهر وقبل المغرب.")
+                    }
+                }
+            }
+            item(key = "upcoming") {
+                WaCard {
+                    SectionHeader("الأيام القادمة")
+                    if (upcoming.isEmpty()) Hint("لا توجد مناسبة صيام في الأيام الثلاثين القادمة ضمن اختياراتك.")
+                    upcoming.take(8).forEach { u ->
+                        Text(
+                            "${WaDates.formatFullDate(u.date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())}: ${u.labels.joinToString("، ")}",
+                            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
+                        )
+                    }
+                    Hint("بحسب التقويم الهجري وتعديلك له، ومواعيد رمضان المعتمدة لمنطقتك.")
+                }
+            }
+            item(key = "virtues") { SourcesCard("فضل الصيام", of("VIRTUE")) }
+            item(key = "days") {
+                SourcesCard("أيام يُستحب صيامها", of("MONDAY_THURSDAY") + of("WHITE_DAYS") + of("ARAFAH") + of("ASHURA") + of("SHAWWAL") + of("DHUL_HIJJAH") + of("SHABAN"))
+            }
+            item(key = "meaning") {
+                WaCard {
+                    SectionHeader("الصيام أكبر من ترك الطعام")
+                    of("CONDUCT").forEach { Quote(it) }
+                    Spacer(Modifier.height(WaTheme.spacing.sm))
+                    Text("نصائح عملية", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                    PRACTICAL.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary) }
+                }
+            }
+            item(key = "intentions") {
+                WaCard {
+                    SectionHeader("نوايا تستحضرها")
+                    Hint("معانٍ تستحضرها في قلبك، وليست ألفاظًا يلزم قولها.")
+                    FastingMessages.intentions.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary) }
+                }
+            }
+            item(key = "forbidden") { SourcesCard("أيام لا تُصام", of("FORBIDDEN")) }
+            item(key = "ramadan") {
+                WaCard {
+                    SectionHeader("استعد لرمضان من الآن")
+                    PREPARATION.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary) }
+                    TextButton(onClick = onOpenRamadan) { Text("خطتي لرمضان") }
+                }
+            }
+        }
+    }
+}
+
+/** Practical advice, written for the app: not rulings and not hadith. */
+private val PRACTICAL = listOf(
+    "ابعد عن الغيبة، ولو بكلمة صغيرة.",
+    "اصدق في كلامك ووعودك.",
+    "لو غضبت، اسكت أو غيّر مكانك.",
+    "غضّ بصرك عن ما لا يحل.",
+    "تجنّب الجدال حتى لو كنت محقًا.",
+    "قلّل وقت وسائل التواصل، واملأه بذكر أو قراءة.",
+    "اقرأ ولو صفحة من القرآن.",
+    "تصدّق، أو ساعد أحدًا اليوم.",
+    "حافظ على الصلاة في وقتها، وأكثر من ذكر الله.",
+)
+
+private val PREPARATION = listOf(
+    "صُم يومًا أو يومين في الأسبوع لتعتاد الصيام.",
+    "اجعل لنفسك وردًا يوميًا من القرآن ولو قليلًا.",
+    "ثبّت الصلوات الخمس في أوقاتها.",
+    "صلِّ ولو ركعتين من الليل.",
+    "عوّد يدك على الصدقة ولو بالقليل.",
+    "جدّد التوبة، وابدأ بترك عادة سيئة واحدة.",
+    "قلّل ما يشغلك عن العبادة.",
+    "جدّد نيتك: أن يكون رمضان القادم أفضل رمضان مرّ عليك.",
+)
+
+@Composable
+private fun SourcesCard(title: String, sources: List<FastingSource>) {
+    WaCard {
+        SectionHeader(title)
+        sources.forEach { Quote(it) }
+    }
+}
+
+@Composable
+private fun Quote(source: FastingSource) {
+    Spacer(Modifier.height(WaTheme.spacing.sm))
+    Text("«${source.quoteAr}»", style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary)
+    Text(source.citationAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = WaTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}

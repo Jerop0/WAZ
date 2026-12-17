@@ -249,12 +249,9 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                     val after = intent.getBooleanExtra("after", false)
                                     val now = System.currentTimeMillis()
                                     val late = (now - intent.getLongExtra("due", now)).coerceAtLeast(0)
-                                    val fasting = if (after && explicitPrayer == PrayerName.ISHA) {
-                                        val tomorrow = LocalDate.now().plusDays(1)
-                                        val adjustment = com.wadhakkir.core.data.prefs.AppPrefs(app).settings.first().hijriAdjustment
-                                        val h = com.wadhakkir.core.time.HijriDates.from(tomorrow, adjustment)
-                                        PrayerContextContent.fastingReason(h.month, h.day, tomorrow.dayOfWeek)
-                                    } else null
+                                    // Voluntary fasting has its own reminders (feature/fasting): the Isha follow-up no
+                                    // longer adds a fasting line, so the same day is never announced twice.
+                                    val fasting: String? = null
                                     val remaining = (loc.advanceMinutes - (late / 60_000L).toInt()).coerceAtLeast(0)
                                     val slot = if (after) "${explicitPrayer.name}:after" else explicitPrayer.name
                                     val log = ReminderDeliveryLog.get(app)
