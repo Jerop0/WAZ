@@ -255,6 +255,7 @@ fun AzkarSectionScreen(
     onBack: () -> Unit,
     favorites: com.wadhakkir.feature.azkar.data.AdhkarFavorites? = null,
     onOpenSection: ((String) -> Unit)? = null,
+    onReadSurah: ((Int) -> Unit)? = null,
 ) {
     val favRefs by (favorites?.refs ?: kotlinx.coroutines.flow.MutableStateFlow(emptySet<Int>())).collectAsStateWithLifecycle()
     // «المفضلة» is built once on entry, so un-starring keeps the item (and its counter index) in place.
@@ -287,9 +288,13 @@ fun AzkarSectionScreen(
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            if (section.note.isNotBlank()) {
-                item(key = "note") {
-                    Text(section.note, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            if (sectionId == "sleep" && onReadSurah != null) {
+                item(key = "night-reading") {
+                    WaCard {
+                        Text("قراءة قبل النوم", style = MaterialTheme.typography.titleMedium)
+                        OutlinedButton(onClick = { onReadSurah(32) }, modifier = Modifier.fillMaxWidth()) { Text("سورة السجدة") }
+                        OutlinedButton(onClick = { onReadSurah(67) }, modifier = Modifier.fillMaxWidth()) { Text("سورة الملك") }
+                    }
                 }
             }
             guide?.meaning?.let { meaning ->
@@ -361,7 +366,7 @@ private fun AzkarItemCard(
     WaCard {
         Text(
             item.text,
-            style = MaterialTheme.typography.titleMedium,
+            style = com.wadhakkir.core.designsystem.theme.WaReadingStyle,
             color = if (complete) WaTheme.colors.textSecondary else WaTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -455,12 +460,7 @@ private fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?) {
         "حصن المسلم — الذكر رقم ${WaDates.formatNumber(ref.toLong())}",
         style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
     )
-    if (benefit == null) {
-        Text(
-            com.wadhakkir.feature.azkar.data.AzkarProvenance.pendingLabel(item.text),
-            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
-        )
-    }
+
 }
 
 /** Diacritic-insensitive search over chapter titles and adhkar text. Pure, JVM-tested. */

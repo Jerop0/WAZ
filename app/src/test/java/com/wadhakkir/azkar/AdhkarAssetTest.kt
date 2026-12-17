@@ -48,7 +48,10 @@ class AdhkarAssetTest {
 
     @Test
     fun morningNeverContainsEveningOnlyItems() {
-        for ((text, _) in section("morning")) assertFalse("evening-only item in morning: $text", text.contains("إذا أمسى)"))
+        assertEquals(23, section("morning").size)
+        assertEquals(21, section("evening").size)
+        assertTrue(section("evening").none { it.first.contains("...") })
+        for ((text, _) in section("morning")) assertFalse("evening-only item in morning: $text", text.contains("إذا أمسى"))
     }
 
     @Test

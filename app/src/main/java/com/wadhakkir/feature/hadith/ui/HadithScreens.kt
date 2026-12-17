@@ -77,7 +77,7 @@ fun HadithListScreen(viewModel: HadithListViewModel, onBack: () -> Unit, onOpen:
         ) {
             item(key = "count") {
                 Text(
-                    "مجموعة مختارة موثّقة: ${WaDates.formatNumber(state.count.toLong())} حديثًا — وليست موسوعة شاملة.",
+                    "${WaDates.formatNumber(state.count.toLong())} حديثًا",
                     style = MaterialTheme.typography.bodySmall,
                     color = WaTheme.colors.textSecondary,
                     modifier = Modifier.fillMaxWidth(),
@@ -121,7 +121,7 @@ fun HadithDetailScreen(viewModel: HadithDetailViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             // Long-form narration reads as regular body text (not semibold) for comfort.
-            WaCard { Text(hadith.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
+            WaCard { Text(hadith.textAr, style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary) }
             // Provenance: source, narrator, isnad, takhrij and grade — each stated or marked unavailable.
             WaCard {
                 Text("التوثيق", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)

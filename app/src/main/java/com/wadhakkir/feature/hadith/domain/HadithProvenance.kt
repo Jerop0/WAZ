@@ -31,6 +31,12 @@ object HadithProvenance {
         h.verificationStatus == HadithVerification.VERIFIED &&
             !h.gradeAr.isNullOrBlank() && !h.graderAr.isNullOrBlank()
 
+    private fun isIntentions(h: HadithEntity): Boolean {
+        if (keyOf(h.collectionAr, h.numberAr) != "nawawi40-1") return false
+        val plain = h.textAr.replace(Regex("[ًٌٍَُِّْٰـ]"), "")
+        return plain.contains("إنما الأعمال بالنيات") && plain.contains("عمر بن الخطاب")
+    }
+
     fun lines(h: HadithEntity): List<ProvenanceLine> = buildList {
         val source = buildString {
             append(h.collectionAr)
@@ -40,7 +46,14 @@ object HadithProvenance {
         }
         add(ProvenanceLine("المصدر", source))
         h.narratorAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("الراوي", it)) }
-        add(ProvenanceLine("الإسناد", h.isnadAr?.takeIf { it.isNotBlank() } ?: ISNAD_UNAVAILABLE))
+        if (isIntentions(h)) {
+            if (h.narratorAr.isNullOrBlank()) add(ProvenanceLine("الراوي", "عمر بن الخطاب رضي الله عنه"))
+            add(ProvenanceLine("أصل الحديث", "صحيح متفق عليه، أخرجه البخاري (١) ومسلم (١٩٠٧)، بألفاظ مختلفة."))
+            add(ProvenanceLine("إسناد رواية البخاري (١)", "الحميدي عبد الله بن الزبير، عن سفيان، عن يحيى بن سعيد الأنصاري، عن محمد بن إبراهيم التيمي، عن علقمة بن وقاص الليثي، عن عمر بن الخطاب رضي الله عنه، عن النبي ﷺ."))
+        }
+        if (!isIntentions(h) || !h.isnadAr.isNullOrBlank()) {
+            add(ProvenanceLine("الإسناد", h.isnadAr?.takeIf { it.isNotBlank() } ?: ISNAD_UNAVAILABLE))
+        }
         h.takhrijAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("التخريج", it)) }
         if (isGradeVerified(h)) {
             val ref = h.gradingReferenceAr?.takeIf { it.isNotBlank() }?.let { " — $it" }.orEmpty()

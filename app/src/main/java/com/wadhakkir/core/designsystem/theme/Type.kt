@@ -82,8 +82,13 @@ val WaTypography = Typography(
     titleSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp),
     bodyLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 26.sp),
     bodyMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 22.sp),
-    bodySmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp),
+    bodySmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 22.sp),
     labelLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
-    labelSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp),
+    labelMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 22.sp),
+    labelSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 22.sp),
+)
+
+val WaReadingStyle = TextStyle(
+    fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal,
+    fontSize = 21.sp, lineHeight = 38.sp,
 )

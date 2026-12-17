@@ -10,6 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HadithProvenanceTest {
+    @Test
+    fun intentionsChainIsAttributedOnlyToItsOwnVersion() {
+        val record = base.copy(textAr = "عَنْ عُمَرَ بْنِ الْخَطَّابِ إنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ")
+        assertTrue(value(record, "إسناد رواية البخاري (١)")!!.contains("الحميدي"))
+        assertNull(value(record.copy(numberAr = "2"), "أصل الحديث"))
+        assertNull(value(base, "أصل الحديث"))
+        assertFalse(HadithProvenance.isGradeVerified(record))
+    }
+
     private val base = HadithEntity(id = 1, collectionAr = "الأربعون النووية", numberAr = "1", textAr = "متن")
 
     private fun value(h: HadithEntity, label: String) = HadithProvenance.lines(h).firstOrNull { it.label == label }?.value

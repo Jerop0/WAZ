@@ -303,6 +303,7 @@ fun AppRoot(
                     AzkarSectionScreen(
                         container.azkarRepository, viewModel = vm, sectionId = id, onBack = { navController.popBackStack() },
                         favorites = container.adhkarFavorites,
+                        onReadSurah = { navController.navigate(Routes.quranReader(it)) },
                         // Previous/next chapter replaces this chapter, so «back» still returns to the library.
                         onOpenSection = { next -> navController.popBackStack(); navController.navigate(Routes.adhkarSection(next)) },
                     )

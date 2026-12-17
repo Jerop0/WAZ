@@ -345,7 +345,7 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
                     Text(
                         "نص المصحف: مشروع تنزيل (tanzil.net) — رواية حفص، الرسم العثماني، دون تعديل. " +
                             "أرقام الصفحات وفق مصحف المدينة النبوية (٦٠٤ صفحات). الخط: Amiri Quran.",
-                        style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                        style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textSecondary,
                         modifier = Modifier.fillMaxWidth().padding(vertical = WaTheme.spacing.md), textAlign = TextAlign.Center,
                     )
                 }
