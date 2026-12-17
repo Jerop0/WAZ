@@ -7,7 +7,7 @@ This is an engineering and release-readiness checklist, not legal advice and not
 
 ## 1. Target API requirement
 
-The inspected app currently uses `compileSdk = 35` and `targetSdk = 35`.
+The Android app uses `compileSdk = 36` and `targetSdk = 36`. Both CI and the tag workflow install platform 36. The tag workflow still builds a debug APK.
 
 Google's current target API level page says that starting **2026-08-31**, new apps and app updates submitted to Google Play must target **Android 16 / API level 36** (with specified platform exceptions). Therefore, before a normal Play submission/update, plan and complete:
 

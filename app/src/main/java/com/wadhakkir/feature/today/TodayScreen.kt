@@ -117,6 +117,7 @@ fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "date") { DateHeader(state.nowMs, state.hijriAdjustment, onOpenHijriCalendar) }
+            state.ayah?.let { item(key = "ayah") { AyahCard(it, state.ayahSaved, viewModel::toggleSaveAyah, onOpenQuranAt) } }
             if (city?.isConfigured == false || city?.remindersEnabled == false) {
                 item(key = "prayer_setup") {
                     TextButton(onClick = onOpenPrayer) {
@@ -135,7 +136,6 @@ fun TodayScreen(
                     NotificationWelcomeCard(viewModel, state.notificationPermissionAsked)
                 }
             }
-            state.ayah?.let { item(key = "ayah") { AyahCard(it, state.ayahSaved, viewModel::toggleSaveAyah, onOpenQuranAt) } }
             item(key = "hadith") { HadithCard(state.hadith, onOpenHadith) }
             item(key = "purpose") { SharedPurposeCard() }
             item(key = "reminder") { ReminderCard(state.reminderText) }

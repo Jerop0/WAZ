@@ -11,6 +11,24 @@ import org.junit.Test
 
 class HadithProvenanceTest {
     @Test
+    fun parallelsMatchTheBundledCollectionWithoutCertifyingIt() {
+        val file = listOf("src/main/assets/hadith/hadith.json", "app/src/main/assets/hadith/hadith.json")
+            .map { java.io.File(it) }.first { it.exists() }
+        val assets = org.json.JSONArray(file.readText())
+        val matches = (0 until assets.length()).map { index ->
+            val row = assets.getJSONObject(index)
+            base.copy(collectionAr = row.getString("collectionAr"), numberAr = row.getString("numberAr"),
+                textAr = row.getString("textAr"))
+        }.filter { HadithProvenance.referenceLabel(it) != null }
+        assertEquals(23, matches.size)
+        for (row in matches) {
+            assertFalse(HadithProvenance.isGradeVerified(row))
+            assertTrue(HadithProvenance.lines(row).any { it.label.startsWith("إسناد رواية") })
+            assertNull(HadithProvenance.referenceLabel(row.copy(textAr = "متن آخر")))
+        }
+    }
+
+    @Test
     fun intentionsChainIsAttributedOnlyToItsOwnVersion() {
         val record = base.copy(textAr = "عَنْ عُمَرَ بْنِ الْخَطَّابِ إنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ")
         assertTrue(value(record, "إسناد رواية البخاري (١)")!!.contains("الحميدي"))

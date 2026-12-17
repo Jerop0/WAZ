@@ -78,6 +78,7 @@ data class ContentSectionState(
     val query: String = "",
     val videos: Boolean? = null,
     val videoIds: Set<Long> = emptySet(),
+    val videosOnDevice: Map<String, String> = emptyMap(),
     /** Item id -> cover media for its card. */
     val media: Map<Long, CardMedia> = emptyMap(),
     /** True until the first database emission arrives (never a false "no content" during the seed). */
@@ -129,6 +130,9 @@ class ContentSectionViewModel(
         ContentSectionState(
             topics = PostFeed.topicCounts(topics, items),
             videoIds = ids, videos = f.videos,
+            videosOnDevice = media.filter { it.kind == "VIDEO" }.mapNotNull { video ->
+                localFileOf(video)?.let { video.postId to it }
+            }.toMap(),
             selectedTopicId = f.topic, items = shown, total = PostFeed.filter(items).size,
             favorites = favs, favoritesOnly = f.favoritesOnly, query = f.query, media = cards, loading = false,
         )
@@ -152,6 +156,7 @@ fun ContentSectionScreen(
     header: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val inlinePost = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
 
     WaScreen(
         title = title,
@@ -236,6 +241,9 @@ fun ContentSectionScreen(
                         favorite = item.stablePostId in state.favorites,
                         onToggleFavorite = { viewModel.toggleFavorite(item) },
                         media = state.media[item.id],
+                        inlineVideo = item.remoteId?.let { state.videosOnDevice[it] },
+                        expanded = inlinePost.value == item.id,
+                        onExpand = { inlinePost.value = if (inlinePost.value == item.id) null else item.id },
                         hasVideo = item.id in state.videoIds,
                     )
                 }
@@ -274,8 +282,17 @@ fun ContentItemCard(
     onToggleFavorite: (() -> Unit)? = null,
     media: CardMedia? = null,
     hasVideo: Boolean = PostFeed.isVideo(item, media?.kind == "VIDEO"),
+    inlineVideo: String? = null,
+    expanded: Boolean = false,
+    onExpand: (() -> Unit)? = null,
 ) {
     WaCard(modifier = Modifier.clickable(onClick = onClick)) {
+        if (onExpand != null && (inlineVideo != null || !item.videoAssetPath.isNullOrBlank())) {
+            androidx.compose.material3.TextButton(onClick = onExpand) {
+                Text(if (expanded) "إغلاق الفيديو" else "عرض الفيديو هنا")
+            }
+            if (expanded) com.wadhakkir.core.media.VideoPlayer(assetPath = item.videoAssetPath, filePath = inlineVideo)
+        }
         // One restrained cover: an image preview, or an audio/video marker. Never autoplays.
         if (media != null && media.kind == "IMAGE") {
             LocalImage(

@@ -95,7 +95,7 @@ fun HadithListScreen(viewModel: HadithListViewModel, onBack: () -> Unit, onOpen:
                 WaCard(modifier = Modifier.clickable { onOpen(h.id) }) {
                     Text(h.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, maxLines = 3)
                     Spacer(Modifier.height(WaTheme.spacing.xs))
-                    val grade = if (HadithProvenance.isGradeVerified(h)) h.gradeAr else HadithProvenance.GRADE_UNVERIFIED
+                    val grade = if (HadithProvenance.isGradeVerified(h)) h.gradeAr else HadithProvenance.referenceLabel(h) ?: HadithProvenance.GRADE_UNVERIFIED
                     val meta = listOfNotNull(h.collectionAr, h.numberAr, grade).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
                 }

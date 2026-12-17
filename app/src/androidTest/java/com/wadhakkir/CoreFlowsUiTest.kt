@@ -72,6 +72,10 @@ class CoreFlowsUiTest {
         // Posts tab: one feed («كل المنشورات (N)» chip) with search, even before content is added.
         rule.onAllNodesWithText("المنشورات")[0].performClick()
         step("Posts tab opens") { rule.onAllNodesWithText("كل المنشورات", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        step("Format filters appear") { textExists("فيديو") && textExists("مقال") }
+        rule.onAllNodesWithText("فيديو")[0].performClick()
+        rule.onAllNodesWithText("مقال")[0].performClick()
+        rule.onAllNodesWithText("الكل")[0].performClick()
         step("Posts search is present") { textExists("ابحث في العناوين والنصوص") }
 
         // The seasonal Ramadan tab (one route; its label follows the configured local dates).

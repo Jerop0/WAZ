@@ -31,11 +31,42 @@ object HadithProvenance {
         h.verificationStatus == HadithVerification.VERIFIED &&
             !h.gradeAr.isNullOrBlank() && !h.graderAr.isNullOrBlank()
 
-    private fun isIntentions(h: HadithEntity): Boolean {
-        if (keyOf(h.collectionAr, h.numberAr) != "nawawi40-1") return false
-        val plain = h.textAr.replace(Regex("[ًٌٍَُِّْٰـ]"), "")
-        return plain.contains("إنما الأعمال بالنيات") && plain.contains("عمر بن الخطاب")
+    // A single named route of transmission for the parallel report, never a grade for the imported text.
+    private data class Parallel(val phrase: String, val source: String, val chain: String)
+    private val parallels = mapOf(
+        1 to Parallel("إنما الأعمال بالنيات", "البخاري (١)", "الحميدي عبد الله بن الزبير، سفيان، يحيى بن سعيد الأنصاري، محمد بن إبراهيم التيمي، علقمة بن وقاص الليثي، عمر بن الخطاب"),
+        2 to Parallel("شديد بياض الثياب", "مسلم (٨a)", "أبو خيثمة زهير بن حرب، وكيع، كهمس، عبد الله بن بريدة، يحيى بن يعمر، عبد الله بن عمر، عمر بن الخطاب"),
+        3 to Parallel("بني الإسلام على خمس", "البخاري (٨)", "عبيد الله بن موسى، حنظلة بن أبي سفيان، عكرمة بن خالد، عبد الله بن عمر"),
+        5 to Parallel("من أحدث في أمرنا", "البخاري (٢٦٩٧)", "يعقوب، إبراهيم بن سعد، أبوه سعد، القاسم بن محمد، عائشة"),
+        6 to Parallel("الحلال بين", "البخاري (٥٢)", "أبو نعيم، زكرياء، عامر، النعمان بن بشير"),
+        7 to Parallel("الدين النصيحة", "مسلم (٥٥a)", "محمد بن عباد المكي، سفيان، سهيل، عطاء بن يزيد، تميم الداري"),
+        9 to Parallel("ما نهيتكم عنه", "البخاري (٧٢٨٨)", "إسماعيل، مالك، أبو الزناد، الأعرج، أبو هريرة"),
+        10 to Parallel("إن الله طيب", "مسلم (١٠١٥)", "أبو كريب محمد بن العلاء، أبو أسامة، فضيل بن مرزوق، عدي بن ثابت، أبو حازم، أبو هريرة"),
+        13 to Parallel("حتى يحب لأخيه", "البخاري (١٣)", "مسدد، يحيى، شعبة، قتادة، أنس بن مالك"),
+        15 to Parallel("فليقل خيرا", "البخاري (٦٠١٨)", "قتيبة بن سعيد، أبو الأحوص، أبو حصين، أبو صالح، أبو هريرة"),
+        16 to Parallel("لا تغضب", "البخاري (٦١١٦)", "يحيى بن يوسف، أبو بكر بن عياش، أبو حصين، أبو صالح، أبو هريرة"),
+        20 to Parallel("أدرك الناس من كلام النبوة", "البخاري (٣٤٨٣)", "أحمد بن يونس، زهير، منصور، ربعي بن حراش، أبو مسعود عقبة"),
+        21 to Parallel("قل لي في الإسلام", "مسلم (٣٨)", "أبو كريب، أبو أسامة، هشام بن عروة، عروة، سفيان بن عبد الله الثقفي"),
+        22 to Parallel("إذا صليت المكتوبات", "مسلم (١٥a)", "أبو كريب، أبو معاوية، الأعمش، أبو سفيان، جابر بن عبد الله"),
+        23 to Parallel("الطهور شطر الإيمان", "مسلم (٢٢٣)", "إسحاق بن منصور، حبان بن هلال، أبان، يحيى، زيد، أبو سلام، أبو مالك الأشعري"),
+        24 to Parallel("حرمت الظلم", "مسلم (٢٥٧٧a)", "عبد الله بن عبد الرحمن الدارمي، مروان بن محمد، سعيد بن عبد العزيز، ربيعة بن يزيد، أبو إدريس الخولاني، أبو ذر"),
+        25 to Parallel("ذهب أهل الدثور", "مسلم (١٠٠٦)", "عبد الله بن محمد بن أسماء الضبعي، مهدي بن ميمون، واصل، يحيى بن عقيل، يحيى بن يعمر، أبو الأسود الديلي، أبو ذر"),
+        26 to Parallel("كل سلامى", "البخاري (٢٩٨٩)", "إسحاق، عبد الرزاق، معمر، همام، أبو هريرة"),
+        35 to Parallel("لا تحاسدوا", "مسلم (٢٥٦٤a)", "عبد الله بن مسلمة بن قعنب، داود بن قيس، أبو سعيد مولى عامر بن كريز، أبو هريرة"),
+        36 to Parallel("عن مؤمن كربة", "مسلم (٢٦٩٩a)", "يحيى بن يحيى التميمي، أبو معاوية، الأعمش، أبو صالح، أبو هريرة"),
+        37 to Parallel("كتب الحسنات والسيئات", "البخاري (٦٤٩١)", "أبو معمر، عبد الوارث، جعد أبو عثمان، أبو رجاء العطاردي، عبد الله بن عباس"),
+        38 to Parallel("من عادى لي وليا", "البخاري (٦٥٠٢)", "محمد بن عثمان، خالد بن مخلد، سليمان بن بلال، شريك بن عبد الله بن أبي نمر، عطاء، أبو هريرة"),
+        40 to Parallel("كن في الدنيا", "البخاري (٦٤١٦)", "علي بن عبد الله، محمد بن عبد الرحمن الطفاوي، سليمان الأعمش، مجاهد، عبد الله بن عمر"),
+    )
+    private val marks = Regex("[ًٌٍَُِّْٰـ]")
+    private fun parallel(h: HadithEntity): Parallel? {
+        if (h.collectionAr != "الأربعون النووية") return null
+        val number = h.numberAr?.toIntOrNull() ?: return null
+        val report = parallels[number] ?: return null
+        return report.takeIf { h.textAr.replace(marks, "").contains(it.phrase) }
     }
+
+    fun referenceLabel(h: HadithEntity): String? = parallel(h)?.let { "أصله في صحيح ${it.source}" }
 
     fun lines(h: HadithEntity): List<ProvenanceLine> = buildList {
         val source = buildString {
@@ -46,12 +77,14 @@ object HadithProvenance {
         }
         add(ProvenanceLine("المصدر", source))
         h.narratorAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("الراوي", it)) }
-        if (isIntentions(h)) {
-            if (h.narratorAr.isNullOrBlank()) add(ProvenanceLine("الراوي", "عمر بن الخطاب رضي الله عنه"))
-            add(ProvenanceLine("أصل الحديث", "صحيح متفق عليه، أخرجه البخاري (١) ومسلم (١٩٠٧)، بألفاظ مختلفة."))
-            add(ProvenanceLine("إسناد رواية البخاري (١)", "الحميدي عبد الله بن الزبير، عن سفيان، عن يحيى بن سعيد الأنصاري، عن محمد بن إبراهيم التيمي، عن علقمة بن وقاص الليثي، عن عمر بن الخطاب رضي الله عنه، عن النبي ﷺ."))
+        val report = parallel(h)
+        if (report != null) {
+            if (h.narratorAr.isNullOrBlank()) add(ProvenanceLine("الراوي", report.chain.substringAfterLast("، ")))
+            val sourceLabel = if (h.numberAr == "1") "البخاري (١) ومسلم (١٩٠٧)" else report.source
+            add(ProvenanceLine("أصل الحديث", "رواية صحيحة في $sourceLabel، وقد تختلف الألفاظ."))
+            add(ProvenanceLine("إسناد رواية ${report.source}", report.chain + "، عن النبي ﷺ."))
         }
-        if (!isIntentions(h) || !h.isnadAr.isNullOrBlank()) {
+        if (report == null || !h.isnadAr.isNullOrBlank()) {
             add(ProvenanceLine("الإسناد", h.isnadAr?.takeIf { it.isNotBlank() } ?: ISNAD_UNAVAILABLE))
         }
         h.takhrijAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("التخريج", it)) }
@@ -59,7 +92,8 @@ object HadithProvenance {
             val ref = h.gradingReferenceAr?.takeIf { it.isNotBlank() }?.let { " — $it" }.orEmpty()
             add(ProvenanceLine("درجة الحديث", "${h.gradeAr} (${h.graderAr}$ref)"))
         } else {
-            add(ProvenanceLine("درجة الحديث", GRADE_UNVERIFIED))
+            if (report == null) add(ProvenanceLine("درجة الحديث", GRADE_UNVERIFIED))
+            else add(ProvenanceLine("مراجعة نص المجموعة", "لم تكتمل مقابلة هذا اللفظ بالمصدر."))
             h.gradeAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("الدرجة كما وردت في المصدر", it)) }
         }
         h.sourceAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("مصدر البيانات", it)) }
