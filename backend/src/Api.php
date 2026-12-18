@@ -9,6 +9,8 @@ namespace Wadhakkir;
  * Public (read-only, unauthenticated, cacheable):
  *   GET /api/v1/manifest              {schemaVersion, revision, updatedAt}   (ETag / If-None-Match)
  *   GET /api/v1/ramadan               Ramadan dates per region (expected / confirmed)
+ *   GET /api/v1/catalog               published editorial catalog (templates, intentions, names, benefits)
+ *                                     separate from the post change log, so older clients never see it
  *   GET /api/v1/changes?since=&limit= changes strictly after `since`          (ETag / If-None-Match)
  *   GET /api/v1/posts/{id}            one published post (410 + tombstone when archived)
  *   GET /api/v1/media/{id}            media bytes (Range supported, content-addressed ETag)
@@ -39,9 +41,12 @@ final class Api
     private $mushaf;
     /** @var ContentLifecycle|null */
     private $lifecycle;
+    /** @var Editorial|null */
+    private $editorial;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null)
     {
+        $this->editorial = $editorial;
         $this->lifecycle = $lifecycle;
         $this->mushaf = $mushaf ?? new MushafPackage($env->get('MUSHAF_DIR', dirname($env->get('MEDIA_DIR', '/srv/wadhakkir/media/x')) . '/mushaf'));
         $this->content = $content;
@@ -79,6 +84,10 @@ final class Api
                     return Response::json(503, ['error' => 'unavailable']);
                 }
                 return Response::json(200, $data)->withEtag('W/"ramadan-' . md5($raw) . '"', $req);
+            }
+            if ($path === '/api/v1/catalog' && $this->editorial !== null) {
+                $c = $this->editorial->catalog();
+                return Response::json(200, $c)->withEtag('"cat-' . $c['checksum'] . '"', $req);
             }
             if ($path === '/api/v1/changes') {
                 return $this->changes($req);

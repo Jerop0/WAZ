@@ -40,6 +40,12 @@ final class ContentLifecycle
         $this->storage = $storage;
     }
 
+    /** The shared connection (for read-only dashboard queries that have no service method). */
+    public function pdo(): PDO
+    {
+        return $this->pdo;
+    }
+
     private function now(): string
     {
         return gmdate('Y-m-d H:i:s');

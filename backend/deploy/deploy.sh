@@ -13,6 +13,7 @@ mkdir -p "$REL" "$ROOT/media" "$ROOT/sessions"
 # Code only: no tests, no .env, no uploads.
 tar -C "$HERE" --exclude='./tests' --exclude='./.env*' -cf - . | tar -C "$REL" -xf -
 WADHAKKIR_ENV="$ENV_FILE" php "$REL/bin/migrate.php"
+WADHAKKIR_ENV="$ENV_FILE" php "$REL/bin/import-editorial.php"   # once per item; never overwrites edits
 ln -sfn "$REL" "$ROOT/app.next" && mv -Tf "$ROOT/app.next" "$ROOT/app"   # atomic switch
 # Keep the 5 most recent releases for rollback; older ones are removed. Ordered by the timestamped NAME,
 # never by mtime: tar restores the checkout's old directory mtime, which once made the release just

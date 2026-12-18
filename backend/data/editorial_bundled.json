@@ -1,0 +1,607 @@
+[
+ {
+  "id": "name_01_sami",
+  "kind": "name",
+  "data": {
+   "name": "السميع",
+   "vocalized": "السَّمِيع",
+   "meaning": "يسمع دعاءك وإن خفي صوتك.",
+   "quran_ref": "البقرة ١٢٧",
+   "contexts": [
+    "prayer",
+    "dhikr"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_02_alim",
+  "kind": "name",
+  "data": {
+   "name": "العليم",
+   "vocalized": "العَلِيم",
+   "meaning": "يعلم ما في قلبك، فجدّد نيّتك.",
+   "quran_ref": "البقرة ١٢٧",
+   "contexts": [
+    "sincerity",
+    "wudu"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_03_basir",
+  "kind": "name",
+  "data": {
+   "name": "البصير",
+   "vocalized": "البَصِير",
+   "meaning": "يرى عملك وإن لم يره أحد.",
+   "quran_ref": "النساء ٥٨",
+   "contexts": [
+    "work"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_04_qarib",
+  "kind": "name",
+  "data": {
+   "name": "القريب",
+   "vocalized": "القَرِيب",
+   "meaning": "قريب من عباده، يجيب دعوة الداعي.",
+   "quran_ref": "البقرة ١٨٦",
+   "contexts": [
+    "dua"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_05_ghafur",
+  "kind": "name",
+  "data": {
+   "name": "الغفور",
+   "vocalized": "الغَفُور",
+   "meaning": "يغفر الذنوب، فلا تقنط من رحمته.",
+   "quran_ref": "الزمر ٥٣",
+   "contexts": [
+    "repentance"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_06_latif",
+  "kind": "name",
+  "data": {
+   "name": "اللطيف",
+   "vocalized": "اللَّطِيف",
+   "meaning": "يلطف بعباده ويرزق من يشاء.",
+   "quran_ref": "الشورى ١٩",
+   "contexts": [
+    "hardship"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_07_rahim",
+  "kind": "name",
+  "data": {
+   "name": "الرحيم",
+   "vocalized": "الرَّحِيم",
+   "meaning": "يرحم عباده، فارجُ رحمته.",
+   "quran_ref": "الزمر ٥٣",
+   "contexts": [],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "name_08_razzaq",
+  "kind": "name",
+  "data": {
+   "name": "الرزّاق",
+   "vocalized": "الرَّزَّاق",
+   "meaning": "يرزق عباده، فخذ بالأسباب وتوكّل عليه.",
+   "quran_ref": "الذاريات ٥٨",
+   "contexts": [
+    "income",
+    "food"
+   ],
+   "review_state": "unreviewed",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_1",
+  "kind": "intention",
+  "data": {
+   "text": "توضّأ بنية الطهارة والاستعداد للصلاة.",
+   "contexts": [
+    "before_prayer",
+    "wudu"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_2",
+  "kind": "intention",
+  "data": {
+   "text": "استحضر الإخلاص قبل التكبير، ولا تجعل صلاتك عادة بلا حضور.",
+   "contexts": [
+    "before_prayer",
+    "sincerity"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_3",
+  "kind": "intention",
+  "data": {
+   "text": "إن خرجت إلى المسجد فاحتسب خطواتك. من فضلها رفع الدرجات ومحو الخطايا (البخاري ٦٤٧).",
+   "contexts": [
+    "before_prayer",
+    "mosque"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_4",
+  "kind": "intention",
+  "data": {
+   "text": "اترك ما يشغلك لحظة وفكّر في معنى ما تقرأ.",
+   "contexts": [
+    "before_prayer"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_5",
+  "kind": "intention",
+  "data": {
+   "text": "انوِ أن يظهر أثر صلاتك في معاملتك للناس اليوم.",
+   "contexts": [
+    "before_prayer"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_6",
+  "kind": "intention",
+  "data": {
+   "text": "أحسن وضوءك، وأقبل على صلاتك بسكينة.",
+   "contexts": [
+    "before_prayer",
+    "wudu"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_prayer_7",
+  "kind": "intention",
+  "data": {
+   "text": "استحضر أنك تناجي الله، وخذ وقتك في الركوع والسجود.",
+   "contexts": [
+    "before_prayer"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_1",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم ابتغاء رضا الله وحده.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_2",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم اتّباعًا لسنة النبي ﷺ.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_3",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم لأدرّب نفسي وأقوّي إرادتي.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_4",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم لأتعلّم الصبر.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_5",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم استعدادًا لرمضان.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_6",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم لأتحكّم في شهواتي بدل ما تتحكّم فيّ.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_7",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم لأحفظ لساني عن الغيبة والكذب.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_8",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم لأتعلّم الإخلاص في عمل لا يراه أحد.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "intention_fasting_9",
+  "kind": "intention",
+  "data": {
+   "text": "أصوم لأعيش اليوم وأنا أكثر استحضارًا لله.",
+   "contexts": [
+    "fasting"
+   ],
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_before_default",
+  "kind": "template",
+  "data": {
+   "label": "قبل الصلاة — النص الأساسي",
+   "occasion": "prayer_before",
+   "title": "اقترب وقت {prayer}",
+   "body": "بعد {minutes} دقيقة يدخل وقت {prayer}. تهيّأ للوقوف بين يدي الله.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_at_default",
+  "kind": "template",
+  "data": {
+   "label": "عند دخول الوقت — النص الأساسي",
+   "occasion": "prayer_at",
+   "title": "صلاة {prayer}",
+   "body": "حان وقت {prayer}.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_after_1",
+  "kind": "template",
+  "data": {
+   "label": "بعد الصلاة 1",
+   "occasion": "prayer_after",
+   "prayers": [
+    "dhuhr",
+    "asr",
+    "maghrib",
+    "isha"
+   ],
+   "title": "أذكار بعد {prayer}",
+   "body": "إذا سلّمت، خذ وقتك لأذكار الصلاة.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_after_fajr_1",
+  "kind": "template",
+  "data": {
+   "label": "بعد الفجر 1",
+   "occasion": "prayer_after",
+   "prayers": [
+    "fajr"
+   ],
+   "title": "أذكار الفجر وورد القرآن",
+   "body": "إذا سلّمت، خذ وقتك لأذكار الصلاة. ثم افتح وردك من القرآن ولو صفحة.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_after_2",
+  "kind": "template",
+  "data": {
+   "label": "بعد الصلاة 2",
+   "occasion": "prayer_after",
+   "prayers": [
+    "dhuhr",
+    "asr",
+    "maghrib",
+    "isha"
+   ],
+   "title": "أذكار بعد {prayer}",
+   "body": "استغفر الله بعد الصلاة واستحضر معنى ما تقول.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_after_fajr_2",
+  "kind": "template",
+  "data": {
+   "label": "بعد الفجر 2",
+   "occasion": "prayer_after",
+   "prayers": [
+    "fajr"
+   ],
+   "title": "أذكار الفجر وورد القرآن",
+   "body": "استغفر الله بعد الصلاة واستحضر معنى ما تقول. ثم افتح وردك من القرآن ولو صفحة.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_after_3",
+  "kind": "template",
+  "data": {
+   "label": "بعد الصلاة 3",
+   "occasion": "prayer_after",
+   "prayers": [
+    "dhuhr",
+    "asr",
+    "maghrib",
+    "isha"
+   ],
+   "title": "أذكار بعد {prayer}",
+   "body": "بعد التسليم، ابدأ أذكارك بقلب حاضر.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_prayer_after_fajr_3",
+  "kind": "template",
+  "data": {
+   "label": "بعد الفجر 3",
+   "occasion": "prayer_after",
+   "prayers": [
+    "fajr"
+   ],
+   "title": "أذكار الفجر وورد القرآن",
+   "body": "بعد التسليم، ابدأ أذكارك بقلب حاضر. ثم افتح وردك من القرآن ولو صفحة.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_monday",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — monday",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "monday"
+   ],
+   "title": "صيام الغد",
+   "body": "بكرة الاثنين، تحب تصوم؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_thursday",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — thursday",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "thursday"
+   ],
+   "title": "صيام الغد",
+   "body": "بكرة الخميس، تحب تصوم؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_white_day",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — white_day",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "white_day"
+   ],
+   "title": "صيام الغد",
+   "body": "بكرة من الأيام البيض، فرصة لصيام ثلاثة أيام من الشهر.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_shawwal",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — shawwal",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "shawwal"
+   ],
+   "title": "صيام الغد",
+   "body": "لسه فيه وقت تصوم الست من شوال. تحب تصوم بكرة؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_dhul_hijjah",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — dhul_hijjah",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "dhul_hijjah"
+   ],
+   "title": "صيام الغد",
+   "body": "إحنا في العشر الأوائل من ذي الحجة، والعمل الصالح فيها له فضل كبير. تحب تصوم بكرة؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_arafah",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — arafah",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "arafah"
+   ],
+   "title": "صيام الغد",
+   "body": "بكرة يوم عرفة. تحب تصومه؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_tasua",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — tasua",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "tasua"
+   ],
+   "title": "صيام الغد",
+   "body": "بكرة تاسوعاء، وبعده عاشوراء. تحب تصوم اليومين؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_eve_ashura",
+  "kind": "template",
+  "data": {
+   "label": "سؤال الصيام — ashura",
+   "occasion": "fasting_eve",
+   "fasting_days": [
+    "ashura"
+   ],
+   "title": "صيام الغد",
+   "body": "بكرة يوم عاشوراء. تحب تصومه؟",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_prefajr_default",
+  "kind": "template",
+  "data": {
+   "label": "السحور — النص الأساسي",
+   "occasion": "fasting_prefajr",
+   "title": "السحور",
+   "body": "اقترب الفجر. تسحّر ولو بشربة ماء، وجدّد نيتك: {intention}",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_midday_1",
+  "kind": "template",
+  "data": {
+   "label": "منتصف الصيام 1",
+   "occasion": "fasting_midday",
+   "title": "يومك صائم",
+   "body": "الصيام مش بس إنك تمنع نفسك عن الأكل والشرب، جرّب النهارده تحفظ لسانك كمان.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_midday_2",
+  "kind": "template",
+  "data": {
+   "label": "منتصف الصيام 2",
+   "occasion": "fasting_midday",
+   "title": "يومك صائم",
+   "body": "لو حد استفزّك النهارده، قول: إني صائم، وعدّيها.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_midday_3",
+  "kind": "template",
+  "data": {
+   "label": "منتصف الصيام 3",
+   "occasion": "fasting_midday",
+   "title": "يومك صائم",
+   "body": "قلّل التصفّح النهارده، واقرأ مكانه صفحة من القرآن.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_midday_4",
+  "kind": "template",
+  "data": {
+   "label": "منتصف الصيام 4",
+   "occasion": "fasting_midday",
+   "title": "يومك صائم",
+   "body": "اعمل خير صغير النهارده: صدقة، أو مساعدة لحد محتاج.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_midday_5",
+  "kind": "template",
+  "data": {
+   "label": "منتصف الصيام 5",
+   "occasion": "fasting_midday",
+   "title": "يومك صائم",
+   "body": "خلّي صيامك يهدّي غضبك، وابعد عن الجدال.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ },
+ {
+  "id": "tpl_fasting_midday_6",
+  "kind": "template",
+  "data": {
+   "label": "منتصف الصيام 6",
+   "occasion": "fasting_midday",
+   "title": "يومك صائم",
+   "body": "غضّ بصرك واحفظ وقتك، الصيام تدريب للنفس كلها.",
+   "notes": "مستورد من النص المضمّن في التطبيق."
+  }
+ }
+]

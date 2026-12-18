@@ -32,9 +32,10 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'editorial_items', 'editorial_versions', 'editorial_links'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
+    $pdo->exec("UPDATE catalog_state SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
     $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
 }
 
@@ -1377,6 +1378,242 @@ test('a curated collection publishes once, with stable ids, sources kept, and ne
     same(['published' => [], 'skipped' => ['a', 'b']], $c->publishCollection($items, null), 'idempotent');
     $app->lifecycle->deletePost($rows[1]['post_id'], null);
     same(['published' => [], 'skipped' => ['a', 'b']], $c->publishCollection($items, null), 'a deleted post stays deleted');
+});
+
+
+// ---- editorial catalog ---------------------------------------------------------------------------
+
+function dash(App $app, string $method, string $path, array $post = [], array $query = []): Wadhakkir\Response
+{
+    if ($method === 'POST' && !isset($post['_csrf'])) {
+        $post['_csrf'] = $app->auth->csrfToken();
+    }
+    return $app->dashboard()->handle(new Request($method, $path, $query, [], $post, [], '', '10.0.0.1', true));
+}
+
+function signIn(App $app, string $role = 'admin', string $email = 'admin@example.org'): int
+{
+    $app->auth->logout();
+    $id = makeEditor($app, $email, 'correct horse battery', $role);
+    $r = api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => $email, 'password' => 'correct horse battery']);
+    same(200, $r->status, 'login');
+    return $id;
+}
+
+function bundled(): array
+{
+    return json_decode((string) file_get_contents(__DIR__ . '/../data/editorial_bundled.json'), true);
+}
+
+test('template renderer and minute phrases match the shared Kotlin fixture', function () {
+    $cases = json_decode((string) file_get_contents(__DIR__ . '/../../app/src/test/resources/catalog/render_cases.json'), true);
+    foreach ($cases['render'] as $c) {
+        same($c['expected'], Wadhakkir\TemplateRenderer::render($c['template'], $c['values']), 'render ' . $c['template']);
+    }
+    foreach ($cases['minutes'] as $m) {
+        same($m[1], Wadhakkir\TemplateRenderer::minutesPhrase($m[0]), 'minutes ' . $m[0]);
+    }
+    check(Wadhakkir\TemplateRenderer::hasMalformedBraces('نص {prayer'), 'unclosed brace');
+    check(!Wadhakkir\TemplateRenderer::hasMalformedBraces('نص {prayer}'), 'valid slot');
+});
+
+test('schema rejects unknown slots, bad enums, missing fields and a scholar review without a reviewer', function () {
+    $base = ['label' => 'ق', 'occasion' => 'prayer_before', 'body' => 'نص {prayer}'];
+    same('نص {prayer}', Wadhakkir\EditorialSchema::validate('template', $base)['body']);
+    throws(ValidationError::class, function () use ($base) { Wadhakkir\EditorialSchema::validate('template', ['body' => 'نص {minutes}', 'occasion' => 'prayer_after'] + $base); }, 'minutes not allowed after prayer');
+    throws(ValidationError::class, function () use ($base) { Wadhakkir\EditorialSchema::validate('template', ['body' => '{system("id")}'] + $base); }, 'code is not a slot');
+    throws(ValidationError::class, function () use ($base) { Wadhakkir\EditorialSchema::validate('template', ['occasion' => 'x'] + $base); }, 'unknown occasion');
+    throws(ValidationError::class, function () use ($base) { Wadhakkir\EditorialSchema::validate('template', ['prayers' => ['fajr', 'midnight']] + $base); }, 'unknown prayer');
+    throws(ValidationError::class, function () use ($base) { Wadhakkir\EditorialSchema::validate('template', ['body' => ''] + $base); }, 'body required');
+    throws(ValidationError::class, function () use ($base) { Wadhakkir\EditorialSchema::validate('template', ['post_id' => '../../etc'] + $base); }, 'post id format');
+    throws(ValidationError::class, function () { Wadhakkir\EditorialSchema::validate('name', ['name' => 'السميع', 'meaning' => 'م', 'review_state' => 'scholar_reviewed']); }, 'reviewer required');
+    same(['fajr', 'isha'], Wadhakkir\EditorialSchema::validate('template', ['prayers' => ['isha', 'fajr', 'fajr']] + $base)['prayers'], 'canonical order');
+});
+
+test('bundled import is idempotent, published, and never overwrites an edit or revives an archived item', function () use ($app) {
+    $e = $app->editorial;
+    $r = $e->importBundled(bundled());
+    same(count(bundled()), count($r['imported']));
+    $cat = $e->catalog();
+    same(8, count($cat['names']));
+    same(16, count($cat['intentions']));
+    check(count($cat['templates']) >= 20, 'templates');
+    $pre = array_values(array_filter($cat['templates'], function ($t) { return $t['id'] === 'tpl_prayer_before_default'; }))[0];
+    same('بعد {minutes} دقيقة يدخل وقت {prayer}. تهيّأ للوقوف بين يدي الله.', $pre['body']);
+    check(!isset($pre['notes']) && !isset($pre['label']), 'internal fields stay private');
+    $row = $e->row('tpl_prayer_before_default');
+    $e->save('tpl_prayer_before_default', ['body' => 'نص معدّل {prayer}'] + $row['data'], null, (int) $row['version']);
+    $e->archive('name_07_rahim', null);
+    same([], $e->importBundled(bundled())['imported'], 'second import adds nothing');
+    same('نص معدّل {prayer}', $e->row('tpl_prayer_before_default')['data']['body'], 'edit kept');
+    same('ARCHIVED', $e->row('name_07_rahim')['status'], 'archived stays archived');
+});
+
+test('Test A: a Dhuhr-only edit is a draft until published, other prayers keep the default, rollback restores', function () use ($app) {
+    $e = $app->editorial;
+    $e->importBundled(bundled());
+    $before = $e->catalog();
+    $rev0 = $before['revision'];
+    $copy = $e->duplicate('tpl_prayer_before_default', null);
+    $row = $e->row($copy);
+    $e->save($copy, array_merge($row['data'], ['prayers' => ['dhuhr'], 'body' => 'بعد {minutes_phrase} يدخل وقت {prayer}. أقبل على صلاتك بقلب حاضر.']), null, (int) $row['version']);
+    same($before['checksum'], $e->catalog()['checksum'], 'a saved draft changes nothing public');
+    $rev = $e->publish($copy, null);
+    check($rev > $rev0, 'publication advances the catalog revision');
+    $cat = $e->catalog();
+    $dhuhr = array_values(array_filter($cat['templates'], function ($t) use ($copy) { return $t['id'] === $copy; }))[0];
+    same(['dhuhr'], $dhuhr['prayers']);
+    $p = $e->previewTemplate($e->row($copy)['data'], 'dhuhr', 10);
+    same('بعد ١٠ دقائق يدخل وقت الظهر. أقبل على صلاتك بقلب حاضر.', $p['body']);
+    $def = array_values(array_filter($cat['templates'], function ($t) { return $t['id'] === 'tpl_prayer_before_default'; }))[0];
+    same([], $def['prayers'], 'the default still covers the other prayers');
+    // Edit again, publish, then roll back to the first published text as a new version.
+    $row = $e->row($copy);
+    $e->save($copy, array_merge($row['data'], ['body' => 'نص ثالث {prayer}']), null, (int) $row['version']);
+    $e->publish($copy, null);
+    $hist = $e->history($copy);
+    $firstPublished = array_values(array_filter($hist, function ($v) { return $v['action'] === 'publish'; }));
+    $target = end($firstPublished);
+    $v = $e->rollback($copy, (int) $target['id'], null);
+    $e->publish($copy, null);
+    same('بعد {minutes_phrase} يدخل وقت {prayer}. أقبل على صلاتك بقلب حاضر.', $e->row($copy)['published_data']['body']);
+    same($v, (int) $e->row($copy)['published_version'], 'rollback is a new version');
+    check(count($e->history($copy)) >= 7, 'history kept');
+});
+
+test('version conflicts never overwrite, archived items cannot be edited', function () use ($app) {
+    $e = $app->editorial;
+    $id = $e->create('intention', ['text' => 'نية العمل', 'contexts' => ['work']], null);
+    $e->save($id, ['text' => 'نية العمل الحلال', 'contexts' => ['work']], null, 1);
+    throws(ValidationError::class, function () use ($e, $id) { $e->save($id, ['text' => 'قديم', 'contexts' => ['work']], null, 1); }, 'stale version');
+    same('نية العمل الحلال', $e->row($id)['data']['text']);
+    $e->archive($id, null);
+    throws(ValidationError::class, function () use ($e, $id) { $e->save($id, ['text' => 'x', 'contexts' => ['work']], null, 3); }, 'archived');
+    $e->restore($id, null);
+    same('DRAFT', $e->row($id)['status']);
+});
+
+test('Test B: work intention linked to الرزّاق and a post; archiving the post removes only the link', function () use ($app) {
+    $e = $app->editorial;
+    $c = $app->content;
+    seedTopic($c);
+    $e->importBundled(bundled());
+    $post = newPublished($c, ['title' => 'الرزق والتوكل']);
+    $intent = $e->create('intention', ['text' => 'نية العمل: أعمل لأكفّ نفسي وأهلي بالحلال.', 'contexts' => ['work', 'income'], 'name_id' => 'name_08_razzaq', 'post_id' => $post], null);
+    throws(ValidationError::class, function () use ($e) {
+        $draftName = $e->create('name', ['name' => 'الوهاب', 'meaning' => 'معنى', 'review_state' => 'unreviewed'], null);
+        $t = $e->create('intention', ['text' => 'نية', 'contexts' => ['daily'], 'name_id' => $draftName], null);
+        $e->publish($t, null);
+    }, 'cannot publish with a link to an unpublished name');
+    $e->publish($intent, null);
+    $tpl = $e->create('template', ['label' => 'صباح العمل', 'occasion' => 'adhkar_morning', 'body' => '{intention}', 'expanded' => '{name}: {meaning} ({reference})', 'cta' => 'اقرأ المنشور', 'intention_id' => $intent, 'name_id' => 'name_08_razzaq', 'post_id' => $post], null);
+    $e->publish($tpl, null);
+    $p = $e->previewTemplate($e->row($tpl)['data'], 'fajr', 0);
+    same('نية العمل: أعمل لأكفّ نفسي وأهلي بالحلال.', $p['body']);
+    same('الرزّاق: يرزق عباده، فخذ بالأسباب وتوكّل عليه. (الذاريات ٥٨)', $p['expanded']);
+    $cat = $e->catalog();
+    same([['id' => $post, 'title' => 'الرزق والتوكل', 'hasVideo' => false]], $cat['posts']);
+    $usage = $e->usage('post', $post);
+    same(2, count($usage), 'reverse view lists both items');
+    $app->lifecycle->unpublishPost($post, null);
+    $cat2 = $e->catalog();
+    same([], $cat2['posts'], 'an unpublished post leaves the catalog');
+    $t = array_values(array_filter($cat2['templates'], function ($x) use ($tpl) { return $x['id'] === $tpl; }))[0];
+    same('', $t['postId'], 'link cleared, template kept');
+    same($intent, $t['intentionId']);
+    same(2, count($e->brokenPublished()), 'home page warns');
+    check($cat2['checksum'] !== $cat['checksum'], 'checksum follows the change');
+});
+
+test('Test C: a Monday/Thursday fasting benefit reaches the catalog with its days and evidence', function () use ($app) {
+    $e = $app->editorial;
+    $id = $e->create('benefit', ['text' => 'تُعرض الأعمال يوم الاثنين والخميس.', 'evidence' => 'تُعرض الأعمال يوم الاثنين والخميس، فأحب أن يُعرض عملي وأنا صائم', 'reference' => 'سنن الترمذي ٧٤٧', 'grade' => 'حسن (الترمذي)', 'fasting_days' => ['monday', 'thursday'], 'contexts' => ['fasting'], 'review_state' => 'editor_checked'], null);
+    $e->publish($id, null);
+    $b = $e->catalog()['benefits'][0];
+    same(['monday', 'thursday'], $b['fastingDays']);
+    same('سنن الترمذي ٧٤٧', $b['reference']);
+    same('editor_checked', $b['reviewState']);
+    check(!array_key_exists('reviewer', $b) && !array_key_exists('notes', $b), 'reviewer-private fields stay off the public catalog');
+});
+
+test('public catalog: drafts and archived never appear; ETag 304; expired templates drop; old endpoints unchanged', function () use ($app) {
+    $e = $app->editorial;
+    $draft = $e->create('name', ['name' => 'الحكيم', 'meaning' => 'مسودة', 'review_state' => 'unreviewed'], null);
+    $pub = $e->create('name', ['name' => 'الحليم', 'meaning' => 'منشور', 'review_state' => 'unreviewed'], null);
+    $e->publish($pub, null);
+    $old = $e->create('template', ['label' => 'قديم', 'occasion' => 'prayer_after', 'body' => 'نص', 'active_until' => '2020-01-01'], null);
+    $e->publish($old, null);
+    $r = api($app, 'GET', '/api/v1/catalog');
+    same(200, $r->status);
+    $d = decode($r);
+    same(1, $d['schemaVersion']);
+    same([$pub], array_column($d['names'], 'id'));
+    same([], $d['templates'], 'expired template left out');
+    same(304, api($app, 'GET', '/api/v1/catalog', [], ['if-none-match' => $r->headers['ETag']])->status);
+    $row = $e->row($pub);
+    $e->save($pub, ['meaning' => 'تعديل لم يُنشر'] + $row['data'], null, (int) $row['version']);
+    same('منشور', decode(api($app, 'GET', '/api/v1/catalog'))['names'][0]['meaning'], 'pending edit is not public');
+    same(304, api($app, 'GET', '/api/v1/catalog', [], ['if-none-match' => $r->headers['ETag']])->status, 'unchanged ETag');
+    $e->archive($pub, null);
+    same([], decode(api($app, 'GET', '/api/v1/catalog'))['names']);
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM content_changes')->fetchColumn(), 'post change log untouched: older apps see nothing new');
+    same(405, api($app, 'POST', '/api/v1/catalog')->status);
+    unset($draft);
+});
+
+test('dashboard editorial: sign-in, CSRF, role rules, create/publish, bulk confirmation, history and escaping', function () use ($app) {
+    $app->auth->logout();
+    same(303, dash($app, 'GET', '/admin/e/template')->status, 'signed out -> login');
+    $editor = signIn($app, 'editor', 'editor@example.org');
+    same(200, dash($app, 'GET', '/admin/home')->status);
+    $r = dash($app, 'POST', '/admin/e/intention', ['text' => '<script>x</script> نية', 'contexts' => ['work'], 'action' => 'draft', '_csrf' => 'wrong']);
+    same(403, $r->status, 'bad CSRF refused');
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn());
+    same(403, dash($app, 'POST', '/admin/e/intention', ['text' => 'نية', 'contexts' => ['work'], 'action' => 'publish'])->status, 'editor cannot publish');
+    $r = dash($app, 'POST', '/admin/e/intention', ['text' => '<script>x</script> نية', 'contexts' => ['work'], 'action' => 'review']);
+    same(303, $r->status);
+    $id = (string) $app->pdo->query('SELECT item_id FROM editorial_items')->fetchColumn();
+    same('REVIEW', $app->editorial->row($id)['status']);
+    $page = dash($app, 'GET', '/admin/e/intention/' . $id)->body;
+    check(strpos($page, '<script>x</script>') === false && strpos($page, '&lt;script&gt;') !== false, 'escaped');
+    same(403, dash($app, 'POST', '/admin/e/intention/' . $id . '/publish')->status, 'editor cannot publish an existing item');
+    same(403, dash($app, 'GET', '/admin/users')->status, 'editor cannot manage accounts');
+    same(422, dash($app, 'POST', '/admin/e/intention/' . $id, ['text' => '', 'contexts' => ['work'], '_version' => '2'])->status, 'invalid submission explained');
+    $app->auth->logout();
+    signIn($app, 'admin', 'admin@example.org');
+    same(303, dash($app, 'POST', '/admin/e/intention/' . $id . '/publish')->status);
+    same('PUBLISHED', $app->editorial->row($id)['status']);
+    $confirm = dash($app, 'POST', '/admin/e/intention/bulk', ['ids' => [$id], 'bulk' => 'archive']);
+    same(200, $confirm->status);
+    check(strpos($confirm->body, 'تأكيد أرشفة') !== false, 'confirmation page first');
+    same('PUBLISHED', $app->editorial->row($id)['status'], 'nothing archived before confirmation');
+    dash($app, 'POST', '/admin/e/intention/bulk', ['ids' => [$id], 'bulk' => 'archive', 'confirmed' => '1']);
+    same('ARCHIVED', $app->editorial->row($id)['status']);
+    check(strpos(dash($app, 'GET', '/admin/e/intention/' . $id . '/history')->body, 'أرشفة') !== false, 'history lists actions');
+    same(200, dash($app, 'GET', '/admin/users')->status);
+    same(303, dash($app, 'POST', '/admin/users/' . $editor . '/toggle')->status);
+    same(0, (int) $app->pdo->query('SELECT active FROM editor_accounts WHERE id = ' . $editor)->fetchColumn(), 'deactivated');
+    $list = dash($app, 'GET', '/admin/e/intention', [], ['status' => 'ARCHIVED', 'q' => 'نيه']);
+    check(strpos($list->body, 'نية') !== false, 'search folds ta marbuta');
+});
+
+test('dashboard template editor shows allowed slots and a live preview with the linked post action', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $app->editorial->importBundled(bundled());
+    $post = newPublished($c, ['title' => 'كيف تخشع في صلاتك؟']);
+    signIn($app);
+    $r = dash($app, 'POST', '/admin/e/template', ['label' => 'الظهر', 'occasion' => 'prayer_before', 'prayers' => ['dhuhr'], 'title' => 'اقترب موعد صلاة {prayer}', 'body' => 'تهيّأ للوقوف بين يدي الله', 'intention_id' => 'intention_prayer_2', 'name_id' => 'name_01_sami', 'expanded' => '{intention}' . "\n" . '{name}: {meaning}', 'post_id' => $post, 'cta' => 'اقرأ المنشور', 'weight' => '1', 'action' => 'publish']);
+    same(303, $r->status);
+    $loc = $r->headers['Location'];
+    $page = dash($app, 'GET', substr($loc, 0, (int) strpos($loc, '?')), [], ['prayer' => 'dhuhr', 'minutes' => '10'])->body;
+    check(strpos($page, 'اقترب موعد صلاة الظهر') !== false, 'title rendered');
+    check(strpos($page, 'السميع: يسمع دعاءك وإن خفي صوتك.') !== false, 'name rendered');
+    check(strpos($page, '{minutes_phrase}') !== false, 'slot list shown');
+    check(strpos($page, '<span>اقرأ المنشور</span>') !== false, 'action shown for a published post');
+    $bad = dash($app, 'POST', '/admin/e/template', ['label' => 'x', 'occasion' => 'prayer_after', 'body' => 'بعد {minutes}', 'action' => 'draft']);
+    same(422, $bad->status, 'slot not allowed for the occasion');
+    check(strpos(dash($app, 'GET', '/admin/posts/' . $post)->body, 'مرتبط بالمحتوى التحريري') !== false, 'post editor shows usage');
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");

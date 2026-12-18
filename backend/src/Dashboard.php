@@ -26,9 +26,16 @@ final class Dashboard
     private $nonce = '';
     /** @var string script for the current page (run under the nonce), empty when none */
     private $script = '';
+    /** @var EditorialDashboard|null */
+    private $editorial;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null)
     {
+        if ($editorial !== null) {
+            $this->editorial = new EditorialDashboard($editorial, $content, $auth, $lifecycle->pdo(),
+                function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
+                function (): string { return $this->csrf(); });
+        }
         $this->life = $lifecycle;
         $this->uploads = $uploads;
         $this->content = $content;
@@ -104,6 +111,12 @@ final class Dashboard
         }
         if ($path === '/admin' && $req->method === 'GET') {
             return $this->postsHome($req);
+        }
+        if ($this->editorial !== null) {
+            $r = $this->editorial->route($req, $path, $uid);
+            if ($r !== null) {
+                return $r;
+            }
         }
         if ($path === '/admin/topics' && $req->method === 'GET') {
             return $this->home($req);
@@ -755,6 +768,9 @@ final class Dashboard
             . '<small class="hint">تظهر هكذا في البطاقة العائمة، ويُفتح النص كاملًا والفيديو داخلها.</small></div>';
         if (!$isNew) {
             $f .= $this->postActions($p);
+            if ($this->editorial !== null) {
+                $f .= $this->editorial->postUsage((string) $p['post_id']);
+            }
         }
         $f .= '</aside></div>';
         return $this->page($isNew ? 'منشور جديد' : 'تحرير منشور', $f, 200, true, false);
@@ -1086,8 +1102,10 @@ JS;
         $menu = '';
         if ($nav) {
             $admin = $this->auth->editor() !== null && $this->auth->can('admin');
-            $menu = '<nav><a href="/admin">المنشورات</a><a href="/admin/topics">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
-                . ($admin ? '<a href="/admin/deleted">المحذوف</a><a href="/admin/audit">السجل</a>' : '')
+            $menu = '<nav>' . ($this->editorial !== null ? '<a href="/admin/home">الرئيسية</a>' : '') . '<a href="/admin">المنشورات</a>'
+                . ($this->editorial !== null ? '<a href="/admin/e/template">قوالب الإشعارات</a><a href="/admin/e/intention">النوايا</a><a href="/admin/e/name">أسماء الله الحسنى</a><a href="/admin/e/benefit">الفوائد والفضائل</a>' : '')
+                . '<a href="/admin/hadith">الأحاديث</a><a href="/admin/topics">التصنيفات</a><a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
+                . ($admin ? ($this->editorial !== null ? '<a href="/admin/users">المستخدمون</a>' : '') . '<a href="/admin/deleted">المحذوف</a><a href="/admin/audit">سجل التعديلات</a>' : '')
                 . '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
         }
         // Palette from the app's design tokens (navy #013956, teal accent #7FD1C1).
@@ -1146,7 +1164,14 @@ JS;
             . '.fhead{display:flex;justify-content:space-between;align-items:center}.fhead small{color:var(--accent);font-weight:700}.fhead .x{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#ffffff24;align-items:center;justify-content:center}'
             . '.fvideo{height:150px;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;font-size:2rem}'
             . '.fcard b{font-size:1.05rem}.fcard span{color:#e6eef2;font-size:.92rem;white-space:pre-line}.fact{display:flex;gap:8px;margin-top:6px}'
-            . '.fact a{background:var(--accent);color:var(--navy);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}.fact a.muted{background:none;color:#fff;border:1px solid #b8c7d1}code{font-size:.8rem;word-break:break-all}';
+            . '.fact a{background:var(--accent);color:var(--navy);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}.fact a.muted{background:none;color:#fff;border:1px solid #b8c7d1}code{font-size:.8rem;word-break:break-all}'
+            . '.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:8px 0 22px}.kpi{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:inherit;text-decoration:none}'
+            . 'a.kpi:hover{border-color:var(--accent2)}.klabel{color:var(--muted);font-size:.85rem}.kval{font-size:1.6rem;color:var(--navy)}.ksub{color:var(--muted);font-size:.75rem}'
+            . '.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:0;font-size:.85rem;background:#fafcfd}.chip:has(input:checked){background:#e3f6f1;border-color:#bfe7dc}'
+            . '.pill.review{background:#fde8d7;color:#9a4a10}.req{color:var(--danger)}details.slots{font-weight:400;margin-top:6px}details.slots ul{margin:0;padding-inline-start:18px;font-size:.85rem}'
+            . '.notif{background:#f1f4f6;border-radius:18px;padding:12px 14px;margin:10px 0;border:1px solid var(--line)}.nhead{display:flex;gap:6px;color:var(--muted);font-size:.8rem}.napp{color:var(--navy);font-weight:700}'
+            . '.notif b{display:block;margin-top:4px}.nbody{margin:2px 0;white-space:pre-line}.nexp{margin:6px 0 0;color:var(--muted);white-space:pre-line;font-size:.9rem}.nact{display:flex;gap:16px;margin-top:8px;color:var(--accent2);font-weight:700;font-size:.85rem}'
+            . '.posts li label.check{margin:0}.bulkbar{margin-top:12px}aside .card ul{padding-inline-start:18px;margin:6px 0}.ed textarea{min-height:0}';
         return Response::html($status,
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><style>' . $css . '</style></head><body>'

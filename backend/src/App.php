@@ -24,6 +24,8 @@ final class App
     public $lifecycle;
     /** @var UploadService */
     public $uploads;
+    /** @var Editorial */
+    public $editorial;
 
     public static function build(Env $env, ?PDO $pdo = null, ?MediaStorage $storage = null): self
     {
@@ -35,6 +37,7 @@ final class App
         $app->limiter = new RateLimiter($app->pdo);
         $storage = $storage ?? new LocalMediaStorage($env->get('MEDIA_DIR'));
         $app->lifecycle = new ContentLifecycle($app->pdo, $app->content, $storage);
+        $app->editorial = new Editorial($app->pdo, $app->content);
         $app->media = new MediaService(
             $app->pdo,
             $storage,
@@ -63,11 +66,11 @@ final class App
 
     public function api(): Api
     {
-        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle);
+        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial);
     }
 
     public function dashboard(): Dashboard
     {
-        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads);
+        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial);
     }
 }

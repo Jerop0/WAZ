@@ -1,0 +1,12 @@
+{
+  "render": [
+    {"template": "بعد {minutes} دقيقة يدخل وقت {prayer}. تهيّأ للوقوف بين يدي الله.", "values": {"minutes": "١٠", "prayer": "الظهر"}, "expected": "بعد ١٠ دقيقة يدخل وقت الظهر. تهيّأ للوقوف بين يدي الله."},
+    {"template": "{allah_name}: {meaning} ({reference})", "values": {"name": "السميع", "meaning": "يسمع دعاءك."}, "expected": "السميع: يسمع دعاءك."},
+    {"template": "{unknown} نص", "values": {}, "expected": "نص"},
+    {"template": "نيتك: {intention}\n\n\n\n{benefit}", "values": {"intention": "الإخلاص"}, "expected": "نيتك: الإخلاص"},
+    {"template": "اقرأ «{postTitle}» الآن", "values": {"post_title": "كيف تخشع في صلاتك؟"}, "expected": "اقرأ «كيف تخشع في صلاتك؟» الآن"},
+    {"template": "بعد {minutes_phrase} يدخل وقت {prayer} ، {intention}", "values": {"minutes_phrase": "دقيقتين", "prayer": "العصر"}, "expected": "بعد دقيقتين يدخل وقت العصر،"},
+    {"template": "{prayer}{prayer}", "values": {"prayer": "<b>الفجر</b>"}, "expected": "<b>الفجر</b><b>الفجر</b>"}
+  ],
+  "minutes": [[0, "الآن"], [1, "دقيقة واحدة"], [2, "دقيقتين"], [3, "٣ دقائق"], [10, "١٠ دقائق"], [11, "١١ دقيقة"], [25, "٢٥ دقيقة"]]
+}
