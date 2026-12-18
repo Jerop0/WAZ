@@ -44,6 +44,10 @@ class ReminderPresenter(
     suspend fun present(payload: ReminderPayload): Boolean {
         if (!com.wadhakkir.core.notifications.NotificationGate.masterEnabled) return false
         val settings = appPrefs.settings.first()
+        val expanded = com.wadhakkir.core.notifications.DivineNames.append(
+            payload.fullBody.ifBlank { payload.body }, payload.title + " " + payload.body,
+            System.currentTimeMillis() / 3_600_000L + com.wadhakkir.core.time.WaDates.todayEpochDay(),
+        )
         val via = PresentationPolicy.choose(settings.presentationMode, OverlayAccess.canDrawOverlays(appContext))
         if (via == DeliverVia.OVERLAY) {
             val shown = OverlayPresenter.show(
@@ -55,7 +59,7 @@ class ReminderPresenter(
                     route = payload.route,
                     hasVideo = payload.hasVideo,
                     thumbnailPath = payload.thumbnailPath,
-                    fullBody = payload.fullBody,
+                    fullBody = expanded,
                     videoPath = payload.videoPath,
                     videoPending = payload.videoPending,
                     videoMediaId = payload.videoMediaId,
@@ -72,7 +76,7 @@ class ReminderPresenter(
             route = payload.route,
             actionLabel = payload.actionLabel,
             channel = payload.channel,
-            fullBody = payload.fullBody,
+            fullBody = expanded,
             notificationId = payload.notificationId,
         )
     }

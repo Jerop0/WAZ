@@ -91,7 +91,10 @@ object AdhanNotifier {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(stop == null)
-        if (intention != null) builder.setStyle(NotificationCompat.BigTextStyle().bigText(intention))
+        val lead = intention ?: if (stop != null) "يُشغَّل الأذان الآن" else "حان وقت صلاة ${prayer.labelAr}"
+        builder.setStyle(NotificationCompat.BigTextStyle().bigText(
+            com.wadhakkir.core.notifications.DivineNames.append(lead, lead, WaDates.todayEpochDay() * 5 + prayer.ordinal + 1),
+        ))
         if (stop != null) {
             builder.addAction(0, "إيقاف الأذان", stop).setDeleteIntent(stop).setOngoing(true)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

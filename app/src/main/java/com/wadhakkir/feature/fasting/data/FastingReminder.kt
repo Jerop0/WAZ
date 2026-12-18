@@ -73,7 +73,9 @@ object FastingNotifier {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                com.wadhakkir.core.notifications.DivineNames.append(text, text, alert.date.toEpochDay() + alert.kind.ordinal),
+            ))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)

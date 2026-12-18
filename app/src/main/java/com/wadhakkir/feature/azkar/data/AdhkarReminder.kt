@@ -130,7 +130,10 @@ object AdhkarReminderNotifier {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(message.title)
             .setContentText(message.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message.bigText))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                com.wadhakkir.core.notifications.DivineNames.append(message.bigText, message.title,
+                    WaDates.todayEpochDay() + sectionId.hashCode()),
+            ))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(open)

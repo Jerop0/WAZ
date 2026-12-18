@@ -1,0 +1,35 @@
+package com.wadhakkir.core.notifications
+
+/** Short editorial meanings with Quran references. Never modify the source text or route. */
+object DivineNames {
+    private data class Entry(val name: String, val meaning: String, val reference: String)
+
+    private val provider = Entry("الرزّاق", "يرزق عباده، فخذ بالأسباب وتوكّل عليه.", "الذاريات ٥٨")
+    private val hearing = Entry("السميع", "يسمع دعاءك وإن خفي صوتك.", "البقرة ١٢٧")
+    private val knowing = Entry("العليم", "يعلم ما في قلبك، فجدّد نيّتك.", "البقرة ١٢٧")
+    private val seeing = Entry("البصير", "يرى عملك وإن لم يره أحد.", "النساء ٥٨")
+    private val near = Entry("القريب", "قريب من عباده، يجيب دعوة الداعي.", "البقرة ١٨٦")
+    private val forgiving = Entry("الغفور", "يغفر الذنوب، فلا تقنط من رحمته.", "الزمر ٥٣")
+    private val gentle = Entry("اللطيف", "يلطف بعباده ويرزق من يشاء.", "الشورى ١٩")
+    private val merciful = Entry("الرحيم", "يرحم عباده، فارجُ رحمته.", "الزمر ٥٣")
+    private val rotation = listOf(hearing, knowing, seeing, near, forgiving, gentle, merciful, provider)
+    private val marks = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
+    private val words = Regex("[ء-ي]+")
+
+    fun line(context: String, slot: Long): String {
+        val normalized = context.take(600).replace(marks, "").replace('أ', 'ا').replace('إ', 'ا')
+        val tokens = words.findAll(normalized).map { it.value }.toSet()
+        val entry = when {
+            tokens.any { it.contains("رزق") || it.contains("الرزاق") || it.contains("كسب") || it.contains("طعام") } -> provider
+            tokens.any { it.contains("توب") || it.contains("استغف") || it.contains("ذنوب") } -> forgiving
+            tokens.any { it.contains("دعاء") || it.contains("الدعاء") } -> near
+            tokens.any { it == "الوضوء" || it == "النية" || it == "نيتك" } -> knowing
+            tokens.any { it == "العمل" || it == "عملك" } -> seeing
+            else -> rotation[Math.floorMod(slot, rotation.size.toLong()).toInt()]
+        }
+        return "من أسماء الله الحسنى · ${entry.name}\n${entry.meaning} (${entry.reference})"
+    }
+
+    fun append(body: String, context: String, slot: Long): String =
+        listOf(body, line(context, slot)).filter { it.isNotBlank() }.joinToString("\n\n")
+}

@@ -94,7 +94,10 @@ class PrayerNotifier(context: Context) {
                 else -> PrayerContextContent.title(prayer)
             })
             .setContentText(lead)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(big))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                com.wadhakkir.core.notifications.DivineNames.append(big, if (after) "بعد الصلاة" else PrayerContextContent.intention(prayer, day),
+                    day * 5 + prayer.ordinal + if (after) 3 else 0),
+            ))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(open)
