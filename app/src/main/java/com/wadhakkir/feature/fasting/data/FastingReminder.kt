@@ -29,7 +29,8 @@ import com.wadhakkir.feature.fasting.domain.FastingCalendar
 import com.wadhakkir.feature.fasting.domain.FastingMessages
 import com.wadhakkir.feature.fasting.domain.FastingPlan
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
-import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.prayer.data.PrayerLocation
+import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +105,6 @@ object FastingNotifier {
 class FastingReminderScheduler(
     context: Context,
     private val repository: FastingRepository,
-    private val prayers: PrayerRepository,
     private val location: PrayerLocationPrefs,
 ) {
     private val appContext = context.applicationContext
@@ -115,15 +115,19 @@ class FastingReminderScheduler(
         if (!settings.enabled) return null
         val answers = repository.answers()
         val loc = location.location.first()
-        val today = WaDates.epochDayOf(nowMs, zone)
-        val days = (today - 1..today + 9).associate { LocalDate.ofEpochDay(it) to repository.dayOf(LocalDate.ofEpochDay(it)) }
-        val times = if (!loc.isConfigured) emptyMap() else days.keys.associateWith { date ->
-            val offset = zone.rules.getOffset(date.atTime(12, 0).atZone(zone).toInstant()).totalSeconds / 3600.0
-            prayers.autofillTimes(date.toEpochDay(), loc, offset)
-            val row = prayers.getOrCreateToday(date.toEpochDay())
-            DayTimes(row.minuteOf(PrayerName.FAJR), row.minuteOf(PrayerName.DHUHR), row.minuteOf(PrayerName.MAGHRIB), row.minuteOf(PrayerName.ISHA))
+        return FastingPlan.next(nowMs, zone, settings, answers, repository.calendar()) { date ->
+            times(date, zone, loc)
         }
-        return FastingPlan.next(nowMs, zone, settings, answers, { days[it] ?: FastingCalendar.day(it, com.wadhakkir.feature.fasting.domain.HijriDay(0, 0, 0), emptyList()) }, { times[it] })
+    }
+
+    suspend fun currentTimes(date: LocalDate, zone: ZoneId) = times(date, zone, location.location.first())
+
+    private fun times(date: LocalDate, zone: ZoneId, loc: PrayerLocation): DayTimes? {
+        val lat = loc.lat ?: return null
+        val lon = loc.lon ?: return null
+        val offset = date.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0
+        val row = PrayerTimes.compute(date, lat, lon, offset, loc.calcMethod, loc.asrMethod)
+        return DayTimes(row[PrayerName.FAJR], row[PrayerName.DHUHR], row[PrayerName.MAGHRIB], row[PrayerName.ISHA])
     }
 
     @Synchronized
@@ -181,7 +185,7 @@ class FastingReminderReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 when (intent?.action) {
-                    FastingReminderScheduler.ACTION_ALARM -> deliver(app, container.fastingRepository, intent)
+                    FastingReminderScheduler.ACTION_ALARM -> deliver(app, container.fastingRepository, container.fastingScheduler, intent)
                     FastingReminderScheduler.ACTION_ANSWER -> {
                         val day = intent.getLongExtra(FastingReminderScheduler.EXTRA_DAY, 0L)
                         container.fastingRepository.prefs.answer(day, intent.getBooleanExtra(FastingReminderScheduler.EXTRA_INTEND, false), WaDates.todayEpochDay())
@@ -197,7 +201,7 @@ class FastingReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun deliver(app: Context, repository: FastingRepository, intent: Intent) {
+    private suspend fun deliver(app: Context, repository: FastingRepository, scheduler: FastingReminderScheduler, intent: Intent) {
         val kind = FastingAlertKind.entries.firstOrNull { it.name == intent.getStringExtra(FastingReminderScheduler.EXTRA_KIND) } ?: return
         val date = LocalDate.ofEpochDay(intent.getLongExtra(FastingReminderScheduler.EXTRA_DAY, 0L))
         val alert = FastingAlert(kind, date, intent.getLongExtra(FastingReminderScheduler.EXTRA_DUE, 0L))
@@ -215,8 +219,10 @@ class FastingReminderReceiver : BroadcastReceiver() {
             else -> date.toEpochDay() in answers.intended && day.noFast == null
         }
         if (!stillWanted) return
+        if (kind == FastingAlertKind.EVE && answers.askDay == date.toEpochDay() && answers.askAt != alert.atMs) return
+        val current = scheduler.currentTimes(date, zone)
         val outcome = when {
-            FastingPlan.isStale(alert, now, zone) -> DeliveryOutcome.SKIPPED_LATE
+            FastingPlan.isStale(alert, now, zone, current) -> DeliveryOutcome.SKIPPED_LATE
             DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.FASTING, alert.slot, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
             else -> {
                 FastingNotifier.ensureChannel(app)

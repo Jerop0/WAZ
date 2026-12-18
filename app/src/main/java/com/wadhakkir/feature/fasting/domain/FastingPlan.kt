@@ -19,7 +19,8 @@ data class FastingSettings(
 )
 
 /** The user's own answers, by epoch day. Nothing is assumed without one. */
-data class FastingAnswers(val intended: Set<Long> = emptySet(), val declined: Set<Long> = emptySet())
+data class FastingAnswers(val intended: Set<Long> = emptySet(), val declined: Set<Long> = emptySet(),
+    val askDay: Long? = null, val askAt: Long? = null)
 
 /** Prayer minutes of one day, when the city is configured. */
 data class DayTimes(val fajr: Int?, val dhuhr: Int?, val maghrib: Int?, val isha: Int?)
@@ -43,19 +44,26 @@ object FastingPlan {
     ): FastingAlert? {
         if (!settings.enabled) return null
         val today = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-        fun at(date: LocalDate, minute: Int) = date.atTime(minute / 60, minute % 60).atZone(zone).toInstant().toEpochMilli()
+        fun at(date: LocalDate, minute: Int) = date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone).toInstant().toEpochMilli()
         val alerts = mutableListOf<FastingAlert>()
-        for (offset in 0L..8L) {
+        // Annual-only selections can be dormant for most of a Hijri year.
+        for (offset in 0L..370L) {
+            if (offset > 1 && alerts.any { it.atMs > nowMs + 1_000L }) break
             val date = today.plusDays(offset)
             val key = date.toEpochDay()
-            val wanted = FastingCalendar.wanted(dayOf(date), settings.groups)
-            val times = timesOf(date)
+            val day = dayOf(date)
+            val wanted = FastingCalendar.wanted(day, settings.groups)
             if (wanted.isNotEmpty() && key !in answers.intended && key !in answers.declined) {
                 val eve = date.minusDays(1)
-                val isha = timesOf(eve)?.isha
-                alerts += FastingAlert(FastingAlertKind.EVE, date, if (isha != null) at(eve, isha + 30) else at(eve, EVE_FALLBACK.hour * 60 + EVE_FALLBACK.minute))
+                val requested = answers.askAt?.takeIf { answers.askDay == key }
+                val due = requested ?: timesOf(eve)?.isha?.let { at(eve, it + 30) }
+                    ?: at(eve, EVE_FALLBACK.hour * 60 + EVE_FALLBACK.minute)
+                if (due < date.atStartOfDay(zone).toInstant().toEpochMilli()) {
+                    alerts += FastingAlert(FastingAlertKind.EVE, date, due)
+                }
             }
-            if (key in answers.intended && dayOf(date).noFast == null) {
+            if (key in answers.intended && day.noFast == null) {
+                val times = timesOf(date)
                 times?.fajr?.let { if (settings.beforeFajr) alerts += FastingAlert(FastingAlertKind.BEFORE_FAJR, date, at(date, it - 45)) }
                 alerts += FastingAlert(FastingAlertKind.MIDDAY, date, at(date, (times?.dhuhr ?: 12 * 60) + 90))
                 times?.maghrib?.let { alerts += FastingAlert(FastingAlertKind.BEFORE_MAGHRIB, date, at(date, it - 20)) }
@@ -65,6 +73,16 @@ object FastingPlan {
     }
 
     /** An alert that arrives too late, or after the fast ended, is dropped rather than shown out of place. */
-    fun isStale(alert: FastingAlert, nowMs: Long, zone: ZoneId): Boolean =
-        nowMs - alert.atMs > MAX_LATE_MS || java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().isAfter(alert.date)
+    fun isStale(alert: FastingAlert, nowMs: Long, zone: ZoneId, current: DayTimes? = null): Boolean {
+        if (nowMs < alert.atMs || nowMs - alert.atMs > MAX_LATE_MS) return true
+        val date = alert.date
+        fun at(minute: Int) = date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone).toInstant().toEpochMilli()
+        val end = when (alert.kind) {
+            FastingAlertKind.EVE -> at(0)
+            FastingAlertKind.BEFORE_FAJR -> current?.fajr?.let(::at) ?: alert.atMs + 45 * 60_000L
+            FastingAlertKind.BEFORE_MAGHRIB -> current?.maghrib?.let(::at) ?: alert.atMs + 20 * 60_000L
+            FastingAlertKind.MIDDAY -> current?.maghrib?.let(::at) ?: at(1440)
+        }
+        return nowMs >= end
+    }
 }

@@ -53,7 +53,7 @@ fun FastingTodayCard(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
             card.askFor?.let { day ->
                 WaPrimaryButton("ناوي أصوم", onClick = { onIntend(day) })
-                OutlinedButton(onClick = onRemindMe) { Text("ذكّرني") }
+                if (!card.requested) OutlinedButton(onClick = onRemindMe) { Text("ذكّرني خلال نصف ساعة") }
             }
             TextButton(onClick = onOpenGuide) { Text("فوائد الصيام") }
             if (!card.fastingToday) TextButton(onClick = onNotNow) { Text("ليس الآن") }

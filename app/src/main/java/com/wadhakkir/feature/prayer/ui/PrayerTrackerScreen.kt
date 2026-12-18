@@ -81,6 +81,7 @@ class PrayerTrackerViewModel(
     private val locationPrefs: PrayerLocationPrefs,
     private val reminderScheduler: PrayerReminderScheduler,
     private val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler,
+    private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
 ) : ViewModel() {
 
     private val today = WaDates.todayEpochDay()
@@ -110,6 +111,7 @@ class PrayerTrackerViewModel(
         reminderScheduler.scheduleNext()
         com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext()
         adhanScheduler.scheduleNext()
+        fastingScheduler.scheduleNext()
     }
 
     fun selectCity(city: City) = saveCity(city, false)

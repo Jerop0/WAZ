@@ -551,7 +551,7 @@ fun AppRoot(
                     val vm = rememberVm {
                         PrayerTrackerViewModel(
                             prayer, container.cityRepository, container.prayerLocationPrefs, container.prayerReminderScheduler,
-                            container.adhanScheduler,
+                            container.adhanScheduler, container.fastingScheduler,
                         )
                     }
                     PrayerTrackerScreen(

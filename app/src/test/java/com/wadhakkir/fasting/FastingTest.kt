@@ -94,6 +94,40 @@ class FastingTest {
         assertTrue(FastingCalendar.wanted(d, emptySet()).isEmpty())
     }
 
+    @Test
+    fun prayerBoundariesOverrideTheGeneralGracePeriod() {
+        val current = DayTimes(300, 720, 1020, 1140)
+        val dawn = com.wadhakkir.feature.fasting.domain.FastingAlert(FastingAlertKind.BEFORE_FAJR, monday, at(monday, 4, 15))
+        val sunset = dawn.copy(kind = FastingAlertKind.BEFORE_MAGHRIB, atMs = at(monday, 16, 40))
+        assertFalse(FastingPlan.isStale(dawn, at(monday, 4, 59), zone, current))
+        assertTrue(FastingPlan.isStale(dawn, at(monday, 5, 0), zone, current))
+        assertTrue(FastingPlan.isStale(sunset, at(monday, 17, 0), zone, current))
+        assertTrue(FastingPlan.isStale(dawn, at(monday, 4, 55), zone, current.copy(fajr = 290)))
+    }
+
+    @Test
+    fun sparseOccasionsStayScheduled() {
+        for ((group, distance, month) in listOf(Triple(OccasionGroup.MONTHLY, 24L, 7), Triple(OccasionGroup.YEARLY, 160L, 10))) {
+            val date = monday.plusDays(distance)
+            val result = FastingPlan.next(at(monday, 8, 0), zone, FastingSettings(groups = setOf(group)),
+                FastingAnswers(), cal(mapOf(date to day(date, month, 13))), noTimes)
+            assertEquals(date, result?.date)
+        }
+    }
+
+    @Test
+    fun explicitlyRequestedTimeReplacesTheEveningQuestionWithoutConfirmingAFast() {
+        val sunday = monday.minusDays(1)
+        val requested = at(sunday, 14, 30)
+        val answers = FastingAnswers(askDay = monday.toEpochDay(), askAt = requested)
+        val settings = FastingSettings()
+        val next = FastingPlan.next(at(sunday, 14, 0), zone, settings, answers, cal(emptyMap()), noTimes)
+        assertEquals(requested, next?.atMs)
+        assertTrue(answers.intended.isEmpty())
+        assertTrue(FastingCardRule.card(day(sunday, 6, 1), day(monday, 6, 2), settings, answers, null)!!.requested)
+        assertTrue(FastingPlan.next(requested, zone, settings, answers, cal(emptyMap()), noTimes)?.date != monday)
+    }
+
     private val noTimes: (LocalDate) -> DayTimes? = { null }
     private fun cal(map: Map<LocalDate, FastingDay>): (LocalDate) -> FastingDay = { map[it] ?: FastingCalendar.day(it, HijriDay(1448, 6, 20), emptyList()) }
     private fun at(date: LocalDate, h: Int, m: Int) = date.atTime(h, m).atZone(zone).toInstant().toEpochMilli()

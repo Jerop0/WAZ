@@ -24,7 +24,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** What the Today card says. [askFor] is the day the user may answer about; null for a Ramadan nudge. */
-data class FastingCard(val message: String, val askFor: LocalDate?, val fastingToday: Boolean)
+data class FastingCard(val message: String, val askFor: LocalDate?, val fastingToday: Boolean, val requested: Boolean = false)
 
 /** Picks the one fasting message of the day for Today, or none. Pure, so every case is tested. */
 object FastingCardRule {
@@ -34,8 +34,12 @@ object FastingCardRule {
         return when {
             t in answers.intended && today.noFast == null ->
                 FastingCard("أنت صائم اليوم إن شاء الله. ${FastingMessages.tip(t)}", null, fastingToday = true)
-            FastingCalendar.wanted(tomorrow, settings.groups).isNotEmpty() && m !in answers.intended && m !in answers.declined ->
+            answers.askDay != m && FastingCalendar.wanted(tomorrow, settings.groups).isNotEmpty() && m !in answers.intended && m !in answers.declined ->
                 FastingCard(FastingMessages.eve(FastingCalendar.wanted(tomorrow, settings.groups), tomorrow.inShaban), tomorrow.date, fastingToday = false)
+            answers.askDay == m && answers.askAt != null && m !in answers.declined && m !in answers.intended &&
+                FastingCalendar.wanted(tomorrow, settings.groups).isNotEmpty() ->
+                FastingCard("طلبت تذكيرًا بصيام الغد عند " + java.time.Instant.ofEpochMilli(answers.askAt)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0), tomorrow.date, false, true)
             m in answers.intended -> FastingCard("نويت صيام الغد. ${FastingMessages.intention(m)}", null, fastingToday = false)
             daysToRamadan != null && daysToRamadan in 1..30 && t !in answers.declined ->
                 FastingCard("رمضان قرب، إيه رأيك تبدأ تدرّب نفسك من دلوقتي؟", null, fastingToday = false)
@@ -66,8 +70,13 @@ class FastingCardViewModel(
     /** «ليس الآن» on a nudge without a day hides it for today only. */
     fun notToday() = update { repository.prefs.answer(WaDates.todayEpochDay(), false, WaDates.todayEpochDay()) }
 
-    /** «ذكّرني»: turns fasting reminders on, nothing else. */
-    fun remindMe() = update { repository.prefs.setEnabled(true) }
+    fun remindMe() = update {
+        val date = card.value?.askFor ?: return@update
+        val zone = java.time.ZoneId.systemDefault()
+        val now = System.currentTimeMillis()
+        val due = minOf(now + 30 * 60_000L, date.atStartOfDay(zone).toInstant().toEpochMilli() - 5_000L)
+        if (due > now + 1_000L) repository.prefs.remind(date.toEpochDay(), due)
+    }
 
     private fun update(block: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {

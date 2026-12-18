@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.core.time.HijriDates
@@ -33,6 +34,8 @@ class FastingPrefs(context: Context) {
         val BEFORE_FAJR = booleanPreferencesKey("before_fajr")
         val INTENDED = stringSetPreferencesKey("intended")
         val DECLINED = stringSetPreferencesKey("declined")
+        val ASK_DAY = longPreferencesKey("ask_day")
+        val ASK_AT = longPreferencesKey("ask_at")
     }
 
     val settings: Flow<FastingSettings> = store.data.map { p ->
@@ -44,10 +47,22 @@ class FastingPrefs(context: Context) {
     }
 
     val answers: Flow<FastingAnswers> = store.data.map { p ->
-        FastingAnswers(days(p[K.INTENDED]), days(p[K.DECLINED]))
+        FastingAnswers(days(p[K.INTENDED]), days(p[K.DECLINED]), p[K.ASK_DAY], p[K.ASK_AT])
     }
 
-    suspend fun setEnabled(on: Boolean) { store.edit { it[K.ENABLED] = on } }
+    suspend fun setEnabled(on: Boolean) {
+        store.edit { p ->
+            p[K.ENABLED] = on
+            if (!on) { p.remove(K.ASK_DAY); p.remove(K.ASK_AT) }
+        }
+    }
+
+    suspend fun remind(day: Long, atMs: Long) {
+        store.edit { p ->
+            p[K.ASK_DAY] = day
+            p[K.ASK_AT] = atMs
+        }
+    }
     suspend fun setBeforeFajr(on: Boolean) { store.edit { it[K.BEFORE_FAJR] = on } }
     suspend fun setGroup(group: OccasionGroup, on: Boolean) {
         store.edit { p ->
@@ -61,6 +76,7 @@ class FastingPrefs(context: Context) {
         store.edit { p ->
             fun keep(set: Set<String>?) = set.orEmpty().filter { (it.toLongOrNull() ?: 0L) >= today - 7 }.toSet()
             val day = epochDay.toString()
+            if (p[K.ASK_DAY] == epochDay) { p.remove(K.ASK_DAY); p.remove(K.ASK_AT) }
             val intended = keep(p[K.INTENDED]) - day
             val declined = keep(p[K.DECLINED]) - day
             p[K.INTENDED] = if (intend) intended + day else intended
@@ -116,10 +132,15 @@ class FastingRepository(
 
     fun source(id: String): FastingSource? = sources.firstOrNull { it.id == id }
 
-    suspend fun dayOf(date: LocalDate): FastingDay {
-        val h = HijriDates.from(date, hijriAdjustment())
+    suspend fun dayOf(date: LocalDate): FastingDay = calendar()(date)
+
+    suspend fun calendar(): (LocalDate) -> FastingDay {
+        val adjustment = hijriAdjustment()
         val seasons = ramadan.dates.value.region(ramadan.regionId.value)?.seasons.orEmpty()
-        return FastingCalendar.day(date, HijriDay(h.year, h.month, h.day), seasons)
+        return { date ->
+            val h = HijriDates.from(date, adjustment)
+            FastingCalendar.day(date, HijriDay(h.year, h.month, h.day), seasons)
+        }
     }
 
     suspend fun settings(): FastingSettings = prefs.settings.first()

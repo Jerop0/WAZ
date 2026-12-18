@@ -208,7 +208,7 @@ class AppContainer(context: Context) {
         ) { appPrefs.settings.first().hijriAdjustment }
 
     val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler =
-        com.wadhakkir.feature.fasting.data.FastingReminderScheduler(context, fastingRepository, prayerRepository, prayerLocationPrefs)
+        com.wadhakkir.feature.fasting.data.FastingReminderScheduler(context, fastingRepository, prayerLocationPrefs)
 
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,
