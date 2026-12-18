@@ -12,6 +12,18 @@
       "attributionAr": "تسجيل: المركز الإسلامي في مالمو — رخصة CC BY 3.0، بعد اقتطاع ما بعد الأذان وتسوية الصوت.",
       "sha256": "42407338e25f618622d8fda4ce9f33dbf0ce36b753608e61d03d86189314defa",
       "checkedContent": "Speech-recognition and pause check on 2026-12-17: 4 takbir, shahadatayn twice each, hayya 'ala al-salah and al-falah twice each, al-salatu khayrun min al-nawm twice (189 s, 200 s), 2 takbir, tahlil; nothing else before the cut."
+    },
+    {
+      "id": "general_malmo_2012",
+      "titleAr": "أذان الصلوات الأربع — المركز الإسلامي في مالمو",
+      "assetPath": "adhan/general_malmo.ogg",
+      "fajrOnly": false,
+      "creator": "Islamic Center Malmö (Besim Azemi)",
+      "source": "https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm (from the Islamic Center Malmö YouTube channel, video 0IHfm4Y82xA; licence reviewed on Commons)",
+      "license": "CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Derived from the bundled Fajr adaptation, removing the Fajr-only lines, crossfading the adjacent silences and re-encoding as Ogg Opus.",
+      "attributionAr": "المركز الإسلامي في مالمو (Besim Azemi) · CC BY 3.0 · نسخة معدّلة للصلوات الأربع بحذف التثويب وإعادة الترميز.",
+      "sha256": "9dc561a94bf8407029fa8337aa7d0702a0256a9d366a9776193dea42e3254d17",
+      "checkedContent": "Derived from the documented Fajr timing map. Removed seconds 186.8 to 208.2 at silence boundaries around the two Fajr-only lines. Full decode checked. Listen before release."
     }
   ]
 }

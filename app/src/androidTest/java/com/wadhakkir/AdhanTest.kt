@@ -113,7 +113,16 @@ class AdhanTest {
     /** The bundled Fajr recording decodes and starts on a real Android media stack, and stop releases it. */
     @Test
     fun theBundledFajrRecordingPlaysAndStops() {
-        val recording = prefs.catalog.recordingFor(PrayerName.FAJR, null)!!
+        checkBundledPlayback(PrayerName.FAJR)
+    }
+
+    @Test
+    fun generalAdhanPlaysAndStops() {
+        checkBundledPlayback(PrayerName.DHUHR)
+    }
+
+    private fun checkBundledPlayback(prayer: PrayerName) {
+        val recording = prefs.catalog.recordingFor(prayer, null)!!
         val player = onMain { AdhanPlayer(context) }
         val finished = CountDownLatch(1)
         assertTrue(onMain { player.play(recording) { finished.countDown() } })

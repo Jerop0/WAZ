@@ -1,23 +1,23 @@
 # Adhan at the prayer time
 
-**Status (2026-12-17): Fajr recording bundled; no licensed recording for the other prayers yet.**
+**Status (2026-12-18) — separate Fajr and general recordings bundled.**
 
 | Prayer | Sound |
 |---|---|
 | Fajr | `adhan/fajr_malmo.ogg`: Islamic Center Malmö, CC BY 3.0, via Wikimedia Commons (licence reviewed there). Cut at 238.5 s before a supplication the muezzin adds after the Adhan, faded, loudness-normalised. Content checked by speech recognition and pauses: complete, «الصلاة خير من النوم» twice. Checksum in `catalog.json`. |
-| Other prayers | Short tone. **OWNER AUDIO ASSET REQUIRED** |
+| Other prayers | Adaptation of the same CC BY 3.0 audio, with Fajr-only phrases removed. |
 
 Candidates rejected for the general Adhan: `Adhan.ogg` and `Adhan in Istanbul` (CC0, 42 s and 50 s, incomplete);
 `Adhan, Great Mosque of Mecca 2013` (stops before the closing takbir); `The Adhan - Aaqib Azeez` (uploader is not the
 reciter and gives no source); Mecca Maghrib 2012, Hassan II and Shalqar (crowd noise or too quiet to verify).
-A person should still listen to the Fajr recording once before release.
+The general track derives from the checksum-verified Fajr asset. The two Fajr-only lines were previously located at 189 and 200 seconds. Silence detection at −35 dB located pauses at 185.94–188.20 and 207.04–209.50 seconds. Joined the section ending at 186.8 s to the section beginning at 208.2 s with an 80 ms crossfade. Ogg Opus mono, 26 kb/s, decoded duration about 217 seconds. Listen to both tracks before public release. See [source and attribution](https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm) and [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 ## Behaviour
 
 - Off by default. Set from الصلاة ← الأذان عند دخول الوقت, per prayer.
 - Sounds: silent notification, the phone's short notification tone, or a full recording.
 - Independent of the advance reminder, the follow-up after the prayer, adhkar and general reminders.
-  If the advance reminder is set to 0 minutes, both it and this alert appear at the prayer time.
+  If the advance reminder is set to 0 minutes, its intention is merged into the Adhan alert.
 - A full recording plays only when one is bundled, the phone is not silent or in Do Not Disturb,
   notifications are allowed, and exact alarms are granted. Otherwise the short tone notification is used,
   which Android mutes by itself when it should.

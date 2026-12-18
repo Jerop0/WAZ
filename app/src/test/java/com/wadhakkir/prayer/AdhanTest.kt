@@ -109,7 +109,9 @@ class AdhanTest {
         val catalog = AdhanCatalog.parse(File(dir, AdhanCatalog.ASSET_PATH).readText())
         assertEquals("fajr_malmo_2012", catalog.recordingFor(PrayerName.FAJR, null)?.id)
         listOf(PrayerName.DHUHR, PrayerName.ASR, PrayerName.MAGHRIB, PrayerName.ISHA).forEach {
-            assertNull("no licensed general recording yet: the tone is used", catalog.recordingFor(it, "fajr_malmo_2012"))
+            val chosen = catalog.recordingFor(it, "fajr_malmo_2012")!!
+            assertEquals("general_malmo_2012", chosen.id)
+            assertFalse(chosen.fajrOnly)
         }
     }
 
