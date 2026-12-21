@@ -65,6 +65,17 @@ class PrayerNotifier(context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val day = WaDates.todayEpochDay()
+        // Phase 1 worship library: a reviewed combination (or the debug preview) replaces the texts below;
+        // without one, nothing changes. Sources and grades never appear in the notification.
+        val worship = runCatching {
+            com.wadhakkir.feature.worship.data.WorshipLibraryStore.pick(
+                appContext,
+                occasion = when { after -> "prayer_after"; minutesBefore == 0 -> "prayer_at"; else -> "prayer_before" },
+                prayer = prayer.name.lowercase(), epochDay = day, prayerLabel = prayer.labelAr,
+                minutesPhrase = com.wadhakkir.feature.worship.domain.WorshipTimes.minutesPhraseAr(minutesBefore, WaDates::formatNumber),
+            )
+        }.getOrNull()
+        if (worship != null) return showWorship(prayer, after, fasting, worship, deliveryId)
         val lead = when {
             after -> PrayerContextContent.after(prayer, day)
             minutesBefore == 0 -> "حان وقت ${prayer.labelAr}."
@@ -118,6 +129,51 @@ class PrayerNotifier(context: Context) {
                     addAction(R.drawable.ic_notification, "ورد القرآن", PendingIntent.getActivity(
                         appContext, deliveryId, read, PendingIntent.FLAG_IMMUTABLE,
                     ))
+                }
+            }
+            .build()
+        return try {
+            NotificationManagerCompat.from(appContext).notify(deliveryId, n)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    /** Same channel, id scheme and Quran action as before; the tap opens every item the text used. */
+    private fun showWorship(
+        prayer: PrayerName, after: Boolean, fasting: String?,
+        w: com.wadhakkir.feature.worship.domain.RenderedWorship, deliveryId: Int,
+    ): Boolean {
+        val route = if (w.opens.size == 1) "worship/item/${w.opens.single()}" else "worship/bundle/${w.opens.joinToString(",")}"
+        val open = PendingIntent.getActivity(
+            appContext, deliveryId,
+            Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_OPEN_ROUTE, route)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val big = buildString {
+            append(w.expanded)
+            if (fasting != null) append("\n\nغدًا $fasting بحسب التقويم. إن نويت الصيام فاحفظ لسانك وجوارحك. راجع تقويم بلدك.")
+        }
+        val n = NotificationCompat.Builder(appContext, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(w.title)
+            .setContentText(w.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(big))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .apply {
+                if (after && prayer == PrayerName.FAJR) {
+                    val read = Intent(appContext, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        action = "com.wadhakkir.READ_QURAN"
+                        putExtra(MainActivity.EXTRA_OPEN_ROUTE, "quran_surahs")
+                    }
+                    addAction(R.drawable.ic_notification, "ورد القرآن", PendingIntent.getActivity(appContext, deliveryId, read, PendingIntent.FLAG_IMMUTABLE))
                 }
             }
             .build()

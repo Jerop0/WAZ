@@ -1,0 +1,149 @@
+package com.wadhakkir.worship
+
+import com.wadhakkir.feature.prayer.domain.PrayerTimes
+import com.wadhakkir.feature.worship.domain.RenderedWorship
+import com.wadhakkir.feature.worship.domain.UseRecord
+import com.wadhakkir.feature.worship.domain.WorshipLibrary
+import com.wadhakkir.feature.worship.domain.WorshipSelector
+import com.wadhakkir.feature.worship.domain.WorshipTimes
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WorshipSelectorTest {
+    /** The real Phase 1 package (pending, unreviewed): the same file the debug preview bundles. */
+    private val preview: WorshipLibrary by lazy {
+        val file = listOf("../content/ar/import_package.json", "content/ar/import_package.json").map(::File).first { it.isFile }
+        WorshipLibrary.parse(file.readText())
+    }
+
+    private fun pick(occasion: String, prayer: String?, day: Long, history: List<UseRecord>, lib: WorshipLibrary = preview) =
+        WorshipSelector.select(lib, occasion, prayer, day, history, "الفجر", "١٠ دقائق", allowPreview = true)
+
+    @Test fun packageParsesAsUnapprovedPreview() {
+        assertTrue(preview.preview)
+        assertTrue(preview.items.size > 250)
+        assertTrue(preview.items.values.none { it.approved })
+        assertTrue(preview.combos.any { it.id == "tpl_fajr_editorial" && it.editorial })
+    }
+
+    @Test fun unapprovedContentIsNeverSelectedOutsidePreview() {
+        assertNull(WorshipSelector.select(preview, "prayer_at", "fajr", 100, emptyList(), allowPreview = false))
+    }
+
+    @Test fun fajrStartsWithTheEditorialCombinationThenRotates() {
+        val first = pick("prayer_at", "fajr", 100, emptyList())!!
+        assertEquals("tpl_fajr_editorial", first.comboId)
+        assertEquals("حان وقت صلاة الفجر", first.title)
+        assertTrue(first.body.startsWith("انوِ أن تبدأ يومك بطاعة الله"))
+        assertTrue(first.expanded.contains("الرزاق") && first.expanded.contains("الله أكبر"))
+        assertEquals(listOf("int_prayer_fajr", "pp_002_leave_busy", "name_razzaq", "pm_009_takbir"), first.opens)
+        val history = WorshipSelector.record(emptyList(), first, 100)
+        val next = pick("prayer_at", "fajr", 101, history)!!
+        assertNotEquals("editorial waits for its cooldown", first.comboId, next.comboId)
+        val afterWeek = pick("prayer_at", "fajr", 107, history)!!
+        assertEquals("editorial returns after its cooldown", "tpl_fajr_editorial", afterWeek.comboId)
+    }
+
+    @Test fun noRepeatUntilThePoolIsUsedUpAndCombosDoNotRepeatBackToBack() {
+        var history = emptyList<UseRecord>()
+        val combos = mutableListOf<String>()
+        val bodies = mutableListOf<String>()
+        for (day in 200L until 230L) {
+            val r = pick("prayer_before", "dhuhr", day, history)!!
+            combos += r.comboId
+            bodies += r.body
+            history = WorshipSelector.record(history, r, day)
+        }
+        val prep = preview.pools.getValue("pool_prayer_preparation").members.size
+        assertEquals("every preparation line once before any repeats", prep, bodies.take(prep).distinct().size)
+        assertTrue(combos.zipWithNext().none { (a, b) -> a == b })
+    }
+
+    @Test fun workCombinationLinksANameOfTheChosenIntentionAndItsOwnAction() {
+        val r = pick("work", null, 300, emptyList())!!
+        val intention = preview.items.getValue(r.opens.first())
+        assertEquals("work_intentions", intention.category)
+        val name = r.opens.map { preview.items.getValue(it) }.firstOrNull { it.isName }
+        if (name != null) assertTrue("the name is linked to the intention", name.id in intention.related)
+        assertTrue(r.expanded.lines().size in 2..4)
+    }
+
+    @Test fun notificationsNeverCarrySourcesOrGrades() {
+        var history = emptyList<UseRecord>()
+        val occasions = listOf("prayer_at" to "fajr", "prayer_at" to "isha", "prayer_before" to "asr", "prayer_after" to "maghrib",
+            "duha" to null, "night" to null, "last_third" to null, "witr" to null, "sleep" to null, "wake" to null, "work" to null)
+        for ((i, o) in occasions.withIndex()) {
+            val r: RenderedWorship = pick(o.first, o.second, 400L + i, history) ?: error("no notification for ${o.first}")
+            history = WorshipSelector.record(history, r, 400L + i)
+            val text = r.title + r.body + r.expanded
+            assertFalse(text, Regex("https?://|رواه|أخرجه|\\(\\d+\\)").containsMatchIn(text))
+        }
+    }
+
+    @Test fun approvedCatalogIsUsedAndUnpublishedReferencesAreSkipped() {
+        val catalog = """
+            {"schemaVersion":1,"revision":3,"checksum":"x",
+             "items":[{"id":"int_a","category":"prayer_intentions","contentType":"suggested_intention","title":"ن","notificationTitle":"",
+                       "notificationShort":"انوِ بصلاتك طاعة الله.","notificationExpanded":"","fullPost":"منشور","practicalAction":"اعمل",
+                       "arabicText":"","count":0,"countNote":"","events":["fajr"],"prayers":[],"relatedItems":["name_b"],"sources":[],"extra":{}},
+                      {"id":"name_b","category":"allah_names","contentType":"scholarly_explanation","title":"الرزاق","notificationTitle":"",
+                       "notificationShort":"الله الرزاق.","notificationExpanded":"","fullPost":"منشور","practicalAction":"",
+                       "arabicText":"","count":0,"countNote":"","events":[],"prayers":[],"relatedItems":[],"sources":[],
+                       "extra":{"variations":["أ","في الصلاة: الله الرزاق.","ب"]}}],
+             "pools":[{"id":"pool_i","title":"ن","members":["int_a"],"rotation":"no_repeat_until_exhausted","cooldownDays":3}],
+             "combos":[{"id":"c_missing","occasion":"prayer_at","prayers":["fajr"],"mode":"editorial","title":"ت","body":"{x}","expanded":"",
+                        "slots":{"x":{"fixed":"not_published","field":"short"}},"weight":1},
+                       {"id":"c_ok","occasion":"prayer_at","prayers":[],"mode":"rotating","title":"حان وقت صلاة {prayer}","body":"{i}","expanded":"{i}\n{n}",
+                        "slots":{"i":{"pool":"pool_i","field":"short"},"n":{"linked":"i","via":"related_items","field":"name_prayer"}},"weight":1}]}
+        """.trimIndent()
+        val lib = WorshipLibrary.parse(catalog)
+        assertFalse(lib.preview)
+        val r = WorshipSelector.select(lib, "prayer_at", "fajr", 1, emptyList(), "الفجر")!!
+        assertEquals("c_ok", r.comboId)
+        assertEquals("حان وقت صلاة الفجر", r.title)
+        assertEquals("انوِ بصلاتك طاعة الله.\nفي الصلاة: الله الرزاق.", r.expanded)
+        assertNull("nothing for an occasion without combos", WorshipSelector.select(lib, "duha", null, 1, emptyList()))
+        assertTrue(runCatching { WorshipLibrary.parse("""{"schemaVersion":2,"items":[]}""") }.isFailure)
+    }
+
+    @Test fun historyIsBounded() {
+        var h = emptyList<UseRecord>()
+        repeat(400) { h = WorshipSelector.record(h, RenderedWorship("c", "t", "b", "e", listOf("a", "b")), it.toLong()) }
+        assertEquals(WorshipSelector.HISTORY_LIMIT, h.size)
+    }
+
+    @Test fun duhaNeverStartsAtSunriseAndIsConfigurable() {
+        val w = WorshipTimes.duha(sunrise = 6 * 60, dhuhr = 12 * 60)!!
+        assertEquals(6 * 60 + 15, w.start)
+        assertEquals(12 * 60 - 10, w.end)
+        assertTrue(w.middle in w.start..w.end)
+        assertEquals(6 * 60 + 20, WorshipTimes.duha(360, 720, startAfterSunrise = 20)!!.start)
+        assertNull(WorshipTimes.duha(null, 720))
+        assertNull("sunrise itself is refused", WorshipTimes.duha(360, 720, startAfterSunrise = 0))
+    }
+
+    @Test fun lastThirdComesFromMaghribToFajrNotAFixedMidnight() {
+        val zone = ZoneId.of("Africa/Cairo")
+        val winter = PrayerTimes.night(LocalDate.of(2026, 1, 10), zone, sunset = 17 * 60 + 10, isha = 18 * 60 + 35, dawn = 5 * 60 + 20)!!
+        val summer = PrayerTimes.night(LocalDate.of(2026, 1, 10), zone, sunset = 19 * 60 + 50, isha = 21 * 60 + 15, dawn = 3 * 60 + 15)!!
+        assertEquals(1 * 60 + 16, winter.lastThird) // 12 h 10 min night: a third is 4 h 03 min 20 s, so 01:16:40
+        assertNotEquals(winter.lastThird, summer.lastThird)
+    }
+
+    @Test fun preparationOptionsMigrateTheOldSlider() {
+        assertEquals(5, WorshipTimes.nearestPreparation(0))
+        assertEquals(10, WorshipTimes.nearestPreparation(12))
+        assertEquals(15, WorshipTimes.nearestPreparation(13))
+        assertEquals(30, WorshipTimes.nearestPreparation(45))
+        assertEquals("١٠ دقائق", WorshipTimes.minutesPhraseAr(10) { n -> n.toString().map { "٠١٢٣٤٥٦٧٨٩"[it - '0'] }.joinToString("") })
+        assertEquals("15 دقيقة", WorshipTimes.minutesPhraseAr(15))
+    }
+}

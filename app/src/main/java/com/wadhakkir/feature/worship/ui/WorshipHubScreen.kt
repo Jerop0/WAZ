@@ -51,6 +51,7 @@ fun WorshipHubScreen(
     onOpenIntentions: (() -> Unit)? = null,
     onOpenFasting: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenWorshipGroup: ((Int) -> Unit)? = null,
 ) {
     WaScreen(
         title = "عبادتي",
@@ -79,6 +80,8 @@ fun WorshipHubScreen(
                 subtitle = "أذكار الصباح والمساء والنوم والمسجد",
                 onClick = onOpenAdhkar,
             )
+            // Phase 1 library: the five prayers, adhkar, Duha, Rawatib, night, Witr, intentions and the names.
+            onOpenWorshipGroup?.let { WorshipLibrarySection(onOpenGroup = it) }
             onOpenQuran?.let { WorshipEntry(Icons.Outlined.GridView, "القرآن الكريم", "السور وورد القراءة", it) }
             onOpenHadith?.let { WorshipEntry(Icons.Outlined.GridView, "الأحاديث", "المتن والمصدر ودرجة الحديث", it) }
             onOpenNames?.let { WorshipEntry(Icons.Outlined.Brightness5, "أسماء الله الحسنى", "المعاني والمراجع", it) }

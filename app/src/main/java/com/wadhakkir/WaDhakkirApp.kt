@@ -34,6 +34,7 @@ class WaDhakkirApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         applicationScope.launch { com.wadhakkir.feature.worship.data.WorshipCatalog.restore(this@WaDhakkirApp) }
+        applicationScope.launch { com.wadhakkir.feature.worship.data.WorshipLibraryStore.restore(this@WaDhakkirApp) }
 
         // Master notification switch (الإشعارات العامة). Seed the process-wide gate synchronously
         // BEFORE scheduling any alarm so a reboot / cold start honours "off" immediately; the

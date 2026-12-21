@@ -72,6 +72,16 @@ android {
     }
 }
 
+// Debug builds only: the unreviewed Phase 1 worship package (content/ar/import_package.json) for the
+// in-app preview switch. Release builds never contain it; users only ever see the reviewed catalog.
+val worshipPreviewDir = layout.buildDirectory.dir("generated/worshipPreview").get().asFile
+val copyWorshipPreview by tasks.registering(Copy::class) {
+    from(rootProject.file("content/ar/import_package.json"))
+    into(File(worshipPreviewDir, "worship_preview"))
+}
+android.sourceSets.getByName("debug").assets.srcDir(worshipPreviewDir)
+tasks.named("preBuild") { dependsOn(copyWorshipPreview) }
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

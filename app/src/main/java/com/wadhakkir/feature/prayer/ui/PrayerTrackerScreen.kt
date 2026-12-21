@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -356,11 +355,15 @@ private fun RemindersCard(location: PrayerLocation, viewModel: PrayerTrackerView
         if (location.remindersEnabled) {
             Spacer(Modifier.height(WaTheme.spacing.sm))
             Text("قبل الوقت بـ ${WaDates.formatNumber(location.advanceMinutes.toLong())} دقيقة", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
-            Slider(
-                value = location.advanceMinutes.toFloat(),
-                onValueChange = { viewModel.setAdvanceMinutes(it.toInt()) },
-                valueRange = 0f..45f, steps = 44,
-            )
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(WaTheme.spacing.sm)) {
+                com.wadhakkir.feature.worship.domain.WorshipTimes.PREPARATION_OPTIONS.forEach { option ->
+                    androidx.compose.material3.FilterChip(
+                        selected = location.advanceMinutes == option,
+                        onClick = { viewModel.setAdvanceMinutes(option) },
+                        label = { Text("${WaDates.formatNumber(option.toLong())} د") },
+                    )
+                }
+            }
             Text(
                 "قد يؤخّر Android/المصنّع التنبيه قليلًا بسبب وضع توفير الطاقة.",
                 style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,

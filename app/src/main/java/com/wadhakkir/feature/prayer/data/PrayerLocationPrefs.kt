@@ -62,7 +62,8 @@ class PrayerLocationPrefs(context: Context) {
             method = p[Keys.METHOD] ?: CalculationMethod.MWL.name,
             asrHanafi = p[Keys.ASR_HANAFI] ?: false,
             remindersEnabled = p[Keys.REMINDERS] ?: false,
-            advanceMinutes = p[Keys.ADVANCE] ?: 10,
+            // The 0..45 slider became 5/10/15/30 options: a saved value maps to the nearest one.
+            advanceMinutes = com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(p[Keys.ADVANCE] ?: 10),
             fromDevice = p[Keys.FROM_DEVICE] ?: false,
         )
     }

@@ -264,6 +264,29 @@ fun AppRoot(
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenMore = { navController.navigate(Routes.MORE) },
+                        onOpenWorshipGroup = { navController.navigate("worship/group/$it") },
+                    )
+                }
+
+                composable("worship/group/{index}") { entry ->
+                    com.wadhakkir.feature.worship.ui.WorshipGroupScreen(
+                        index = entry.arguments?.getString("index")?.toIntOrNull() ?: 0,
+                        onOpenItem = { navController.navigate("worship/item/$it") },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable("worship/item/{id}") { entry ->
+                    com.wadhakkir.feature.worship.ui.WorshipItemsScreen(
+                        ids = listOfNotNull(entry.arguments?.getString("id")),
+                        onOpenItem = { navController.navigate("worship/item/$it") },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable("worship/bundle/{ids}") { entry ->
+                    com.wadhakkir.feature.worship.ui.WorshipItemsScreen(
+                        ids = entry.arguments?.getString("ids").orEmpty().split(",").filter { it.isNotBlank() },
+                        onOpenItem = { navController.navigate("worship/item/$it") },
+                        onBack = { navController.popBackStack() },
                     )
                 }
 

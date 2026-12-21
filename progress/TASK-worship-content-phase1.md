@@ -51,3 +51,19 @@ Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, 
   number via hadith-api `arabicnumber`) plus English-edition grades, and diacritic-insensitive search.
   Editions cache in `~/.cache/waz-hadith`, outside the repository. Checked: search for
   «أقرب ما يكون العبد من ربه» returns Muslim 482.
+- Content (pending, disabled): 284 records in content/ar built by tools/content/build_worship_content.py
+  from tools/content/library; 22 items held in held_for_review.json; 21 pools and 33 notification
+  templates (tools/content/build_notifications.py); review package (Excel, Markdown, import JSON,
+  SOURCES, CONTENT_REVIEW, RESEARCH_REPORT, IMPORT_GUIDE). Validator in CI (content-validate.yml):
+  284 records, 0 errors; a negative run caught all four planted faults.
+- Backend: editorial kinds worship/pool/combo (no new table), draft-only import with dry run,
+  scholar-review publication gate, GET /api/v1/catalog/worship, dashboard previews/import/bulk.
+  Test DB: 75 passed, 0 failed.
+- Android: feature/worship/domain (WorshipLibrary, WorshipSelector, WorshipTimes), WorshipLibraryStore
+  (catalog cache + debug-only preview asset), PrayerNotifier uses a combination when one exists and
+  keeps the old texts otherwise, عبادتي library groups with full feeds and slides, item/bundle screens
+  from notifications, preparation options 5/10/15/30 migrating the slider value.
+  Local JVM run (kotlinc 2.0.21, outside Gradle): WorshipSelectorTest 11/11. Gradle, lint, emulator and
+  device evidence pending CI and a phone.
+- CI note: Android CI on 452f837 failed in "Unit tests" on a content-only commit and passed on the
+  next commits (67e7525, c4112e5); logs need a token, so the flaky test was not identified.
