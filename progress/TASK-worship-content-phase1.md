@@ -67,3 +67,6 @@ Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, 
   device evidence pending CI and a phone.
 - CI note: Android CI on 452f837 failed in "Unit tests" on a content-only commit and passed on the
   next commits (67e7525, c4112e5); logs need a token, so the flaky test was not identified.
+- GitHub Actions on b0ce283 (run 50894933358): lint, unit tests, assembleDebug, unsigned release bundle
+  and emulator tests all passed. Debug APK artifact `wadhakkir-debug-apk` (32 MB) includes the preview
+  package. Backend tests (run 50892997753) and content validation passed. Real-device check: not done.
