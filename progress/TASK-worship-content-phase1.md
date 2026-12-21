@@ -47,3 +47,7 @@ Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, 
 - Merged `origin/main` (f3b1be2) into local `main`, resolved Dashboard nav and test reset conflicts,
   renumbered the editorial migration to 007. Backend suite on the test DB: 71 passed, 0 failed.
   Pushed f11aa60.
+- Added `tools/content/hadith_source.py`: exact Arabic matn by standard number (Muslim by Abd al-Baqi
+  number via hadith-api `arabicnumber`) plus English-edition grades, and diacritic-insensitive search.
+  Editions cache in `~/.cache/waz-hadith`, outside the repository. Checked: search for
+  «أقرب ما يكون العبد من ربه» returns Muslim 482.
