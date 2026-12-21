@@ -162,9 +162,8 @@ fun SettingsScreen(
             }
 
             WaCard {
-                SectionHeader("الجدول والوقت")
+                SectionHeader("تنسيق الوقت")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text("تنسيق الوقت", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
                 RadioLine("١٢ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = false)})", !settings.use24hTime) { viewModel.setUse24h(false) }
                 RadioLine("٢٤ ساعة (${TaskSchedule.formatTime(20 * 60 + 30, use24h = true)})", settings.use24hTime) { viewModel.setUse24h(true) }
             }
@@ -212,7 +211,11 @@ fun SettingsScreen(
             }
 
             WaCard {
-                SectionHeader("عن التطبيق")
+                var about by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                TextButton(onClick = { about = !about }) {
+                    Text(if (about) "إغلاق معلومات التطبيق" else "عن التطبيق والتراخيص")
+                }
+                if (about) {
                 Spacer(Modifier.height(WaTheme.spacing.md))
                 WaBrandLockup(
                     modifier = Modifier.fillMaxWidth(),
@@ -232,6 +235,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
                 )
                 TextButton(onClick = onReplayIntro) { Text("عرض المقدمة مرة أخرى") }
+                }
             }
         }
     }

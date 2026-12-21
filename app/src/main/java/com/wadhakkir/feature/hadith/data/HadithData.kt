@@ -7,6 +7,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import com.wadhakkir.feature.worship.data.WorshipCatalog
 
 /**
  * Hadith library. Text + collection + number + grade are OWNER-SUPPLIED from a verified,
@@ -78,11 +80,24 @@ abstract class HadithDao {
 }
 
 class HadithRepository(private val dao: HadithDao) {
-    fun observeCount(): Flow<Int> = dao.observeCount()
-    fun page(limit: Int, offset: Int): Flow<List<HadithEntity>> = dao.observePage(limit, offset)
-    fun search(q: String): Flow<List<HadithEntity>> = dao.search(q)
-    fun observe(id: Long): Flow<HadithEntity?> = dao.observe(id)
-    suspend fun count(): Int = dao.count()
+    private val catalog = WorshipCatalog.state
+    fun observeCount(): Flow<Int> = combine(dao.observeCount(), catalog) { count, remote ->
+        remote?.hadith?.size ?: count
+    }
+    fun page(limit: Int, offset: Int): Flow<List<HadithEntity>> =
+        combine(dao.observePage(limit, offset), catalog) { local, remote ->
+            remote?.hadith?.drop(offset)?.take(limit) ?: local
+        }
+    fun search(q: String): Flow<List<HadithEntity>> = combine(dao.search(q), catalog) { local, remote ->
+        remote?.hadith?.filter { h ->
+            listOfNotNull(h.collectionAr, h.textAr, h.narratorAr, h.sourceAr, h.numberAr, h.gradeAr)
+                .any { it.contains(q.trim(), ignoreCase = true) }
+        } ?: local
+    }
+    fun observe(id: Long): Flow<HadithEntity?> = combine(dao.observe(id), catalog) { local, remote ->
+        if (remote == null) local else remote.hadith.firstOrNull { it.id == id }
+    }
+    suspend fun count(): Int = catalog.value?.hadith?.size ?: dao.count()
 
     /** Rewrites rows whose text still carries markup (see ArabicTextNormalizer). Returns rows changed. */
     suspend fun normalizeStoredText(): Int {
@@ -102,7 +117,7 @@ class HadithRepository(private val dao: HadithDao) {
 
     /** Deterministic daily hadith: same day -> same hadith. Null when none seeded. */
     suspend fun hadithForDay(epochDay: Long): HadithEntity? {
-        val all = dao.all()
+        val all = catalog.value?.hadith ?: dao.all()
         if (all.isEmpty()) return null
         return all[Math.floorMod(epochDay, all.size.toLong()).toInt()]
     }

@@ -80,8 +80,15 @@ class PrayerNotifier(context: Context) {
         )
         val big = buildString {
             append(lead)
+            val contexts = when {
+                !after -> setOf("prayer", "wudu", "mosque")
+                prayer == PrayerName.FAJR -> setOf("after", "quran")
+                else -> setOf("after")
+            }
+            val intention = com.wadhakkir.feature.worship.data.WorshipCatalog.state.value?.intention(contexts, day * 5 + prayer.ordinal)
+            if (after && intention != null) append("\n\n").append(intention)
             if (!after) {
-                append("\n\n").append(PrayerContextContent.intention(prayer, day))
+                append("\n\n").append(intention ?: PrayerContextContent.intention(prayer, day))
                 if (line != null) append("\n\n").append(PrayerContextContent.lessonText(line))
             }
             if (fasting != null) append("\n\nغدًا $fasting بحسب التقويم. إن نويت الصيام فاحفظ لسانك وجوارحك. راجع تقويم بلدك.")

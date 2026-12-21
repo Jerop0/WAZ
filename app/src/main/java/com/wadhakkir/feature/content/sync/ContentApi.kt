@@ -55,6 +55,19 @@ class HttpContentApi(private val baseUrl: String = ContentApiConfig.BASE_URL) : 
         }
     }
 
+    fun worship(etag: String?): Pair<String, String?>? {
+        val conn = open("$baseUrl/worship", etag)
+        return try {
+            when (conn.responseCode) {
+                HttpURLConnection.HTTP_NOT_MODIFIED -> null
+                HttpURLConnection.HTTP_OK -> readBody(conn) to conn.getHeaderField("ETag")
+                else -> throw ContentApiException("worship HTTP ${conn.responseCode}")
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     private fun open(url: String, etag: String?): HttpURLConnection {
         if (!isConfigured) throw ContentApiException("content API is not configured (HTTPS base URL required)")
         val conn = URL(url).openConnection() as HttpURLConnection

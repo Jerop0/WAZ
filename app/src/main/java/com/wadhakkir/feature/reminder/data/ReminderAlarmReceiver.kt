@@ -126,11 +126,24 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             val posts = com.wadhakkir.feature.reminder.domain.SlotKind.entries.firstOrNull { it.name == kindName }
                 ?.let { it == com.wadhakkir.feature.reminder.domain.SlotKind.POST }
                 ?: com.wadhakkir.feature.reminder.domain.ReminderSchedule.isPostSlot(scheduledMs, zone)
-            if (!posts) {
+            val local = java.time.Instant.ofEpochMilli(scheduledMs).atZone(zone)
+            val day = local.toLocalDate().toEpochDay()
+            val morning = !posts && local.hour == 7 && local.minute == 0
+            val catalog = com.wadhakkir.feature.worship.data.WorshipCatalog.state.value
+            val ids = when {
+                posts -> catalog?.postPool("21:00")
+                morning -> catalog?.postPool("07:00")
+                else -> null
+            }.orEmpty()
+            val postAlreadyToday = (posts || ids.isNotEmpty()) && stream?.postDeliveredOn(now, zone) == true
+            val linked = if (!postAlreadyToday && ids.isNotEmpty()) stream?.linked(now, ids, day) else null
+            if (!posts && linked == null) {
+                val contexts = if (morning) setOf("morning", "work", "food", "daily") else setOf("daily", "work", "food")
                 delivered = presenter.present(
                     ReminderPayload(
                         title = "جدّد نيّتك",
-                        body = com.wadhakkir.feature.reminder.domain.ReminderSchedule.intention(scheduledMs, zone),
+                        body = catalog?.intention(contexts, day + local.hour)
+                            ?: com.wadhakkir.feature.reminder.domain.ReminderSchedule.intention(scheduledMs, zone),
                         categoryLabel = "نية اليوم",
                         route = "today",
                         actionLabel = "افتح اليوم",
@@ -138,14 +151,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                     ),
                 )
             }
-            // One evening post per local day, whatever path (slot or editor resend) delivered it.
-            val postAlreadyToday = posts && stream?.postDeliveredOn(now, zone) == true
-            val selection = if (posts && !postAlreadyToday) stream?.next(now) else null
-            if (stream != null && selection != null) {
-                val c = selection.candidate
+            // Preserve the one-post-per-day cap even when an editor links the morning slot.
+            val c = linked ?: if (posts && ids.isEmpty() && !postAlreadyToday) stream?.next(now)?.candidate else null
+            if (stream != null && c != null) {
                 delivered = presenter.present(
                     ReminderPayload(
                         title = c.title,
+                        remoteId = c.remoteId,
                         body = c.body,
                         categoryLabel = c.category.labelAr,
                         route = c.route,
@@ -167,7 +179,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 when {
                     delivered -> DeliveryOutcome.POSTED
                     postAlreadyToday -> DeliveryOutcome.SKIPPED_DUPLICATE
-                    posts && selection == null -> DeliveryOutcome.NOTHING_TO_SHOW
+                    posts && c == null -> DeliveryOutcome.NOTHING_TO_SHOW
                     else -> DeliveryOutcome.BLOCKED
                 },
             )

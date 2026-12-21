@@ -42,6 +42,16 @@ class GeneralStream(
         return contentCandidates(settings.enabledTypes(), nowMs)
     }
 
+    /** Explicit editor pools still obey the user's filters, expiry and deferred delivery gates. */
+    suspend fun linked(nowMs: Long, ids: List<String>, day: Long): RotationCandidate? {
+        if (ids.isEmpty()) return null
+        val pool = DeliveryQueue.applyGates(candidates(nowMs), history.queue())
+            .filter { it.notBeforeMs <= nowMs && (it.expiresAtMs == null || it.expiresAtMs > nowMs) }
+            .associateBy { it.remoteId }
+        val eligible = ids.distinct().filter { it in pool }
+        return com.wadhakkir.feature.worship.data.WorshipCatalog.dailyPick(eligible, day)?.let { pool[it] }
+    }
+
     /** The next item to deliver, or null when nothing at all is deliverable. */
     suspend fun next(nowMs: Long, random: Random = Random.Default): RotationSelection? {
         val rotationPrefs = history.prefsOnce()
@@ -147,6 +157,7 @@ class GeneralStream(
             RotationCandidate(
                 ref = "CONTENT:${item.id}",
                 postId = postId,
+                remoteId = serverId,
                 revision = item.postRevision,
                 topicId = item.topicId,
                 // One source, one category: topic rotation does the variety, not a 60/40 category split.

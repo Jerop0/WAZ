@@ -2,7 +2,7 @@ package com.wadhakkir.core.notifications
 
 /** Short editorial meanings with Quran references. Never modify the source text or route. */
 object DivineNames {
-    private data class Entry(val name: String, val meaning: String, val reference: String)
+    data class Entry(val name: String, val meaning: String, val reference: String)
 
     private val provider = Entry("الرزّاق", "يرزق عباده، فخذ بالأسباب وتوكّل عليه.", "الذاريات ٥٨")
     private val hearing = Entry("السميع", "يسمع دعاءك وإن خفي صوتك.", "البقرة ١٢٧")
@@ -13,10 +13,15 @@ object DivineNames {
     private val gentle = Entry("اللطيف", "يلطف بعباده ويرزق من يشاء.", "الشورى ١٩")
     private val merciful = Entry("الرحيم", "يرحم عباده، فارجُ رحمته.", "الزمر ٥٣")
     private val rotation = listOf(hearing, knowing, seeing, near, forgiving, gentle, merciful, provider)
+    val defaults: List<Entry> get() = rotation
+
     private val marks = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
     private val words = Regex("[ء-ي]+")
 
-    fun line(context: String, slot: Long): String {
+    fun line(context: String, slot: Long, postId: String? = null): String {
+        com.wadhakkir.feature.worship.data.WorshipCatalog.state.value?.name(postId, slot)?.let {
+            return "من أسماء الله الحسنى · ${it.label}\n${it.detail} (${it.reference})"
+        }
         val normalized = context.take(600).replace(marks, "").replace('أ', 'ا').replace('إ', 'ا')
         val tokens = words.findAll(normalized).map { it.value }.toSet()
         val entry = when {
@@ -30,6 +35,6 @@ object DivineNames {
         return "من أسماء الله الحسنى · ${entry.name}\n${entry.meaning} (${entry.reference})"
     }
 
-    fun append(body: String, context: String, slot: Long): String =
-        listOf(body, line(context, slot)).filter { it.isNotBlank() }.joinToString("\n\n")
+    fun append(body: String, context: String, slot: Long, postId: String? = null): String =
+        listOf(body, line(context, slot, postId)).filter { it.isNotBlank() }.joinToString("\n\n")
 }

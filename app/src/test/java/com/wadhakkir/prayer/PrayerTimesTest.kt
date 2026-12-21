@@ -8,6 +8,21 @@ import org.junit.Test
 import java.time.LocalDate
 
 class PrayerTimesTest {
+    @Test fun sunriseAndLastThirdAreSeparateFromTheFivePrayers() {
+        val date = LocalDate.of(2026, 3, 20)
+        val rise = PrayerTimes.sunrise(date, 30.04, 31.24, 2.0)
+        assertTrue(rise != null && rise in 335..385)
+        assertTrue(PrayerTimes.sunrise(LocalDate.of(2026, 6, 21), 89.0, 0.0, 0.0) == null)
+        val night = PrayerTimes.night(date, java.time.ZoneOffset.UTC, 1080, 1170, 360)
+        assertTrue(night?.lastThird == 120)
+        assertTrue(PrayerTimes.night(date, java.time.ZoneOffset.UTC, 1080, 400, 360) == null)
+    }
+
+    @Test fun lastThirdUsesElapsedTimeAcrossSpringClockChange() {
+        val night = PrayerTimes.night(LocalDate.of(2026, 3, 28), java.time.ZoneId.of("Europe/Berlin"), 1080, 1200, 360)
+        // 11 elapsed hours. The clock skips 02:00, so 3h40 before dawn is 01:20.
+        assertTrue(night?.lastThird == 80)
+    }
 
     @Test
     fun `mecca times are ordered and within the day`() {
