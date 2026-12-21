@@ -1,0 +1,23 @@
+name: Content validation
+
+# Religious content under content/ar is rebuilt from tools/content and must keep its sources, its exact
+# Quran text and its review gate. Runs offline: no network, only the bundled Tanzil text.
+on:
+  push:
+    branches: [main]
+    paths: ["content/**", "tools/content/**", ".github/workflows/content-validate.yml"]
+  pull_request:
+    paths: ["content/**", "tools/content/**"]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate content/ar
+        run: python3 -I tools/content/validate_content.py
