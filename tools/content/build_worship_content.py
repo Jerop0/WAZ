@@ -73,6 +73,12 @@ def H(collection: str, number: int, start: str, end: str, narrator: str = "", en
             "narrator": narrator, "enc": enc}
 
 
+def E(entry_id: int, start: str, end: str, narrator: str = "") -> dict:
+    """A hadith whose collection is not in hadith-api (e.g. al-Nasa'i's al-Kubra): text and grade from the
+    HadeethEnc entry itself. Flagged single_source for the reviewer."""
+    return {"kind": "encyclopedia", "enc": entry_id, "start": start, "end": end, "narrator": narrator}
+
+
 def B(book: str, start: str, end: str, section: str) -> dict:
     return {"kind": "book", "book": book, "start": start, "end": end, "section": section}
 
@@ -137,8 +143,8 @@ def _second_source(spec: dict, quote: str) -> dict:
     names the same collection."""
     names = {"abudawud": "أبو داود", "tirmidhi": "الترمذي", "nasai": "النسائي", "ibnmajah": "ابن ماجه",
              "bukhari": "البخاري", "muslim": "مسلم"}
-    needle = HS.normalize(spec["start"])
-    pool = [(str(spec["enc"]), HS.normalize(ENC.entry(spec["enc"]).get("hadeeth", "")), ENC.entry(spec["enc"]))] \
+    needle = HS._norm_map(spec["start"])[0].strip()
+    pool = [(str(spec["enc"]), HS._norm_map(ENC.entry(spec["enc"]).get("hadeeth", ""))[0], ENC.entry(spec["enc"]))] \
         if spec.get("enc") else ENC.all_entries()
     candidates = []
     for i, text, e in pool:
@@ -215,6 +221,18 @@ def resolve(spec: dict) -> dict:
             if any(g["grade"].lower().startswith("da") for g in graders):
                 src["grade_dispute"] = "أحد المحققين في بيانات hadith-api ضعّفه؛ يُعرض على المراجع"
         return src
+    if kind == "encyclopedia":
+        e = ENC.entry(spec["enc"])
+        grade = e.get("grade") or ""
+        if not any(g in grade for g in ("صحيح", "حسن")):
+            raise Rejected(f"HadeethEnc {spec['enc']} grades it «{grade}»")
+        quote = HS.excerpt(e["hadeeth"], spec["start"], spec["end"])
+        refs = [l.strip() for l in (e.get("reference") or "").splitlines() if l.strip()]
+        return {"type": "hadith", "collection": e.get("attribution", ""), "number": None, "narrator": spec["narrator"],
+                "citation": "؛ ".join(refs[:2]), "text": quote, "grade": grade, "grader": "الموسوعة الحديثية (هادي)",
+                "url": f"https://hadeethenc.com/ar/browse/hadith/{spec['enc']}", "text_source": "HadeethEnc",
+                "single_source": True, "number_confirmed": False,
+                "number_note": "النص والحكم من الموسوعة الحديثية وحدها؛ الكتاب غير متاح في hadith-api", "accessed": ACCESSED}
     if kind == "book":
         meta = BOOKS[spec["book"]]
         quote = HS.excerpt(_book_text(spec["book"]), spec["start"], spec["end"])
@@ -260,6 +278,10 @@ def build_record(rec: dict, rejected: list) -> dict | None:
         except Rejected as why:
             rejected.append({"record": rec["id"], "spec": spec, "reason": str(why)})
             return None
+    if "dhikr" in rec:  # (source index, start phrase, end phrase): the recited words, cut from the source
+        spans = rec["dhikr"] if isinstance(rec["dhikr"], list) else [rec["dhikr"]]
+        parts = [HS.excerpt(sources[i]["text"], a, b) if a else sources[i]["text"] for i, a, b in spans]
+        rec = dict(rec, arabic_text="\n".join(parts))
     full = rec.get("full_post", "")
     for i, src in enumerate(sources):
         full = full.replace("{s%d}" % i, _render_quote(src))

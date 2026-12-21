@@ -578,14 +578,21 @@
     "narrator": "أبي هريرة",
     "citation": "صحيح مسلم (233)",
     "text": "الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ",
-    "url": null,
+    "url": "https://sunnah.com/muslim:233",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
     "accessed": "2026-12-21",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
-    "second_source": null,
-    "number_confirmed": false,
-    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+    "second_source": {
+     "id": "3591",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      233
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3591"
+    },
+    "number_confirmed": true
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -794,12 +801,18 @@
     "narrator": "علي بن أبي طالب",
     "citation": "صحيح مسلم (627)",
     "text": "شَغَلُونَا عَنِ الصَّلاَةِ الْوُسْطَى صَلاَةِ الْعَصْرِ",
-    "url": null,
+    "url": "https://hadeethenc.com/ar/browse/hadith/3538",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
     "accessed": "2026-12-21",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
-    "second_source": null,
+    "second_source": {
+     "id": "3538",
+     "grade": "صحيح",
+     "attribution": "حديث علي -رضي الله عنه-: متفق عليه.\nحديث ابن مسعود -رضي الله عنه-: رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3538"
+    },
     "number_confirmed": false,
     "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
    }

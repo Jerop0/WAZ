@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hadith_source import normalize  # noqa: E402
+from hadith_source import _norm_map, normalize  # noqa: E402
 
 API = "https://hadeethenc.com/api/v1/"
 CACHE = Path(os.environ.get("WAZ_HADEETHENC_CACHE", Path.home() / ".cache" / "waz-hadeethenc"))
@@ -78,7 +78,7 @@ def all_entries() -> list[tuple[str, str, dict]]:
         _ALL = []
         for i in index():
             e = entry(i)
-            _ALL.append((i, normalize(e.get("hadeeth", "")), e))
+            _ALL.append((i, _norm_map(e.get("hadeeth", ""))[0], e))
     return _ALL
 
 

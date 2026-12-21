@@ -94,14 +94,21 @@
     "narrator": "أبي هريرة",
     "citation": "صحيح مسلم (233)",
     "text": "الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ",
-    "url": null,
+    "url": "https://sunnah.com/muslim:233",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
     "accessed": "2026-12-21",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
-    "second_source": null,
-    "number_confirmed": false,
-    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+    "second_source": {
+     "id": "3591",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      233
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3591"
+    },
+    "number_confirmed": true
    }
   ],
   "authenticity": "صحيح",
@@ -203,14 +210,21 @@
     "narrator": "أبي موسى الأشعري",
     "citation": "صحيح البخاري (574)",
     "text": "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",
-    "url": null,
+    "url": "https://sunnah.com/bukhari:574",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
     "accessed": "2026-12-21",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
-    "second_source": null,
-    "number_confirmed": false,
-    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+    "second_source": {
+     "id": "4198",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      574
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4198"
+    },
+    "number_confirmed": true
    }
   ],
   "authenticity": "صحيح",
