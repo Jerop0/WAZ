@@ -1,0 +1,49 @@
+# Phase 1 — researched worship content and smarter worship notifications
+
+Source request: `docs/CLAUDE_VPS_WORSHIP_CONTENT_PROMPT.md` (owner's Phase 1 request). Claimed on the VPS
+on 2026-12-21.
+
+## Scope
+
+Research and source a small Arabic worship library under `content/ar/` (all records `pending`,
+`enabled: false`), a schema and validator wired into CI, the editorial catalog extended to hold it,
+a pure Kotlin selection engine, and the عبادتي / prayer-notification integration. Approval of religious
+content is out of scope for the agent: only a named human reviewer can approve.
+
+## Owner decision (2026-12-21)
+
+Local `main` carried an unpushed commit `828d31e` (editorial catalog: templates, intentions, names,
+benefits, versions, links, review state, `/api/v1/catalog`) while `origin/main` gained the worship
+library (`006_worship_library`). Both used migration number 006. The owner chose to **merge both and
+build on the editorial catalog**: the editorial migration became `007_editorial_catalog.sql`, and
+`worship_library` remains the published snapshot the app already reads. Neither migration was applied
+in production (live release `20261217105525` stops at `005`).
+
+## Audit — coverage table
+
+| Content source | Editor | Public payload | Android consumer | Fallback |
+|---|---|---|---|---|
+| Worship library (names / intentions / slots) | `/admin/<page>` via `WorshipLibrary::PAGES` | `/api/v1/worship` (schema 1, published + enabled) | `WorshipCatalog.kt` (ETag, atomic cache, `dailyPick`) | bundled/hard-coded texts |
+| Editorial catalog (template / intention / name / benefit) | `/admin/e/<kind>` (`EditorialDashboard.php`) | `/api/v1/catalog` (published only, ETag) | **none yet** | — |
+| Names of Allah (8) | editorial `name` (bundled import) | `/api/v1/catalog` | `core/notifications/DivineNames.kt` (hard-coded, keyword match) | hard-coded 8 |
+| Prayer intentions (7) + post-prayer lines | editorial `intention` (bundled import) | `/api/v1/catalog` | `feature/prayer/domain/PrayerContextContent.kt` (hard-coded) | hard-coded |
+| Prayer notifications | — | — | `PrayerReminder.kt` (`PrayerNotifier.show`, pre-prayer, +20 min follow-up, BigTextStyle), `AdhanReminder.kt` | — |
+| Quran text | none (bundled, verbatim Tanzil Uthmani) | — | `assets/quran/quran_uthmani.json` | bundled |
+| Hisn al-Muslim (132 chapters) | none | — | `assets/adhkar/hisn_full.json`, `adhkar.json` | bundled |
+| Adhkar benefits / meanings (hadeethenc-checked) | none | — | `assets/adhkar/benefits.json`, `meanings.json` | bundled |
+| Hadith (Nawawi 40, Qudsi 40) | `/admin/hadith` | `/api/v1/changes` | `assets/hadith/hadith.json` + sync | bundled |
+| Posts | `/admin` | `/api/v1/changes` | Room + sync | bundled seed |
+
+Gaps: no prayer meanings / khushu / preparation / Duha / night / Witr / Rawatib libraries; no
+notification pools; editorial catalog not consumed by Android; pre-prayer advance is a slider.
+
+## Source reachability (from this VPS, 2026-12-21)
+
+Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, quran.ksu.edu.sa,
+`fawazahmed0/hadith-api` (jsDelivr). Blocked to direct requests (HTTP 403): dorar.net, sunnah.com.
+
+## Work log
+
+- Merged `origin/main` (f3b1be2) into local `main`, resolved Dashboard nav and test reset conflicts,
+  renumbered the editorial migration to 007. Backend suite on the test DB: 71 passed, 0 failed.
+  Pushed f11aa60.
