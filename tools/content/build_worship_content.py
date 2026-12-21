@@ -68,9 +68,12 @@ def Q(ref: str) -> dict:
     return {"kind": "quran", "ref": ref}
 
 
-def H(collection: str, number: int, start: str, end: str, narrator: str = "", enc: int | None = None) -> dict:
+def H(collection: str, number: int, start: str, end: str, narrator: str = "", enc: int | None = None,
+      check: str | None = None) -> dict:
+    """`check`: the phrase that must occur in the HadeethEnc text too (defaults to `start`), for entries that
+    open the narration with different words."""
     return {"kind": "hadith", "collection": collection, "number": number, "start": start, "end": end,
-            "narrator": narrator, "enc": enc}
+            "narrator": narrator, "enc": enc, "check": check}
 
 
 def E(entry_id: int, start: str, end: str, narrator: str = "") -> dict:
@@ -143,7 +146,7 @@ def _second_source(spec: dict, quote: str) -> dict:
     names the same collection."""
     names = {"abudawud": "أبو داود", "tirmidhi": "الترمذي", "nasai": "النسائي", "ibnmajah": "ابن ماجه",
              "bukhari": "البخاري", "muslim": "مسلم"}
-    needle = HS._norm_map(spec["start"])[0].strip()
+    needle = HS._norm_map(spec.get("check") or spec["start"])[0].strip()
     pool = [(str(spec["enc"]), HS._norm_map(ENC.entry(spec["enc"]).get("hadeeth", ""))[0], ENC.entry(spec["enc"]))] \
         if spec.get("enc") else ENC.all_entries()
     candidates = []
