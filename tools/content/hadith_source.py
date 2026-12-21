@@ -107,3 +107,36 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+
+def _norm_map(text: str) -> tuple[str, list[int]]:
+    """normalize() applied character by character, with the original index of every kept character."""
+    out, idx = [], []
+    for i, ch in enumerate(text):
+        n = normalize(ch) if not ch.isspace() else " "
+        if n and n != " " and not n.isalnum():
+            continue  # punctuation and quote marks never block a match; the quote keeps them
+        for c in n:
+            if c == " " and out and out[-1] == " ":
+                continue
+            out.append(c)
+            idx.append(i)
+    return "".join(out), idx
+
+
+def excerpt(text: str, start: str, end: str) -> str:
+    """The exact original substring of `text` from phrase `start` through phrase `end`, both matched
+    without diacritics. Raises if either phrase is missing, so a quote can never be typed by hand."""
+    flat, idx = _norm_map(text)
+    start_n, end_n = _norm_map(start)[0].strip(), _norm_map(end)[0].strip()
+    s = flat.find(start_n)
+    if s < 0:
+        raise ValueError(f"start phrase not found: {start}")
+    e = flat.find(end_n, s)
+    if e < 0:
+        raise ValueError(f"end phrase not found: {end}")
+    e_last = idx[e + len(end_n) - 1]
+    # Extend through trailing harakat of the last letter.
+    while e_last + 1 < len(text) and _DIACRITICS.match(text[e_last + 1]):
+        e_last += 1
+    return text[idx[s]:e_last + 1].strip()

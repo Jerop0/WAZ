@@ -1,0 +1,965 @@
+[
+ {
+  "id": "int_prayer_obey",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "امتثال أمر الله",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك امتثال أمر الله؛ فهو الذي أمرك بها وأنت تستجيب له.",
+  "notification_expanded": "انوِ بصلاتك امتثال أمر الله؛ فهو الذي أمرك بها وأنت تستجيب له.\nالصلاة أول ما تُستجاب به دعوة الله إلى عبادته.",
+  "full_post": "أمر الله بإقامة الصلاة في مواضع كثيرة من كتابه، منها:\n\n﴿وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ وَٱرْكَعُوا۟ مَعَ ٱلرَّٰكِعِينَ ﴿43﴾﴾ [سورة البقرة، الآية 43]\n\nفإذا قمت إلى الصلاة فاستحضر أنك تجيب أمر ربك، لا أنك تؤدي عادة يومية.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "قبل التكبير، استحضر: أصلي لأن الله أمرني، وأنا أحب أن أطيعه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_malik",
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "2:43",
+    "citation": "سورة البقرة، الآية 43",
+    "text": "وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ وَٱرْكَعُوا۟ مَعَ ٱلرَّٰكِعِينَ ﴿43﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/2/43",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_near",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "التقرب إلى الله بأحب الأعمال إليه",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ التقرب إلى الله؛ فأحب ما يتقرب به العبد إليه ما افترضه عليه.",
+  "notification_expanded": "انوِ التقرب إلى الله؛ فأحب ما يتقرب به العبد إليه ما افترضه عليه.\nوصلاتك المفروضة في مقدمة ذلك.",
+  "full_post": "في الحديث القدسي:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَمَا تَقَرَّبَ إِلَىَّ عَبْدِي بِشَىْءٍ أَحَبَّ إِلَىَّ مِمَّا افْتَرَضْتُ عَلَيْهِ» [صحيح البخاري (6502)، صحيح]\n\nفالفريضة التي تصليها الآن من أحب ما تتقرب به إلى الله، فلا تؤدها أداء المستعجل.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "انوِ في هذه الصلاة أن تتقرب بها إلى الله، وأن تكون خطوة تقربك منه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_wadud",
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 6502,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (6502)",
+    "text": "وَمَا تَقَرَّبَ إِلَىَّ عَبْدِي بِشَىْءٍ أَحَبَّ إِلَىَّ مِمَّا افْتَرَضْتُ عَلَيْهِ",
+    "url": "https://sunnah.com/bukhari:6502",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "6337",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      6502
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/6337"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_fard",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "المحافظة على الفرائض في وقتها",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ المحافظة على الصلاة في وقتها؛ فهي من أحب الأعمال إلى الله.",
+  "notification_expanded": "انوِ المحافظة على الصلاة في وقتها؛ فهي من أحب الأعمال إلى الله.\nلا تؤخرها لأجل عمل يمكن أن ينتظر.",
+  "full_post": "سُئل النبي ﷺ عن أحب الأعمال إلى الله فقال:\n\nعن عبد الله بن مسعود رضي الله عنه، قال رسول الله ﷺ: «الصَّلاَةُ عَلَى وَقْتِهَا» [صحيح البخاري (527)، صحيح]\n\nوقال تعالى: ﴿حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ ﴿238﴾﴾ [سورة البقرة، الآية 238]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "إذا دخل الوقت، فاترك ما يمكن تأجيله وصلِّ في أول الوقت.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 527,
+    "narrator": "عبد الله بن مسعود",
+    "citation": "صحيح البخاري (527)",
+    "text": "الصَّلاَةُ عَلَى وَقْتِهَا",
+    "url": "https://sunnah.com/bukhari:527",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3365",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      527
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3365"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "quran",
+    "ref": "2:238",
+    "citation": "سورة البقرة، الآية 238",
+    "text": "حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ ﴿238﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/2/238",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_shukr",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "شكر الله على نعمه",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك شكر الله على نعمه؛ فالصلاة من أعظم صور الشكر.",
+  "notification_expanded": "انوِ بصلاتك شكر الله على نعمه؛ فالصلاة من أعظم صور الشكر.\nكان النبي ﷺ يطيل القيام ويقول: أفلا أكون عبدًا شكورًا.",
+  "full_post": "كان النبي ﷺ يقوم من الليل حتى تتفطر قدماه، فلما سُئل عن ذلك قال:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]\n\nفالعبادة شكر، والشكر عبادة.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "تذكر قبل صلاتك نعمة واحدة أنعم الله بها عليك اليوم، واجعل صلاتك شكرًا عليها.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_shakur",
+   "name_wahhab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 4837,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (4837)",
+    "text": "أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا",
+    "url": "https://hadeethenc.com/ar/browse/hadith/4830",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4830",
+     "grade": "صحيح",
+     "attribution": "حديث عائشة -رضي الله عنها-: متفق عليه.\nحديث المغيرة بن شعبة -رضي الله عنه-: متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4830"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_dhikr",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "ذكر الله",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك ذكر الله؛ فقد شُرعت الصلاة لذكره.",
+  "notification_expanded": "انوِ بصلاتك ذكر الله؛ فقد شُرعت الصلاة لذكره.\nاجعل كل تكبيرة وتسبيحة ذكرًا حاضرًا.",
+  "full_post": "﴿إِنَّنِىٓ أَنَا ٱللَّهُ لَآ إِلَٰهَ إِلَّآ أَنَا۠ فَٱعْبُدْنِى وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ ﴿14﴾﴾ [سورة طه، الآية 14]\n\nفالصلاة أعظم مجالس الذكر، تجتمع فيها قراءة القرآن والتسبيح والتحميد والتكبير والدعاء.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "اختر ذكرًا واحدًا في صلاتك، وقله متدبرًا معناه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "20:14",
+    "citation": "سورة طه، الآية 14",
+    "text": "إِنَّنِىٓ أَنَا ٱللَّهُ لَآ إِلَٰهَ إِلَّآ أَنَا۠ فَٱعْبُدْنِى وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ ﴿14﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/20/14",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_huda",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "طلب الهداية",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك طلب الهداية؛ فأنت تسألها الله في كل ركعة.",
+  "notification_expanded": "انوِ بصلاتك طلب الهداية؛ فأنت تسألها الله في كل ركعة.\nاهدنا الصراط المستقيم دعاءٌ تحتاجه في كل قرار.",
+  "full_post": "﴿ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ﴿6﴾﴾ [سورة الفاتحة، الآية 6]\n\nفي كل ركعة يسأل المصلي ربه الهداية، فإذا استحضر حاجته إليها قبل الصلاة قرأ الفاتحة بقلب السائل لا بلسان القارئ فقط.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "قبل صلاتك، حدد أمرًا تحتاج فيه إلى هداية الله، واسألها إياه حين تقرأ الفاتحة.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim",
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah",
+   "fatiha"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "1:6",
+    "citation": "سورة الفاتحة، الآية 6",
+    "text": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ﴿6﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/1/6",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_sunnah",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "اتباع النبي ﷺ في صفة الصلاة",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ أن تصلي كما صلى النبي ﷺ؛ فاتباعه في صفة الصلاة عبادة.",
+  "notification_expanded": "انوِ أن تصلي كما صلى النبي ﷺ؛ فاتباعه في صفة الصلاة عبادة.\nاسأل نفسك: هل أصلي كما كان يصلي؟",
+  "full_post": "قال النبي ﷺ:\n\nعن مالك بن الحويرث رضي الله عنه، قال رسول الله ﷺ: «وَصَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي» [صحيح البخاري (631)، صحيح]\n\nفتعلّم صفة صلاة النبي ﷺ، واجعل من نيتك اتباعه في ركوعه وسجوده وطمأنينته.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "تعلّم اليوم سنة واحدة من سنن الصلاة لم تكن تعمل بها، وطبّقها.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 631,
+    "narrator": "مالك بن الحويرث",
+    "citation": "صحيح البخاري (631)",
+    "text": "وَصَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3059",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3059",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3059"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_jamaah",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "صلاة الجماعة لمن تُشرع له",
+  "notification_title": "نية صلاتك",
+  "notification_short": "إن تيسّر لك، فانوِ أداء الصلاة في جماعة؛ ففضلها عظيم.",
+  "notification_expanded": "إن تيسّر لك، فانوِ أداء الصلاة في جماعة؛ ففضلها عظيم.\nصلاة الجماعة تفضل صلاة الفذ بسبع وعشرين درجة.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً» [صحيح البخاري (645)، صحيح]\n\nوهذا لمن تُشرع له الجماعة ويقدر عليها، ومن حبسه عذر فليصلِّ في وقتها وله أجر نيته.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "إن استطعت، فاخرج إلى المسجد قبل الإقامة بوقت كافٍ.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 645,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (645)",
+    "text": "صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_mujahada",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "مجاهدة النفس على الطاعة",
+  "notification_title": "نية صلاتك",
+  "notification_short": "إن ثقلت عليك الصلاة اليوم، فانوِ مجاهدة نفسك عليها؛ والله يهدي من جاهد فيه.",
+  "notification_expanded": "إن ثقلت عليك الصلاة اليوم، فانوِ مجاهدة نفسك عليها؛ والله يهدي من جاهد فيه.\nالمجاهدة نفسها عبادة.",
+  "full_post": "﴿وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ ﴿69﴾﴾ [سورة العنكبوت، الآية 69]\n\nفمن وجد ثقلًا في صلاته أو شرودًا في قلبه، فليجعل نيته مجاهدة نفسه، وليثق بوعد الله بالهداية لمن جاهد فيه.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "صلِّ هذه الصلاة في أول وقتها، ولو كانت نفسك تميل إلى التأجيل.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_nasir",
+   "name_halim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "29:69",
+    "citation": "سورة العنكبوت، الآية 69",
+    "text": "وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ ﴿69﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/29/69",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_heart",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "إصلاح القلب",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك إصلاح قلبك؛ فإن الله ينظر إلى القلوب والأعمال.",
+  "notification_expanded": "انوِ بصلاتك إصلاح قلبك؛ فإن الله ينظر إلى القلوب والأعمال.\nصلاتك فرصة يومية لتطهير قلبك.",
+  "full_post": "قال النبي ﷺ:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «إِنَّ اللَّهَ لاَ يَنْظُرُ إِلَى صُوَرِكُمْ وَأَمْوَالِكُمْ وَلَكِنْ يَنْظُرُ إِلَى قُلُوبِكُمْ وَأَعْمَالِكُمْ» [صحيح مسلم (2564)، صحيح]\n\nفاجعل صلاتك موعدًا لمراجعة قلبك: ما الذي يشغله؟ وما الذي يحتاج إلى إصلاح؟\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "قبل صلاتك، اسأل نفسك: ما الذي في قلبي الآن وأحتاج أن أضعه بين يدي الله؟",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim",
+   "name_khabir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2564,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2564)",
+    "text": "إِنَّ اللَّهَ لاَ يَنْظُرُ إِلَى صُوَرِكُمْ وَأَمْوَالِكُمْ وَلَكِنْ يَنْظُرُ إِلَى قُلُوبِكُمْ وَأَعْمَالِكُمْ",
+    "url": "https://sunnah.com/muslim:2564",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "4555",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2564
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4555"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_kaffara",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "تكفير ما بين الصلاتين",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ أن تكون صلاتك هذه سببًا لمغفرة ما مضى من تقصيرك منذ الصلاة السابقة.",
+  "notification_expanded": "انوِ أن تكون صلاتك هذه سببًا لمغفرة ما مضى من تقصيرك منذ الصلاة السابقة.\nالصلوات الخمس كفارة لما بينهن إذا اجتُنبت الكبائر.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ» [صحيح مسلم (233)، صحيح]\n\nفكل صلاة بداية جديدة؛ تصليها وأنت ترجو أن يمحو الله بها ما كان من تقصيرك.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "تذكر خطأً وقعت فيه اليوم، واستغفر منه في سجودك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_ghafur",
+   "name_afuw"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 233,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (233)",
+    "text": "الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_dua",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "دعاء الله والتضرع إليه",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك دعاء الله؛ فالصلاة مملوءة بالدعاء من أولها إلى آخرها.",
+  "notification_expanded": "انوِ بصلاتك دعاء الله؛ فالصلاة مملوءة بالدعاء من أولها إلى آخرها.\nادعوني أستجب لكم.",
+  "full_post": "﴿وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ ﴿60﴾﴾ [سورة غافر، الآية 60]\n\nفي الصلاة دعاء الاستفتاح، ودعاء الهداية في الفاتحة، والدعاء في السجود، وبين السجدتين، وقبل السلام. فادخلها وأنت تحمل حاجتك إلى ربك.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "اجمع حاجاتك قبل الصلاة، وادعُ بها في مواضع الدعاء.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_mujib",
+   "name_sami"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "40:60",
+    "citation": "سورة غافر، الآية 60",
+    "text": "وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ ﴿60﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/40/60",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_ihsan",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "الإحسان في الصلاة",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ أن تعبد الله كأنك تراه؛ فإن لم تكن تراه فإنه يراك.",
+  "notification_expanded": "انوِ أن تعبد الله كأنك تراه؛ فإن لم تكن تراه فإنه يراك.\nهذا أعلى مراتب الدين.",
+  "full_post": "فسّر النبي ﷺ الإحسان فقال:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ» [صحيح البخاري (50)، صحيح]\n\nوالصلاة أولى ما يُستحضر فيه هذا المعنى.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "استحضر في صلاتك القادمة أن الله يراك في كل حركة.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_basir",
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 50,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (50)",
+    "text": "أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_fajr",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "صلاة الفجر: بداية اليوم في ذمة الله",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ أن تبدأ يومك بطاعة الله؛ فمن صلى الصبح فهو في ذمة الله.",
+  "notification_expanded": "انوِ أن تبدأ يومك بطاعة الله؛ فمن صلى الصبح فهو في ذمة الله.\nاجعل أول عمل في يومك صلاة.",
+  "full_post": "عن جندب بن عبد الله رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ» [صحيح مسلم (657)، صحيح]\n\nفالفجر بداية اليوم، ومن بدأ يومه بالصلاة بدأه في حفظ الله وعهده.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "نم مبكرًا الليلة، واضبط منبهًا يسبق الفجر بوقت يكفي للوضوء بهدوء.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 657,
+    "narrator": "جندب بن عبد الله",
+    "citation": "صحيح مسلم (657)",
+    "text": "مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/6269",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "6269",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم بلفظ: «من صلى الصبح فهو في ذمة الله، فلا يطلبنكم الله من ذمته بشيء فيدركه فيكبه في نار جهنم»، وهذا لفظ أحمد",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/6269"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_asr",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "صلاة العصر: لا يشغلك العمل عنها",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ المحافظة على العصر؛ فهي الصلاة الوسطى التي أمر الله بالمحافظة عليها.",
+  "notification_expanded": "انوِ المحافظة على العصر؛ فهي الصلاة الوسطى التي أمر الله بالمحافظة عليها.\nوسط انشغالك، قدّم صلاتك على ما بين يديك.",
+  "full_post": "﴿حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ ﴿238﴾﴾ [سورة البقرة، الآية 238]\n\nوقد بيّن النبي ﷺ أن الصلاة الوسطى هي صلاة العصر:\n\nعن علي بن أبي طالب رضي الله عنه، قال رسول الله ﷺ: «شَغَلُونَا عَنِ الصَّلاَةِ الْوُسْطَى صَلاَةِ الْعَصْرِ» [صحيح مسلم (627)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "إذا كان العصر وقت ذروة عملك، فضع تذكيرًا قبله بدقائق.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_raqib",
+   "name_razzaq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "asr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "asr"
+  ],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "2:238",
+    "citation": "سورة البقرة، الآية 238",
+    "text": "حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ ﴿238﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/2/238",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 627,
+    "narrator": "علي بن أبي طالب",
+    "citation": "صحيح مسلم (627)",
+    "text": "شَغَلُونَا عَنِ الصَّلاَةِ الْوُسْطَى صَلاَةِ الْعَصْرِ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_isha_fajr",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "العشاء والفجر في جماعة",
+  "notification_title": "نية صلاتك",
+  "notification_short": "إن تيسر لك، فانوِ صلاة العشاء في جماعة؛ كأنما قمت نصف الليل.",
+  "notification_expanded": "إن تيسر لك، فانوِ صلاة العشاء في جماعة؛ كأنما قمت نصف الليل.\nومن صلى الصبح في جماعة فكأنما صلى الليل كله.",
+  "full_post": "عن عثمان بن عفان رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ» [صحيح مسلم (656)، صحيح]\n\nوهذا لمن تُشرع له الجماعة ويقدر عليها.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "إن استطعت، فصلِّ العشاء الليلة في المسجد.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "isha",
+   "fajr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "isha",
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 656,
+    "narrator": "عثمان بن عفان",
+    "citation": "صحيح مسلم (656)",
+    "text": "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
+    "url": "https://sunnah.com/muslim:656",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "65734",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      656
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65734"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_family",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "أمر أهلك بالصلاة",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ أن تكون قدوة لأهلك في الصلاة، وأن تعينهم عليها برفق.",
+  "notification_expanded": "انوِ أن تكون قدوة لأهلك في الصلاة، وأن تعينهم عليها برفق.\nوأمر أهلك بالصلاة واصطبر عليها.",
+  "full_post": "﴿وَأْمُرْ أَهْلَكَ بِٱلصَّلَوٰةِ وَٱصْطَبِرْ عَلَيْهَا ۖ لَا نَسْـَٔلُكَ رِزْقًۭا ۖ نَّحْنُ نَرْزُقُكَ ۗ وَٱلْعَٰقِبَةُ لِلتَّقْوَىٰ ﴿132﴾﴾ [سورة طه، الآية 132]\n\nفالمحافظة على الصلاة تتعدى إلى الأسرة؛ فادعُ أهلك إليها بالقدوة والرفق والصبر.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "ادعُ أحد أفراد أسرتك إلى صلاة هذا الوقت معك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_halim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "20:132",
+    "citation": "سورة طه، الآية 132",
+    "text": "وَأْمُرْ أَهْلَكَ بِٱلصَّلَوٰةِ وَٱصْطَبِرْ عَلَيْهَا ۖ لَا نَسْـَٔلُكَ رِزْقًۭا ۖ نَّحْنُ نَرْزُقُكَ ۗ وَٱلْعَٰقِبَةُ لِلتَّقْوَىٰ ﴿132﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/20/132",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_prayer_tawbah",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "الرجوع إلى الله بعد التقصير",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بصلاتك الرجوع إلى الله؛ فالحسنات يذهبن السيئات.",
+  "notification_expanded": "انوِ بصلاتك الرجوع إلى الله؛ فالحسنات يذهبن السيئات.\nلا تجعل تقصيرك يبعدك عن صلاتك، بل اجعل صلاتك طريق رجوعك.",
+  "full_post": "﴿وَأَقِمِ ٱلصَّلَوٰةَ طَرَفَىِ ٱلنَّهَارِ وَزُلَفًۭا مِّنَ ٱلَّيْلِ ۚ إِنَّ ٱلْحَسَنَٰتِ يُذْهِبْنَ ٱلسَّيِّـَٔاتِ ۚ ذَٰلِكَ ذِكْرَىٰ لِلذَّٰكِرِينَ ﴿114﴾﴾ [سورة هود، الآية 114]\n\nفمن قصّر فليبادر إلى الصلاة، ولا يجعل الذنب حاجزًا بينه وبين ربه.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "إن كنت قصّرت اليوم، فاجعل هذه الصلاة توبة: أطل فيها السجود واستغفر.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_tawwab",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "11:114",
+    "citation": "سورة هود، الآية 114",
+    "text": "وَأَقِمِ ٱلصَّلَوٰةَ طَرَفَىِ ٱلنَّهَارِ وَزُلَفًۭا مِّنَ ٱلَّيْلِ ۚ إِنَّ ٱلْحَسَنَٰتِ يُذْهِبْنَ ٱلسَّيِّـَٔاتِ ۚ ذَٰلِكَ ذِكْرَىٰ لِلذَّٰكِرِينَ ﴿114﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/11/114",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]

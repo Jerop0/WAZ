@@ -1,0 +1,695 @@
+[
+ {
+  "id": "pk_001_five_levels",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "scholarly_explanation",
+  "title": "الناس في الصلاة على خمس مراتب",
+  "notification_title": "أين أنت من صلاتك؟",
+  "notification_short": "من يجاهد الوساوس في صلاته فهو في صلاة وجهاد؛ فلا تيأس من الشرود.",
+  "notification_expanded": "من يجاهد الوساوس في صلاته فهو في صلاة وجهاد؛ فلا تيأس من الشرود.\nوأعلى المراتب: أن تصلي كأنك ترى الله، قرير العين به.",
+  "full_post": "قسّم ابن القيم الناس في الصلاة خمس مراتب، ومنها:\n\nقال ابن قيم الجوزية رحمه الله: «الثالث : من حافظ على حدودها وأركانها وجاهد نفسه في دفع الوساوس والأفكار فهو مشغول بمجاهدة عدوه لئلا يسرق صلاته فهو في صلاة وجهاد» [الوابل الصيب من الكلم الطيب]\n\nقال ابن قيم الجوزية رحمه الله: «الخامس : من إذا قام إلى الصلاة قام إليها كذلك ولكن مع هذا قد أخذ قلبه ووضعه بين يدي ربه تعالى ناظرا بقبله إليه مراقبا له ممتلئا من محبته وعظمته كأنه يراه ويشاهده وقد اضمحلت تلك الوساوس والخطوات وارتفعت حجبها بينه وبين ربه فهذا بينه وبين غيره في الصلاة أفضل وأعظم مما بين السماء والأرض وهذا في صلاته مشغول بربه تعالى قرير العين به» [الوابل الصيب من الكلم الطيب]\n\nفالمرتبة الثالثة تبشّر من يجد الوساوس ويدفعها: هو في عبادة مضاعفة؛ صلاة وجهاد. والمطلوب أن يرتقي المصلي درجة بعد درجة، لا أن ييأس.",
+  "practical_action": "إذا شرد ذهنك في الصلاة فلا تحزن؛ أعده بلطف، واعلم أن هذه المجاهدة عبادة.",
+  "related_intentions": [
+   "int_prayer_mujahada",
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_raqib",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن قيم الجوزية",
+    "book": "الوابل الصيب من الكلم الطيب",
+    "section": "مراتب الناس في الصلاة",
+    "citation": "ابن قيم الجوزية، الوابل الصيب من الكلم الطيب، فصل: مراتب الناس في الصلاة",
+    "text": "الثالث : من حافظ على حدودها وأركانها وجاهد نفسه في دفع الوساوس والأفكار فهو مشغول بمجاهدة عدوه لئلا يسرق صلاته فهو في صلاة وجهاد",
+    "url": "https://ar.wikisource.org/wiki/%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84_%D8%A7%D9%84%D8%B5%D9%8A%D8%A8",
+    "edition_note": "نص ويكي مصدر؛ يُطابَق على طبعة محققة قبل الاعتماد",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "scholarly",
+    "author": "ابن قيم الجوزية",
+    "book": "الوابل الصيب من الكلم الطيب",
+    "section": "مراتب الناس في الصلاة",
+    "citation": "ابن قيم الجوزية، الوابل الصيب من الكلم الطيب، فصل: مراتب الناس في الصلاة",
+    "text": "الخامس : من إذا قام إلى الصلاة قام إليها كذلك ولكن مع هذا قد أخذ قلبه ووضعه بين يدي ربه تعالى ناظرا بقبله إليه مراقبا له ممتلئا من محبته وعظمته كأنه يراه ويشاهده وقد اضمحلت تلك الوساوس والخطوات وارتفعت حجبها بينه وبين ربه فهذا بينه وبين غيره في الصلاة أفضل وأعظم مما بين السماء والأرض وهذا في صلاته مشغول بربه تعالى قرير العين به",
+    "url": "https://ar.wikisource.org/wiki/%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84_%D8%A7%D9%84%D8%B5%D9%8A%D8%A8",
+    "edition_note": "نص ويكي مصدر؛ يُطابَق على طبعة محققة قبل الاعتماد",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_002_three_presences",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "scholarly_explanation",
+  "title": "ثلاث منازل للإقبال على الله في الصلاة",
+  "notification_title": "ثلاثة أشياء تحضرك",
+  "notification_short": "احفظ قلبك من الخواطر، وراقب الله كأنك تراه، وتدبّر معاني ما تقرأ.",
+  "notification_expanded": "احفظ قلبك من الخواطر، وراقب الله كأنك تراه، وتدبّر معاني ما تقرأ.\nبهذه الثلاث تُقام الصلاة حقًا.",
+  "full_post": "قال ابن القيم:\n\nقال ابن قيم الجوزية رحمه الله: «والإقبال في الصلاة على ثلاثة منازل:\n\n*إقبال العبد على قلبه فيحفظه ويصلحه من أمراض الشهوات والوساوس، والخطرات المُبطلة لثواب صلاته أو المنقصة لها.\n\n*والثاني: إقباله على الله بمراقبته فيها حتى يعبده كانه يراه.\n\n*والثالث: إقباله على معاني كلام الله، وتفاصيله وعبودية الصلاة ليعطيها حقها من الخشوع والطمأنينة وغير ذلك.\n\nفباستكمال هذه المراتب الثلاث يكون قد أقام الصلاة حقا» [أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع]\n\nوهذا موافق لمعنى الإحسان الذي فسّره النبي ﷺ بقوله: عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ» [صحيح البخاري (50)، صحيح]",
+  "practical_action": "اختر في كل صلاة منزلة واحدة تركز عليها: حفظ القلب، أو المراقبة، أو التدبر.",
+  "related_intentions": [
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_raqib",
+   "name_basir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن قيم الجوزية",
+    "book": "أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع",
+    "section": "للإقبال على الله في الصلاة ثلاث منازل",
+    "citation": "ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: للإقبال على الله في الصلاة ثلاث منازل",
+    "text": "والإقبال في الصلاة على ثلاثة منازل:\n\n*إقبال العبد على قلبه فيحفظه ويصلحه من أمراض الشهوات والوساوس، والخطرات المُبطلة لثواب صلاته أو المنقصة لها.\n\n*والثاني: إقباله على الله بمراقبته فيها حتى يعبده كانه يراه.\n\n*والثالث: إقباله على معاني كلام الله، وتفاصيله وعبودية الصلاة ليعطيها حقها من الخشوع والطمأنينة وغير ذلك.\n\nفباستكمال هذه المراتب الثلاث يكون قد أقام الصلاة حقا",
+    "url": "https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9",
+    "edition_note": "نص ويكي مصدر؛ يُطابَق على طبعة محققة قبل الاعتماد",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 50,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (50)",
+    "text": "أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_003_munajat",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "hadith",
+  "title": "المصلي يناجي ربه",
+  "notification_title": "أنت تناجي ربك",
+  "notification_short": "إذا قمت تصلي فأنت تناجي ربك؛ فهل يليق أن تنشغل عمّن تناجيه؟",
+  "notification_expanded": "إذا قمت تصلي فأنت تناجي ربك؛ فهل يليق أن تنشغل عمّن تناجيه؟\nتذكّر هذا عند أول تكبيرة.",
+  "full_post": "عن أنس بن مالك رضي الله عنه، قال رسول الله ﷺ: «إِنَّ أَحَدَكُمْ إِذَا قَامَ فِي صَلاَتِهِ، فَإِنَّهُ يُنَاجِي رَبَّهُ» [صحيح البخاري (405)، صحيح]\n\nالمناجاة حديث خاص بين العبد وربه. ومن عرف أنه يناجي ربه استحى أن يشغل قلبه بغيره.",
+  "practical_action": "أغلق إشعارات هاتفك قبل الصلاة، فأنت في مناجاة.",
+  "related_intentions": [
+   "int_prayer_near"
+  ],
+  "related_allah_names": [
+   "name_sami",
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "takbir"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 405,
+    "narrator": "أنس بن مالك",
+    "citation": "صحيح البخاري (405)",
+    "text": "إِنَّ أَحَدَكُمْ إِذَا قَامَ فِي صَلاَتِهِ، فَإِنَّهُ يُنَاجِي رَبَّهُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/10880",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "10880",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/10880"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_004_wandering",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "hadith",
+  "title": "علاج الوسوسة في الصلاة",
+  "notification_title": "إذا شرد ذهنك",
+  "notification_short": "إذا كثرت عليك الوساوس في الصلاة، فاستعذ بالله وارجع إلى صلاتك.",
+  "notification_expanded": "إذا كثرت عليك الوساوس في الصلاة، فاستعذ بالله وارجع إلى صلاتك.\nهذا علاج علّمه النبي ﷺ لصحابي شكا ذلك.",
+  "full_post": "شكا عثمان بن أبي العاص رضي الله عنه إلى النبي ﷺ أن الشيطان يلبس عليه صلاته وقراءته، فقال ﷺ:\n\nعن عثمان بن أبي العاص رضي الله عنه، قال رسول الله ﷺ: «ذَاكَ شَيْطَانٌ يُقَالُ لَهُ خِنْزِبٌ فَإِذَا أَحْسَسْتَهُ فَتَعَوَّذْ بِاللَّهِ مِنْهُ وَاتْفِلْ عَلَى يَسَارِكَ ثَلاَثًا» [صحيح مسلم (2203)، صحيح]\n\nفالوسوسة لا تعني فساد إيمانك، بل علاجها الاستعاذة والرجوع إلى الصلاة دون استسلام للخواطر.",
+  "practical_action": "إذا وجدت الوسوسة في صلاتك، فاستعذ بالله منها كما علّم النبي ﷺ، ثم عُد إلى معنى ما تقرأ.",
+  "related_intentions": [
+   "int_prayer_mujahada"
+  ],
+  "related_allah_names": [
+   "name_nasir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "istiadha"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2203,
+    "narrator": "عثمان بن أبي العاص",
+    "citation": "صحيح مسلم (2203)",
+    "text": "ذَاكَ شَيْطَانٌ يُقَالُ لَهُ خِنْزِبٌ فَإِذَا أَحْسَسْتَهُ فَتَعَوَّذْ بِاللَّهِ مِنْهُ وَاتْفِلْ عَلَى يَسَارِكَ ثَلاَثًا",
+    "url": "https://sunnah.com/muslim:2203",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "65105",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2203
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65105"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_005_looking",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "hadith",
+  "title": "الالتفات في الصلاة",
+  "notification_title": "لا تلتفت",
+  "notification_short": "الالتفات في الصلاة اختلاس يسرقه الشيطان منها؛ فاجعل بصرك في موضع سجودك.",
+  "notification_expanded": "الالتفات في الصلاة اختلاس يسرقه الشيطان منها؛ فاجعل بصرك في موضع سجودك.\nوالتفات القلب أخطر من التفات البصر.",
+  "full_post": "سألت عائشة رضي الله عنها النبي ﷺ عن الالتفات في الصلاة، فقال:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «هُوَ اخْتِلاَسٌ يَخْتَلِسُهُ الشَّيْطَانُ مِنْ صَلاَةِ الْعَبْدِ» [صحيح البخاري (751)، صحيح]\n\nفإذا كان التفات البصر ينقص الصلاة، فالتفات القلب إلى الدنيا أشد. والمطلوب أن يجتمع البصر والقلب على الصلاة.",
+  "practical_action": "صلِّ في مكان هادئ بعيد عن الشاشات، واجعل بصرك في موضع سجودك.",
+  "related_intentions": [
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_basir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "qibla"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 751,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (751)",
+    "text": "هُوَ اخْتِلاَسٌ يَخْتَلِسُهُ الشَّيْطَانُ مِنْ صَلاَةِ الْعَبْدِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/10878",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "10878",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/10878"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_006_distractions",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "hadith",
+  "title": "أزل ما يشغلك قبل أن تصلي",
+  "notification_title": "تفرّغ لصلاتك",
+  "notification_short": "إن حضر طعامك أو احتجت إلى الخلاء، فاقضِ حاجتك ثم صلِّ بقلب فارغ.",
+  "notification_expanded": "إن حضر طعامك أو احتجت إلى الخلاء، فاقضِ حاجتك ثم صلِّ بقلب فارغ.\nمن فقه الرجل أن يُقبل على صلاته وقلبه فارغ.",
+  "full_post": "من هدي النبي ﷺ أن يُزيل المصلي ما يشغل قلبه قبل صلاته:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «لاَ صَلاَةَ بِحَضْرَةِ الطَّعَامِ وَلاَ وَهُوَ يُدَافِعُهُ الأَخْبَثَانِ» [صحيح مسلم (560)، صحيح]\n\nوهذا يدل على أن الشريعة تراعي حضور القلب؛ فمن صلى وهو مشغول بالطعام أو بحاجة جسدية لم يتمكن من الخشوع. لكن لا يُتخذ ذلك عادة لتأخير الصلاة عن وقتها.",
+  "practical_action": "قبل الأذان بدقائق، أنهِ ما يمكن إنهاؤه من شواغلك حتى تأتي الصلاة وأنت متفرغ.",
+  "related_intentions": [
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_hakim",
+   "name_latif"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "wudu"
+  ],
+  "eligible_notification_events": [
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 560,
+    "narrator": "عائشة",
+    "citation": "صحيح مسلم (560)",
+    "text": "لاَ صَلاَةَ بِحَضْرَةِ الطَّعَامِ وَلاَ وَهُوَ يُدَافِعُهُ الأَخْبَثَانِ",
+    "url": "https://sunnah.com/muslim:560",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "3088",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      560
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3088"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_007_tumanina",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "hadith",
+  "title": "الطمأنينة: لا صلاة بلا سكون",
+  "notification_title": "اطمئن",
+  "notification_short": "اركع حتى تطمئن، واسجد حتى تطمئن؛ الطمأنينة ركن لا تتم الصلاة إلا به.",
+  "notification_expanded": "اركع حتى تطمئن، واسجد حتى تطمئن؛ الطمأنينة ركن لا تتم الصلاة إلا به.\nوالسرعة تسرق الخشوع.",
+  "full_post": "دخل رجل المسجد فصلى صلاة سريعة، فقال له النبي ﷺ: «ارجع فصلِّ فإنك لم تصلِّ»، ثم علّمه:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «ثُمَّ ارْكَعْ حَتَّى تَطْمَئِنَّ رَاكِعًا، ثُمَّ ارْفَعْ حَتَّى تَعْتَدِلَ قَائِمًا، ثُمَّ اسْجُدْ حَتَّى تَطْمَئِنَّ سَاجِدًا، ثُمَّ ارْفَعْ حَتَّى تَطْمَئِنَّ جَالِسًا» [صحيح البخاري (757)، صحيح]\n\nفالطمأنينة أن يسكن كل عضو في موضعه قبل الانتقال إلى الركن الذي بعده.",
+  "practical_action": "في صلاتك القادمة، عدّ في نفسك بعد أن يستقر جسدك في الركوع والسجود قبل أن تبدأ الذكر.",
+  "related_intentions": [
+   "int_prayer_obey",
+   "int_prayer_sunnah"
+  ],
+  "related_allah_names": [
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "ruku",
+   "sujud",
+   "itidal",
+   "jalsa"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 757,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (757)",
+    "text": "ثُمَّ ارْكَعْ حَتَّى تَطْمَئِنَّ رَاكِعًا، ثُمَّ ارْفَعْ حَتَّى تَعْتَدِلَ قَائِمًا، ثُمَّ اسْجُدْ حَتَّى تَطْمَئِنَّ سَاجِدًا، ثُمَّ ارْفَعْ حَتَّى تَطْمَئِنَّ جَالِسًا",
+    "url": "https://sunnah.com/bukhari:757",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3185",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      757
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3185"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_008_rest",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "scholarly_explanation",
+  "title": "«أرحنا بها» لا «أرحنا منها»",
+  "notification_title": "استرح بالصلاة",
+  "notification_short": "الصلاة راحة من تعب اليوم، لا عبء نتخلص منه؛ ادخلها لتستريح.",
+  "notification_expanded": "الصلاة راحة من تعب اليوم، لا عبء نتخلص منه؛ ادخلها لتستريح.\nكان النبي ﷺ يقول: «أرحنا بها».",
+  "full_post": "عن سالم بن أبي الجعد عن رجل من الصحابة رضي الله عنه، قال رسول الله ﷺ: «يَا بِلاَلُ أَقِمِ الصَّلاَةَ أَرِحْنَا بِهَا» [سنن أبي داود (4985)، صحيح]\n\nقال ابن القيم: قال ابن قيم الجوزية رحمه الله: «ففرق بين مَن كانت الصلاة لجوارحه قيدا ثقيلا، ولقلبه سجنا ضيقا حرجا، ولنفسه عائقا، وبين مَن كانت الصلاة لقلبه نعيما، ولعينه قرة ولجوارحه راحة، ولنفسه بستانا ولذة» [أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع]\n\nففرق بين من يستريح بالصلاة ومن يستريح منها.",
+  "practical_action": "إذا تعبت اليوم، فاجعل الصلاة القادمة استراحتك؛ صلِّها بهدوء ولا تستعجل.",
+  "related_intentions": [
+   "int_prayer_heart",
+   "int_prayer_near"
+  ],
+  "related_allah_names": [
+   "name_latif",
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "سنن أبي داود",
+    "number": 4985,
+    "narrator": "سالم بن أبي الجعد عن رجل من الصحابة",
+    "citation": "سنن أبي داود (4985)",
+    "text": "يَا بِلاَلُ أَقِمِ الصَّلاَةَ أَرِحْنَا بِهَا",
+    "url": "https://sunnah.com/abudawud:4985",
+    "text_source": "fawazahmed0/hadith-api (ara-abudawud)",
+    "accessed": "2026-12-21",
+    "second_source": {
+     "id": "65095",
+     "grade": "صحيح",
+     "attribution": "رواه أبو داود",
+     "cited_numbers": [
+      4985
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65095"
+    },
+    "grade": "صحيح",
+    "number_confirmed": true,
+    "grader": "Al-Albani: صحيح؛ Muhammad Muhyi Al-Din Abdul Hamid: صحيح؛ Zubair Ali Zai: إسناده صحيح"
+   },
+   {
+    "type": "scholarly",
+    "author": "ابن قيم الجوزية",
+    "book": "أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع",
+    "section": "الراحة بالصلاة",
+    "citation": "ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الراحة بالصلاة",
+    "text": "ففرق بين مَن كانت الصلاة لجوارحه قيدا ثقيلا، ولقلبه سجنا ضيقا حرجا، ولنفسه عائقا، وبين مَن كانت الصلاة لقلبه نعيما، ولعينه قرة ولجوارحه راحة، ولنفسه بستانا ولذة",
+    "url": "https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9",
+    "edition_note": "نص ويكي مصدر؛ يُطابَق على طبعة محققة قبل الاعتماد",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_010_khashi_in",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "quran",
+  "title": "الخشوع يجعل الصلاة خفيفة",
+  "notification_title": "استعن بالصلاة",
+  "notification_short": "الصلاة ثقيلة على القلب الغافل، خفيفة على الخاشع؛ استعن بها على همّك.",
+  "notification_expanded": "الصلاة ثقيلة على القلب الغافل، خفيفة على الخاشع؛ استعن بها على همّك.\nقال تعالى: واستعينوا بالصبر والصلاة.",
+  "full_post": "﴿وَٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلْخَٰشِعِينَ ﴿45﴾﴾ [سورة البقرة، الآية 45]\n\nأمر الله بالاستعانة بالصبر والصلاة على أمور الدين والدنيا، وأخبر أنها ثقيلة إلا على الخاشعين؛ فالخشوع هو الذي يحوّل الصلاة من عبء إلى عون.",
+  "practical_action": "إذا ضاق صدرك بأمر اليوم، فقم فتوضأ وصلِّ ركعتين واسأل الله العون.",
+  "related_intentions": [
+   "int_prayer_near"
+  ],
+  "related_allah_names": [
+   "name_nasir",
+   "name_latif"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "2:45",
+    "citation": "سورة البقرة، الآية 45",
+    "text": "وَٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلْخَٰشِعِينَ ﴿45﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/2/45",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "قرآن كريم",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_011_forbids",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "quran",
+  "title": "صلاة تنهى عن الفحشاء والمنكر",
+  "notification_title": "أثر صلاتك",
+  "notification_short": "علامة الصلاة الحية أن يظهر أثرها في يومك: كلمة أطيب وخُلق أحسن.",
+  "notification_expanded": "علامة الصلاة الحية أن يظهر أثرها في يومك: كلمة أطيب وخُلق أحسن.\nإن الصلاة تنهى عن الفحشاء والمنكر.",
+  "full_post": "﴿ٱتْلُ مَآ أُوحِىَ إِلَيْكَ مِنَ ٱلْكِتَٰبِ وَأَقِمِ ٱلصَّلَوٰةَ ۖ إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ ۗ وَلَذِكْرُ ٱللَّهِ أَكْبَرُ ۗ وَٱللَّهُ يَعْلَمُ مَا تَصْنَعُونَ ﴿45﴾﴾ [سورة العنكبوت، الآية 45]\n\nفالصلاة التي يحضر فيها القلب تترك أثرًا في سلوك صاحبها بين الصلاتين، وذكر الله فيها أعظم من كل شيء.",
+  "practical_action": "راقب نفسك بين الظهر والعصر اليوم: هل ظهر أثر صلاتك في كلامك وتعاملك؟",
+  "related_intentions": [
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_alim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "after_prayer"
+  ],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "29:45",
+    "citation": "سورة العنكبوت، الآية 45",
+    "text": "ٱتْلُ مَآ أُوحِىَ إِلَيْكَ مِنَ ٱلْكِتَٰبِ وَأَقِمِ ٱلصَّلَوٰةَ ۖ إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ ۗ وَلَذِكْرُ ٱللَّهِ أَكْبَرُ ۗ وَٱللَّهُ يَعْلَمُ مَا تَصْنَعُونَ ﴿45﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/29/45",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "قرآن كريم",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_012_dhikr",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "quran",
+  "title": "أقم الصلاة لذكري",
+  "notification_title": "الصلاة ذكر",
+  "notification_short": "شُرعت الصلاة لذكر الله؛ فاجعل كل كلمة فيها ذكرًا حاضرًا لا ترديدًا.",
+  "notification_expanded": "شُرعت الصلاة لذكر الله؛ فاجعل كل كلمة فيها ذكرًا حاضرًا لا ترديدًا.\nقال تعالى: وأقم الصلاة لذكري.",
+  "full_post": "﴿إِنَّنِىٓ أَنَا ٱللَّهُ لَآ إِلَٰهَ إِلَّآ أَنَا۠ فَٱعْبُدْنِى وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ ﴿14﴾﴾ [سورة طه، الآية 14]\n\nفالمقصد الأعظم من الصلاة ذكر الله، ومن صلى وقلبه غافل فقد فاته كثير من هذا المقصد.",
+  "practical_action": "اختر ذكرًا واحدًا من أذكار الصلاة، وتأمل معناه قبل أن تقوله اليوم.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "20:14",
+    "citation": "سورة طه، الآية 14",
+    "text": "إِنَّنِىٓ أَنَا ٱللَّهُ لَآ إِلَٰهَ إِلَّآ أَنَا۠ فَٱعْبُدْنِى وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ ﴿14﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/20/14",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "قرآن كريم",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pk_013_drowsy",
+  "language": "ar",
+  "category": "prayer_khushu",
+  "content_type": "hadith",
+  "title": "صلِّ وأنت تعقل ما تقول",
+  "notification_title": "انتبه لما تقول",
+  "notification_short": "علّمنا النبي ﷺ ألّا نصلي النافلة ونحن يغلبنا النعاس حتى نعقل ما نقول.",
+  "notification_expanded": "علّمنا النبي ﷺ ألّا نصلي النافلة ونحن يغلبنا النعاس حتى نعقل ما نقول.\nالحضور مقصود في الصلاة.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «إِذَا نَعَسَ أَحَدُكُمْ وَهُوَ يُصَلِّي فَلْيَرْقُدْ حَتَّى يَذْهَبَ عَنْهُ النَّوْمُ، فَإِنَّ أَحَدَكُمْ إِذَا صَلَّى وَهُوَ نَاعِسٌ لاَ يَدْرِي لَعَلَّهُ يَسْتَغْفِرُ فَيَسُبَّ نَفْسَهُ» [صحيح البخاري (212)، صحيح]\n\nفي هذا الحديث أن المقصود من الصلاة والدعاء أن يعقل العبد ما يقول؛ ولذلك أرشد من غلبه النعاس في النافلة أن يرقد حتى يذهب عنه النوم.",
+  "practical_action": "إن كنت متعبًا جدًا قبل قيام الليل، فنم قليلًا ثم قم بنشاط بدل صلاة لا تعقلها.",
+  "related_intentions": [
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_latif",
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 212,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (212)",
+    "text": "إِذَا نَعَسَ أَحَدُكُمْ وَهُوَ يُصَلِّي فَلْيَرْقُدْ حَتَّى يَذْهَبَ عَنْهُ النَّوْمُ، فَإِنَّ أَحَدَكُمْ إِذَا صَلَّى وَهُوَ نَاعِسٌ لاَ يَدْرِي لَعَلَّهُ يَسْتَغْفِرُ فَيَسُبَّ نَفْسَهُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/5789",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5789",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5789"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]

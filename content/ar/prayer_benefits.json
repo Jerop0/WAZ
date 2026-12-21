@@ -1,0 +1,724 @@
+[
+ {
+  "id": "pb_001_river",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "الصلوات الخمس كنهر تغتسل منه",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "الصلوات الخمس كنهر على بابك تغتسل منه خمس مرات؛ يمحو الله بها الخطايا.",
+  "notification_expanded": "الصلوات الخمس كنهر على بابك تغتسل منه خمس مرات؛ يمحو الله بها الخطايا.\nفلا تفوّت غسلة منها.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَرَأَيْتُمْ لَوْ أَنَّ نَهَرًا بِبَابِ أَحَدِكُمْ، يَغْتَسِلُ فِيهِ كُلَّ يَوْمٍ خَمْسًا، مَا تَقُولُ ذَلِكَ يُبْقِي مِنْ دَرَنِهِ . قَالُوا لاَ يُبْقِي مِنْ دَرَنِهِ شَيْئًا. قَالَ  فَذَلِكَ مِثْلُ الصَّلَوَاتِ الْخَمْسِ، يَمْحُو اللَّهُ بِهَا الْخَطَايَا» [صحيح البخاري (528)، صحيح]\n\nمثلٌ ضربه النبي ﷺ ليقرّب معنى تكفير الصلوات للذنوب.",
+  "practical_action": "إن فاتك شيء من الصلوات في وقتها سابقًا، فاعزم اليوم على المحافظة على الخمس كلها.",
+  "related_intentions": [
+   "int_prayer_kaffara"
+  ],
+  "related_allah_names": [
+   "name_ghafur",
+   "name_afuw"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 528,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (528)",
+    "text": "أَرَأَيْتُمْ لَوْ أَنَّ نَهَرًا بِبَابِ أَحَدِكُمْ، يَغْتَسِلُ فِيهِ كُلَّ يَوْمٍ خَمْسًا، مَا تَقُولُ ذَلِكَ يُبْقِي مِنْ دَرَنِهِ . قَالُوا لاَ يُبْقِي مِنْ دَرَنِهِ شَيْئًا. قَالَ  فَذَلِكَ مِثْلُ الصَّلَوَاتِ الْخَمْسِ، يَمْحُو اللَّهُ بِهَا الْخَطَايَا",
+    "url": "https://sunnah.com/bukhari:528",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4968",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      528
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4968"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_002_kaffara",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "كفارة ما بينهن",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "الصلوات الخمس كفارة لما بينهن إذا اجتُنبت الكبائر.",
+  "notification_expanded": "الصلوات الخمس كفارة لما بينهن إذا اجتُنبت الكبائر.\nكل صلاة فرصة جديدة لمحو ما قبلها.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ» [صحيح مسلم (233)، صحيح]",
+  "practical_action": "استغفر بعد كل صلاة اليوم عن تقصير ما قبلها.",
+  "related_intentions": [
+   "int_prayer_kaffara"
+  ],
+  "related_allah_names": [
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 233,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (233)",
+    "text": "الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_003_best_deed",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "أحب الأعمال إلى الله",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "أحب الأعمال إلى الله: الصلاة على وقتها.",
+  "notification_expanded": "أحب الأعمال إلى الله: الصلاة على وقتها.\nقدّمها على ما يمكن تأجيله.",
+  "full_post": "عن عبد الله بن مسعود رضي الله عنه، قال رسول الله ﷺ: «أَىُّ الْعَمَلِ أَحَبُّ إِلَى اللَّهِ قَالَ  الصَّلاَةُ عَلَى وَقْتِهَا» [صحيح البخاري (527)، صحيح]",
+  "practical_action": "صلِّ هذه الصلاة في أول وقتها.",
+  "related_intentions": [
+   "int_prayer_fard"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 527,
+    "narrator": "عبد الله بن مسعود",
+    "citation": "صحيح البخاري (527)",
+    "text": "أَىُّ الْعَمَلِ أَحَبُّ إِلَى اللَّهِ قَالَ  الصَّلاَةُ عَلَى وَقْتِهَا",
+    "url": "https://sunnah.com/bukhari:527",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3365",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      527
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3365"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_005_bardayn",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "الفجر والعصر: البردان",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "من صلى البردين — الفجر والعصر — دخل الجنة؛ فحافظ عليهما.",
+  "notification_expanded": "من صلى البردين — الفجر والعصر — دخل الجنة؛ فحافظ عليهما.\nهما أثقل الصلوات على النفس، وأعظمها أجرًا.",
+  "full_post": "عن أبي موسى الأشعري رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ» [صحيح البخاري (574)، صحيح]\n\nوالبردان: صلاة الفجر وصلاة العصر.",
+  "practical_action": "اجعل الفجر والعصر أولى صلواتك بالمحافظة هذا الأسبوع.",
+  "related_intentions": [
+   "int_prayer_fard"
+  ],
+  "related_allah_names": [
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "asr"
+  ],
+  "prayers": [
+   "fajr",
+   "asr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 574,
+    "narrator": "أبي موسى الأشعري",
+    "citation": "صحيح البخاري (574)",
+    "text": "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_006_angels",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "الملائكة تشهد الفجر والعصر",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "في الفجر والعصر تجتمع ملائكة الليل والنهار، ويُسألون: كيف تركتم عبادي؟",
+  "notification_expanded": "في الفجر والعصر تجتمع ملائكة الليل والنهار، ويُسألون: كيف تركتم عبادي؟\nفليجدوك مصليًا.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «يَتَعَاقَبُونَ فِيكُمْ مَلاَئِكَةٌ بِاللَّيْلِ وَمَلاَئِكَةٌ بِالنَّهَارِ، وَيَجْتَمِعُونَ فِي صَلاَةِ الْفَجْرِ وَصَلاَةِ الْعَصْرِ، ثُمَّ يَعْرُجُ الَّذِينَ بَاتُوا فِيكُمْ، فَيَسْأَلُهُمْ وَهْوَ أَعْلَمُ بِهِمْ كَيْفَ تَرَكْتُمْ عِبَادِي فَيَقُولُونَ تَرَكْنَاهُمْ وَهُمْ يُصَلُّونَ، وَأَتَيْنَاهُمْ وَهُمْ يُصَلُّونَ» [صحيح البخاري (555)، صحيح]",
+  "practical_action": "اجعل صلاة الفجر والعصر اليوم في أول وقتها.",
+  "related_intentions": [
+   "int_prayer_fard"
+  ],
+  "related_allah_names": [
+   "name_alim",
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "asr"
+  ],
+  "prayers": [
+   "fajr",
+   "asr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 555,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (555)",
+    "text": "يَتَعَاقَبُونَ فِيكُمْ مَلاَئِكَةٌ بِاللَّيْلِ وَمَلاَئِكَةٌ بِالنَّهَارِ، وَيَجْتَمِعُونَ فِي صَلاَةِ الْفَجْرِ وَصَلاَةِ الْعَصْرِ، ثُمَّ يَعْرُجُ الَّذِينَ بَاتُوا فِيكُمْ، فَيَسْأَلُهُمْ وَهْوَ أَعْلَمُ بِهِمْ كَيْفَ تَرَكْتُمْ عِبَادِي فَيَقُولُونَ تَرَكْنَاهُمْ وَهُمْ يُصَلُّونَ، وَأَتَيْنَاهُمْ وَهُمْ يُصَلُّونَ",
+    "url": "https://sunnah.com/bukhari:555",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65392",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      555,
+      632
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65392"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_007_no_fire",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "لن يلج النار من صلى قبل الشروق وقبل الغروب",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "لن يلج النار أحدٌ صلى قبل طلوع الشمس وقبل غروبها: الفجر والعصر.",
+  "notification_expanded": "لن يلج النار أحدٌ صلى قبل طلوع الشمس وقبل غروبها: الفجر والعصر.\nحافظ عليهما.",
+  "full_post": "عن عمارة بن رويبة رضي الله عنه، قال رسول الله ﷺ: «لَنْ يَلِجَ النَّارَ أَحَدٌ صَلَّى قَبْلَ طُلُوعِ الشَّمْسِ وَقَبْلَ غُرُوبِهَا  . يَعْنِي الْفَجْرَ وَالْعَصْرَ» [صحيح مسلم (634)، صحيح]",
+  "practical_action": "ضع تذكيرًا ثابتًا للفجر والعصر.",
+  "related_intentions": [
+   "int_prayer_fard"
+  ],
+  "related_allah_names": [
+   "name_rahim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "asr"
+  ],
+  "prayers": [
+   "fajr",
+   "asr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 634,
+    "narrator": "عمارة بن رويبة",
+    "citation": "صحيح مسلم (634)",
+    "text": "لَنْ يَلِجَ النَّارَ أَحَدٌ صَلَّى قَبْلَ طُلُوعِ الشَّمْسِ وَقَبْلَ غُرُوبِهَا  . يَعْنِي الْفَجْرَ وَالْعَصْرَ",
+    "url": "https://sunnah.com/muslim:634",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "6215",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      634
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/6215"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_008_fajr_dhimma",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "في ذمة الله",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "من صلى الصبح فهو في ذمة الله؛ فابدأ يومك في حفظه وعهده.",
+  "notification_expanded": "من صلى الصبح فهو في ذمة الله؛ فابدأ يومك في حفظه وعهده.\nأعظم بداية ليومك.",
+  "full_post": "عن جندب بن عبد الله رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ» [صحيح مسلم (657)، صحيح]",
+  "practical_action": "اجعل صلاة الفجر أول ما تبدأ به يومك قبل الهاتف.",
+  "related_intentions": [
+   "int_prayer_fajr"
+  ],
+  "related_allah_names": [
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr"
+  ],
+  "prayers": [
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 657,
+    "narrator": "جندب بن عبد الله",
+    "citation": "صحيح مسلم (657)",
+    "text": "مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/6269",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "6269",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم بلفظ: «من صلى الصبح فهو في ذمة الله، فلا يطلبنكم الله من ذمته بشيء فيدركه فيكبه في نار جهنم»، وهذا لفظ أحمد",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/6269"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_009_asr_warning",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "لا تفوّت صلاة العصر",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "الذي تفوته صلاة العصر كأنما فقد أهله وماله؛ فلا يشغلك عنها العمل.",
+  "notification_expanded": "الذي تفوته صلاة العصر كأنما فقد أهله وماله؛ فلا يشغلك عنها العمل.\nقدّمها على ما بين يديك.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «الَّذِي تَفُوتُهُ صَلاَةُ الْعَصْرِ كَأَنَّمَا وُتِرَ أَهْلَهُ وَمَالَهُ» [صحيح البخاري (552)، صحيح]",
+  "practical_action": "إن كان العصر في وقت عملك، فخصص له دقائق ثابتة في جدولك.",
+  "related_intentions": [
+   "int_prayer_asr"
+  ],
+  "related_allah_names": [
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "asr"
+  ],
+  "prayers": [
+   "asr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 552,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (552)",
+    "text": "الَّذِي تَفُوتُهُ صَلاَةُ الْعَصْرِ كَأَنَّمَا وُتِرَ أَهْلَهُ وَمَالَهُ",
+    "url": "https://sunnah.com/bukhari:552",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65397",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      552,
+      626
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65397"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_010_isha_fajr_jamaah",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "العشاء والفجر في جماعة",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "من صلى العشاء في جماعة فكأنما قام نصف الليل.",
+  "notification_expanded": "من صلى العشاء في جماعة فكأنما قام نصف الليل.\nومن صلى الصبح في جماعة فكأنما صلى الليل كله.",
+  "full_post": "عن عثمان بن عفان رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ» [صحيح مسلم (656)، صحيح]",
+  "practical_action": "إن تيسر لك، فصلِّ العشاء والفجر في المسجد هذا الأسبوع.",
+  "related_intentions": [
+   "int_prayer_isha_fajr"
+  ],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "isha",
+   "fajr"
+  ],
+  "prayers": [
+   "isha",
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 656,
+    "narrator": "عثمان بن عفان",
+    "citation": "صحيح مسلم (656)",
+    "text": "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
+    "url": "https://sunnah.com/muslim:656",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "65734",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      656
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65734"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_011_times",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "quran",
+  "title": "أوقات الصلاة في كتاب الله",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "أقم الصلاة من زوال الشمس إلى ظلمة الليل، وقرآن الفجر مشهود.",
+  "notification_expanded": "أقم الصلاة من زوال الشمس إلى ظلمة الليل، وقرآن الفجر مشهود.\nمواعيد ثابتة تنظم يومك حول ذكر الله.",
+  "full_post": "﴿أَقِمِ ٱلصَّلَوٰةَ لِدُلُوكِ ٱلشَّمْسِ إِلَىٰ غَسَقِ ٱلَّيْلِ وَقُرْءَانَ ٱلْفَجْرِ ۖ إِنَّ قُرْءَانَ ٱلْفَجْرِ كَانَ مَشْهُودًۭا ﴿78﴾﴾ [سورة الإسراء، الآية 78]\n\nجاء في تفسير السعدي (تيسير الكريم الرحمن): «لِدُلُوكِ الشَّمْسِ } أي: ميلانها إلى الأفق الغربي بعد الزوال، فيدخل في ذلك صلاة الظهر وصلاة العصر. { إِلَى غَسَقِ اللَّيْلِ } أي: ظلمته، فدخل في ذلك صلاة المغرب وصلاة العشاء»",
+  "practical_action": "رتب مواعيد يومك حول الصلوات لا العكس.",
+  "related_intentions": [
+   "int_prayer_fard"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "17:78",
+    "citation": "سورة الإسراء، الآية 78",
+    "text": "أَقِمِ ٱلصَّلَوٰةَ لِدُلُوكِ ٱلشَّمْسِ إِلَىٰ غَسَقِ ٱلَّيْلِ وَقُرْءَانَ ٱلْفَجْرِ ۖ إِنَّ قُرْءَانَ ٱلْفَجْرِ كَانَ مَشْهُودًۭا ﴿78﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/17/78",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "tafsir",
+    "book": "تفسير السعدي (تيسير الكريم الرحمن)",
+    "ref": "17:78",
+    "citation": "تفسير السعدي (تيسير الكريم الرحمن)، سورة الإسراء، الآية 78",
+    "text": "لِدُلُوكِ الشَّمْسِ } أي: ميلانها إلى الأفق الغربي بعد الزوال، فيدخل في ذلك صلاة الظهر وصلاة العصر. { إِلَى غَسَقِ اللَّيْلِ } أي: ظلمته، فدخل في ذلك صلاة المغرب وصلاة العشاء",
+    "url": "https://quran.com/17/78/tafsirs",
+    "second_source": "https://tafsir.app/saadi/17/78",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "قرآن كريم",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_012_sujud",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "لا تسجد لله سجدة إلا رفعك بها درجة",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "ما من سجدة تسجدها لله إلا رفعك الله بها درجة وحطّ عنك بها خطيئة.",
+  "notification_expanded": "ما من سجدة تسجدها لله إلا رفعك الله بها درجة وحطّ عنك بها خطيئة.\nفأكثر من السجود.",
+  "full_post": "عن ثوبان رضي الله عنه، قال رسول الله ﷺ: «عَلَيْكَ بِكَثْرَةِ السُّجُودِ لِلَّهِ فَإِنَّكَ لاَ تَسْجُدُ لِلَّهِ سَجْدَةً إِلاَّ رَفَعَكَ اللَّهُ بِهَا دَرَجَةً وَحَطَّ عَنْكَ بِهَا خَطِيئَةً» [صحيح مسلم (488)، صحيح]",
+  "practical_action": "أضف ركعتين نافلة اليوم إلى صلواتك.",
+  "related_intentions": [
+   "int_prayer_near"
+  ],
+  "related_allah_names": [
+   "name_shakur",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 488,
+    "narrator": "ثوبان",
+    "citation": "صحيح مسلم (488)",
+    "text": "عَلَيْكَ بِكَثْرَةِ السُّجُودِ لِلَّهِ فَإِنَّكَ لاَ تَسْجُدُ لِلَّهِ سَجْدَةً إِلاَّ رَفَعَكَ اللَّهُ بِهَا دَرَجَةً وَحَطَّ عَنْكَ بِهَا خَطِيئَةً",
+    "url": "https://sunnah.com/muslim:488",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "3732",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      488
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3732"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_013_companion",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "أعنّي على نفسك بكثرة السجود",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "طلب صحابي مرافقة النبي ﷺ في الجنة، فقال له: أعنّي على نفسك بكثرة السجود.",
+  "notification_expanded": "طلب صحابي مرافقة النبي ﷺ في الجنة، فقال له: أعنّي على نفسك بكثرة السجود.\nكثرة الصلاة طريق إلى أعلى المنازل.",
+  "full_post": "عن ربيعة بن كعب الأسلمي رضي الله عنه، قال رسول الله ﷺ: «سَلَمَةَ، حَدَّثَنِي رَبِيعَةُ بْنُ كَعْبٍ الأَسْلَمِيُّ، قَالَ كُنْتُ أَبِيتُ مَعَ رَسُولِ اللَّهِ صلى الله عليه وسلم فَأَتَيْتُهُ بِوَضُوئِهِ وَحَاجَتِهِ فَقَالَ لِي  سَلْ  . فَقُلْتُ أَسْأَلُكَ مُرَافَقَتَكَ فِي الْجَنَّةِ . قَالَ  أَوَغَيْرَ ذَلِكَ  . قُلْتُ هُوَ ذَاكَ . قَالَ  فَأَعِنِّي عَلَى نَفْسِكَ بِكَثْرَةِ السُّجُودِ» [صحيح مسلم (489)، صحيح]",
+  "practical_action": "اجعل لنفسك وردًا ثابتًا من النوافل ولو قليلًا.",
+  "related_intentions": [
+   "int_prayer_near",
+   "int_prayer_mujahada"
+  ],
+  "related_allah_names": [
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 489,
+    "narrator": "ربيعة بن كعب الأسلمي",
+    "citation": "صحيح مسلم (489)",
+    "text": "سَلَمَةَ، حَدَّثَنِي رَبِيعَةُ بْنُ كَعْبٍ الأَسْلَمِيُّ، قَالَ كُنْتُ أَبِيتُ مَعَ رَسُولِ اللَّهِ صلى الله عليه وسلم فَأَتَيْتُهُ بِوَضُوئِهِ وَحَاجَتِهِ فَقَالَ لِي  سَلْ  . فَقُلْتُ أَسْأَلُكَ مُرَافَقَتَكَ فِي الْجَنَّةِ . قَالَ  أَوَغَيْرَ ذَلِكَ  . قُلْتُ هُوَ ذَاكَ . قَالَ  فَأَعِنِّي عَلَى نَفْسِكَ بِكَثْرَةِ السُّجُودِ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "pb_014_angels_pray",
+  "language": "ar",
+  "category": "prayer_benefits",
+  "content_type": "hadith",
+  "title": "الملائكة تدعو لك ما دمت في مصلاك",
+  "notification_title": "من فضل الصلاة",
+  "notification_short": "بعد الصلاة، ابقَ قليلًا في مصلاك؛ فالملائكة تدعو لك ما دمت فيه.",
+  "notification_expanded": "بعد الصلاة، ابقَ قليلًا في مصلاك؛ فالملائكة تدعو لك ما دمت فيه.\nتقول: اللهم اغفر له، اللهم ارحمه.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «الْمَلاَئِكَةُ تُصَلِّي عَلَى أَحَدِكُمْ مَا دَامَ فِي مُصَلاَّهُ الَّذِي صَلَّى فِيهِ، مَا لَمْ يُحْدِثْ، تَقُولُ اللَّهُمَّ اغْفِرْ لَهُ اللَّهُمَّ ارْحَمْهُ» [صحيح البخاري (445)، صحيح]",
+  "practical_action": "اجلس بعد صلاتك دقيقتين للأذكار قبل أن تقوم.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_rahim",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 445,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (445)",
+    "text": "الْمَلاَئِكَةُ تُصَلِّي عَلَى أَحَدِكُمْ مَا دَامَ فِي مُصَلاَّهُ الَّذِي صَلَّى فِيهِ، مَا لَمْ يُحْدِثْ، تَقُولُ اللَّهُمَّ اغْفِرْ لَهُ اللَّهُمَّ ارْحَمْهُ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]
