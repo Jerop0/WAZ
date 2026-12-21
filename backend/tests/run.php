@@ -511,14 +511,17 @@ test('passwords are hashed, login is generic on failure and locks after repeated
 });
 
 test('login is rate limited per IP', function () use ($app) {
-    $blocked = false;
+    // Never depend on whether this slow password loop happens to cross a 15-minute boundary.
+    $now = 899;
+    $limiter = new Wadhakkir\RateLimiter($app->pdo, function () use (&$now) { return $now; });
+    $auth = new Wadhakkir\Auth($app->pdo, $app->env, $limiter);
     for ($i = 0; $i < 25; $i++) {
-        $r = $app->auth->login('x' . $i . '@example.org', 'whatever', '10.9.9.9');
-        if (strpos((string) $r['error'], 'كثيرة') !== false) {
-            $blocked = true;
-        }
+        $r = $auth->login('x' . $i . '@example.org', 'whatever', '10.9.9.9');
+        same($i >= 20, strpos((string) $r['error'], 'كثيرة') !== false, 'IP boundary ' . $i);
     }
-    check($blocked, 'IP throttling must engage');
+    $now++;
+    $r = $auth->login('x25@example.org', 'whatever', '10.9.9.9');
+    same(false, strpos((string) $r['error'], 'كثيرة'), 'new window');
 });
 
 test('admin API requires authentication, CSRF, HTTPS and respects roles', function () use ($app, $env) {
@@ -992,6 +995,20 @@ test('admin API: permanent delete needs explicit confirmation; deletion view is 
     makeEditor($app, 'admin@example.org', 'correct horse battery', 'admin');
     api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'admin@example.org', 'password' => 'correct horse battery']);
     same(1, count(decode(api($app, 'GET', '/api/v1/admin/deletions'))['deletions']));
+});
+
+test('admin worship pages render and reject missing CSRF', function () use ($app) {
+    makeEditor($app, 'admin@example.org', 'correct horse battery', 'admin');
+    $csrf = decode(api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'admin@example.org', 'password' => 'correct horse battery']))['csrfToken'];
+    $dash = function (string $method, string $path, array $post = []) use ($app) {
+        return $app->dashboard()->handle(new Request($method, $path, [], [], $post, [], '', '10.0.0.1', true));
+    };
+    foreach (['names', 'intentions', 'slots', 'bulk', 'tasks'] as $tab) {
+        same(200, $dash('GET', '/admin/' . $tab)->status, $tab);
+    }
+    same(403, $dash('POST', '/admin/bulk')->status);
+    same(303, $dash('POST', '/admin/intentions', ['_csrf' => $csrf, 'label' => 'مثال', 'context' => 'work', 'detail' => 'نص تجريبي'])->status);
+    same([], $app->content->worship()->snapshot()['intentions']);
 });
 
 test('dashboard: delete confirmation names the post, refuses without acknowledgement, then deletes', function () use ($app) {

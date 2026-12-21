@@ -53,7 +53,7 @@ final class WorshipLibrary
         $reference = $kind === 'names' ? Validation::text($form['reference'] ?? '', 'المصدر', 2, 500) : '';
         $enabled = !empty($form['enabled']) ? 1 : 0;
         $ids = $form['posts'] ?? [];
-        if (!is_array($ids) || count($ids) > 200 || ($slot && !$ids)) {
+        if (!is_array($ids) || count($ids) > 200 || ($slot && $enabled && !$ids)) {
             throw new ValidationError('اختر من منشور واحد إلى ٢٠٠ للتذكير.');
         }
         $allowed = array_column($this->publishedPosts(), 'notification_eligible', 'post_id');
