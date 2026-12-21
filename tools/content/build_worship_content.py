@@ -97,8 +97,23 @@ def T(tafsir: str, ref: str, start: str, end: str) -> dict:
     return {"kind": "tafsir", "tafsir": tafsir, "ref": ref, "start": start, "end": end}
 
 
-def F(site: str, title: str, url: str, summary: str) -> dict:
-    return {"kind": "fatwa", "site": site, "title": title, "url": url, "summary": summary}
+def F(site: str, title: str, url: str, start: str, end: str, mufti: str = "") -> dict:
+    """A fatwa page that was read: the quote is cut from the page's own text by phrase."""
+    return {"kind": "fatwa", "site": site, "title": title, "url": url, "start": start, "end": end, "mufti": mufti}
+
+
+def _page_text(url: str) -> str:
+    import hashlib
+    import html as _html
+    BOOK_CACHE.mkdir(parents=True, exist_ok=True)
+    path = BOOK_CACHE / ("page-" + hashlib.sha1(url.encode()).hexdigest()[:16] + ".txt")
+    if not path.exists():
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (waz-content-tools)"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read().decode("utf-8", errors="ignore")
+        raw = re.sub(r"<script.*?</script>|<style.*?</style>", "", raw, flags=re.S)
+        path.write_text(re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", raw))), encoding="utf-8")
+    return path.read_text(encoding="utf-8")
 
 
 # --- resolution -------------------------------------------------------------------------------
@@ -264,8 +279,10 @@ def resolve(spec: dict) -> dict:
                 "second_copy": second_copy or "نسخة tafsir.app بلفظ مختلف في هذا الموضع؛ اعتُمد نص quran.com وحده",
                 "single_copy": second_copy is None, "accessed": ACCESSED}
     if kind == "fatwa":
-        return {"type": "fatwa", "site": spec["site"], "title": spec["title"], "url": spec["url"],
-                "summary": spec["summary"], "citation": f"{spec['site']}: {spec['title']}", "accessed": ACCESSED}
+        quote = HS.excerpt(_page_text(spec["url"]), spec["start"], spec["end"])
+        who = f"{spec['mufti']}، " if spec["mufti"] else ""
+        return {"type": "fatwa", "site": spec["site"], "title": spec["title"], "url": spec["url"], "mufti": spec["mufti"],
+                "text": quote, "citation": f"{who}{spec['site']}: «{spec['title']}»", "accessed": ACCESSED}
     raise ValueError(kind)
 
 
@@ -279,6 +296,8 @@ def _render_quote(src: dict) -> str:
         return f"جاء في {src['book']}: «{src['text']}»"
     if src["type"] == "scholarly":
         return f"قال {src['author']} رحمه الله: «{src['text']}» [{src['book']}]"
+    if src["type"] == "fatwa":
+        return f"{src['citation']}: «{src['text']}»"
     return f"[{src['citation']}]"
 
 

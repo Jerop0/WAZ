@@ -1,0 +1,516 @@
+[
+ {
+  "id": "sd_001_sunrise_not_duha",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "hadith",
+  "title": "الشروق ليس وقت الضحى",
+  "notification_title": "وقت الشروق",
+  "notification_short": "طلعت الشمس: انتظر حتى ترتفع قليلًا قبل أن تصلي الضحى؛ وقت الشروق وقت نهي عن الصلاة.",
+  "notification_expanded": "طلعت الشمس: انتظر حتى ترتفع قليلًا قبل أن تصلي الضحى؛ وقت الشروق وقت نهي عن الصلاة.\nالضحى يبدأ بعد ارتفاع الشمس، نحو ربع ساعة.",
+  "full_post": "نهى النبي ﷺ عن الصلاة في وقت طلوع الشمس حتى ترتفع:\n\nعن عقبة بن عامر رضي الله عنه، قال رسول الله ﷺ: «ثَلاَثُ سَاعَاتٍ كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يَنْهَانَا أَنْ نُصَلِّيَ فِيهِنَّ أَوْ أَنْ نَقْبُرَ فِيهِنَّ مَوْتَانَا حِينَ تَطْلُعُ الشَّمْسُ بَازِغَةً حَتَّى تَرْتَفِعَ» [صحيح مسلم (831)، صحيح]\n\nولذلك لا يبدأ وقت الضحى مع الشروق، بل بعد ارتفاع الشمس. قال الشيخ ابن باز: الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها»: «صلاة الضحى تبدأ من ارتفاع الشمس قيد رمح، بعد طلوعها بنحو ربع ساعة تقريبًا»",
+  "practical_action": "إذا طلعت الشمس، فاشتغل بالذكر حتى ترتفع، ثم صلِّ الضحى.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "sunrise"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 831,
+    "narrator": "عقبة بن عامر",
+    "citation": "صحيح مسلم (831)",
+    "text": "ثَلاَثُ سَاعَاتٍ كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يَنْهَانَا أَنْ نُصَلِّيَ فِيهِنَّ أَوْ أَنْ نَقْبُرَ فِيهِنَّ مَوْتَانَا حِينَ تَطْلُعُ الشَّمْسُ بَازِغَةً حَتَّى تَرْتَفِعَ",
+    "url": "https://sunnah.com/muslim:831",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "10604",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      831
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/10604"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "fatwa",
+    "site": "binbaz.org.sa",
+    "title": "مشروعية صلاة الضحى ووقت فعلها",
+    "url": "https://binbaz.org.sa/fatwas/10325/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%B6%D8%AD%D9%89-%D9%88%D9%88%D9%82%D8%AA-%D9%81%D8%B9%D9%84%D9%87%D8%A7",
+    "mufti": "الشيخ عبد العزيز بن باز",
+    "text": "صلاة الضحى تبدأ من ارتفاع الشمس قيد رمح، بعد طلوعها بنحو ربع ساعة تقريبًا",
+    "citation": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها»",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_002_after_fajr_sitting",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "hadith",
+  "title": "الجلوس بعد الفجر حتى تطلع الشمس",
+  "notification_title": "بعد صلاة الفجر",
+  "notification_short": "كان النبي ﷺ إذا صلى الفجر جلس في مصلاه حتى تطلع الشمس حسنًا.",
+  "notification_expanded": "كان النبي ﷺ إذا صلى الفجر جلس في مصلاه حتى تطلع الشمس حسنًا.\nدقائق هادئة بعد الفجر في ذكر الله.",
+  "full_post": "عن جابر بن سمرة رضي الله عنه، قال رسول الله ﷺ: «كَانَ إِذَا صَلَّى الْفَجْرَ جَلَسَ فِي مُصَلاَّهُ حَتَّى تَطْلُعَ الشَّمْسُ حَسَنًا» [صحيح مسلم (670)، صحيح]\n\nفمن تيسّر له أن يجلس بعد الفجر في مصلاه يذكر الله حتى تطلع الشمس، فقد اقتدى بالنبي ﷺ.",
+  "practical_action": "اجلس بعد الفجر ولو عشر دقائق في ذكر وأذكار الصباح.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "after_prayer",
+   "sunrise"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 670,
+    "narrator": "جابر بن سمرة",
+    "citation": "صحيح مسلم (670)",
+    "text": "كَانَ إِذَا صَلَّى الْفَجْرَ جَلَسَ فِي مُصَلاَّهُ حَتَّى تَطْلُعَ الشَّمْسُ حَسَنًا",
+    "url": "https://sunnah.com/muslim:670",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "65411",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      670
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65411"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_003_duha_window",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "scholarly_explanation",
+  "title": "متى يبدأ وقت الضحى ومتى ينتهي؟",
+  "notification_title": "وقت الضحى",
+  "notification_short": "حان وقت صلاة الضحى: من ارتفاع الشمس قيد رمح إلى ما قبل الزوال بقليل.",
+  "notification_expanded": "حان وقت صلاة الضحى: من ارتفاع الشمس قيد رمح إلى ما قبل الزوال بقليل.\nالوقت واسع، فصلِّها حين تتيسر لك.",
+  "full_post": "قال الشيخ ابن باز: الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها»: «صلاة الضحى تبدأ من ارتفاع الشمس قيد رمح، بعد طلوعها بنحو ربع ساعة تقريبًا تبدأ الصلاة، وتنتهي عند وقوف الشمس، إذا كانت الشمس في وسط السماء»\n\nوفي «الإسلام سؤال وجواب»: islamqa.info: «وقت صلاة الضحى»: «وقت صلاة الضحى من طلوع الشمس وارتفاعها إلى قبيل وقت صلاة الظهر. وقدّره الشيخ ابن عثيمين بأنه بعد شروق الشمس بربع ساعة إلى قبيل صلاة الظهر بعشر دقائق. (الشرح الممتع 4 / 122»\n\nفالوقت واسع؛ يبدأ بعد الشروق بنحو ربع ساعة، وينتهي قبيل الظهر. ويختلف تقدير وقت «وقوف الشمس» قبل الزوال في الفتاوى بين ربع ساعة ونصف ساعة تقريبًا؛ ولذلك جُعل الإعداد في التطبيق قابلًا للتعديل.",
+  "practical_action": "حدد في يومك وقتًا ثابتًا للضحى داخل هذا الوقت.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "fatwa",
+    "site": "binbaz.org.sa",
+    "title": "مشروعية صلاة الضحى ووقت فعلها",
+    "url": "https://binbaz.org.sa/fatwas/10325/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%B6%D8%AD%D9%89-%D9%88%D9%88%D9%82%D8%AA-%D9%81%D8%B9%D9%84%D9%87%D8%A7",
+    "mufti": "الشيخ عبد العزيز بن باز",
+    "text": "صلاة الضحى تبدأ من ارتفاع الشمس قيد رمح، بعد طلوعها بنحو ربع ساعة تقريبًا تبدأ الصلاة، وتنتهي عند وقوف الشمس، إذا كانت الشمس في وسط السماء",
+    "citation": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها»",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "fatwa",
+    "site": "islamqa.info",
+    "title": "وقت صلاة الضحى",
+    "url": "https://islamqa.info/ar/22389",
+    "mufti": "",
+    "text": "وقت صلاة الضحى من طلوع الشمس وارتفاعها إلى قبيل وقت صلاة الظهر. وقدّره الشيخ ابن عثيمين بأنه بعد شروق الشمس بربع ساعة إلى قبيل صلاة الظهر بعشر دقائق. (الشرح الممتع 4 / 122",
+    "citation": "islamqa.info: «وقت صلاة الضحى»",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_004_awwabin",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "hadith",
+  "title": "أفضل وقت للضحى: حين ترمض الفصال",
+  "notification_title": "صلاة الأوابين",
+  "notification_short": "أفضل وقت للضحى حين يشتد حر الشمس؛ وهي صلاة الأوابين.",
+  "notification_expanded": "أفضل وقت للضحى حين يشتد حر الشمس؛ وهي صلاة الأوابين.\nومن صلاها أول وقتها فلا بأس.",
+  "full_post": "عن زيد بن أرقم رضي الله عنه، قال رسول الله ﷺ: «صَلاَةُ الأَوَّابِينَ حِينَ تَرْمَضُ الْفِصَالُ» [صحيح مسلم (748)، صحيح]\n\nقال الشيخ ابن باز: الشيخ عبد العزيز بن باز، binbaz.org.sa: «وقت صلاة الضحى»: «ومَن صلاها في أول الوقت بعد ارتفاع الشمس قدر رمح فلا بأس، ومَن صلاها بعد اشتداد الشمس قبل دخول صلاة الظهر فلا بأس؛ لأن الأمر في هذا موسع فيه بحمد الله. والمهم المحافظة والعناية بها، فإن كان الإنسان ينشغل عنها في آخر الوقت ويخشى ألا يُصليها بادر بها في أول الوقت حتى يُدرك فضلها»",
+  "practical_action": "إن استطعت، فأخّر الضحى إلى منتصف الضحى تقريبًا.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_tawwab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 748,
+    "narrator": "زيد بن أرقم",
+    "citation": "صحيح مسلم (748)",
+    "text": "صَلاَةُ الأَوَّابِينَ حِينَ تَرْمَضُ الْفِصَالُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/11283",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "11283",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11283"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   },
+   {
+    "type": "fatwa",
+    "site": "binbaz.org.sa",
+    "title": "وقت صلاة الضحى",
+    "url": "https://binbaz.org.sa/fatwas/4401/%D9%88%D9%82%D8%AA-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%B6%D8%AD%D9%89",
+    "mufti": "الشيخ عبد العزيز بن باز",
+    "text": "ومَن صلاها في أول الوقت بعد ارتفاع الشمس قدر رمح فلا بأس، ومَن صلاها بعد اشتداد الشمس قبل دخول صلاة الظهر فلا بأس؛ لأن الأمر في هذا موسع فيه بحمد الله. والمهم المحافظة والعناية بها، فإن كان الإنسان ينشغل عنها في آخر الوقت ويخشى ألا يُصليها بادر بها في أول الوقت حتى يُدرك فضلها",
+    "citation": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «وقت صلاة الضحى»",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_005_joints",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "hadith",
+  "title": "صدقة عن كل مفصل",
+  "notification_title": "حان وقت صلاة الضحى",
+  "notification_short": "استحضر نية شكر الله على نعمة الصحة والعافية، واجعل لك نصيبًا من صلاة الضحى.",
+  "notification_expanded": "استحضر نية شكر الله على نعمة الصحة والعافية، واجعل لك نصيبًا من صلاة الضحى.\nعلى كل مفصل منك صدقة، ويجزئ عن ذلك ركعتان من الضحى.",
+  "full_post": "عن أبي ذر رضي الله عنه، قال رسول الله ﷺ: «يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى» [صحيح مسلم (720)، صحيح]\n\nفصلاة الضحى شكر لله على نعمة البدن وسلامة مفاصله، ويكفي فيها ركعتان.",
+  "practical_action": "صلِّ اليوم ركعتين من الضحى بنية شكر الله على عافيتك.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_shakur",
+   "name_khaliq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 720,
+    "narrator": "أبي ذر",
+    "citation": "صحيح مسلم (720)",
+    "text": "يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_007_advice",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "hadith",
+  "title": "وصية النبي ﷺ لأبي هريرة",
+  "notification_title": "وصية نبوية",
+  "notification_short": "أوصى النبي ﷺ أبا هريرة بثلاث، منها ركعتا الضحى.",
+  "notification_expanded": "أوصى النبي ﷺ أبا هريرة بثلاث، منها ركعتا الضحى.\nصيام ثلاثة أيام من كل شهر، وركعتا الضحى، والوتر قبل النوم.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَوْصَانِي خَلِيلِي بِثَلاَثٍ لاَ أَدَعُهُنَّ حَتَّى أَمُوتَ صَوْمِ ثَلاَثَةِ أَيَّامٍ مِنْ كُلِّ شَهْرٍ، وَصَلاَةِ الضُّحَى، وَنَوْمٍ عَلَى وِتْرٍ» [صحيح البخاري (1178)، صحيح]",
+  "practical_action": "اجعل ركعتي الضحى من وصاياك الثابتة هذا الشهر.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1178,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (1178)",
+    "text": "أَوْصَانِي خَلِيلِي بِثَلاَثٍ لاَ أَدَعُهُنَّ حَتَّى أَمُوتَ صَوْمِ ثَلاَثَةِ أَيَّامٍ مِنْ كُلِّ شَهْرٍ، وَصَلاَةِ الضُّحَى، وَنَوْمٍ عَلَى وِتْرٍ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/4538",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4538",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      1981
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4538"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_008_rakahs",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "hadith",
+  "title": "كم ركعة صلاة الضحى؟",
+  "notification_title": "عدد ركعات الضحى",
+  "notification_short": "أقل الضحى ركعتان، وكان النبي ﷺ يصلي أربعًا ويزيد ما شاء الله.",
+  "notification_expanded": "أقل الضحى ركعتان، وكان النبي ﷺ يصلي أربعًا ويزيد ما شاء الله.\nوصلى ثماني ركعات يوم الفتح.",
+  "full_post": "أقلها ركعتان كما في حديث أبي ذر، وكان النبي ﷺ يصلي أكثر:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يُصَلِّي الضُّحَى أَرْبَعًا وَيَزِيدُ مَا شَاءَ اللَّهُ» [صحيح مسلم (719)، صحيح]\n\nوصلّى يوم فتح مكة ثماني ركعات:\n\nعن أم هانئ رضي الله عنه، قال رسول الله ﷺ: «فَصَلَّى ثَمَانِيَ رَكَعَاتٍ» [صحيح البخاري (357)، صحيح]\n\nقال الشيخ ابن باز: الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها»: «فالأفضل له أن يصلي ركعتين عند قيامه وخروجه بعد ارتفاع الشمس، أو في بيته إن جلس في بيته بعد الفجر، إذا انتهى وطلعت الشمس يصلى ركعتين، تكفي عن صلاة الضحى»",
+  "practical_action": "ابدأ بركعتين، ثم زد إلى أربع إن تيسر.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 719,
+    "narrator": "عائشة",
+    "citation": "صحيح مسلم (719)",
+    "text": "كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يُصَلِّي الضُّحَى أَرْبَعًا وَيَزِيدُ مَا شَاءَ اللَّهُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/11280",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "11280",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11280"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 357,
+    "narrator": "أم هانئ",
+    "citation": "صحيح البخاري (357)",
+    "text": "فَصَلَّى ثَمَانِيَ رَكَعَاتٍ",
+    "url": "https://sunnah.com/bukhari:357",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65902",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      357,
+      336
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65902"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "fatwa",
+    "site": "binbaz.org.sa",
+    "title": "مشروعية صلاة الضحى ووقت فعلها",
+    "url": "https://binbaz.org.sa/fatwas/10325/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%B6%D8%AD%D9%89-%D9%88%D9%88%D9%82%D8%AA-%D9%81%D8%B9%D9%84%D9%87%D8%A7",
+    "mufti": "الشيخ عبد العزيز بن باز",
+    "text": "فالأفضل له أن يصلي ركعتين عند قيامه وخروجه بعد ارتفاع الشمس، أو في بيته إن جلس في بيته بعد الفجر، إذا انتهى وطلعت الشمس يصلى ركعتين، تكفي عن صلاة الضحى",
+    "citation": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها»",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "صحيح، صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_009_ishraq",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "scholarly_explanation",
+  "title": "صلاة الإشراق هي الضحى في أول وقتها",
+  "notification_title": "صلاة الإشراق",
+  "notification_short": "صلاة الإشراق هي صلاة الضحى في أول وقتها، بعد ارتفاع الشمس.",
+  "notification_expanded": "صلاة الإشراق هي صلاة الضحى في أول وقتها، بعد ارتفاع الشمس.\nليست صلاتين مختلفتين.",
+  "full_post": "islamqa.info: «وقت صلاة الضحى»: «صلاة الإشراق هي صلاة الضحى في أول وقتها، وليست صلاتين مختلفتين، وسميت كذلك لكونها تفعل عقب شروق الشمس وارتفاعها. قال الشيخ ابن باز: \"صلاة الإشراق هي صلاة الضحى في أول وقتها.\" (مجموع فتاوى الشيخ ابن باز 11 / 401»",
+  "practical_action": "إن جلست بعد الفجر حتى ترتفع الشمس، فصلِّ ركعتين قبل أن تقوم.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "sunrise",
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "fatwa",
+    "site": "islamqa.info",
+    "title": "وقت صلاة الضحى",
+    "url": "https://islamqa.info/ar/22389",
+    "mufti": "",
+    "text": "صلاة الإشراق هي صلاة الضحى في أول وقتها، وليست صلاتين مختلفتين، وسميت كذلك لكونها تفعل عقب شروق الشمس وارتفاعها. قال الشيخ ابن باز: \"صلاة الإشراق هي صلاة الضحى في أول وقتها.\" (مجموع فتاوى الشيخ ابن باز 11 / 401",
+    "citation": "islamqa.info: «وقت صلاة الضحى»",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sd_010_intention_health",
+  "language": "ar",
+  "category": "sunrise_duha",
+  "content_type": "suggested_intention",
+  "title": "نية الضحى: شكر نعمة العافية",
+  "notification_title": "نية الضحى",
+  "notification_short": "انوِ بركعتي الضحى شكر الله على نعمة الصحة والعافية وسلامة جسدك.",
+  "notification_expanded": "انوِ بركعتي الضحى شكر الله على نعمة الصحة والعافية وسلامة جسدك.\nالعافية نعمة تستحق الشكر كل يوم.",
+  "full_post": "النية محلها القلب. وأصل هذا المعنى أن الضحى شُرعت صدقةً عن مفاصل البدن:\n\nعن أبي ذر رضي الله عنه، قال رسول الله ﷺ: «يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى» [صحيح مسلم (720)، صحيح]\n\nفإذا صليتها فاستحضر أن كل حركة في جسدك نعمة تشكر الله عليها.",
+  "practical_action": "قبل الضحى، عدّد في قلبك ثلاث نعم في جسدك.",
+  "related_intentions": [
+   "int_duha_shukr"
+  ],
+  "related_allah_names": [
+   "name_shakur",
+   "name_wahhab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 720,
+    "narrator": "أبي ذر",
+    "citation": "صحيح مسلم (720)",
+    "text": "يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]
