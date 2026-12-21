@@ -1,1 +1,167 @@
-[]
+[
+ {
+  "record": "ae_bika_asbahna",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 5068,
+   "start": "كان يقول إذا أصبح",
+   "end": "قال اللهم بك أمسينا وبك نحيا وبك نموت وإليك النشور",
+   "narrator": "أبي هريرة",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "ae_bismillah_la_yadurr",
+  "spec": {
+   "kind": "hadith",
+   "collection": "tirmidhi",
+   "number": 3388,
+   "start": "ما من عبد يقول في صباح كل يوم",
+   "end": "فيضره شيء",
+   "narrator": "عثمان بن عفان",
+   "enc": 6093,
+   "check": "بسم الله الذي لا يضر مع اسمه شيء"
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "ae_muawwidhat_3",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 5082,
+   "start": "قل هو الله أحد والمعوذتين حين تمسي",
+   "end": "تكفيك من كل شيء",
+   "narrator": "عبد الله بن خبيب",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "ae_afiyah",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 5074,
+   "start": "لم يكن رسول الله صلى الله عليه وسلم يدع هؤلاء الدعوات",
+   "end": "أن أغتال من تحتي",
+   "narrator": "عبد الله بن عمر",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "am_bika_asbahna",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 5068,
+   "start": "كان يقول إذا أصبح",
+   "end": "قال اللهم بك أمسينا وبك نحيا وبك نموت وإليك النشور",
+   "narrator": "أبي هريرة",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "am_bismillah_la_yadurr",
+  "spec": {
+   "kind": "hadith",
+   "collection": "tirmidhi",
+   "number": 3388,
+   "start": "ما من عبد يقول في صباح كل يوم",
+   "end": "فيضره شيء",
+   "narrator": "عثمان بن عفان",
+   "enc": 6093,
+   "check": "بسم الله الذي لا يضر مع اسمه شيء"
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "am_muawwidhat_3",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 5082,
+   "start": "قل هو الله أحد والمعوذتين حين تمسي",
+   "end": "تكفيك من كل شيء",
+   "narrator": "عبد الله بن خبيب",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "am_afiyah",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 5074,
+   "start": "لم يكن رسول الله صلى الله عليه وسلم يدع هؤلاء الدعوات",
+   "end": "أن أغتال من تحتي",
+   "narrator": "عبد الله بن عمر",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "pa_005_ayat_kursi",
+  "spec": {
+   "kind": "encyclopedia",
+   "enc": 10950,
+   "start": "من قرأ آية الكرسي",
+   "end": "إلا أن يموت",
+   "narrator": "أبي أمامة"
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "pa_006_muawwidhat",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 1523,
+   "start": "أمرني رسول الله صلى الله عليه وسلم",
+   "end": "دبر كل صلاة",
+   "narrator": "عقبة بن عامر",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "pa_007_muadh",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 1522,
+   "start": "يا معاذ والله إني لأحبك",
+   "end": "وحسن عبادتك",
+   "narrator": "معاذ بن جبل",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ },
+ {
+  "record": "pp_013_rest_heart",
+  "spec": {
+   "kind": "hadith",
+   "collection": "abudawud",
+   "number": 4985,
+   "start": "يا بلال",
+   "end": "أرحنا بها",
+   "narrator": "سالم بن أبي الجعد عن رجل من الصحابة",
+   "enc": null,
+   "check": null
+  },
+  "reason": "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
+ }
+]

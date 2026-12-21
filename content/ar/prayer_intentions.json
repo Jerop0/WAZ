@@ -36,7 +36,7 @@
     "text": "وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ وَٱرْكَعُوا۟ مَعَ ٱلرَّٰكِعِينَ ﴿43﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/2/43",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -84,7 +84,7 @@
     "text": "وَمَا تَقَرَّبَ إِلَىَّ عَبْدِي بِشَىْءٍ أَحَبَّ إِلَىَّ مِمَّا افْتَرَضْتُ عَلَيْهِ",
     "url": "https://sunnah.com/bukhari:6502",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -143,7 +143,7 @@
     "text": "الصَّلاَةُ عَلَى وَقْتِهَا",
     "url": "https://sunnah.com/bukhari:527",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -164,7 +164,7 @@
     "text": "حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ ﴿238﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/2/238",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -212,7 +212,7 @@
     "text": "أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا",
     "url": "https://hadeethenc.com/ar/browse/hadith/4830",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -268,7 +268,7 @@
     "text": "إِنَّنِىٓ أَنَا ٱللَّهُ لَآ إِلَٰهَ إِلَّآ أَنَا۠ فَٱعْبُدْنِى وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ ﴿14﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/20/14",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -315,7 +315,7 @@
     "text": "ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ﴿6﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/1/6",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -362,7 +362,7 @@
     "text": "وَصَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي",
     "url": "https://hadeethenc.com/ar/browse/hadith/3059",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -421,7 +421,7 @@
     "text": "صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً",
     "url": null,
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": null,
@@ -472,7 +472,7 @@
     "text": "وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ ﴿69﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/29/69",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -520,7 +520,7 @@
     "text": "إِنَّ اللَّهَ لاَ يَنْظُرُ إِلَى صُوَرِكُمْ وَأَمْوَالِكُمْ وَلَكِنْ يَنْظُرُ إِلَى قُلُوبِكُمْ وَأَعْمَالِكُمْ",
     "url": "https://sunnah.com/muslim:2564",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -580,7 +580,7 @@
     "text": "الصَّلَوَاتُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ وَرَمَضَانُ إِلَى رَمَضَانَ مُكَفِّرَاتٌ مَا بَيْنَهُنَّ إِذَا اجْتَنَبَ الْكَبَائِرَ",
     "url": "https://sunnah.com/muslim:233",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -638,7 +638,7 @@
     "text": "وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ ﴿60﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/40/60",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -686,7 +686,7 @@
     "text": "أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ",
     "url": null,
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": null,
@@ -737,7 +737,7 @@
     "text": "مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ",
     "url": "https://hadeethenc.com/ar/browse/hadith/6269",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -792,7 +792,7 @@
     "text": "حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ ﴿238﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/2/238",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    },
    {
     "type": "hadith",
@@ -803,7 +803,7 @@
     "text": "شَغَلُونَا عَنِ الصَّلاَةِ الْوُسْطَى صَلاَةِ الْعَصْرِ",
     "url": "https://hadeethenc.com/ar/browse/hadith/3538",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -862,7 +862,7 @@
     "text": "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
     "url": "https://sunnah.com/muslim:656",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -920,7 +920,7 @@
     "text": "وَأْمُرْ أَهْلَكَ بِٱلصَّلَوٰةِ وَٱصْطَبِرْ عَلَيْهَا ۖ لَا نَسْـَٔلُكَ رِزْقًۭا ۖ نَّحْنُ نَرْزُقُكَ ۗ وَٱلْعَٰقِبَةُ لِلتَّقْوَىٰ ﴿132﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/20/132",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -966,7 +966,7 @@
     "text": "وَأَقِمِ ٱلصَّلَوٰةَ طَرَفَىِ ٱلنَّهَارِ وَزُلَفًۭا مِّنَ ٱلَّيْلِ ۚ إِنَّ ٱلْحَسَنَٰتِ يُذْهِبْنَ ٱلسَّيِّـَٔاتِ ۚ ذَٰلِكَ ذِكْرَىٰ لِلذَّٰكِرِينَ ﴿114﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/11/114",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    }
   ],
   "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
@@ -1010,7 +1010,7 @@
     "text": "أَفْضَلُ الصِّيَامِ بَعْدَ رَمَضَانَ شَهْرُ اللَّهِ الْمُحَرَّمُ وَأَفْضَلُ الصَّلاَةِ بَعْدَ الْفَرِيضَةِ صَلاَةُ اللَّيْلِ",
     "url": "https://hadeethenc.com/ar/browse/hadith/11261",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -1064,7 +1064,7 @@
     "text": "يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
     "url": null,
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": null,
@@ -1113,7 +1113,7 @@
     "text": "اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا",
     "url": "https://hadeethenc.com/ar/browse/hadith/7186",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -1168,7 +1168,7 @@
     "text": "مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ",
     "url": null,
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": null,

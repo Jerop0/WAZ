@@ -91,7 +91,7 @@ EDITORIAL = {  # the owner's examples, one fixed combination per prayer
     "fajr": ("int_prayer_fajr", "pp_002_leave_busy", "name_razzaq", "pm_009_takbir"),
     "dhuhr": ("int_prayer_near", "pp_004_not_movements", "name_hakim", "pm_017_ihdina"),
     "asr": ("int_prayer_asr", "pp_009_phone", "name_sami", "pm_023_sujud_dua"),
-    "maghrib": ("int_prayer_shukr", "pp_013_rest_heart", "name_shakur", "pm_023_sujud_dua"),
+    "maghrib": ("int_prayer_shukr", "pp_005_no_rush", "name_shakur", "pm_023_sujud_dua"),
     "isha": ("int_prayer_kaffara", "pp_003_wudu_calm", "name_ghafur", "pm_029_after_istighfar"),
 }
 

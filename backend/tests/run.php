@@ -1488,9 +1488,39 @@ test('schema rejects unknown slots, bad enums, missing fields and a scholar revi
     same(['fajr', 'isha'], Wadhakkir\EditorialSchema::validate('template', ['prayers' => ['isha', 'fajr', 'fajr']] + $base)['prayers'], 'canonical order');
 });
 
-test('bundled import is idempotent, published, and never overwrites an edit or revives an archived item', function () use ($app) {
-    $e = $app->editorial;
+/** Imports the bundled defaults (drafts) and publishes them, as an admin would after review. */
+function importAndPublish($e): array
+{
     $r = $e->importBundled(bundled());
+    foreach ($r['imported'] as $id) {
+        $e->publish($id, null);
+    }
+    return $r;
+}
+
+test('bundled import creates drafts only; publishing is explicit; untouched auto-published items return to draft', function () use ($app) {
+    $e = $app->editorial;
+    $drafts = $e->importBundled(bundled());
+    same(count(bundled()), count($drafts['imported']));
+    same(0, (int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE status <> 'DRAFT'")->fetchColumn(), 'import publishes nothing');
+    same([], $e->catalog()['names'], 'nothing public after import');
+    foreach ($drafts['imported'] as $id) {
+        $e->publish($id, null);
+    }
+    $row = $e->row('name_01_sami');
+    $e->save('name_01_sami', ['meaning' => 'معدّل'] + $row['data'], null, (int) $row['version']);
+    $e->publish('name_01_sami', null);
+    $dry = $e->unpublishUntouchedBundled(true);
+    check(!in_array('name_01_sami', $dry, true) && count($dry) === count(bundled()) - 1, 'edited item is left alone');
+    same(count(bundled()), (int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE status = 'PUBLISHED'")->fetchColumn(), 'dry run writes nothing');
+    $e->unpublishUntouchedBundled(false);
+    same(['name_01_sami'], array_column($e->catalog()['names'], 'id'));
+    same(count(bundled()), (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn(), 'nothing deleted');
+});
+
+test('bundled import is idempotent and never overwrites an edit or revives an archived item', function () use ($app) {
+    $e = $app->editorial;
+    $r = importAndPublish($e);
     same(count(bundled()), count($r['imported']));
     $cat = $e->catalog();
     same(8, count($cat['names']));
@@ -1509,7 +1539,7 @@ test('bundled import is idempotent, published, and never overwrites an edit or r
 
 test('Test A: a Dhuhr-only edit is a draft until published, other prayers keep the default, rollback restores', function () use ($app) {
     $e = $app->editorial;
-    $e->importBundled(bundled());
+    importAndPublish($e);
     $before = $e->catalog();
     $rev0 = $before['revision'];
     $copy = $e->duplicate('tpl_prayer_before_default', null);
@@ -1555,7 +1585,7 @@ test('Test B: work intention linked to الرزّاق and a post; archiving the 
     $e = $app->editorial;
     $c = $app->content;
     seedTopic($c);
-    $e->importBundled(bundled());
+    importAndPublish($e);
     $post = newPublished($c, ['title' => 'الرزق والتوكل']);
     $intent = $e->create('intention', ['text' => 'نية العمل: أعمل لأكفّ نفسي وأهلي بالحلال.', 'contexts' => ['work', 'income'], 'name_id' => 'name_08_razzaq', 'post_id' => $post], null);
     throws(ValidationError::class, function () use ($e) {
@@ -1658,7 +1688,7 @@ test('dashboard editorial: sign-in, CSRF, role rules, create/publish, bulk confi
 test('dashboard template editor shows allowed slots and a live preview with the linked post action', function () use ($app) {
     $c = $app->content;
     seedTopic($c);
-    $app->editorial->importBundled(bundled());
+    importAndPublish($app->editorial);
     $post = newPublished($c, ['title' => 'كيف تخشع في صلاتك؟']);
     signIn($app);
     $r = dash($app, 'POST', '/admin/e/template', ['label' => 'الظهر', 'occasion' => 'prayer_before', 'prayers' => ['dhuhr'], 'title' => 'اقترب موعد صلاة {prayer}', 'body' => 'تهيّأ للوقوف بين يدي الله', 'intention_id' => 'intention_prayer_2', 'name_id' => 'name_01_sami', 'expanded' => '{intention}' . "\n" . '{name}: {meaning}', 'post_id' => $post, 'cta' => 'اقرأ المنشور', 'weight' => '1', 'action' => 'publish']);

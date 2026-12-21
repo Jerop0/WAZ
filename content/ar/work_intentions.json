@@ -32,7 +32,7 @@
     "text": "مَا أَكَلَ أَحَدٌ طَعَامًا قَطُّ خَيْرًا مِنْ أَنْ يَأْكُلَ مِنْ عَمَلِ يَدِهِ",
     "url": "https://hadeethenc.com/ar/browse/hadith/3752",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -90,7 +90,7 @@
     "text": "إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ",
     "url": "https://sunnah.com/bukhari:55",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -113,7 +113,7 @@
     "text": "إِنَّكَ لَنْ تُنْفِقَ نَفَقَةً تَبْتَغِي بِهَا وَجْهَ اللَّهِ إِلَّا أُجِرْتَ عَلَيْهَا حَتَّى مَا تَجْعَلُ فِي فَمِ امْرَأَتِكَ",
     "url": "https://hadeethenc.com/ar/browse/hadith/5885",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -171,7 +171,7 @@
     "text": "لأَنْ يَأْخُذَ أَحَدُكُمْ حَبْلَهُ فَيَأْتِيَ بِحُزْمَةِ الْحَطَبِ عَلَى ظَهْرِهِ فَيَبِيعَهَا فَيَكُفَّ اللَّهُ بِهَا وَجْهَهُ، خَيْرٌ لَهُ مِنْ أَنْ يَسْأَلَ النَّاسَ أَعْطَوْهُ أَوْ مَنَعُوهُ",
     "url": "https://sunnah.com/bukhari:1471",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -194,7 +194,7 @@
     "text": "الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى",
     "url": "https://hadeethenc.com/ar/browse/hadith/3599",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -254,7 +254,7 @@
     "text": "وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ",
     "url": "https://sunnah.com/muslim:2699",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -311,7 +311,7 @@
     "text": "۞ إِنَّ ٱللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا۟ ٱلْأَمَٰنَٰتِ إِلَىٰٓ أَهْلِهَا وَإِذَا حَكَمْتُم بَيْنَ ٱلنَّاسِ أَن تَحْكُمُوا۟ بِٱلْعَدْلِ ۚ إِنَّ ٱللَّهَ نِعِمَّا يَعِظُكُم بِهِۦٓ ۗ إِنَّ ٱللَّهَ كَانَ سَمِيعًۢا بَصِيرًۭا ﴿58﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/4/58",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    },
    {
     "type": "hadith",
@@ -322,7 +322,7 @@
     "text": "كُلُّكُمْ رَاعٍ فَمَسْئُولٌ عَنْ رَعِيَّتِهِ",
     "url": "https://sunnah.com/bukhari:2554",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -381,7 +381,7 @@
     "text": "إِنَّ اللَّهَ كَتَبَ الإِحْسَانَ عَلَى كُلِّ شَىْءٍ",
     "url": "https://sunnah.com/muslim:1955",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -440,7 +440,7 @@
     "text": "الْبَيِّعَانِ بِالْخِيَارِ مَا لَمْ يَتَفَرَّقَا ـ أَوْ قَالَ حَتَّى يَتَفَرَّقَا ـ فَإِنْ صَدَقَا وَبَيَّنَا بُورِكَ لَهُمَا فِي بَيْعِهِمَا، وَإِنْ كَتَمَا وَكَذَبَا مُحِقَتْ بَرَكَةُ بَيْعِهِمَا",
     "url": "https://sunnah.com/bukhari:2079",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -500,7 +500,7 @@
     "text": "مَنْ تَصَدَّقَ بِعَدْلِ تَمْرَةٍ مِنْ كَسْبٍ طَيِّبٍ ـ وَلاَ يَقْبَلُ اللَّهُ إِلاَّ الطَّيِّبَ ـ وَإِنَّ اللَّهَ يَتَقَبَّلُهَا بِيَمِينِهِ، ثُمَّ يُرَبِّيهَا لِصَاحِبِهِ كَمَا يُرَبِّي أَحَدُكُمْ فَلُوَّهُ حَتَّى تَكُونَ مِثْلَ الْجَبَلِ",
     "url": "https://hadeethenc.com/ar/browse/hadith/5862",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -554,7 +554,7 @@
     "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ أَوْفُوا۟ بِٱلْعُقُودِ ۚ أُحِلَّتْ لَكُم بَهِيمَةُ ٱلْأَنْعَٰمِ إِلَّا مَا يُتْلَىٰ عَلَيْكُمْ غَيْرَ مُحِلِّى ٱلصَّيْدِ وَأَنتُمْ حُرُمٌ ۗ إِنَّ ٱللَّهَ يَحْكُمُ مَا يُرِيدُ ﴿1﴾",
     "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
     "url": "https://quran.com/5/1",
-    "accessed": "2026-12-21"
+    "accessed": "2026-12-22"
    },
    {
     "type": "hadith",
@@ -565,7 +565,7 @@
     "text": "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",
     "url": "https://sunnah.com/bukhari:10",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -624,7 +624,7 @@
     "text": "الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ وَفِي كُلٍّ خَيْرٌ احْرِصْ عَلَى مَا يَنْفَعُكَ وَاسْتَعِنْ بِاللَّهِ وَلاَ تَعْجِزْ",
     "url": "https://sunnah.com/muslim:2664",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -683,7 +683,7 @@
     "text": "يَسِّرُوا وَلاَ تُعَسِّرُوا، وَبَشِّرُوا وَلاَ تُنَفِّرُوا",
     "url": "https://sunnah.com/bukhari:69",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -740,7 +740,7 @@
     "text": "لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
     "url": "https://sunnah.com/bukhari:13",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -763,7 +763,7 @@
     "text": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
     "url": "https://sunnah.com/bukhari:6018",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -823,7 +823,7 @@
     "text": "وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
     "url": "https://sunnah.com/muslim:2699",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -882,7 +882,7 @@
     "text": "مَا يُصِيبُ الْمُسْلِمَ مِنْ نَصَبٍ وَلاَ وَصَبٍ وَلاَ هَمٍّ وَلاَ حُزْنٍ وَلاَ أَذًى وَلاَ غَمٍّ حَتَّى الشَّوْكَةِ يُشَاكُهَا، إِلاَّ كَفَّرَ اللَّهُ بِهَا مِنْ خَطَايَاهُ",
     "url": "https://sunnah.com/bukhari:5641",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {
@@ -939,7 +939,7 @@
     "text": "إِذَا مَاتَ الإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلاَّ مِنْ ثَلاَثَةٍ إِلاَّ مِنْ صَدَقَةٍ جَارِيَةٍ أَوْ عِلْمٍ يُنْتَفَعُ بِهِ أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ",
     "url": "https://sunnah.com/muslim:1631",
     "text_source": "fawazahmed0/hadith-api (ara-muslim)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه مسلم في صحيحه",
     "second_source": {
@@ -997,7 +997,7 @@
     "text": "إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ",
     "url": "https://hadeethenc.com/ar/browse/hadith/5801",
     "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
-    "accessed": "2026-12-21",
+    "accessed": "2026-12-22",
     "grade": "صحيح",
     "grader": "أخرجه البخاري في صحيحه",
     "second_source": {

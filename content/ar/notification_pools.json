@@ -44,8 +44,7 @@
    "pp_009_phone",
    "pp_010_early",
    "pp_011_mosque_steps",
-   "pp_012_complete_wudu",
-   "pp_013_rest_heart"
+   "pp_012_complete_wudu"
   ],
   "rotation": "no_repeat_until_exhausted",
   "cooldown_days": 3,
@@ -172,10 +171,7 @@
    "pa_001_istighfar_salam",
    "pa_002_la_mani",
    "pa_003_ibn_zubayr",
-   "pa_004_tasbih_100",
-   "pa_005_ayat_kursi",
-   "pa_006_muawwidhat",
-   "pa_007_muadh"
+   "pa_004_tasbih_100"
   ],
   "rotation": "no_repeat_until_exhausted",
   "cooldown_days": 3,
@@ -189,10 +185,6 @@
   "members": [
    "am_sayyid_istighfar",
    "am_morning_mulk",
-   "am_bika_asbahna",
-   "am_bismillah_la_yadurr",
-   "am_muawwidhat_3",
-   "am_afiyah",
    "am_subhan_100",
    "am_tahlil_100",
    "am_juwayriya"
@@ -209,10 +201,6 @@
   "members": [
    "ae_sayyid_istighfar",
    "ae_evening_mulk",
-   "ae_bika_asbahna",
-   "ae_bismillah_la_yadurr",
-   "ae_muawwidhat_3",
-   "ae_afiyah",
    "ae_subhan_100",
    "ae_kalimat_tammat"
   ],

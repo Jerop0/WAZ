@@ -524,11 +524,18 @@ final class Editorial
      * @param array<int,array{id:string,kind:string,data:array<string,mixed>}> $items
      * @return array{imported:array<int,string>,skipped:array<int,string>}
      */
+    /**
+     * Imports the app's bundled defaults once, as DRAFTS. Nothing is published here: religious text is
+     * published only by an editor's explicit action. Existing ids (edited, published, archived) are never
+     * touched, so an archived item is never revived.
+     *
+     * @param array<int,array{id:string,kind:string,data:array<string,mixed>}> $items
+     * @return array{imported:array<int,string>,skipped:array<int,string>}
+     */
     public function importBundled(array $items): array
     {
         $imported = [];
         $skipped = [];
-        // Linked items first so templates can be published with their links.
         $order = ['name' => 0, 'benefit' => 1, 'intention' => 2, 'template' => 3];
         usort($items, function ($a, $b) use ($order) { return ($order[$a['kind']] ?? 9) <=> ($order[$b['kind']] ?? 9); });
         foreach ($items as $it) {
@@ -537,10 +544,26 @@ final class Editorial
                 continue;
             }
             $this->create($it['kind'], $it['data'], null, 'bundled', $it['id']);
-            $this->publish($it['id'], null);
             $imported[] = $it['id'];
         }
         return ['imported' => $imported, 'skipped' => $skipped];
+    }
+
+    /**
+     * Returns bundled items that were auto-published and never edited (version 1, no editor) to DRAFT.
+     * Their data and history are kept; nothing is deleted. With [dryRun] nothing is written.
+     *
+     * @return array<int,string> affected ids
+     */
+    public function unpublishUntouchedBundled(bool $dryRun): array
+    {
+        $ids = $this->pdo->query("SELECT item_id FROM editorial_items WHERE origin = 'bundled' AND status = 'PUBLISHED' AND version = 1 AND updated_by IS NULL ORDER BY item_id")->fetchAll(PDO::FETCH_COLUMN);
+        if (!$dryRun) {
+            foreach ($ids as $id) {
+                $this->unpublish((string) $id, null);
+            }
+        }
+        return array_map('strval', $ids);
     }
 
     // ---- public catalog -------------------------------------------------------------------------

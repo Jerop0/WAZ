@@ -58,6 +58,10 @@ BOOKS = {
 }
 CONTENT_TYPES = {"quran", "hadith", "scholarly_explanation", "educational_reflection", "suggested_intention", "practical_advice"}
 SAHIHAYN = {"bukhari", "muslim"}
+# Owner decision 2026-12-22: for now the library cites hadith from Sahih al-Bukhari and Sahih Muslim only.
+# Any other hadith source rejects its record (listed in rejected.json) until this is lifted.
+SAHIHAYN_ONLY = True
+POLICY_REASON = "مؤجل بقرار المالك: يقتصر المحتوى حاليًا على أحاديث البخاري ومسلم"
 GRADE_AR = {"Sahih": "صحيح", "Hasan": "حسن", "Hasan Sahih": "حسن صحيح", "Isnaad Sahih": "إسناده صحيح",
             "Daif": "ضعيف", "Da'if": "ضعيف", "Isnaad Hasan": "إسناده حسن"}
 
@@ -194,6 +198,10 @@ def resolve(spec: dict) -> dict:
         return {"type": "quran", "ref": spec["ref"], "citation": QS.citation(spec["ref"]),
                 "text": QS.verses(spec["ref"]), "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
                 "url": "https://quran.com/" + spec["ref"].replace(":", "/"), "accessed": ACCESSED}
+    if kind == "hadith" and SAHIHAYN_ONLY and spec["collection"] not in SAHIHAYN:
+        raise Rejected(POLICY_REASON)
+    if kind == "encyclopedia" and SAHIHAYN_ONLY:
+        raise Rejected(POLICY_REASON)
     if kind == "hadith":
         rows = HS.get(spec["collection"], spec["number"])
         if not rows:

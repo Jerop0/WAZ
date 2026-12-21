@@ -8,7 +8,7 @@
 - سورة الأعراف، الآية 31 — https://quran.com/7/31 — في 1 سجل: pp_008_adornment
 - سورة الأعلى، الآية 1 — https://quran.com/87/1 — في 1 سجل: pm_022_sujud_ala
 - سورة الأنفال، الآية 40 — https://quran.com/8/40 — في 3 سجل: name_nasir, anp_nasir_prayer, anp_nasir_life
-- سورة الإخلاص، الآيات 1-4 — https://quran.com/112/1-4 — في 4 سجل: ae_muawwidhat_3, am_muawwidhat_3, pa_006_muawwidhat, sl_004_muawwidhat_nafth
+- سورة الإخلاص، الآيات 1-4 — https://quran.com/112/1-4 — في 1 سجل: sl_004_muawwidhat_nafth
 - سورة الإسراء، الآية 78 — https://quran.com/17/78 — في 1 سجل: pb_011_times
 - سورة الانفطار، الآية 6 — https://quran.com/82/6 — في 3 سجل: name_karim, anp_karim_prayer, anp_karim_life
 - سورة البروج، الآية 14 — https://quran.com/85/14 — في 3 سجل: name_wadud, anp_wadud_prayer, anp_wadud_life
@@ -17,7 +17,7 @@
 - سورة البقرة، الآية 163 — https://quran.com/2/163 — في 3 سجل: name_rahim, anp_rahim_prayer, anp_rahim_life
 - سورة البقرة، الآية 235 — https://quran.com/2/235 — في 3 سجل: name_halim, anp_halim_prayer, anp_halim_life
 - سورة البقرة، الآية 238 — https://quran.com/2/238 — في 2 سجل: int_prayer_fard, int_prayer_asr
-- سورة البقرة، الآية 255 — https://quran.com/2/255 — في 11 سجل: name_azim, name_hayy, name_qayyum, anp_azim_prayer, anp_azim_life, anp_hayy_prayer …
+- سورة البقرة، الآية 255 — https://quran.com/2/255 — في 10 سجل: name_azim, name_hayy, name_qayyum, anp_azim_prayer, anp_azim_life, anp_hayy_prayer …
 - سورة البقرة، الآية 286 — https://quran.com/2/286 — في 3 سجل: name_nasir, anp_nasir_prayer, anp_nasir_life
 - سورة البقرة، الآية 32 — https://quran.com/2/32 — في 6 سجل: name_alim, name_hakim, anp_alim_prayer, anp_alim_life, anp_hakim_prayer, anp_hakim_life
 - سورة البقرة، الآية 37 — https://quran.com/2/37 — في 3 سجل: name_tawwab, anp_tawwab_prayer, anp_tawwab_life
@@ -40,11 +40,11 @@
 - سورة الفاتحة، الآية 4 — https://quran.com/1/4 — في 1 سجل: pm_015_malik
 - سورة الفاتحة، الآية 5 — https://quran.com/1/5 — في 1 سجل: pm_016_iyyaka
 - سورة الفاتحة، الآية 6 — https://quran.com/1/6 — في 1 سجل: int_prayer_huda
-- سورة الفلق، الآيات 1-5 — https://quran.com/113/1-5 — في 4 سجل: ae_muawwidhat_3, am_muawwidhat_3, pa_006_muawwidhat, sl_004_muawwidhat_nafth
+- سورة الفلق، الآيات 1-5 — https://quran.com/113/1-5 — في 1 سجل: sl_004_muawwidhat_nafth
 - سورة المؤمنون، الآيات 1-2 — https://quran.com/23/1-2 — في 1 سجل: pm_001_secret
 - سورة المائدة، الآية 1 — https://quran.com/5/1 — في 1 سجل: int_work_rights
 - سورة الملك، الآية 14 — https://quran.com/67/14 — في 6 سجل: name_latif, name_khabir, anp_latif_prayer, anp_latif_life, anp_khabir_prayer, anp_khabir_life
-- سورة الناس، الآيات 1-6 — https://quran.com/114/1-6 — في 4 سجل: ae_muawwidhat_3, am_muawwidhat_3, pa_006_muawwidhat, sl_004_muawwidhat_nafth
+- سورة الناس، الآيات 1-6 — https://quran.com/114/1-6 — في 1 سجل: sl_004_muawwidhat_nafth
 - سورة النحل، الآية 98 — https://quran.com/16/98 — في 1 سجل: pm_011_istiadha
 - سورة النساء، الآية 1 — https://quran.com/4/1 — في 3 سجل: name_raqib, anp_raqib_prayer, anp_raqib_life
 - سورة النساء، الآية 149 — https://quran.com/4/149 — في 3 سجل: name_afuw, anp_afuw_prayer, anp_afuw_life
@@ -60,18 +60,8 @@
 - سورة هود، الآية 114 — https://quran.com/11/114 — في 1 سجل: int_prayer_tawbah
 - سورة هود، الآية 61 — https://quran.com/11/61 — في 3 سجل: name_mujib, anp_mujib_prayer, anp_mujib_life
 
-## الحديث (145)
+## الحديث (135)
 
-- المعجم الكبير، للطبراني؛ السنن الكبرى، للنسائي (9/ 44) (9848). — https://hadeethenc.com/ar/browse/hadith/10950 — في 1 سجل: pa_005_ayat_kursi
-- جامع الترمذي (3388) — https://sunnah.com/tirmidhi:3388 — في 2 سجل: ae_bismillah_la_yadurr, am_bismillah_la_yadurr
-- سنن أبي داود (1516) — https://sunnah.com/abudawud:1516 — في 3 سجل: name_tawwab, anp_tawwab_prayer, anp_tawwab_life
-- سنن أبي داود (1522) — https://sunnah.com/abudawud:1522 — في 4 سجل: name_shakur, anp_shakur_prayer, anp_shakur_life, pa_007_muadh
-- سنن أبي داود (1523) — https://hadeethenc.com/ar/browse/hadith/66195 — في 1 سجل: pa_006_muawwidhat
-- سنن أبي داود (4985) — https://sunnah.com/abudawud:4985 — في 2 سجل: pk_008_rest, pp_013_rest_heart
-- سنن أبي داود (5068) — https://sunnah.com/abudawud:5068 — في 2 سجل: ae_bika_asbahna, am_bika_asbahna
-- سنن أبي داود (5074) — https://sunnah.com/abudawud:5074 — في 2 سجل: ae_afiyah, am_afiyah
-- سنن أبي داود (5082) — https://sunnah.com/abudawud:5082 — في 2 سجل: ae_muawwidhat_3, am_muawwidhat_3
-- سنن أبي داود (850) — https://sunnah.com/abudawud:850 — في 1 سجل: pm_024_jalsa
 - صحيح البخاري (1) — https://sunnah.com/bukhari:1 — في 3 سجل: int_daily_principle, np_013_ikhlas_night, pm_008_niyyah
 - صحيح البخاري (10) — https://sunnah.com/bukhari:10 — في 1 سجل: int_work_rights
 - صحيح البخاري (1131) — https://hadeethenc.com/ar/browse/hadith/4541 — في 1 سجل: np_010_dawud
