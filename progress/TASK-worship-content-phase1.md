@@ -78,3 +78,9 @@ Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, 
   33 combos, 21 pools), 0 errors. Published editorial items: 0. Public /api/v1/catalog and
   /api/v1/catalog/worship empty. Posts/hadith/topics/manifest identical to the pre-deploy snapshot.
   Dashboard pages and nav verified as admin (read-only). amporia.net 500s predate the rollout (Dec 20-21 logs).
+- Worship reminders (owner request 2026-12-22): WorshipReminders (pure: Duha at the middle of its window,
+  last third from Maghrib to the next Fajr, night/Witr at the user's time, work on chosen weekdays, quiet
+  hours skip), WorshipReminderScheduler/Receiver/Notifier on a new channel `worship_reminders`, family
+  WORSHIP in the delivery log, settings screen «تذكيرات العبادات» in عبادتي (all off by default), re-armed by
+  NotificationCoordinator and on boot/time/zone changes. Texts from the reviewed catalog (or debug
+  preview), otherwise a neutral line with no religious claim. Local JVM run: 18/18. CI and phone pending.

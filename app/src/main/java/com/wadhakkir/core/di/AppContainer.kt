@@ -210,6 +210,11 @@ class AppContainer(context: Context) {
     val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler =
         com.wadhakkir.feature.fasting.data.FastingReminderScheduler(context, fastingRepository, prayerLocationPrefs)
 
+    val worshipReminderPrefs = com.wadhakkir.feature.worship.data.WorshipReminderPrefs(context)
+    val worshipReminderScheduler = com.wadhakkir.feature.worship.data.WorshipReminderScheduler(
+        context, worshipReminderPrefs, prayerRepository, prayerLocationPrefs,
+    ) { runCatching { reminderRepository.settings.first() }.getOrNull() }
+
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,
         appPrefs = appPrefs,
@@ -220,6 +225,7 @@ class AppContainer(context: Context) {
         adhkarScheduler = adhkarReminderScheduler,
         adhanScheduler = adhanScheduler,
         fastingScheduler = fastingScheduler,
+        worshipScheduler = worshipReminderScheduler,
     )
 
     /** True only with a validated internet connection: no transfer is ever attempted offline. */

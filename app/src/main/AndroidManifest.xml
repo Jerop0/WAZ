@@ -125,6 +125,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Worship reminders (Duha, night, last third, Witr, work): alarm callback + reboot/time/zone re-arming -->
+        <receiver
+            android:name=".feature.worship.data.WorshipReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Adhan at the prayer time: alarm callback + recovery. Separate from the advance reminder. -->
         <receiver
             android:name=".feature.prayer.data.AdhanReceiver"

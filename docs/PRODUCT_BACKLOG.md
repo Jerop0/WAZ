@@ -272,11 +272,10 @@ Not started or not verified — do not treat as done:
   held items; approval happens in the dashboard (`/admin/e/worship`), never by import.
 - **Production rollout (owner OK + fresh backup):** deploy migrations 006/007 and the editorial worship kinds
   to the VPS, import `content/ar/import_package.json` as drafts, reload php-fpm.
-- **Android scheduling of the other worship events:** the engine and combos exist for sunrise, Duha
-  (`WorshipTimes.duha`, 15 min after sunrise to 10 min before Dhuhr, configurable), night, last third
-  (`PrayerTimes.night`), Witr, sleep, waking, morning/evening, work and study, but only the prayer
-  notifications use them. Needs alarms per event, quiet-hours and preference screens (work/study times
-  and weekdays), reboot/time-zone re-arming and a phone check.
+- **Worship reminders (built 2026-12-22, phone check pending):** Duha, night, last third, Witr and work are
+  scheduled by `WorshipReminderScheduler` (channel `worship_reminders`, all off by default, quiet hours
+  respected). Still open: sunrise, sleep, waking, morning/evening and study reminders; a Duha end-time
+  option in the UI; verifying exact delivery, reboot and time-zone changes on a real phone.
 - **Old prayer texts:** the fallback in `PrayerContextContent` still shows a hadith reference inside the
   notification («البخاري ٦٤٧»); remove it once the reviewed catalog is live.
 - **Hadith second sources:** dorar.net and sunnah.com refuse automated requests; 14 held hadith need a

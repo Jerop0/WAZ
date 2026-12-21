@@ -909,6 +909,7 @@ private fun familyLabel(family: ReminderFamily): String = when (family) {
     ReminderFamily.ADHKAR -> "الأذكار"
     ReminderFamily.ADHAN -> "الأذان"
     ReminderFamily.FASTING -> "الصيام"
+    ReminderFamily.WORSHIP -> "تذكيرات العبادات"
 }
 
 private fun outcomeLabel(e: DeliveryLogEntry): String = when (e.outcome) {

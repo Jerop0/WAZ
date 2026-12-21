@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -265,6 +266,20 @@ fun AppRoot(
                         onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenMore = { navController.navigate(Routes.MORE) },
                         onOpenWorshipGroup = { navController.navigate("worship/group/$it") },
+                        onOpenWorshipReminders = { navController.navigate("worship/reminders") },
+                    )
+                }
+
+                composable("worship/reminders") {
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    val location by container.prayerLocationPrefs.location.collectAsState(initial = null)
+                    com.wadhakkir.feature.worship.ui.WorshipRemindersScreen(
+                        prefs = container.worshipReminderPrefs,
+                        cityConfigured = location?.isConfigured == true,
+                        onChanged = {
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { container.worshipReminderScheduler.scheduleNext() } }
+                        },
+                        onBack = { navController.popBackStack() },
                     )
                 }
 

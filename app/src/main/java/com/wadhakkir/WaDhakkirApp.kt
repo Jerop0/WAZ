@@ -88,6 +88,9 @@ class WaDhakkirApp : Application() {
             container.prayerReminderScheduler,
         )
 
+        com.wadhakkir.feature.worship.data.WorshipReminderNotifier.ensureChannel(this)
+        com.wadhakkir.feature.worship.data.WorshipReminderDependencies.scheduler = container.worshipReminderScheduler
+
         AdhkarReminderNotifier.ensureChannel(this)
         AdhkarDependencies.init(
             container.prayerRepository,

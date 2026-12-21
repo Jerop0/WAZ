@@ -34,6 +34,7 @@ class NotificationCoordinator(
     private val adhkarScheduler: AdhkarReminderScheduler,
     private val adhanScheduler: AdhanScheduler,
     private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
+    private val worshipScheduler: com.wadhakkir.feature.worship.data.WorshipReminderScheduler,
 ) {
     private val appContext = context.applicationContext
     private val reconcileMutex = Mutex()
@@ -46,6 +47,7 @@ class NotificationCoordinator(
             AdhkarReminderNotifier.ensureChannel(appContext)
             AdhanNotifier.ensureChannels(appContext)
             com.wadhakkir.feature.fasting.data.FastingNotifier.ensureChannel(appContext)
+            com.wadhakkir.feature.worship.data.WorshipReminderNotifier.ensureChannel(appContext)
 
             // Each scheduler keeps its own saved on/off settings and cancels itself when disabled.
             // The families are independent: one failing is logged with its stack trace and must
@@ -55,6 +57,7 @@ class NotificationCoordinator(
             isolate("adhkar") { adhkarScheduler.scheduleNext() }
             isolate("adhan") { adhanScheduler.scheduleNext() }
             isolate("fasting") { fastingScheduler.scheduleNext() }
+            isolate("worship") { worshipScheduler.scheduleNext() }
 
             // A revoked "display over other apps" access must not leave a floating card behind.
             OverlayPresenter.dismissIfNotPermitted(appContext)
