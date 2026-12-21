@@ -25,11 +25,11 @@ final class Auth
     /** @var array<string,mixed>|null */
     private $editor = null;
 
-    public function __construct(PDO $pdo, Env $env)
+    public function __construct(PDO $pdo, Env $env, ?RateLimiter $limiter = null)
     {
         $this->pdo = $pdo;
         $this->env = $env;
-        $this->limiter = new RateLimiter($pdo);
+        $this->limiter = $limiter ?? new RateLimiter($pdo);
     }
 
     public function startSession(Request $req): void

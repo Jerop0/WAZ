@@ -255,12 +255,24 @@ fun AppRoot(
 
                 composable(TopDestination.WORSHIP.route) {
                     WorshipHubScreen(
+                        onOpenQuran = { navController.navigate(Routes.QURAN_SURAHS) },
+                        onOpenHadith = { navController.navigate(Routes.HADITH_LIST) },
+                        onOpenNames = { navController.navigate("worship/names") },
+                        onOpenIntentions = { navController.navigate("worship/intentions") },
+                        onOpenFasting = { navController.navigate(Routes.FASTING) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenMore = { navController.navigate(Routes.MORE) },
                     )
                 }
 
+                composable("worship/names") {
+                    com.wadhakkir.feature.worship.ui.WorshipReadingScreen(true) { navController.popBackStack() }
+                }
+                composable("worship/intentions") {
+                    com.wadhakkir.feature.worship.ui.WorshipReadingScreen(false) { navController.popBackStack() }
+                }
                 composable(TopDestination.POSTS.route) {
                     // One Posts feed: every published post of every topic (حسن الخلق and النية included), with
                     // search, topic filters and favorites on the same page.

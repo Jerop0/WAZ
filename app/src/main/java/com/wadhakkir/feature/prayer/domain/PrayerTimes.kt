@@ -58,7 +58,6 @@ object PrayerTimes {
 
         // Initial guesses (hours) -> day portions.
         var fajr = 5.0 / 24.0
-        var sunrise = 6.0 / 24.0
         var dhuhr = 12.0 / 24.0
         var asrT = 13.0 / 24.0
         var sunset = 18.0 / 24.0
@@ -68,7 +67,6 @@ object PrayerTimes {
         // Two iterations converge to minute accuracy.
         repeat(2) {
             fajr = sunAngleTime(jDate, latitude, p.fajrAngle, fajr, ccw = true)
-            sunrise = sunAngleTime(jDate, latitude, 0.833, sunrise, ccw = true)
             dhuhr = midDay(jDate, dhuhr)
             asrT = asrTime(jDate, latitude, asrFactor(asr), asrT)
             sunset = sunAngleTime(jDate, latitude, 0.833, sunset, ccw = false)
@@ -92,6 +90,28 @@ object PrayerTimes {
             result[name] = minutes
         }
         return result
+    }
+
+    /** Separate from the five required prayers. No time is fabricated during polar day/night. */
+    fun sunrise(date: LocalDate, latitude: Double, longitude: Double, offsetHours: Double): Int? {
+        val jd = julianDate(date.year, date.monthValue, date.dayOfMonth) - longitude / 360.0
+        var hours = 6.0
+        repeat(2) { hours = sunAngleTime(jd, latitude, 0.833, hours / 24.0, ccw = true) }
+        return toMinutes(hours + offsetHours - longitude / 15.0)
+    }
+
+    data class Night(val isha: Int, val dawn: Int, val lastThird: Int)
+
+    /** Use elapsed duration across DST changes, measured from sunset to the following dawn. */
+    fun night(date: LocalDate, zone: java.time.ZoneId, sunset: Int, isha: Int, dawn: Int): Night? {
+        if (listOf(sunset, isha, dawn).any { it !in 0..1439 }) return null
+        fun at(day: LocalDate, minute: Int) = day.atTime(minute / 60, minute % 60).atZone(zone)
+        val start = at(date, sunset)
+        val end = at(date.plusDays(1), dawn)
+        val prayer = at(if (isha < sunset) date.plusDays(1) else date, isha)
+        if (!prayer.isAfter(start) || !prayer.isBefore(end)) return null
+        val third = end.minusSeconds(java.time.Duration.between(start, end).seconds / 3)
+        return Night(isha, dawn, third.hour * 60 + third.minute)
     }
 
     private fun asrFactor(asr: AsrMethod) = if (asr == AsrMethod.HANAFI) 2.0 else 1.0

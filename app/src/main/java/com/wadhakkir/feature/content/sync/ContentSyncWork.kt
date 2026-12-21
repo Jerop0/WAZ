@@ -26,6 +26,7 @@ class ContentSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
             SyncResult.UpToDate, is SyncResult.Updated -> {
                 // Text is stored. Small thumbnails follow, then an integrity pass. Videos are a SEPARATE
                 // job the user can pause or stop (MediaDownloadScheduler); stopping it never stops this.
+                com.wadhakkir.feature.worship.data.WorshipCatalog.refresh(applicationContext)
                 container.mediaCache.cacheThumbnails()
                 // Ramadan dates ride along on the same connected, deferrable job; failure keeps the cache.
                 container.ramadanRepository.refresh()

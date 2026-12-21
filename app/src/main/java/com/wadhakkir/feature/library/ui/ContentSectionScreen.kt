@@ -245,6 +245,7 @@ fun ContentSectionScreen(
                         expanded = inlinePost.value == item.id,
                         onExpand = { inlinePost.value = if (inlinePost.value == item.id) null else item.id },
                         hasVideo = item.id in state.videoIds,
+                        showFullText = true,
                     )
                 }
             }
@@ -285,6 +286,7 @@ fun ContentItemCard(
     inlineVideo: String? = null,
     expanded: Boolean = false,
     onExpand: (() -> Unit)? = null,
+    showFullText: Boolean = false,
 ) {
     WaCard(modifier = Modifier.clickable(onClick = onClick)) {
         if (onExpand != null && (inlineVideo != null || !item.videoAssetPath.isNullOrBlank())) {
@@ -293,7 +295,7 @@ fun ContentItemCard(
             }
             if (expanded) com.wadhakkir.core.media.VideoPlayer(assetPath = item.videoAssetPath, filePath = inlineVideo)
         }
-        // One restrained cover: an image preview, or an audio/video marker. Never autoplays.
+        // One optional cover: an image preview, or an audio/video marker. Never autoplays.
         if (media != null && media.kind == "IMAGE") {
             LocalImage(
                 media.imagePath, contentDescription = null, maxPx = 720,
@@ -311,7 +313,8 @@ fun ContentItemCard(
             }
             Column(Modifier.weight(1f)) {
                 Text(item.titleAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-                val meta = listOfNotNull(item.authorAr, item.sourceAr, item.referenceAr).firstOrNull()
+                val meta = listOfNotNull(item.authorAr, item.sourceAr, item.referenceAr)
+                    .filter { it.isNotBlank() }.distinct().joinToString(" · ").ifBlank { null }
                 if (meta != null) {
                     Spacer(Modifier.height(WaTheme.spacing.xs))
                     Text(meta, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
@@ -332,6 +335,24 @@ fun ContentItemCard(
                     )
                 }
             }
+        }
+        if (showFullText) {
+            item.bodyAr?.takeIf { it.isNotBlank() && it != item.titleAr }?.let { body ->
+                Spacer(Modifier.height(WaTheme.spacing.sm))
+                Text(body, style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary)
+            }
+            val published by com.wadhakkir.feature.worship.data.WorshipCatalog.state.collectAsStateWithLifecycle()
+            published?.intentions?.firstOrNull { item.remoteId != null && item.remoteId in it.posts }?.let {
+                Spacer(Modifier.height(WaTheme.spacing.sm))
+                Text(it.label + " · " + it.detail, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+            }
+            Spacer(Modifier.height(WaTheme.spacing.sm))
+            Text(
+                com.wadhakkir.core.notifications.DivineNames.line(
+                    item.titleAr + " " + item.bodyAr.orEmpty(), item.id, item.remoteId,
+                ),
+                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.accent,
+            )
         }
     }
 }

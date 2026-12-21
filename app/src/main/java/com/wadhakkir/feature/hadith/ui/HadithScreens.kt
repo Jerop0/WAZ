@@ -93,7 +93,7 @@ fun HadithListScreen(viewModel: HadithListViewModel, onBack: () -> Unit, onOpen:
             }
             items(state.items, key = { it.id }) { h ->
                 WaCard(modifier = Modifier.clickable { onOpen(h.id) }) {
-                    Text(h.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, maxLines = 3)
+                    Text(h.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
                     Spacer(Modifier.height(WaTheme.spacing.xs))
                     val grade = if (HadithProvenance.isGradeVerified(h)) h.gradeAr else HadithProvenance.referenceLabel(h) ?: HadithProvenance.GRADE_UNVERIFIED
                     val meta = listOfNotNull(h.collectionAr, h.numberAr, grade).joinToString(" · ")
@@ -114,7 +114,10 @@ fun HadithDetailScreen(viewModel: HadithDetailViewModel, onBack: () -> Unit) {
     val h by viewModel.hadith.collectAsStateWithLifecycle()
     WaScreen(title = h?.collectionAr ?: "الحديث", onBack = onBack) { padding ->
         val hadith = h
-        if (hadith == null) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
+        if (hadith == null) {
+            Text("هذا الحديث غير متاح حاليًا.", modifier = Modifier.padding(padding).padding(WaTheme.spacing.md))
+            return@WaScreen
+        }
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),

@@ -57,6 +57,7 @@ import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -161,6 +162,7 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
             item(key = "location") { LocationCard(state.location, onPickCity = { showCityPicker = true }, onLocated = viewModel::selectDeviceFix) }
             if (state.location.isConfigured) {
                 item(key = "times") { TimesCard(state.row, viewModel) }
+                item(key = "sunrise-night") { SunriseNightCard(state) }
                 item(key = "method") { MethodCard(state.location, viewModel) }
                 item(key = "reminders") { RemindersCard(state.location, viewModel) }
                 item(key = "adhan") {
@@ -253,6 +255,35 @@ private fun LocationCard(location: PrayerLocation, onPickCity: () -> Unit, onLoc
         }, enabled = !busy) { Text(if (busy) "جارٍ تحديد الموقع…" else "استخدام موقعي التقريبي مرة واحدة") }
         Text("يُقرأ موقعك التقريبي مرة واحدة عند الضغط فقط، ويُحفظ على جهازك لحساب المواقيت ولا يُرسل إلى أي خادم. يمكنك اختيار المدينة بدلًا منه، وسحب الإذن من إعدادات النظام. حدّثه عند السفر.", style = MaterialTheme.typography.bodySmall)
         if (problem) Text("تعذّر تحديد الموقع. اختر مدينتك أو فعّل الموقع وحاول مجددًا.")
+    }
+}
+
+@Composable
+private fun SunriseNightCard(state: PrayerTrackerState) {
+    val loc = state.location
+    val lat = loc.lat ?: return
+    val lon = loc.lon ?: return
+    val zone = ZoneId.systemDefault()
+    val date = LocalDate.ofEpochDay(state.today)
+    fun offset(day: LocalDate) = day.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0
+    val sunrise = PrayerTimes.sunrise(date, lat, lon, offset(date))
+    val tomorrow = date.plusDays(1)
+    val next = PrayerTimes.compute(tomorrow, lat, lon, offset(tomorrow), loc.calcMethod, loc.asrMethod)
+    val sunset = state.row?.minuteOf(PrayerName.MAGHRIB)
+    val isha = state.row?.minuteOf(PrayerName.ISHA)
+    val dawn = next[PrayerName.FAJR]
+    val night = if (sunset != null && isha != null && dawn != null) {
+        PrayerTimes.night(date, zone, sunset, isha, dawn)
+    } else null
+    WaCard {
+        SectionHeader("الشروق وقيام الليلة المقبلة")
+        Text("الشروق اليوم  " + formatMinute(sunrise), style = MaterialTheme.typography.bodyLarge)
+        if (night != null) {
+            Text("القيام بعد صلاة العشاء (" + formatMinute(night.isha) + ") إلى فجر الغد (" + formatMinute(night.dawn) + ")")
+            Text("بداية الثلث الأخير  " + formatMinute(night.lastThird), color = MaterialTheme.colorScheme.primary)
+        } else {
+            Text("توقيت القيام غير متاح.")
+        }
     }
 }
 

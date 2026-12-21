@@ -69,12 +69,14 @@ object FastingNotifier {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val intention = com.wadhakkir.feature.worship.data.WorshipCatalog.state.value?.intention(setOf("fasting"), alert.date.toEpochDay())
+        val expanded = listOfNotNull(text, intention).joinToString("\n\n")
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                com.wadhakkir.core.notifications.DivineNames.append(text, text, alert.date.toEpochDay() + alert.kind.ordinal),
+                com.wadhakkir.core.notifications.DivineNames.append(expanded, text, alert.date.toEpochDay() + alert.kind.ordinal),
             ))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)

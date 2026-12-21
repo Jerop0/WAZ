@@ -62,6 +62,7 @@ data class RotationCandidate(
     val videoMediaId: String? = null,
     /** The pending video is being downloaded right now. */
     val videoDownloading: Boolean = false,
+    val remoteId: String? = null,
 ) {
     val dedupeKey: String get() = DeliveryRecord.keyOf(postId, repostEventId)
 }

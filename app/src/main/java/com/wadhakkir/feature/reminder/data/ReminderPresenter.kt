@@ -26,6 +26,7 @@ data class ReminderPayload(
     val videoDownloading: Boolean = false,
     /** Notification id; an explicit resend uses one derived from its event id. */
     val notificationId: Int = ReminderNotifier.NOTIFICATION_ID_REPEATING,
+    val remoteId: String? = null,
 )
 
 /**
@@ -46,7 +47,7 @@ class ReminderPresenter(
         val settings = appPrefs.settings.first()
         val expanded = com.wadhakkir.core.notifications.DivineNames.append(
             payload.fullBody.ifBlank { payload.body }, payload.title + " " + payload.body,
-            System.currentTimeMillis() / 3_600_000L + com.wadhakkir.core.time.WaDates.todayEpochDay(),
+            System.currentTimeMillis() / 3_600_000L + com.wadhakkir.core.time.WaDates.todayEpochDay(), payload.remoteId,
         )
         val via = PresentationPolicy.choose(settings.presentationMode, OverlayAccess.canDrawOverlays(appContext))
         if (via == DeliverVia.OVERLAY) {

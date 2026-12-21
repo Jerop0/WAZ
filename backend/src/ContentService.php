@@ -35,6 +35,11 @@ final class ContentService
 
     // ---- time and transactions ---------------------------------------------------------------
 
+    public function worship(): WorshipLibrary
+    {
+        return new WorshipLibrary($this->pdo, $this);
+    }
+
     private function now(): string
     {
         return gmdate('Y-m-d H:i:s');
@@ -547,6 +552,7 @@ final class ContentService
                 throw new ValidationError('المنشور غير موجود.');
             }
             if ((int) $row['post_revision'] === 0) {
+                $this->pdo->prepare("UPDATE scheduled_publications SET status = 'cancelled' WHERE post_id = ? AND status = 'pending'")->execute([$postId]);
                 // Never published: nothing for clients to tombstone.
                 $this->pdo->prepare('UPDATE posts SET status = ?, updated_at = ? WHERE post_id = ?')->execute(['ARCHIVED', $this->now(), $postId]);
                 $this->audit($editorId, 'post.archive', 'post', $postId, 'unpublished draft');
