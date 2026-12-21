@@ -1,14 +1,6 @@
 name: Android Release
 
-# Builds the APK and publishes it to a GitHub Release when a semantic version tag is pushed
-# (e.g. `v0.2.0`). Uses only GitHub-authored tooling (actions/* + the preinstalled `gh` CLI)
-# so it works under an "allow GitHub actions only" org policy.
-#
-# NOTE: this attaches the DEBUG APK (no signing secrets are stored in the repo). To publish a
-# signed release APK, add a keystore via encrypted secrets and switch assembleDebug ->
-# assembleRelease with signing config. Never commit a keystore. See
-# downloads/versions/README.md.
-
+# Tags keep the debug download. A manual main run must produce a verified signed Play bundle.
 on:
   push:
     tags:
@@ -21,10 +13,16 @@ permissions:
 
 jobs:
   release:
-    name: Build APK and publish release
+    name: Build tag APK or signed Play bundle
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Require main for Play signing
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select main for the Play bundle."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -45,36 +43,52 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Assemble debug APK
+        if: github.event_name == 'push'
         run: ./gradlew --no-daemon assembleDebug
 
       # Signed Android App Bundle for Google Play, only when the four signing secrets exist:
       # WAZ_KEYSTORE_BASE64 (the upload keystore, base64), WAZ_KEYSTORE_PASSWORD, WAZ_KEY_ALIAS, WAZ_KEY_PASSWORD.
       - name: Build signed release bundle (AAB)
+        if: github.event_name == 'workflow_dispatch'
         env:
           WAZ_KEYSTORE_BASE64: ${{ secrets.WAZ_KEYSTORE_BASE64 }}
           WAZ_KEYSTORE_PASSWORD: ${{ secrets.WAZ_KEYSTORE_PASSWORD }}
           WAZ_KEY_ALIAS: ${{ secrets.WAZ_KEY_ALIAS }}
           WAZ_KEY_PASSWORD: ${{ secrets.WAZ_KEY_PASSWORD }}
         run: |
-          if [ -z "$WAZ_KEYSTORE_BASE64" ]; then
-            echo "No signing secrets: skipping the release bundle."
-            exit 0
-          fi
+          set -euo pipefail
+          for field in WAZ_KEYSTORE_BASE64 WAZ_KEYSTORE_PASSWORD WAZ_KEY_ALIAS WAZ_KEY_PASSWORD; do
+            if [ -z "${!field:-}" ]; then
+              echo "::error::Missing Actions secret $field. No Play bundle was built."
+              exit 1
+            fi
+          done
+          umask 077
           export WAZ_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
-          echo "$WAZ_KEYSTORE_BASE64" | base64 -d > "$WAZ_KEYSTORE_FILE"
-          ./gradlew --no-daemon bundleRelease
-          rm -f "$WAZ_KEYSTORE_FILE"
+          trap 'rm -f "$WAZ_KEYSTORE_FILE"' EXIT
+          printf '%s' "$WAZ_KEYSTORE_BASE64" | base64 -d > "$WAZ_KEYSTORE_FILE"
+          unset WAZ_KEYSTORE_BASE64
+          ./gradlew --no-daemon clean bundleRelease
+          bundles=(app/build/outputs/bundle/release/*.aab)
+          test "${#bundles[@]}" -eq 1 && test -s "${bundles[0]}" || exit 1
+          jarsigner -verify "${bundles[0]}"
+          keytool -printcert -jarfile "${bundles[0]}" -rfc > "$RUNNER_TEMP/signer.pem"
+          keytool -exportcert -alias "$WAZ_KEY_ALIAS" -keystore "$WAZ_KEYSTORE_FILE" \
+            -storepass:env WAZ_KEYSTORE_PASSWORD -file "$RUNNER_TEMP/expected.der"
+          openssl x509 -in "$RUNNER_TEMP/signer.pem" -outform DER | cmp - "$RUNNER_TEMP/expected.der"
           mkdir -p dist
           cp app/build/outputs/bundle/release/*.aab "dist/wadhakkir-${GITHUB_REF_NAME}-release.aab"
 
       - name: Upload release bundle
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: wadhakkir-release-aab
           path: dist/*.aab
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Stage APK artifact
+        if: github.event_name == 'push'
         run: |
           mkdir -p dist
           APK="$(find app/build/outputs/apk/debug -name '*.apk' | head -n1)"
