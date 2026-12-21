@@ -1,0 +1,1240 @@
+[
+ {
+  "id": "int_daily_principle",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "حوّل كل عادة إلى عبادة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "حوّل عادتك اليومية إلى عبادة بتغيير نيتك؛ فإنما الأعمال بالنيات.",
+  "notification_expanded": "حوّل عادتك اليومية إلى عبادة بتغيير نيتك؛ فإنما الأعمال بالنيات.\nالطعام والنوم والعمل قد تصير قربة بنية صالحة.",
+  "full_post": "عن عمر بن الخطاب رضي الله عنه، قال رسول الله ﷺ: «إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى» [صحيح البخاري (1)، صحيح]\n\nالعادات المباحة كالأكل والنوم والعمل لا ثواب فيها لذاتها، لكن من قصد بها التقوّي على طاعة الله أو القيام بحق واجب أُجر على نيته. والمقصود أن تستحضر نية صالحة، لا أن تردد صيغة.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "اختر عادة واحدة اليوم وجدد فيها نيتك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim",
+   "name_khabir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1,
+    "narrator": "عمر بن الخطاب",
+    "citation": "صحيح البخاري (1)",
+    "text": "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+    "url": "https://sunnah.com/bukhari:1",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4560",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      6953,
+      1
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4560"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily",
+   "sincerity"
+  ]
+ },
+ {
+  "id": "int_daily_eating",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الطعام",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "كُل بنية التقوّي على طاعة الله، وابدأ باسم الله، واحمده في آخره.",
+  "notification_expanded": "كُل بنية التقوّي على طاعة الله، وابدأ باسم الله، واحمده في آخره.\nإن الله ليرضى عن العبد يأكل الأكلة فيحمده عليها.",
+  "full_post": "علّم النبي ﷺ غلامًا آداب الطعام فقال:\n\nعن عمر بن أبي سلمة رضي الله عنه، قال رسول الله ﷺ: «يَا غُلاَمُ سَمِّ اللَّهَ، وَكُلْ بِيَمِينِكَ وَكُلْ مِمَّا يَلِيكَ» [صحيح البخاري (5376)، صحيح]\n\nوقال ﷺ:\n\nعن أنس بن مالك رضي الله عنه، قال رسول الله ﷺ: «إِنَّ اللَّهَ لَيَرْضَى عَنِ الْعَبْدِ أَنْ يَأْكُلَ الأَكْلَةَ فَيَحْمَدَهُ عَلَيْهَا» [صحيح مسلم (2734)، صحيح]\n\nفانوِ بطعامك أن تتقوى على ما يرضي الله، واجعل الحمد خاتمته.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "سمِّ الله قبل وجبتك القادمة، واحمده بعدها.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 5376,
+    "narrator": "عمر بن أبي سلمة",
+    "citation": "صحيح البخاري (5376)",
+    "text": "يَا غُلاَمُ سَمِّ اللَّهَ، وَكُلْ بِيَمِينِكَ وَكُلْ مِمَّا يَلِيكَ",
+    "url": "https://sunnah.com/bukhari:5376",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "58120",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      5376,
+      2092
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/58120"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2734,
+    "narrator": "أنس بن مالك",
+    "citation": "صحيح مسلم (2734)",
+    "text": "إِنَّ اللَّهَ لَيَرْضَى عَنِ الْعَبْدِ أَنْ يَأْكُلَ الأَكْلَةَ فَيَحْمَدَهُ عَلَيْهَا",
+    "url": "https://sunnah.com/muslim:2734",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5798",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2734
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5798"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "food"
+  ]
+ },
+ {
+  "id": "int_daily_sleep",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية النوم",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "نم بنية أن تستعيد قوتك لطاعة الله وعملك؛ فقد كان الصحابة يحتسبون نومتهم.",
+  "notification_expanded": "نم بنية أن تستعيد قوتك لطاعة الله وعملك؛ فقد كان الصحابة يحتسبون نومتهم.\nأحتسب نومتي كما أحتسب قومتي.",
+  "full_post": "قال معاذ بن جبل رضي الله عنه:\n\nعن معاذ بن جبل رضي الله عنه، قال رسول الله ﷺ: «أَنَامُ أَوَّلَ اللَّيْلِ فَأَقُومُ وَقَدْ قَضَيْتُ جُزْئِي مِنَ النَّوْمِ، فَأَقْرَأُ مَا كَتَبَ اللَّهُ لِي، فَأَحْتَسِبُ نَوْمَتِي كَمَا أَحْتَسِبُ قَوْمَتِي» [صحيح البخاري (4342)، صحيح]\n\nأي أنه ينوي بنومه التقوّي على القيام بطاعة الله، فيرجو أجر نومه كما يرجو أجر قيامه.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "قبل نومك الليلة، انوِ أن يكون نومك عونًا على صلاة الفجر وعمل الغد.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_qayyum",
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "sleep"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 4342,
+    "narrator": "معاذ بن جبل",
+    "citation": "صحيح البخاري (4342)",
+    "text": "أَنَامُ أَوَّلَ اللَّيْلِ فَأَقُومُ وَقَدْ قَضَيْتُ جُزْئِي مِنَ النَّوْمِ، فَأَقْرَأُ مَا كَتَبَ اللَّهُ لِي، فَأَحْتَسِبُ نَوْمَتِي كَمَا أَحْتَسِبُ قَوْمَتِي",
+    "url": "https://hadeethenc.com/ar/browse/hadith/65804",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65804",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      4341,
+      3038,
+      1733,
+      281,
+      931
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65804"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "sleep"
+  ]
+ },
+ {
+  "id": "int_daily_waking",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "عند الاستيقاظ",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "استيقظت؟ قل: الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور.",
+  "notification_expanded": "استيقظت؟ قل: الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور.\nيومك الجديد هبة؛ فابدأه بالحمد.",
+  "full_post": "كان النبي ﷺ إذا استيقظ قال:\n\nعن حذيفة بن اليمان رضي الله عنه، قال رسول الله ﷺ: «الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ» [صحيح البخاري (6312)، صحيح]\n\nفالاستيقاظ حياة بعد نوم يشبه الموت، وبداية اليوم بالحمد تجدد في القلب معنى أن الله هو الذي أحياه.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "اجعل أول كلمة تقولها صباحًا: الحمد لله.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_hayy",
+   "name_khaliq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "wake",
+   "morning"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 6312,
+    "narrator": "حذيفة بن اليمان",
+    "citation": "صحيح البخاري (6312)",
+    "text": "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/65913",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65913",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      6324
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65913"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "sleep"
+  ]
+ },
+ {
+  "id": "int_daily_study",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الدراسة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "انوِ بدراستك طلب العلم النافع لتنفع نفسك وأمتك؛ فمن سلك طريقًا يلتمس فيه علمًا سهّل الله له به طريقًا إلى الجنة.",
+  "notification_expanded": "انوِ بدراستك طلب العلم النافع لتنفع نفسك وأمتك؛ فمن سلك طريقًا يلتمس فيه علمًا سهّل الله له به طريقًا إلى الجنة.\nاجعل مذاكرتك عبادة.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ» [صحيح مسلم (2699)، صحيح]\n\nفالطالب الذي ينوي بدراسته نفع نفسه وأهله والناس، والاستغناء بعلمه عن الحرام، يحوّل ساعات المذاكرة إلى قربة.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "قبل المذاكرة اليوم، جدّد نيتك: أتعلم لأنفع.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim",
+   "name_fattah"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "study"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2699,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2699)",
+    "text": "وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
+    "url": "https://sunnah.com/muslim:2699",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "4801",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2699
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4801"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "study"
+  ]
+ },
+ {
+  "id": "int_daily_quran_learning",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "تعلّم القرآن وتعليمه",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "خيركم من تعلّم القرآن وعلّمه؛ فاجعل لك نصيبًا ولو آية.",
+  "notification_expanded": "خيركم من تعلّم القرآن وعلّمه؛ فاجعل لك نصيبًا ولو آية.\nتعلّم آية اليوم أو علّمها.",
+  "full_post": "عن عثمان بن عفان رضي الله عنه، قال رسول الله ﷺ: «خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ» [صحيح البخاري (5027)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "تعلّم اليوم معنى آية واحدة، أو علّمها لأحد أبنائك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "study",
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 5027,
+    "narrator": "عثمان بن عفان",
+    "citation": "صحيح البخاري (5027)",
+    "text": "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
+    "url": "https://sunnah.com/bukhari:5027",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5913",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      5027
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5913"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "quran",
+   "study"
+  ]
+ },
+ {
+  "id": "int_daily_sport",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الرياضة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "مارس رياضتك بنية تقوية بدنك على طاعة الله؛ فالمؤمن القوي خير وأحب إلى الله.",
+  "notification_expanded": "مارس رياضتك بنية تقوية بدنك على طاعة الله؛ فالمؤمن القوي خير وأحب إلى الله.\nالبدن أمانة.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ» [صحيح مسلم (2664)، صحيح]\n\nفمن مارس الرياضة بنية حفظ صحته والتقوّي على عبادته وعمله والقيام بحق أهله، كانت نيته صالحة، مع مراعاة ستر العورة وعدم تضييع الصلاة.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "إن مارست رياضة اليوم، فاجعلها في وقت لا يزاحم الصلاة.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_aziz",
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2664,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2664)",
+    "text": "الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ",
+    "url": "https://sunnah.com/muslim:2664",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5493",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2664
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5493"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_rest",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الراحة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "خذ راحتك بنية أن تعود بقوة إلى ما ينفعك؛ فلنفسك عليك حق.",
+  "notification_expanded": "خذ راحتك بنية أن تعود بقوة إلى ما ينفعك؛ فلنفسك عليك حق.\nالراحة المتزنة جزء من القيام بالحقوق.",
+  "full_post": "عن سلمان الفارسي رضي الله عنه، قال رسول الله ﷺ: «إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ» [صحيح البخاري (1968)، صحيح]\n\nالراحة ليست ضياعًا إذا قصد بها صاحبها استعادة نشاطه للطاعة والعمل، ولم تُضيّع فيها فريضة.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "خذ اليوم راحة قصيرة دون شاشة، وانوِ بها التقوّي.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_latif",
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1968,
+    "narrator": "سلمان الفارسي",
+    "citation": "صحيح البخاري (1968)",
+    "text": "إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/5801",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5801",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5801"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_parents",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "بر الوالدين",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "زر والديك أو اتصل بهما بنية البر؛ فالأم أحق الناس بحسن صحبتك.",
+  "notification_expanded": "زر والديك أو اتصل بهما بنية البر؛ فالأم أحق الناس بحسن صحبتك.\nبِرّ اليوم لا يؤجَّل.",
+  "full_post": "سأل رجل النبي ﷺ عن أحق الناس بحسن صحبته فقال:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أُمُّكَ . قَالَ ثُمَّ مَنْ قَالَ  أُمُّكَ . قَالَ ثُمَّ مَنْ قَالَ  أُمُّكَ . قَالَ ثُمَّ مَنْ قَالَ  ثُمَّ أَبُوكَ» [صحيح البخاري (5971)، صحيح]\n\nفاجعل زيارتك أو اتصالك بوالديك عبادة تقصد بها رضا الله.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "اتصل بأحد والديك اليوم، أو ادعُ لهما إن كانا قد توفيا.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_rahman",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 5971,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (5971)",
+    "text": "أُمُّكَ . قَالَ ثُمَّ مَنْ قَالَ  أُمُّكَ . قَالَ ثُمَّ مَنْ قَالَ  أُمُّكَ . قَالَ ثُمَّ مَنْ قَالَ  ثُمَّ أَبُوكَ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/8284",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "8284",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/8284"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "family"
+  ]
+ },
+ {
+  "id": "int_daily_ties",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "صلة الرحم",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "صِل رحمك بنية طاعة الله؛ ومن سرّه أن يُبسط له في رزقه فليصل رحمه.",
+  "notification_expanded": "صِل رحمك بنية طاعة الله؛ ومن سرّه أن يُبسط له في رزقه فليصل رحمه.\nرسالة أو زيارة تكفي.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «مَنْ سَرَّهُ أَنْ يُبْسَطَ لَهُ فِي رِزْقِهِ، وَأَنْ يُنْسَأَ لَهُ فِي أَثَرِهِ، فَلْيَصِلْ رَحِمَهُ» [صحيح البخاري (5985)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "صِل اليوم قريبًا انقطع تواصلك معه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_rahman",
+   "name_razzaq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 5985,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (5985)",
+    "text": "مَنْ سَرَّهُ أَنْ يُبْسَطَ لَهُ فِي رِزْقِهِ، وَأَنْ يُنْسَأَ لَهُ فِي أَثَرِهِ، فَلْيَصِلْ رَحِمَهُ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "family"
+  ]
+ },
+ {
+  "id": "int_daily_helping",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "مساعدة الآخرين",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "أعِن أخاك بنية التقرب إلى الله؛ فالله في عون العبد ما كان العبد في عون أخيه.",
+  "notification_expanded": "أعِن أخاك بنية التقرب إلى الله؛ فالله في عون العبد ما كان العبد في عون أخيه.\nلا تحقرن من المعروف شيئًا.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ» [صحيح مسلم (2699)، صحيح]\n\nعن أبي ذر رضي الله عنه، قال رسول الله ﷺ: «لاَ تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ» [صحيح مسلم (2626)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "قدّم اليوم عونًا صغيرًا لأحد دون أن يطلب.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2699,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2699)",
+    "text": "وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ",
+    "url": "https://sunnah.com/muslim:2699",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "4801",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2699
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4801"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2626,
+    "narrator": "أبي ذر",
+    "citation": "صحيح مسلم (2626)",
+    "text": "لاَ تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ",
+    "url": "https://sunnah.com/muslim:2626",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5348",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2626
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5348"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_children",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "رعاية الأبناء",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "رعايتك لأبنائك أمانة ومسؤولية؛ فانوِ بها حفظهم وتربيتهم على طاعة الله.",
+  "notification_expanded": "رعايتك لأبنائك أمانة ومسؤولية؛ فانوِ بها حفظهم وتربيتهم على طاعة الله.\nكلكم راع وكلكم مسؤول عن رعيته.",
+  "full_post": "﴿يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ قُوٓا۟ أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًۭا وَقُودُهَا ٱلنَّاسُ وَٱلْحِجَارَةُ عَلَيْهَا مَلَٰٓئِكَةٌ غِلَاظٌۭ شِدَادٌۭ لَّا يَعْصُونَ ٱللَّهَ مَآ أَمَرَهُمْ وَيَفْعَلُونَ مَا يُؤْمَرُونَ ﴿6﴾﴾ [سورة التحريم، الآية 6]\n\nعن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «كُلُّكُمْ رَاعٍ فَمَسْئُولٌ عَنْ رَعِيَّتِهِ» [صحيح البخاري (2554)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "خصص اليوم وقتًا هادئًا مع أبنائك، وعلّمهم شيئًا من دينهم برفق.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_raqib",
+   "name_rahim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "66:6",
+    "citation": "سورة التحريم، الآية 6",
+    "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ قُوٓا۟ أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًۭا وَقُودُهَا ٱلنَّاسُ وَٱلْحِجَارَةُ عَلَيْهَا مَلَٰٓئِكَةٌ غِلَاظٌۭ شِدَادٌۭ لَّا يَعْصُونَ ٱللَّهَ مَآ أَمَرَهُمْ وَيَفْعَلُونَ مَا يُؤْمَرُونَ ﴿6﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/66/6",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 2554,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (2554)",
+    "text": "كُلُّكُمْ رَاعٍ فَمَسْئُولٌ عَنْ رَعِيَّتِهِ",
+    "url": "https://sunnah.com/bukhari:2554",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5819",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      2554
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5819"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "family"
+  ]
+ },
+ {
+  "id": "int_daily_family_needs",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "قضاء حاجات الأسرة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "انوِ بقضاء حاجات بيتك القيام بالمسؤولية؛ وقد كان النبي ﷺ في مهنة أهله.",
+  "notification_expanded": "انوِ بقضاء حاجات بيتك القيام بالمسؤولية؛ وقد كان النبي ﷺ في مهنة أهله.\nخدمة البيت من هدي النبي ﷺ.",
+  "full_post": "سُئلت عائشة رضي الله عنها: ما كان النبي ﷺ يصنع في بيته؟ فقالت:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ ـ تَعْنِي خِدْمَةَ أَهْلِهِ ـ فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ» [صحيح البخاري (676)، صحيح]\n\nفمعاونة الأهل في البيت من الاقتداء بالنبي ﷺ، ومن حسن العشرة.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "ساعد اليوم في عمل منزلي لم تعتد المساعدة فيه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 676,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (676)",
+    "text": "كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ ـ تَعْنِي خِدْمَةَ أَهْلِهِ ـ فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ",
+    "url": "https://sunnah.com/bukhari:676",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "6220",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      676
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/6220"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "family"
+  ]
+ },
+ {
+  "id": "int_daily_spending",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "النفقة على الأهل",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "ما تنفقه على أهلك تحتسبه صدقة؛ فأعظم الدنانير أجرًا ما أنفقته على أهلك.",
+  "notification_expanded": "ما تنفقه على أهلك تحتسبه صدقة؛ فأعظم الدنانير أجرًا ما أنفقته على أهلك.\nاحتسب نفقة بيتك.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «دِينَارٌ أَنْفَقْتَهُ فِي سَبِيلِ اللَّهِ وَدِينَارٌ أَنْفَقْتَهُ فِي رَقَبَةٍ وَدِينَارٌ تَصَدَّقْتَ بِهِ عَلَى مِسْكِينٍ وَدِينَارٌ أَنْفَقْتَهُ عَلَى أَهْلِكَ أَعْظَمُهَا أَجْرًا الَّذِي أَنْفَقْتَهُ عَلَى أَهْلِكَ» [صحيح مسلم (995)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "احتسب اليوم مشتريات البيت صدقةً على أهلك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 995,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (995)",
+    "text": "دِينَارٌ أَنْفَقْتَهُ فِي سَبِيلِ اللَّهِ وَدِينَارٌ أَنْفَقْتَهُ فِي رَقَبَةٍ وَدِينَارٌ تَصَدَّقْتَ بِهِ عَلَى مِسْكِينٍ وَدِينَارٌ أَنْفَقْتَهُ عَلَى أَهْلِكَ أَعْظَمُهَا أَجْرًا الَّذِي أَنْفَقْتَهُ عَلَى أَهْلِكَ",
+    "url": "https://sunnah.com/muslim:995",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5813",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      995
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5813"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "family",
+   "income"
+  ]
+ },
+ {
+  "id": "int_daily_travel",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية السفر",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "اجعل سفرك في طاعة أو مباح بنية صالحة؛ وإذا منعك سفر أو مرض عن عادة صالحة كُتبت لك.",
+  "notification_expanded": "اجعل سفرك في طاعة أو مباح بنية صالحة؛ وإذا منعك سفر أو مرض عن عادة صالحة كُتبت لك.\nفضل الله لا ينقطع عنك في سفرك.",
+  "full_post": "عن أبي موسى الأشعري رضي الله عنه، قال رسول الله ﷺ: «إِذَا مَرِضَ الْعَبْدُ أَوْ سَافَرَ، كُتِبَ لَهُ مِثْلُ مَا كَانَ يَعْمَلُ مُقِيمًا صَحِيحًا» [صحيح البخاري (2996)، صحيح]\n\nفمن كان له ورد أو عمل صالح يحافظ عليه، ثم حال بينه وبينه سفر أو مرض، كُتب له أجره كما كان يعمله.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "حافظ في سفرك القادم على ما تستطيع من وردك، واطمئن لفضل الله فيما عجزت عنه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 2996,
+    "narrator": "أبي موسى الأشعري",
+    "citation": "صحيح البخاري (2996)",
+    "text": "إِذَا مَرِضَ الْعَبْدُ أَوْ سَافَرَ، كُتِبَ لَهُ مِثْلُ مَا كَانَ يَعْمَلُ مُقِيمًا صَحِيحًا",
+    "url": "https://sunnah.com/bukhari:2996",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3553",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      2996
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3553"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "travel"
+  ]
+ },
+ {
+  "id": "int_daily_cleanliness",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "النظافة والطهارة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "نظّف بيتك وبدنك بنية الطهارة التي يحبها الله؛ فالطهور شطر الإيمان.",
+  "notification_expanded": "نظّف بيتك وبدنك بنية الطهارة التي يحبها الله؛ فالطهور شطر الإيمان.\nالنظافة من الإيمان.",
+  "full_post": "عن أبي مالك الأشعري رضي الله عنه، قال رسول الله ﷺ: «الطُّهُورُ شَطْرُ الإِيمَانِ» [صحيح مسلم (223)، صحيح]\n\nفالعناية بالنظافة في البدن والثياب والمكان داخلة في معنى الطهارة التي يحبها الله.\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "رتّب اليوم مكان صلاتك ونظّفه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_quddus"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 223,
+    "narrator": "أبي مالك الأشعري",
+    "citation": "صحيح مسلم (223)",
+    "text": "الطُّهُورُ شَطْرُ الإِيمَانِ",
+    "url": "https://sunnah.com/muslim:223",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "65004",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      223
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65004"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_skill",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "تعلّم مهارة نافعة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "تعلّم مهارة تنفعك بنية الاستعانة بها على الخير؛ احرص على ما ينفعك واستعن بالله.",
+  "notification_expanded": "تعلّم مهارة تنفعك بنية الاستعانة بها على الخير؛ احرص على ما ينفعك واستعن بالله.\nولا تعجز.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «احْرِصْ عَلَى مَا يَنْفَعُكَ وَاسْتَعِنْ بِاللَّهِ وَلاَ تَعْجِزْ» [صحيح مسلم (2664)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "ابدأ اليوم بخطوة صغيرة في مهارة نافعة أجّلتها.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim",
+   "name_nasir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "study",
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2664,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2664)",
+    "text": "احْرِصْ عَلَى مَا يَنْفَعُكَ وَاسْتَعِنْ بِاللَّهِ وَلاَ تَعْجِزْ",
+    "url": "https://sunnah.com/muslim:2664",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5493",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2664
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5493"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "study"
+  ]
+ },
+ {
+  "id": "int_daily_time",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "استثمار الوقت",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "نعمتان مغبون فيهما كثير من الناس: الصحة والفراغ؛ فاغتنم وقتك فيما ينفعك.",
+  "notification_expanded": "نعمتان مغبون فيهما كثير من الناس: الصحة والفراغ؛ فاغتنم وقتك فيما ينفعك.\nساعة فراغ اليوم فرصة.",
+  "full_post": "عن عبد الله بن عباس رضي الله عنه، قال رسول الله ﷺ: «نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ، الصِّحَّةُ وَالْفَرَاغُ» [صحيح البخاري (6412)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "خطط لساعة الفراغ القادمة: علم أو ذكر أو صلة رحم.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 6412,
+    "narrator": "عبد الله بن عباس",
+    "citation": "صحيح البخاري (6412)",
+    "text": "نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ، الصِّحَّةُ وَالْفَرَاغُ",
+    "url": "https://sunnah.com/bukhari:6412",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5449",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      6412
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5449"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_smile",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "الابتسامة والكلمة الطيبة",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "لا تحقرن من المعروف شيئًا، ولو أن تلقى أخاك بوجه طلق.",
+  "notification_expanded": "لا تحقرن من المعروف شيئًا، ولو أن تلقى أخاك بوجه طلق.\nابتسامتك معروف.",
+  "full_post": "عن أبي ذر رضي الله عنه، قال رسول الله ﷺ: «لاَ تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ» [صحيح مسلم (2626)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "ابتسم اليوم في وجه من تلقاه، واقصد بها إدخال السرور عليه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2626,
+    "narrator": "أبي ذر",
+    "citation": "صحيح مسلم (2626)",
+    "text": "لاَ تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ",
+    "url": "https://sunnah.com/muslim:2626",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5348",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2626
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5348"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_mercy",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "الرحمة بالخلق",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "من لا يَرحم لا يُرحم؛ فارحم من حولك تنل رحمة الله.",
+  "notification_expanded": "من لا يَرحم لا يُرحم؛ فارحم من حولك تنل رحمة الله.\nالرحمة نية وعمل.",
+  "full_post": "عن جرير بن عبد الله رضي الله عنه، قال رسول الله ﷺ: «مَنْ لاَ يَرْحَمُ» [صحيح البخاري (6013)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "عامل اليوم طفلًا أو كبيرًا أو حيوانًا برحمة.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_rahman",
+   "name_rahim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 6013,
+    "narrator": "جرير بن عبد الله",
+    "citation": "صحيح البخاري (6013)",
+    "text": "مَنْ لاَ يَرْحَمُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/65991",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65991",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      5997,
+      2318
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65991"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "family",
+   "daily"
+  ]
+ },
+ {
+  "id": "int_daily_tongue",
+  "language": "ar",
+  "category": "daily_intentions",
+  "content_type": "suggested_intention",
+  "title": "حفظ اللسان",
+  "notification_title": "حوّل عادتك إلى عبادة",
+  "notification_short": "انوِ أن تقول خيرًا أو تصمت؛ فهذا من علامات الإيمان بالله واليوم الآخر.",
+  "notification_expanded": "انوِ أن تقول خيرًا أو تصمت؛ فهذا من علامات الإيمان بالله واليوم الآخر.\nكلمتك محسوبة.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ» [صحيح البخاري (6018)، صحيح]\n\nالنية محلها القلب؛ استحضر المعنى ولا يلزمك أن تتلفظ به.",
+  "practical_action": "توقف اليوم قبل كل كلمة جارحة، واستبدلها بخير أو صمت.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_sami",
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 6018,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (6018)",
+    "text": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+    "url": "https://sunnah.com/bukhari:6018",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5437",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      6018
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5437"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "daily"
+  ]
+ }
+]

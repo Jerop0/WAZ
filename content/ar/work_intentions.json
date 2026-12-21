@@ -1,0 +1,1023 @@
+[
+ {
+  "id": "int_work_halal",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "طلب الرزق الحلال",
+  "notification_title": "جدد نيتك قبل العمل",
+  "notification_short": "انوِ بعملك طلب الرزق الحلال؛ فخير ما أكل الإنسان ما كان من عمل يده.",
+  "notification_expanded": "انوِ بعملك طلب الرزق الحلال؛ فخير ما أكل الإنسان ما كان من عمل يده.\nوتذكّر أن الله هو الرزاق.",
+  "full_post": "عن المقدام بن معدي كرب رضي الله عنه، قال رسول الله ﷺ: «مَا أَكَلَ أَحَدٌ طَعَامًا قَطُّ خَيْرًا مِنْ أَنْ يَأْكُلَ مِنْ عَمَلِ يَدِهِ» [صحيح البخاري (2072)، صحيح]\n\nفالعمل لكسب الحلال عبادة إذا صحّت النية، والله هو الرزاق الذي يسوق الرزق بأسبابه.\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "تجنب اليوم أي كسب فيه شبهة، ولو كان صغيرًا.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq"
+  ],
+  "related_posts": [
+   "anp_razzaq_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 2072,
+    "narrator": "المقدام بن معدي كرب",
+    "citation": "صحيح البخاري (2072)",
+    "text": "مَا أَكَلَ أَحَدٌ طَعَامًا قَطُّ خَيْرًا مِنْ أَنْ يَأْكُلَ مِنْ عَمَلِ يَدِهِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3752",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3752",
+     "grade": "صحيحان",
+     "attribution": "حديث أبي هريرة رضي الله عنه: رواه البخاري.\nحديث المقداد رضي الله عنه: رواه البخاري",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3752"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_family",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "الإنفاق على الأهل",
+  "notification_title": "اجعل عملك عبادة",
+  "notification_short": "انوِ بعملك الإنفاق على أهلك؛ فنفقتك عليهم صدقة إذا احتسبتها.",
+  "notification_expanded": "انوِ بعملك الإنفاق على أهلك؛ فنفقتك عليهم صدقة إذا احتسبتها.\nحتى اللقمة تضعها في فم أهلك.",
+  "full_post": "عن أبي مسعود الأنصاري رضي الله عنه، قال رسول الله ﷺ: «إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ» [صحيح البخاري (55)، صحيح]\n\nعن سعد بن أبي وقاص رضي الله عنه، قال رسول الله ﷺ: «إِنَّكَ لَنْ تُنْفِقَ نَفَقَةً تَبْتَغِي بِهَا وَجْهَ اللَّهِ إِلَّا أُجِرْتَ عَلَيْهَا حَتَّى مَا تَجْعَلُ فِي فَمِ امْرَأَتِكَ» [صحيح البخاري (56)، صحيح]\n\nفالاحتساب — أي قصد وجه الله — يحوّل النفقة اليومية إلى صدقة.\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "احتسب اليوم أول مبلغ تنفقه على بيتك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_karim"
+  ],
+  "related_posts": [
+   "anp_razzaq_life",
+   "anp_karim_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 55,
+    "narrator": "أبي مسعود الأنصاري",
+    "citation": "صحيح البخاري (55)",
+    "text": "إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ",
+    "url": "https://sunnah.com/bukhari:55",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "6460",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      55
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/6460"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 56,
+    "narrator": "سعد بن أبي وقاص",
+    "citation": "صحيح البخاري (56)",
+    "text": "إِنَّكَ لَنْ تُنْفِقَ نَفَقَةً تَبْتَغِي بِهَا وَجْهَ اللَّهِ إِلَّا أُجِرْتَ عَلَيْهَا حَتَّى مَا تَجْعَلُ فِي فَمِ امْرَأَتِكَ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/5885",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5885",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5885"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_no_asking",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "الاستغناء عن سؤال الناس",
+  "notification_title": "قبل أن تبدأ يومك",
+  "notification_short": "انوِ بعملك أن تستغني عن سؤال الناس؛ فاليد العليا خير من اليد السفلى.",
+  "notification_expanded": "انوِ بعملك أن تستغني عن سؤال الناس؛ فاليد العليا خير من اليد السفلى.\nالعمل الشريف خير من مدّ اليد.",
+  "full_post": "عن الزبير بن العوام رضي الله عنه، قال رسول الله ﷺ: «لأَنْ يَأْخُذَ أَحَدُكُمْ حَبْلَهُ فَيَأْتِيَ بِحُزْمَةِ الْحَطَبِ عَلَى ظَهْرِهِ فَيَبِيعَهَا فَيَكُفَّ اللَّهُ بِهَا وَجْهَهُ، خَيْرٌ لَهُ مِنْ أَنْ يَسْأَلَ النَّاسَ أَعْطَوْهُ أَوْ مَنَعُوهُ» [صحيح البخاري (1471)، صحيح]\n\nعن حكيم بن حزام رضي الله عنه، قال رسول الله ﷺ: «الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى» [صحيح البخاري (1427)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "إن كان لك عمل مؤجل يغنيك، فابدأ فيه اليوم.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_aziz"
+  ],
+  "related_posts": [
+   "anp_razzaq_life",
+   "anp_aziz_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1471,
+    "narrator": "الزبير بن العوام",
+    "citation": "صحيح البخاري (1471)",
+    "text": "لأَنْ يَأْخُذَ أَحَدُكُمْ حَبْلَهُ فَيَأْتِيَ بِحُزْمَةِ الْحَطَبِ عَلَى ظَهْرِهِ فَيَبِيعَهَا فَيَكُفَّ اللَّهُ بِهَا وَجْهَهُ، خَيْرٌ لَهُ مِنْ أَنْ يَسْأَلَ النَّاسَ أَعْطَوْهُ أَوْ مَنَعُوهُ",
+    "url": "https://sunnah.com/bukhari:1471",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3785",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      1471
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3785"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1427,
+    "narrator": "حكيم بن حزام",
+    "citation": "صحيح البخاري (1427)",
+    "text": "الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3599",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3599",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      1429
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3599"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_benefit",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "نفع الناس",
+  "notification_title": "اجعل عملك عبادة",
+  "notification_short": "استحضر نية نفع الناس بعملك؛ فالله في عون العبد ما كان العبد في عون أخيه.",
+  "notification_expanded": "استحضر نية نفع الناس بعملك؛ فالله في عون العبد ما كان العبد في عون أخيه.\nكل خدمة تؤديها بإتقان عونٌ لغيرك.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ» [صحيح مسلم (2699)، صحيح]\n\nفالطبيب والمعلم والعامل والموظف، كلٌّ يستطيع أن ينوي بعمله نفع الناس وقضاء حوائجهم.\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "اقضِ اليوم حاجة لزميل أو عميل بطيب نفس.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_latif"
+  ],
+  "related_posts": [
+   "anp_karim_life",
+   "anp_latif_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2699,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2699)",
+    "text": "وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ",
+    "url": "https://sunnah.com/muslim:2699",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "4801",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2699
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4801"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_amanah",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "أداء الأمانة",
+  "notification_title": "الأمانة في عملك",
+  "notification_short": "انوِ بعملك أداء الأمانة؛ فالله يأمرك أن تؤدي الأمانات إلى أهلها.",
+  "notification_expanded": "انوِ بعملك أداء الأمانة؛ فالله يأمرك أن تؤدي الأمانات إلى أهلها.\nالوقت والمال والمعلومة في عملك أمانات.",
+  "full_post": "﴿۞ إِنَّ ٱللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا۟ ٱلْأَمَٰنَٰتِ إِلَىٰٓ أَهْلِهَا وَإِذَا حَكَمْتُم بَيْنَ ٱلنَّاسِ أَن تَحْكُمُوا۟ بِٱلْعَدْلِ ۚ إِنَّ ٱللَّهَ نِعِمَّا يَعِظُكُم بِهِۦٓ ۗ إِنَّ ٱللَّهَ كَانَ سَمِيعًۢا بَصِيرًۭا ﴿58﴾﴾ [سورة النساء، الآية 58]\n\nعن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «كُلُّكُمْ رَاعٍ فَمَسْئُولٌ عَنْ رَعِيَّتِهِ» [صحيح البخاري (2554)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "أدِّ ساعات عملك كاملة اليوم دون تضييع.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_raqib",
+   "name_alim"
+  ],
+  "related_posts": [
+   "anp_raqib_life",
+   "anp_alim_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:58",
+    "citation": "سورة النساء، الآية 58",
+    "text": "۞ إِنَّ ٱللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا۟ ٱلْأَمَٰنَٰتِ إِلَىٰٓ أَهْلِهَا وَإِذَا حَكَمْتُم بَيْنَ ٱلنَّاسِ أَن تَحْكُمُوا۟ بِٱلْعَدْلِ ۚ إِنَّ ٱللَّهَ نِعِمَّا يَعِظُكُم بِهِۦٓ ۗ إِنَّ ٱللَّهَ كَانَ سَمِيعًۢا بَصِيرًۭا ﴿58﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/58",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 2554,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (2554)",
+    "text": "كُلُّكُمْ رَاعٍ فَمَسْئُولٌ عَنْ رَعِيَّتِهِ",
+    "url": "https://sunnah.com/bukhari:2554",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5819",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      2554
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5819"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_ihsan",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "الإحسان والإتقان",
+  "notification_title": "أتقن ما تقوم به",
+  "notification_short": "انوِ أن تحسن عملك وتتقنه؛ فإن الله كتب الإحسان على كل شيء.",
+  "notification_expanded": "انوِ أن تحسن عملك وتتقنه؛ فإن الله كتب الإحسان على كل شيء.\nالإتقان عبادة لا تحتاج إلى شهود.",
+  "full_post": "عن شداد بن أوس رضي الله عنه، قال رسول الله ﷺ: «إِنَّ اللَّهَ كَتَبَ الإِحْسَانَ عَلَى كُلِّ شَىْءٍ» [صحيح مسلم (1955)، صحيح]\n\nفالإحسان مطلوب في كل عمل، صغيرًا كان أو كبيرًا، ولو لم يراجعه أحد.\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "أتقن اليوم مهمة لن يراجعها أحد.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_raqib",
+   "name_basir"
+  ],
+  "related_posts": [
+   "anp_raqib_life",
+   "anp_basir_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 1955,
+    "narrator": "شداد بن أوس",
+    "citation": "صحيح مسلم (1955)",
+    "text": "إِنَّ اللَّهَ كَتَبَ الإِحْسَانَ عَلَى كُلِّ شَىْءٍ",
+    "url": "https://sunnah.com/muslim:1955",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "4319",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      1955
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4319"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_honesty",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "الصدق في البيع والتعامل",
+  "notification_title": "الصدق في عملك",
+  "notification_short": "انوِ الصدق في تعاملك؛ فإن صدق البيّعان وبيّنا بورك لهما.",
+  "notification_expanded": "انوِ الصدق في تعاملك؛ فإن صدق البيّعان وبيّنا بورك لهما.\nوالكتمان والكذب يمحقان البركة.",
+  "full_post": "عن حكيم بن حزام رضي الله عنه، قال رسول الله ﷺ: «الْبَيِّعَانِ بِالْخِيَارِ مَا لَمْ يَتَفَرَّقَا ـ أَوْ قَالَ حَتَّى يَتَفَرَّقَا ـ فَإِنْ صَدَقَا وَبَيَّنَا بُورِكَ لَهُمَا فِي بَيْعِهِمَا، وَإِنْ كَتَمَا وَكَذَبَا مُحِقَتْ بَرَكَةُ بَيْعِهِمَا» [صحيح البخاري (2079)، صحيح]\n\nوهذا أصل في كل معاملة: البيع والشراء والعقود والتقارير.\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "بيّن اليوم عيبًا أو تفصيلًا قد يخفى على من تتعامل معه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_raqib"
+  ],
+  "related_posts": [
+   "anp_razzaq_life",
+   "anp_raqib_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 2079,
+    "narrator": "حكيم بن حزام",
+    "citation": "صحيح البخاري (2079)",
+    "text": "الْبَيِّعَانِ بِالْخِيَارِ مَا لَمْ يَتَفَرَّقَا ـ أَوْ قَالَ حَتَّى يَتَفَرَّقَا ـ فَإِنْ صَدَقَا وَبَيَّنَا بُورِكَ لَهُمَا فِي بَيْعِهِمَا، وَإِنْ كَتَمَا وَكَذَبَا مُحِقَتْ بَرَكَةُ بَيْعِهِمَا",
+    "url": "https://sunnah.com/bukhari:2079",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "66126",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      2079,
+      1532
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/66126"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_charity",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "الصدقة من الكسب الطيب",
+  "notification_title": "من كسبك الطيب",
+  "notification_short": "انوِ أن يكون لك من كسبك الحلال صدقة؛ فالله لا يقبل إلا الطيب.",
+  "notification_expanded": "انوِ أن يكون لك من كسبك الحلال صدقة؛ فالله لا يقبل إلا الطيب.\nولو بعدل تمرة.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «مَنْ تَصَدَّقَ بِعَدْلِ تَمْرَةٍ مِنْ كَسْبٍ طَيِّبٍ ـ وَلاَ يَقْبَلُ اللَّهُ إِلاَّ الطَّيِّبَ ـ وَإِنَّ اللَّهَ يَتَقَبَّلُهَا بِيَمِينِهِ، ثُمَّ يُرَبِّيهَا لِصَاحِبِهِ كَمَا يُرَبِّي أَحَدُكُمْ فَلُوَّهُ حَتَّى تَكُونَ مِثْلَ الْجَبَلِ» [صحيح البخاري (1410)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "خصص اليوم جزءًا صغيرًا من دخلك للصدقة.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_wahhab",
+   "name_shakur"
+  ],
+  "related_posts": [
+   "anp_wahhab_life",
+   "anp_shakur_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1410,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (1410)",
+    "text": "مَنْ تَصَدَّقَ بِعَدْلِ تَمْرَةٍ مِنْ كَسْبٍ طَيِّبٍ ـ وَلاَ يَقْبَلُ اللَّهُ إِلاَّ الطَّيِّبَ ـ وَإِنَّ اللَّهَ يَتَقَبَّلُهَا بِيَمِينِهِ، ثُمَّ يُرَبِّيهَا لِصَاحِبِهِ كَمَا يُرَبِّي أَحَدُكُمْ فَلُوَّهُ حَتَّى تَكُونَ مِثْلَ الْجَبَلِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/5862",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5862",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5862"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_rights",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "الوفاء بالحقوق والالتزامات",
+  "notification_title": "أدِّ الحقوق",
+  "notification_short": "انوِ بعملك أن تفي بحقوق الناس عليك: أجرهم ووعدك لهم وما التزمت به.",
+  "notification_expanded": "انوِ بعملك أن تفي بحقوق الناس عليك: أجرهم ووعدك لهم وما التزمت به.\nالمسلم من سلم المسلمون من لسانه ويده.",
+  "full_post": "﴿يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ أَوْفُوا۟ بِٱلْعُقُودِ ۚ أُحِلَّتْ لَكُم بَهِيمَةُ ٱلْأَنْعَٰمِ إِلَّا مَا يُتْلَىٰ عَلَيْكُمْ غَيْرَ مُحِلِّى ٱلصَّيْدِ وَأَنتُمْ حُرُمٌ ۗ إِنَّ ٱللَّهَ يَحْكُمُ مَا يُرِيدُ ﴿1﴾﴾ [سورة المائدة، الآية 1]\n\nعن عبد الله بن عمرو رضي الله عنه، قال رسول الله ﷺ: «الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ» [صحيح البخاري (10)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "سدّد اليوم حقًا متأخرًا عليك، أو اعتذر لمن تأخرت عنه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_raqib"
+  ],
+  "related_posts": [
+   "anp_raqib_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "5:1",
+    "citation": "سورة المائدة، الآية 1",
+    "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ أَوْفُوا۟ بِٱلْعُقُودِ ۚ أُحِلَّتْ لَكُم بَهِيمَةُ ٱلْأَنْعَٰمِ إِلَّا مَا يُتْلَىٰ عَلَيْكُمْ غَيْرَ مُحِلِّى ٱلصَّيْدِ وَأَنتُمْ حُرُمٌ ۗ إِنَّ ٱللَّهَ يَحْكُمُ مَا يُرِيدُ ﴿1﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/5/1",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 10,
+    "narrator": "عبد الله بن عمرو",
+    "citation": "صحيح البخاري (10)",
+    "text": "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",
+    "url": "https://sunnah.com/bukhari:10",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "10101",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      10
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/10101"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_strength",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "العمل بقوة مع التوكل",
+  "notification_title": "قبل أن تبدأ يومك",
+  "notification_short": "احرص على ما ينفعك، واستعن بالله، ولا تعجز.",
+  "notification_expanded": "احرص على ما ينفعك، واستعن بالله، ولا تعجز.\nجدد نيتك في طلب الرزق الحلال، وتوكّل على الله مع الأخذ بالأسباب.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ وَفِي كُلٍّ خَيْرٌ احْرِصْ عَلَى مَا يَنْفَعُكَ وَاسْتَعِنْ بِاللَّهِ وَلاَ تَعْجِزْ» [صحيح مسلم (2664)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "ابدأ اليوم بأهم مهمة لديك قبل الانشغال بالرسائل.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_nasir",
+   "name_razzaq"
+  ],
+  "related_posts": [
+   "anp_nasir_life",
+   "anp_razzaq_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2664,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2664)",
+    "text": "الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ وَفِي كُلٍّ خَيْرٌ احْرِصْ عَلَى مَا يَنْفَعُكَ وَاسْتَعِنْ بِاللَّهِ وَلاَ تَعْجِزْ",
+    "url": "https://sunnah.com/muslim:2664",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "5493",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2664
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5493"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_ease",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "التيسير على الناس",
+  "notification_title": "يسّر ولا تعسّر",
+  "notification_short": "انوِ في عملك التيسير على الناس؛ فقد أمر النبي ﷺ: يسّروا ولا تعسّروا.",
+  "notification_expanded": "انوِ في عملك التيسير على الناس؛ فقد أمر النبي ﷺ: يسّروا ولا تعسّروا.\nاجعل خدمتك سهلة على من يحتاجها.",
+  "full_post": "عن أنس بن مالك رضي الله عنه، قال رسول الله ﷺ: «يَسِّرُوا وَلاَ تُعَسِّرُوا، وَبَشِّرُوا وَلاَ تُنَفِّرُوا» [صحيح البخاري (69)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "سهّل اليوم إجراءً على عميل أو مراجع بقدر ما تملك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_rahim",
+   "name_latif"
+  ],
+  "related_posts": [
+   "anp_rahim_life",
+   "anp_latif_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 69,
+    "narrator": "أنس بن مالك",
+    "citation": "صحيح البخاري (69)",
+    "text": "يَسِّرُوا وَلاَ تُعَسِّرُوا، وَبَشِّرُوا وَلاَ تُنَفِّرُوا",
+    "url": "https://sunnah.com/bukhari:69",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5866",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      69
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5866"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_colleagues",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "حسن التعامل مع الزملاء",
+  "notification_title": "مع زملائك",
+  "notification_short": "انوِ أن تحب لزملائك ما تحب لنفسك؛ فهذا من كمال الإيمان.",
+  "notification_expanded": "انوِ أن تحب لزملائك ما تحب لنفسك؛ فهذا من كمال الإيمان.\nكلمة طيبة وعون صادق.",
+  "full_post": "عن أنس بن مالك رضي الله عنه، قال رسول الله ﷺ: «لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ» [صحيح البخاري (13)، صحيح]\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ» [صحيح البخاري (6018)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "ساعد اليوم زميلًا دون أن يطلب.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [
+   "anp_wadud_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 13,
+    "narrator": "أنس بن مالك",
+    "citation": "صحيح البخاري (13)",
+    "text": "لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+    "url": "https://sunnah.com/bukhari:13",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4717",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      13
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4717"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 6018,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (6018)",
+    "text": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+    "url": "https://sunnah.com/bukhari:6018",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5437",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      6018
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5437"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_knowledge",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "طلب العلم النافع في العمل",
+  "notification_title": "تعلّم شيئًا نافعًا",
+  "notification_short": "انوِ أن تتعلم في عملك ما ينفعك وينفع الناس؛ فطلب العلم طريق إلى الجنة.",
+  "notification_expanded": "انوِ أن تتعلم في عملك ما ينفعك وينفع الناس؛ فطلب العلم طريق إلى الجنة.\nمهارة جديدة اليوم قد تكون بابًا لنفع كبير.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ» [صحيح مسلم (2699)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "خصص عشرين دقيقة اليوم لتعلم مهارة تفيدك في عملك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_alim",
+   "name_fattah"
+  ],
+  "related_posts": [
+   "anp_alim_life",
+   "anp_fattah_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work",
+   "study"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2699,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2699)",
+    "text": "وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
+    "url": "https://sunnah.com/muslim:2699",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "4801",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      2699
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4801"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_effort_reward",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "التعب في العمل لا يضيع",
+  "notification_title": "تعبك محسوب",
+  "notification_short": "تعبك في عملك لا يضيع عند الله؛ فما يصيب المسلم من نصب إلا كفّر الله به من خطاياه.",
+  "notification_expanded": "تعبك في عملك لا يضيع عند الله؛ فما يصيب المسلم من نصب إلا كفّر الله به من خطاياه.\nفاحتسب تعبك.",
+  "full_post": "عن أبي سعيد الخدري وأبي هريرة رضي الله عنه، قال رسول الله ﷺ: «مَا يُصِيبُ الْمُسْلِمَ مِنْ نَصَبٍ وَلاَ وَصَبٍ وَلاَ هَمٍّ وَلاَ حُزْنٍ وَلاَ أَذًى وَلاَ غَمٍّ حَتَّى الشَّوْكَةِ يُشَاكُهَا، إِلاَّ كَفَّرَ اللَّهُ بِهَا مِنْ خَطَايَاهُ» [صحيح البخاري (5641)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "إذا تعبت اليوم في عملك، فاحتسب تعبك عند الله ولا تشكُ.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_shakur",
+   "name_ghafur"
+  ],
+  "related_posts": [
+   "anp_shakur_life",
+   "anp_ghafur_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 5641,
+    "narrator": "أبي سعيد الخدري وأبي هريرة",
+    "citation": "صحيح البخاري (5641)",
+    "text": "مَا يُصِيبُ الْمُسْلِمَ مِنْ نَصَبٍ وَلاَ وَصَبٍ وَلاَ هَمٍّ وَلاَ حُزْنٍ وَلاَ أَذًى وَلاَ غَمٍّ حَتَّى الشَّوْكَةِ يُشَاكُهَا، إِلاَّ كَفَّرَ اللَّهُ بِهَا مِنْ خَطَايَاهُ",
+    "url": "https://sunnah.com/bukhari:5641",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3701",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      5641
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3701"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_lasting",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "عمل يبقى أثره",
+  "notification_title": "اترك أثرًا",
+  "notification_short": "انوِ أن يكون لك من عملك علمٌ يُنتفع به أو صدقة جارية؛ فهما مما يبقى بعدك.",
+  "notification_expanded": "انوِ أن يكون لك من عملك علمٌ يُنتفع به أو صدقة جارية؛ فهما مما يبقى بعدك.\nعمل اليوم قد يكون أجرًا لا ينقطع.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «إِذَا مَاتَ الإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلاَّ مِنْ ثَلاَثَةٍ إِلاَّ مِنْ صَدَقَةٍ جَارِيَةٍ أَوْ عِلْمٍ يُنْتَفَعُ بِهِ أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ» [صحيح مسلم (1631)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "علّم اليوم أحدًا شيئًا نافعًا تعرفه.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_shakur"
+  ],
+  "related_posts": [
+   "anp_shakur_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 1631,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (1631)",
+    "text": "إِذَا مَاتَ الإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلاَّ مِنْ ثَلاَثَةٍ إِلاَّ مِنْ صَدَقَةٍ جَارِيَةٍ أَوْ عِلْمٍ يُنْتَفَعُ بِهِ أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ",
+    "url": "https://sunnah.com/muslim:1631",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "65566",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      1631
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65566"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ },
+ {
+  "id": "int_work_balance",
+  "language": "ar",
+  "category": "work_intentions",
+  "content_type": "suggested_intention",
+  "title": "إعطاء كل ذي حق حقه",
+  "notification_title": "توازن يومك",
+  "notification_short": "عملك مهم، ولربك عليك حق ولنفسك عليك حق ولأهلك عليك حق؛ فأعطِ كل ذي حق حقه.",
+  "notification_expanded": "عملك مهم، ولربك عليك حق ولنفسك عليك حق ولأهلك عليك حق؛ فأعطِ كل ذي حق حقه.\nلا يأكل العمل صلاتك ولا أهلك.",
+  "full_post": "عن سلمان الفارسي رضي الله عنه، قال رسول الله ﷺ: «إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ» [صحيح البخاري (1968)، صحيح]\n\nالنية عمل قلب؛ يكفي أن تستحضر هذا المعنى وأنت تبدأ عملك.",
+  "practical_action": "حدد اليوم وقتًا تنتهي فيه من العمل لتعطي أهلك حقهم.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [
+   "anp_hakim_life"
+  ],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "work",
+   "daily"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1968,
+    "narrator": "سلمان الفارسي",
+    "citation": "صحيح البخاري (1968)",
+    "text": "إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/5801",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "5801",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/5801"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "contexts": [
+   "work"
+  ]
+ }
+]

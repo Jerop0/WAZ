@@ -85,10 +85,10 @@ def get(collection: str, number: int) -> list[dict]:
 
 
 def search(collection: str, phrase: str, limit: int = 10) -> list[dict]:
-    needle = normalize(phrase)
+    needle = _norm_map(phrase)[0].strip()
     hits = []
     for h in edition(f"ara-{collection}"):
-        if needle in normalize(h["text"]):
+        if needle in _norm_map(h["text"])[0]:
             hits.append({"number": _ref_number(collection, h), "arabicnumber": h.get("arabicnumber"),
                          "text": h["text"][:400]})
             if len(hits) >= limit:
