@@ -1,0 +1,870 @@
+[
+ {
+  "id": "tpl_fajr_editorial",
+  "occasion": "prayer_at",
+  "prayers": [
+   "fajr"
+  ],
+  "kind": "editorial",
+  "title": "حان وقت صلاة الفجر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "fixed": "int_prayer_fajr",
+    "field": "short"
+   },
+   "preparation": {
+    "fixed": "pp_002_leave_busy",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_razzaq",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "fixed": "pm_009_takbir",
+    "field": "short"
+   }
+  },
+  "weight": 3,
+  "note": "تركيبة تحريرية ثابتة على نمط أمثلة المالك؛ لها الأولوية في أول ظهور",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_fajr_rotating",
+  "occasion": "prayer_at",
+  "prayers": [
+   "fajr"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة الفجر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "pool": "pool_prayer_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
+   }
+  },
+  "weight": 2,
+  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_fajr_specific",
+  "occasion": "prayer_at",
+  "prayers": [
+   "fajr"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة الفجر",
+  "body": "{special}",
+  "expanded": "{special}\n{name}",
+  "slots": {
+   "special": {
+    "pool": "pool_fajr_specific",
+    "field": "short"
+   },
+   "name": {
+    "linked": "special",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_dhuhr_editorial",
+  "occasion": "prayer_at",
+  "prayers": [
+   "dhuhr"
+  ],
+  "kind": "editorial",
+  "title": "حان وقت صلاة الظهر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "fixed": "int_prayer_near",
+    "field": "short"
+   },
+   "preparation": {
+    "fixed": "pp_004_not_movements",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_hakim",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "fixed": "pm_017_ihdina",
+    "field": "short"
+   }
+  },
+  "weight": 3,
+  "note": "تركيبة تحريرية ثابتة على نمط أمثلة المالك؛ لها الأولوية في أول ظهور",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_dhuhr_rotating",
+  "occasion": "prayer_at",
+  "prayers": [
+   "dhuhr"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة الظهر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "pool": "pool_prayer_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
+   }
+  },
+  "weight": 2,
+  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_dhuhr_specific",
+  "occasion": "prayer_at",
+  "prayers": [
+   "dhuhr"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة الظهر",
+  "body": "{special}",
+  "expanded": "{special}\n{name}",
+  "slots": {
+   "special": {
+    "pool": "pool_dhuhr_specific",
+    "field": "short"
+   },
+   "name": {
+    "linked": "special",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_asr_editorial",
+  "occasion": "prayer_at",
+  "prayers": [
+   "asr"
+  ],
+  "kind": "editorial",
+  "title": "حان وقت صلاة العصر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "fixed": "int_prayer_asr",
+    "field": "short"
+   },
+   "preparation": {
+    "fixed": "pp_009_phone",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_sami",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "fixed": "pm_023_sujud_dua",
+    "field": "short"
+   }
+  },
+  "weight": 3,
+  "note": "تركيبة تحريرية ثابتة على نمط أمثلة المالك؛ لها الأولوية في أول ظهور",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_asr_rotating",
+  "occasion": "prayer_at",
+  "prayers": [
+   "asr"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة العصر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "pool": "pool_prayer_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
+   }
+  },
+  "weight": 2,
+  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_asr_specific",
+  "occasion": "prayer_at",
+  "prayers": [
+   "asr"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة العصر",
+  "body": "{special}",
+  "expanded": "{special}\n{name}",
+  "slots": {
+   "special": {
+    "pool": "pool_asr_specific",
+    "field": "short"
+   },
+   "name": {
+    "linked": "special",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_maghrib_editorial",
+  "occasion": "prayer_at",
+  "prayers": [
+   "maghrib"
+  ],
+  "kind": "editorial",
+  "title": "حان وقت صلاة المغرب",
+  "body": "{intention}",
+  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "fixed": "int_prayer_shukr",
+    "field": "short"
+   },
+   "preparation": {
+    "fixed": "pp_013_rest_heart",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_shakur",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "fixed": "pm_023_sujud_dua",
+    "field": "short"
+   }
+  },
+  "weight": 3,
+  "note": "تركيبة تحريرية ثابتة على نمط أمثلة المالك؛ لها الأولوية في أول ظهور",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_maghrib_rotating",
+  "occasion": "prayer_at",
+  "prayers": [
+   "maghrib"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة المغرب",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "pool": "pool_prayer_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
+   }
+  },
+  "weight": 2,
+  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_maghrib_specific",
+  "occasion": "prayer_at",
+  "prayers": [
+   "maghrib"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة المغرب",
+  "body": "{special}",
+  "expanded": "{special}\n{name}",
+  "slots": {
+   "special": {
+    "pool": "pool_maghrib_specific",
+    "field": "short"
+   },
+   "name": {
+    "linked": "special",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_isha_editorial",
+  "occasion": "prayer_at",
+  "prayers": [
+   "isha"
+  ],
+  "kind": "editorial",
+  "title": "حان وقت صلاة العشاء",
+  "body": "{intention}",
+  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "fixed": "int_prayer_kaffara",
+    "field": "short"
+   },
+   "preparation": {
+    "fixed": "pp_003_wudu_calm",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_ghafur",
+    "field": "short"
+   },
+   "meaning": {
+    "fixed": "pm_029_after_istighfar",
+    "field": "short"
+   }
+  },
+  "weight": 3,
+  "note": "تركيبة تحريرية ثابتة على نمط أمثلة المالك؛ لها الأولوية في أول ظهور",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_isha_rotating",
+  "occasion": "prayer_at",
+  "prayers": [
+   "isha"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة العشاء",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{meaning}",
+  "slots": {
+   "intention": {
+    "pool": "pool_prayer_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
+   }
+  },
+  "weight": 2,
+  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_isha_specific",
+  "occasion": "prayer_at",
+  "prayers": [
+   "isha"
+  ],
+  "kind": "rotating",
+  "title": "حان وقت صلاة العشاء",
+  "body": "{special}",
+  "expanded": "{special}\n{name}",
+  "slots": {
+   "special": {
+    "pool": "pool_isha_specific",
+    "field": "short"
+   },
+   "name": {
+    "linked": "special",
+    "via": "related_allah_names",
+    "field": "name_prayer"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_before_prayer",
+  "occasion": "prayer_before",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "تهيأ لصلاة {prayer}",
+  "body": "{preparation}",
+  "expanded": "{preparation}\n{meaning}",
+  "slots": {
+   "preparation": {
+    "pool": "pool_prayer_preparation",
+    "field": "short"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "{prayer} و{minutes_phrase} يملؤهما التطبيق",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_before_prayer_minutes",
+  "occasion": "prayer_before",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "بعد {minutes_phrase} صلاة {prayer}",
+  "body": "{preparation}",
+  "expanded": "{preparation}\n{action}",
+  "slots": {
+   "preparation": {
+    "pool": "pool_prayer_preparation",
+    "field": "short"
+   },
+   "action": {
+    "linked": "preparation",
+    "via": "self",
+    "field": "action"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_after_prayer",
+  "occasion": "prayer_after",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "بعد صلاة {prayer}",
+  "body": "{dhikr}",
+  "expanded": "{dhikr}\n{benefit}",
+  "slots": {
+   "dhikr": {
+    "pool": "pool_after_prayer",
+    "field": "short"
+   },
+   "benefit": {
+    "pool": "pool_prayer_benefits",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_rawatib",
+  "occasion": "prayer_after",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "السنن الرواتب",
+  "body": "{sunnah}",
+  "expanded": "{sunnah}\n{action}",
+  "slots": {
+   "sunnah": {
+    "pool": "pool_rawatib",
+    "field": "short"
+   },
+   "action": {
+    "linked": "sunnah",
+    "via": "self",
+    "field": "action"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_sunrise",
+  "occasion": "sunrise",
+  "prayers": [],
+  "kind": "editorial",
+  "title": "وقت الشروق",
+  "body": "{line}",
+  "expanded": "{line}\n{action}",
+  "slots": {
+   "line": {
+    "fixed": "sd_001_sunrise_not_duha",
+    "field": "short"
+   },
+   "action": {
+    "fixed": "sd_002_after_fajr_sitting",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_duha",
+  "occasion": "duha",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "حان وقت صلاة الضحى",
+  "body": "{duha}",
+  "expanded": "{duha}\n{name}",
+  "slots": {
+   "duha": {
+    "pool": "pool_duha",
+    "field": "short"
+   },
+   "name": {
+    "linked": "duha",
+    "via": "related_allah_names",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_night",
+  "occasion": "night",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "وقت قيام الليل",
+  "body": "{night}",
+  "expanded": "{night}\n{name}",
+  "slots": {
+   "night": {
+    "pool": "pool_night",
+    "field": "short"
+   },
+   "name": {
+    "linked": "night",
+    "via": "related_allah_names",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_last_third",
+  "occasion": "last_third",
+  "prayers": [],
+  "kind": "editorial",
+  "title": "الثلث الأخير من الليل",
+  "body": "{line}",
+  "expanded": "{line}\n{name}",
+  "slots": {
+   "line": {
+    "fixed": "np_002_descent",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_mujib",
+    "field": "name_prayer"
+   }
+  },
+  "weight": 3,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_last_third_rotating",
+  "occasion": "last_third",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "الثلث الأخير من الليل",
+  "body": "{line}",
+  "expanded": "{line}\n{name}",
+  "slots": {
+   "line": {
+    "pool": "pool_last_third",
+    "field": "short"
+   },
+   "name": {
+    "linked": "line",
+    "via": "related_allah_names",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_witr",
+  "occasion": "witr",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "صلاة الوتر",
+  "body": "{witr}",
+  "expanded": "{witr}\n{action}",
+  "slots": {
+   "witr": {
+    "pool": "pool_witr",
+    "field": "short"
+   },
+   "action": {
+    "linked": "witr",
+    "via": "self",
+    "field": "action"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_sleep",
+  "occasion": "sleep",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "قبل النوم",
+  "body": "{dhikr}",
+  "expanded": "{dhikr}\n{intention}",
+  "slots": {
+   "dhikr": {
+    "pool": "pool_sleep",
+    "field": "short"
+   },
+   "intention": {
+    "fixed": "int_daily_sleep",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_wake",
+  "occasion": "wake",
+  "prayers": [],
+  "kind": "editorial",
+  "title": "صباح الخير بذكر الله",
+  "body": "{dhikr}",
+  "expanded": "{dhikr}\n{intention}",
+  "slots": {
+   "dhikr": {
+    "fixed": "sl_003_wake",
+    "field": "short"
+   },
+   "intention": {
+    "fixed": "name_hayy",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_morning",
+  "occasion": "adhkar_morning",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "أذكار الصباح",
+  "body": "{dhikr}",
+  "expanded": "{dhikr}",
+  "slots": {
+   "dhikr": {
+    "pool": "pool_morning",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_evening",
+  "occasion": "adhkar_evening",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "أذكار المساء",
+  "body": "{dhikr}",
+  "expanded": "{dhikr}",
+  "slots": {
+   "dhikr": {
+    "pool": "pool_evening",
+    "field": "short"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_work",
+  "occasion": "work",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "جدد نيتك قبل العمل",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{action}",
+  "slots": {
+   "intention": {
+    "pool": "pool_work_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_life"
+   },
+   "action": {
+    "linked": "intention",
+    "via": "self",
+    "field": "action"
+   }
+  },
+  "weight": 2,
+  "note": "نية العمل + اسم من أسماء الله مرتبط بها + نصيحة عملية؛ تركيبة مختلفة كل يوم",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_work_editorial",
+  "occasion": "work",
+  "prayers": [],
+  "kind": "editorial",
+  "title": "اجعل عملك عبادة",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}\n{action}",
+  "slots": {
+   "intention": {
+    "fixed": "int_work_halal",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_razzaq",
+    "field": "name_life"
+   },
+   "action": {
+    "fixed": "int_work_amanah",
+    "field": "action"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_study",
+  "occasion": "study",
+  "prayers": [],
+  "kind": "editorial",
+  "title": "قبل أن تذاكر",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}",
+  "slots": {
+   "intention": {
+    "fixed": "int_daily_study",
+    "field": "short"
+   },
+   "name": {
+    "fixed": "name_fattah",
+    "field": "name_life"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_daily",
+  "occasion": "daily",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "حوّل عادتك إلى عبادة",
+  "body": "{intention}",
+  "expanded": "{intention}\n{name}",
+  "slots": {
+   "intention": {
+    "pool": "pool_daily_intentions",
+    "field": "short"
+   },
+   "name": {
+    "linked": "intention",
+    "via": "related_allah_names",
+    "field": "name_life"
+   }
+  },
+  "weight": 1,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ }
+]
