@@ -71,6 +71,10 @@ final class Api
                 $m = $this->content->manifest();
                 return Response::json(200, $m)->withEtag('W/"rev-' . $m['revision'] . '"', $req);
             }
+            if ($path === '/api/v1/worship') {
+                $snapshot = $this->content->worship()->snapshot();
+                return Response::json(200, $snapshot)->withEtag('W/"worship-' . hash('sha256', serialize($snapshot)) . '"', $req);
+            }
             if ($path === '/api/v1/ramadan') {
                 // Ramadan dates per region (expected until the local authority confirms). Plain data file.
                 $raw = (string) @file_get_contents(__DIR__ . '/../data/ramadan_dates.json');

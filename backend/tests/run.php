@@ -32,7 +32,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE content_manifest SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -149,6 +149,45 @@ test('migrations are idempotent and create every required table', function () us
     }
     $out = shell_exec('WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath'] ?? '/srv/wadhakkir/.env.test') . ' php ' . escapeshellarg(__DIR__ . '/../bin/migrate.php') . ' 2>&1');
     check(strpos((string) $out, 'up to date') !== false, 'second migrate run must be a no-op: ' . $out);
+});
+
+test('worship library exposes published items, protects draft edits and drops archived targets', function () use ($app) {
+    $c = $app->content;
+    $lib = $c->worship();
+    seedTopic($c);
+    $pid = newPublished($c);
+    $lib->save('slots', ['context' => '21:00', 'posts' => [$pid], 'enabled' => 1], null);
+    $lib->save('intentions', ['context' => 'work', 'label' => 'عمل', 'detail' => 'تجربة'], null);
+    $lib->save('names', ['label' => 'مثال', 'detail' => 'معنى تجريبي', 'reference' => 'مصدر تجريبي', 'enabled' => 1], null);
+    $id = $c->saveHadith(null, ['collection' => 'اختبار', 'text' => 'نص تجريبي'], null);
+    $c->publishHadith($id, null);
+    $c->saveHadith($id, ['collection' => 'اختبار', 'text' => 'مسودة جديدة'], null);
+    $data = decode(api($app, 'GET', '/api/v1/worship'));
+    same('نص تجريبي', $data['hadith'][0]['text']);
+    same([$pid], $data['slots'][0]['posts']);
+    same('مثال', $data['names'][0]['label']);
+    same([], $data['intentions']);
+    foreach (['posts', 'hadith'] as $type) {
+        $lib->archive($type, array_column($lib->cards($type), 'stamp', 'id'), 1, null);
+    }
+    same([], $lib->snapshot()['slots']);
+    same([], $lib->snapshot()['hadith']);
+    throws(ValidationError::class, function () use ($lib, $pid) {
+        $lib->save('slots', ['context' => '21:00', 'posts' => [$pid]], null);
+    }, 'archived post');
+});
+
+test('bulk archive refuses stale rows or count mismatch and rolls back the entire batch', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    $a = newPublished($c);
+    $b = newPublished($c);
+    $lib = $c->worship();
+    $selection = array_column($lib->cards('posts'), 'stamp', 'id');
+    throws(ValidationError::class, function () use ($lib, $selection) { $lib->archive('posts', $selection, 1, null); }, 'wrong count');
+    $selection[max($a, $b)] = 'stale';
+    throws(ValidationError::class, function () use ($lib, $selection) { $lib->archive('posts', $selection, 2, null); }, 'stale batch');
+    same(2, count($c->posts(null, 'PUBLISHED')));
 });
 
 test('migration 005 upgrades a pre-005 database without losing posts, topics, media or history', function () use ($app, $pdo) {
@@ -974,6 +1013,8 @@ test('dashboard: delete confirmation names the post, refuses without acknowledge
     same(303, $dash('POST', "/admin/posts/$pid/delete", ['_csrf' => $csrf, 'understand' => '1'])->status, 'redirect after delete');
     same(null, $c->postRow($pid));
     same(403, $dash('GET', '/admin/deleted')->status, 'deleted view is admin-only');
+    same(403, $dash('GET', '/admin/bulk')->status);
+    same(403, $dash('POST', '/admin/names', ['_csrf' => $csrf])->status);
     same(200, $dash('GET', '/admin/archived')->status);
 });
 

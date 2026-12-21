@@ -102,6 +102,9 @@ final class Dashboard
         if ($this->uploads !== null && preg_match('#^/admin/uploads(?:/([0-9a-f-]{36})(/complete)?)?$#', $path, $m)) {
             return $this->uploadRoute($req, $uid, $m[1] ?? '', !empty($m[2]));
         }
+        if (preg_match('#^/admin/(names|intentions|slots|bulk|tasks)$#', $path, $m)) {
+            return $this->auth->can('admin') ? $this->libraryPage($m[1], $req, $uid) : $this->forbidden();
+        }
         if ($path === '/admin' && $req->method === 'GET') {
             return $this->postsHome($req);
         }
@@ -1061,6 +1064,128 @@ JS;
 
     // ---- helpers --------------------------------------------------------------------------------
 
+    private function libraryPage(string $kind, Request $req, int $uid): Response
+    {
+        $lib = $this->content->worship();
+        $title = WorshipLibrary::PAGES[$kind];
+        if ($kind === 'bulk') {
+            return $this->bulkPage($lib, $req, $uid);
+        }
+        if ($kind === 'tasks') {
+            $snapshot = $lib->snapshot();
+            $body = '<section class="card"><h3>المحتوى المنشور الآن</h3>';
+            foreach (['names', 'intentions', 'slots', 'hadith'] as $type) {
+                $body .= '<p><a href="/admin/' . $type . '">' . (WorshipLibrary::PAGES[$type] ?? 'الأحاديث')
+                    . '</a> · ' . count($snapshot[$type]) . '</p>';
+            }
+            $missing = array_filter($snapshot['hadith'], function ($h) { return empty($h['source']) || empty($h['grade']); });
+            return $this->page($title, $body . '<p>أحاديث ينقصها المصدر أو الدرجة · ' . count($missing)
+                . '</p><p>اكتمال الحقول لا يثبت صحة الحديث.</p></section><section class="card"><h3>قبل إصدار Google Play</h3>'
+                . '<ol><li>مراجعة مصادر النصوص وحقوق الصوت والصور.</li><li>اعتماد الخصوصية وأمان البيانات وتصريحات الأذونات.</li>'
+                . '<li>اختبار المزامنة والتذكيرات على هاتف فعلي.</li><li>تأكيد مفتاح الرفع ورقم النسخة واختبار الحزمة الموقّعة.</li></ol></section>');
+        }
+        if ($req->method === 'POST') {
+            $lib->save($kind, $req->post, $uid);
+            return Response::redirect('/admin/' . $kind . '?saved=1');
+        }
+        $slot = $kind === 'slots';
+        $names = $kind === 'names';
+        $edit = [];
+        $list = '<section class="card"><h3>السجلات</h3>';
+        foreach ($lib->entries($kind) as $item) {
+            if (($req->query['edit'] ?? '') === $item['item_id']) {
+                $edit = $item;
+            }
+            $list .= '<p><a href="?edit=' . self::h($item['item_id']) . '">' . self::h($item['label'])
+                . '</a> · ' . ($item['enabled'] ? 'منشور' : 'مسودة') . ' · '
+                . self::h($slot ? count(json_decode($item['post_ids'], true)) . ' منشور' : $item['detail']) . '</p>';
+        }
+        $field = function ($key) use ($edit) { return self::h($edit[$key] ?? ''); };
+        $body = (isset($req->query['saved']) ? '<p>تم الحفظ.</p>' : '') . '<form method="post" class="card">' . $this->csrf()
+            . '<h3>' . ($edit ? 'تعديل' : 'إضافة') . '</h3><input type="hidden" name="id" value="' . $field('item_id')
+            . '"><input type="hidden" name="version" value="' . $field('version') . '">';
+        if (!$slot) {
+            $body .= '<label>' . ($names ? 'الاسم' : 'عنوان النية') . '<input name="label" required maxlength="160" value="' . $field('label') . '"></label>'
+                . '<label>' . ($names ? 'المعنى المختصر' : 'نص التذكير') . '<textarea name="detail" required maxlength="400">' . $field('detail') . '</textarea></label>';
+        }
+        if ($names) {
+            $body .= '<label>مرجع الاسم والمعنى<input name="reference" required maxlength="500" value="' . $field('reference_text') . '"></label>';
+        } else {
+            $body .= '<label>' . ($slot ? 'وقت التذكير على هاتف المستخدم' : 'المناسبة') . '<select name="context">';
+            foreach (($slot ? WorshipLibrary::SLOTS : WorshipLibrary::CONTEXTS) as $key => $value) {
+                $body .= '<option value="' . $key . '"' . ($field('context_key') === $key ? ' selected' : '') . '>' . $value . '</option>';
+            }
+            $body .= '</select></label>';
+        }
+        $body .= '<fieldset><legend>' . ($slot ? 'اختر منشورًا ثابتًا أو عدة منشورات للتناوب اليومي' : 'ربط بمنشورات محددة (اختياري)') . '</legend>';
+        $selected = json_decode($edit['post_ids'] ?? '[]', true);
+        $count = 0;
+        foreach ($lib->publishedPosts() as $post) {
+            if ($slot && !$post['notification_eligible']) {
+                continue;
+            }
+            $count++;
+            $body .= '<label><input type="checkbox" name="posts[]" value="' . self::h($post['post_id']) . '"'
+                . (in_array($post['post_id'], $selected, true) ? ' checked' : '') . '> ' . self::h($post['title']) . '</label>';
+        }
+        $body .= ($count ? '' : '<p>لا توجد منشورات متاحة للربط حاليًا.</p>') . '</fieldset>'
+            . '<label><input type="checkbox" name="enabled" value="1"' . (!empty($edit['enabled']) ? ' checked' : '') . '> نشر عند الحفظ</label>'
+            . '<button>حفظ</button> <a href="/admin/' . $kind . '">إضافة جديدة</a></form>';
+        return $this->page($title, $body . $list . '</section>');
+    }
+
+    private function bulkPage(WorshipLibrary $lib, Request $req, int $uid): Response
+    {
+        $kind = Validation::oneOf($req->query['type'] ?? 'posts', ['posts', 'hadith'], 'القسم');
+        if ($req->method === 'POST') {
+            $selected = json_decode((string) ($req->post['selection'] ?? ''), true);
+            $lib->archive($kind, is_array($selected) ? $selected : [], (int) ($req->post['number'] ?? 0), $uid);
+            return Response::redirect('/admin/bulk?type=' . $kind . '&saved=1');
+        }
+        $html = '<p><a href="?type=posts">المنشورات</a> · <a href="?type=hadith">الأحاديث</a></p>'
+            . (isset($req->query['saved']) ? '<p>تمت الأرشفة.</p>' : '')
+            . '<form id="bulk" method="post" class="card">' . $this->csrf()
+            . '<label>بحث فوري في ' . ($kind === 'posts' ? 'المنشورات' : 'الأحاديث') . '<input type="search" id="filter"></label>'
+            . '<label><input type="checkbox" id="all"> تحديد كل نتائج البحث</label><p id="counter" aria-live="polite"></p>';
+        foreach ($lib->cards($kind) as $row) {
+            $id = self::h($row['id']);
+            $html .= '<div data-row><label><input type="checkbox" data-id="' . $id . '" value="' . $row['stamp'] . '"> '
+                . self::h($row['label']) . ' · ' . self::h($this->statusAr($row['status'])) . '</label> '
+                . '<a href="/admin/' . $kind . '/' . $id . '">تعديل</a><details><summary>عرض النص</summary>'
+                . self::h($row['text']) . '</details></div>';
+        }
+        $this->script .= <<<'JS'
+;(() => {
+  const root = document.querySelector('#bulk');
+  const rows = [...root.querySelectorAll('[data-row]')];
+  const all = root.querySelector('#all'), filter = root.querySelector('#filter');
+  const box = r => r.querySelector('[data-id]');
+  const normalize = s => s.normalize('NFD').replace(/[\u0640\u064b-\u065f\u0670]/g,'').toLowerCase().trim();
+  const refresh = () => {
+    const visible = rows.filter(r => !r.hidden);
+    const selected = visible.filter(r => box(r).checked);
+    all.checked = visible.length > 0 && visible.length === selected.length;
+    all.indeterminate = selected.length > 0 && selected.length < visible.length;
+    root.querySelector('#counter').textContent = 'المحدد ' + selected.length + ' من ' + visible.length;
+    root.elements.selection.value = JSON.stringify(Object.fromEntries(selected.map(r => [box(r).dataset.id, box(r).value])));
+    root.querySelector('button').disabled = !selected.length || Number(root.elements.number.value) !== selected.length;
+  };
+  filter.oninput = () => {
+    rows.forEach(r => { r.hidden = !normalize(r.textContent).includes(normalize(filter.value)); if (r.hidden) box(r).checked = false; });
+    root.elements.number.value = '';
+    refresh();
+  };
+  all.onchange = () => { rows.forEach(r => box(r).checked = !r.hidden && all.checked); refresh(); };
+  root.addEventListener('change', refresh);
+  root.elements.number.oninput = refresh;
+  refresh();
+})();
+JS;
+        return $this->page('إدارة جماعية', $html . '<input type="hidden" name="selection">'
+            . '<label>ستختفي العناصر من التطبيق بعد المزامنة. اكتب عددها لتأكيد الأرشفة القابلة للاسترجاع'
+            . '<input name="number" type="number" min="1" required></label><button disabled>أرشفة المحدد</button></form>');
+    }
+
     private function csrf(): string
     {
         return '<input type="hidden" name="_csrf" value="' . self::h($this->auth->csrfToken()) . '">';
@@ -1086,7 +1211,13 @@ JS;
         $menu = '';
         if ($nav) {
             $admin = $this->auth->editor() !== null && $this->auth->can('admin');
-            $menu = '<nav><a href="/admin">المنشورات</a><a href="/admin/topics">المواضيع</a><a href="/admin/hadith">الأحاديث</a><a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
+            $links = '';
+            if ($admin) {
+                foreach (WorshipLibrary::PAGES as $key => $title) {
+                    $links .= '<a href="/admin/' . $key . '">' . $title . '</a>';
+                }
+            }
+            $menu = '<nav><a href="/admin">المنشورات</a><a href="/admin/topics">المواضيع</a><a href="/admin/hadith">الأحاديث</a>' . $links . '<a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
                 . ($admin ? '<a href="/admin/deleted">المحذوف</a><a href="/admin/audit">السجل</a>' : '')
                 . '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
         }
@@ -1094,7 +1225,7 @@ JS;
         $css = ':root{--navy:#013956;--navy2:#0b4a6b;--accent:#7fd1c1;--accent2:#2f9e8a;--bg:#f4f7f9;--card:#fff;--line:#dfe7ec;--text:#12303f;--muted:#5f7684;--danger:#b3261e}'
             . '*{box-sizing:border-box}body{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}'
             . 'header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}header h1{margin:0;font-size:1.05rem;font-weight:700}header .brand{color:var(--accent)}'
-            . 'nav{display:flex;gap:4px;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}'
+            . 'nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}'
             . 'nav a{color:var(--muted);text-decoration:none;padding:12px 14px;border-bottom:2px solid transparent;white-space:nowrap}nav a:hover{color:var(--navy);border-bottom-color:var(--accent)}'
             . 'nav .logout{margin-inline-start:auto}main{max-width:1120px;margin:0 auto;padding:24px 20px 48px}'
             . 'h2{margin:0 0 4px;font-size:1.35rem}h3{margin:0 0 6px;font-size:1.05rem}.sub{margin:0;color:var(--muted)}'
