@@ -1,0 +1,268 @@
+# سجل المصادر
+
+أدوات التحقق: نص القرآن من `app/src/main/assets/quran/quran_uthmani.json`؛ نص الحديث من مجموعات `fawazahmed0/hadith-api` (ملكية عامة) بالرقم المعياري؛ المصدر الثاني للحكم من الموسوعة الحديثية (hadeethenc.com)؛ تفسير السعدي من quran.com مقارنًا بـ tafsir.app؛ الفتاوى من صفحاتها في binbaz.org.sa وislamqa.info. تعذّر فتح dorar.net و sunnah.com آليًا (403).
+
+## القرآن الكريم (نص تنزيل العثماني المضمّن في التطبيق) (55)
+
+- سورة آل عمران، الآية 8 — https://quran.com/3/8 — في 3 سجل: name_wahhab, anp_wahhab_prayer, anp_wahhab_life
+- سورة الأعراف، الآية 31 — https://quran.com/7/31 — في 1 سجل: pp_008_adornment
+- سورة الأعلى، الآية 1 — https://quran.com/87/1 — في 1 سجل: pm_022_sujud_ala
+- سورة الأنفال، الآية 40 — https://quran.com/8/40 — في 3 سجل: name_nasir, anp_nasir_prayer, anp_nasir_life
+- سورة الإخلاص، الآيات 1-4 — https://quran.com/112/1-4 — في 4 سجل: ae_muawwidhat_3, am_muawwidhat_3, pa_006_muawwidhat, sl_004_muawwidhat_nafth
+- سورة الإسراء، الآية 78 — https://quran.com/17/78 — في 1 سجل: pb_011_times
+- سورة الانفطار، الآية 6 — https://quran.com/82/6 — في 3 سجل: name_karim, anp_karim_prayer, anp_karim_life
+- سورة البروج، الآية 14 — https://quran.com/85/14 — في 3 سجل: name_wadud, anp_wadud_prayer, anp_wadud_life
+- سورة البقرة، الآيات 285-286 — https://quran.com/2/285-286 — في 1 سجل: sl_006_baqarah_end
+- سورة البقرة، الآية 127 — https://quran.com/2/127 — في 3 سجل: name_sami, anp_sami_prayer, anp_sami_life
+- سورة البقرة، الآية 163 — https://quran.com/2/163 — في 3 سجل: name_rahim, anp_rahim_prayer, anp_rahim_life
+- سورة البقرة، الآية 235 — https://quran.com/2/235 — في 3 سجل: name_halim, anp_halim_prayer, anp_halim_life
+- سورة البقرة، الآية 238 — https://quran.com/2/238 — في 2 سجل: int_prayer_fard, int_prayer_asr
+- سورة البقرة، الآية 255 — https://quran.com/2/255 — في 11 سجل: name_azim, name_hayy, name_qayyum, anp_azim_prayer, anp_azim_life, anp_hayy_prayer …
+- سورة البقرة، الآية 286 — https://quran.com/2/286 — في 3 سجل: name_nasir, anp_nasir_prayer, anp_nasir_life
+- سورة البقرة، الآية 32 — https://quran.com/2/32 — في 6 سجل: name_alim, name_hakim, anp_alim_prayer, anp_alim_life, anp_hakim_prayer, anp_hakim_life
+- سورة البقرة، الآية 37 — https://quran.com/2/37 — في 3 سجل: name_tawwab, anp_tawwab_prayer, anp_tawwab_life
+- سورة البقرة، الآية 43 — https://quran.com/2/43 — في 1 سجل: int_prayer_obey
+- سورة البقرة، الآية 45 — https://quran.com/2/45 — في 1 سجل: pk_010_khashi_in
+- سورة التحريم، الآية 6 — https://quran.com/66/6 — في 1 سجل: int_daily_children
+- سورة الحجر، الآية 49 — https://quran.com/15/49 — في 3 سجل: name_ghafur, anp_ghafur_prayer, anp_ghafur_life
+- سورة الحشر، الآية 23 — https://quran.com/59/23 — في 12 سجل: name_malik, name_quddus, name_salam, name_aziz, anp_malik_prayer, anp_malik_life …
+- سورة الحشر، الآية 24 — https://quran.com/59/24 — في 3 سجل: name_khaliq, anp_khaliq_prayer, anp_khaliq_life
+- سورة الذاريات، الآيات 17-18 — https://quran.com/51/17-18 — في 1 سجل: np_005_sahar_istighfar
+- سورة الذاريات، الآية 58 — https://quran.com/51/58 — في 3 سجل: name_razzaq, anp_razzaq_prayer, anp_razzaq_life
+- سورة السجدة، الآيات 16-17 — https://quran.com/32/16-17 — في 1 سجل: np_012_quran_night
+- سورة الشورى، الآية 11 — https://quran.com/42/11 — في 6 سجل: name_sami, name_basir, anp_sami_prayer, anp_sami_life, anp_basir_prayer, anp_basir_life
+- سورة العلق، الآية 19 — https://quran.com/96/19 — في 1 سجل: pm_021_sujud_near
+- سورة العنكبوت، الآية 45 — https://quran.com/29/45 — في 1 سجل: pk_011_forbids
+- سورة العنكبوت، الآية 69 — https://quran.com/29/69 — في 1 سجل: int_prayer_mujahada
+- سورة الفاتحة، الآيات 6-7 — https://quran.com/1/6-7 — في 1 سجل: pm_017_ihdina
+- سورة الفاتحة، الآية 2 — https://quran.com/1/2 — في 1 سجل: pm_013_hamd
+- سورة الفاتحة، الآية 3 — https://quran.com/1/3 — في 4 سجل: name_rahman, anp_rahman_prayer, anp_rahman_life, pm_014_rahman
+- سورة الفاتحة، الآية 4 — https://quran.com/1/4 — في 1 سجل: pm_015_malik
+- سورة الفاتحة، الآية 5 — https://quran.com/1/5 — في 1 سجل: pm_016_iyyaka
+- سورة الفاتحة، الآية 6 — https://quran.com/1/6 — في 1 سجل: int_prayer_huda
+- سورة الفلق، الآيات 1-5 — https://quran.com/113/1-5 — في 4 سجل: ae_muawwidhat_3, am_muawwidhat_3, pa_006_muawwidhat, sl_004_muawwidhat_nafth
+- سورة المؤمنون، الآيات 1-2 — https://quran.com/23/1-2 — في 1 سجل: pm_001_secret
+- سورة المائدة، الآية 1 — https://quran.com/5/1 — في 1 سجل: int_work_rights
+- سورة الملك، الآية 14 — https://quran.com/67/14 — في 6 سجل: name_latif, name_khabir, anp_latif_prayer, anp_latif_life, anp_khabir_prayer, anp_khabir_life
+- سورة الناس، الآيات 1-6 — https://quran.com/114/1-6 — في 4 سجل: ae_muawwidhat_3, am_muawwidhat_3, pa_006_muawwidhat, sl_004_muawwidhat_nafth
+- سورة النحل، الآية 98 — https://quran.com/16/98 — في 1 سجل: pm_011_istiadha
+- سورة النساء، الآية 1 — https://quran.com/4/1 — في 3 سجل: name_raqib, anp_raqib_prayer, anp_raqib_life
+- سورة النساء، الآية 149 — https://quran.com/4/149 — في 3 سجل: name_afuw, anp_afuw_prayer, anp_afuw_life
+- سورة النساء، الآية 58 — https://quran.com/4/58 — في 1 سجل: int_work_amanah
+- سورة النمل، الآية 40 — https://quran.com/27/40 — في 3 سجل: name_karim, anp_karim_prayer, anp_karim_life
+- سورة سبأ، الآية 26 — https://quran.com/34/26 — في 3 سجل: name_fattah, anp_fattah_prayer, anp_fattah_life
+- سورة ص، الآية 66 — https://quran.com/38/66 — في 3 سجل: name_ghaffar, anp_ghaffar_prayer, anp_ghaffar_life
+- سورة طه، الآية 132 — https://quran.com/20/132 — في 2 سجل: np_014_family, int_prayer_family
+- سورة طه، الآية 14 — https://quran.com/20/14 — في 3 سجل: int_prayer_dhikr, pk_012_dhikr, pp_004_not_movements
+- سورة غافر، الآية 60 — https://quran.com/40/60 — في 1 سجل: int_prayer_dua
+- سورة فاطر، الآية 34 — https://quran.com/35/34 — في 3 سجل: name_shakur, anp_shakur_prayer, anp_shakur_life
+- سورة نوح، الآية 10 — https://quran.com/71/10 — في 3 سجل: name_ghaffar, anp_ghaffar_prayer, anp_ghaffar_life
+- سورة هود، الآية 114 — https://quran.com/11/114 — في 1 سجل: int_prayer_tawbah
+- سورة هود، الآية 61 — https://quran.com/11/61 — في 3 سجل: name_mujib, anp_mujib_prayer, anp_mujib_life
+
+## الحديث (145)
+
+- المعجم الكبير، للطبراني؛ السنن الكبرى، للنسائي (9/ 44) (9848). — https://hadeethenc.com/ar/browse/hadith/10950 — في 1 سجل: pa_005_ayat_kursi
+- جامع الترمذي (3388) — https://sunnah.com/tirmidhi:3388 — في 2 سجل: ae_bismillah_la_yadurr, am_bismillah_la_yadurr
+- سنن أبي داود (1516) — https://sunnah.com/abudawud:1516 — في 3 سجل: name_tawwab, anp_tawwab_prayer, anp_tawwab_life
+- سنن أبي داود (1522) — https://sunnah.com/abudawud:1522 — في 4 سجل: name_shakur, anp_shakur_prayer, anp_shakur_life, pa_007_muadh
+- سنن أبي داود (1523) — https://hadeethenc.com/ar/browse/hadith/66195 — في 1 سجل: pa_006_muawwidhat
+- سنن أبي داود (4985) — https://sunnah.com/abudawud:4985 — في 2 سجل: pk_008_rest, pp_013_rest_heart
+- سنن أبي داود (5068) — https://sunnah.com/abudawud:5068 — في 2 سجل: ae_bika_asbahna, am_bika_asbahna
+- سنن أبي داود (5074) — https://sunnah.com/abudawud:5074 — في 2 سجل: ae_afiyah, am_afiyah
+- سنن أبي داود (5082) — https://sunnah.com/abudawud:5082 — في 2 سجل: ae_muawwidhat_3, am_muawwidhat_3
+- سنن أبي داود (850) — https://sunnah.com/abudawud:850 — في 1 سجل: pm_024_jalsa
+- صحيح البخاري (1) — https://sunnah.com/bukhari:1 — في 3 سجل: int_daily_principle, np_013_ikhlas_night, pm_008_niyyah
+- صحيح البخاري (10) — https://sunnah.com/bukhari:10 — في 1 سجل: int_work_rights
+- صحيح البخاري (1131) — https://hadeethenc.com/ar/browse/hadith/4541 — في 1 سجل: np_010_dawud
+- صحيح البخاري (1142) — https://sunnah.com/bukhari:1142 — في 1 سجل: np_008_knots
+- صحيح البخاري (1145) — https://sunnah.com/bukhari:1145 — في 1 سجل: np_002_descent
+- صحيح البخاري (1152) — https://hadeethenc.com/ar/browse/hadith/11270 — في 1 سجل: np_006_gradual
+- صحيح البخاري (1154) — https://sunnah.com/bukhari:1154 — في 1 سجل: np_009_wake_dhikr
+- صحيح البخاري (1163) — https://hadeethenc.com/ar/browse/hadith/3440 — في 1 سجل: sp_003_fajr_world
+- صحيح البخاري (1165) — في 1 سجل: sp_005_light
+- صحيح البخاري (1166) — https://hadeethenc.com/ar/browse/hadith/3293 — في 3 سجل: name_alim, anp_alim_prayer, anp_alim_life
+- صحيح البخاري (1178) — https://hadeethenc.com/ar/browse/hadith/4538 — في 2 سجل: sd_007_advice, wt_006_advice
+- صحيح البخاري (1180) — https://hadeethenc.com/ar/browse/hadith/3062 — في 1 سجل: sp_002_ten
+- صحيح البخاري (1182) — https://sunnah.com/bukhari:1182 — في 1 سجل: sp_006_dhuhr_four
+- صحيح البخاري (13) — https://sunnah.com/bukhari:13 — في 1 سجل: int_work_colleagues
+- صحيح البخاري (1410) — https://hadeethenc.com/ar/browse/hadith/5862 — في 1 سجل: int_work_charity
+- صحيح البخاري (1427) — https://hadeethenc.com/ar/browse/hadith/3599 — في 1 سجل: int_work_no_asking
+- صحيح البخاري (1471) — https://sunnah.com/bukhari:1471 — في 1 سجل: int_work_no_asking
+- صحيح البخاري (159) — https://hadeethenc.com/ar/browse/hadith/3313 — في 1 سجل: pm_004_two_rakahs
+- صحيح البخاري (1968) — https://hadeethenc.com/ar/browse/hadith/5801 — في 2 سجل: int_daily_rest, int_work_balance
+- صحيح البخاري (2013) — في 1 سجل: wt_004_eleven
+- صحيح البخاري (2072) — https://hadeethenc.com/ar/browse/hadith/3752 — في 1 سجل: int_work_halal
+- صحيح البخاري (2079) — https://sunnah.com/bukhari:2079 — في 1 سجل: int_work_honesty
+- صحيح البخاري (212) — https://hadeethenc.com/ar/browse/hadith/5789 — في 1 سجل: pk_013_drowsy
+- صحيح البخاري (2311) — في 1 سجل: sl_005_kursi
+- صحيح البخاري (2554) — https://sunnah.com/bukhari:2554 — في 2 سجل: int_daily_children, int_work_amanah
+- صحيح البخاري (2996) — https://sunnah.com/bukhari:2996 — في 1 سجل: int_daily_travel
+- صحيح البخاري (3194) — في 3 سجل: name_rahim, anp_rahim_prayer, anp_rahim_life
+- صحيح البخاري (3209) — في 3 سجل: name_wadud, anp_wadud_prayer, anp_wadud_life
+- صحيح البخاري (3293) — https://sunnah.com/bukhari:3293 — في 1 سجل: am_tahlil_100
+- صحيح البخاري (3370) — https://hadeethenc.com/ar/browse/hadith/5377 — في 1 سجل: pm_026_salawat
+- صحيح البخاري (357) — https://sunnah.com/bukhari:357 — في 1 سجل: sd_008_rakahs
+- صحيح البخاري (3705) — في 1 سجل: sl_007_tasbih_33_34
+- صحيح البخاري (405) — https://hadeethenc.com/ar/browse/hadith/10880 — في 1 سجل: pk_003_munajat
+- صحيح البخاري (4342) — https://hadeethenc.com/ar/browse/hadith/65804 — في 1 سجل: int_daily_sleep
+- صحيح البخاري (445) — في 1 سجل: pb_014_angels_pray
+- صحيح البخاري (4837) — https://hadeethenc.com/ar/browse/hadith/4830 — في 2 سجل: np_011_shukr, int_prayer_shukr
+- صحيح البخاري (50) — في 5 سجل: name_basir, anp_basir_prayer, anp_basir_life, int_prayer_ihsan, pk_002_three_presences
+- صحيح البخاري (5009) — https://hadeethenc.com/ar/browse/hadith/6274 — في 1 سجل: sl_006_baqarah_end
+- صحيح البخاري (5017) — https://sunnah.com/bukhari:5017 — في 1 سجل: sl_004_muawwidhat_nafth
+- صحيح البخاري (5027) — https://sunnah.com/bukhari:5027 — في 1 سجل: int_daily_quran_learning
+- صحيح البخاري (527) — https://sunnah.com/bukhari:527 — في 2 سجل: pb_003_best_deed, int_prayer_fard
+- صحيح البخاري (528) — https://sunnah.com/bukhari:528 — في 1 سجل: pb_001_river
+- صحيح البخاري (5376) — https://sunnah.com/bukhari:5376 — في 1 سجل: int_daily_eating
+- صحيح البخاري (55) — https://sunnah.com/bukhari:55 — في 1 سجل: int_work_family
+- صحيح البخاري (552) — https://sunnah.com/bukhari:552 — في 1 سجل: pb_009_asr_warning
+- صحيح البخاري (555) — https://sunnah.com/bukhari:555 — في 1 سجل: pb_006_angels
+- صحيح البخاري (56) — https://hadeethenc.com/ar/browse/hadith/5885 — في 1 سجل: int_work_family
+- صحيح البخاري (5641) — https://sunnah.com/bukhari:5641 — في 1 سجل: int_work_effort_reward
+- صحيح البخاري (574) — https://sunnah.com/bukhari:574 — في 1 سجل: pb_005_bardayn
+- صحيح البخاري (5971) — https://hadeethenc.com/ar/browse/hadith/8284 — في 1 سجل: int_daily_parents
+- صحيح البخاري (5985) — في 1 سجل: int_daily_ties
+- صحيح البخاري (5999) — https://sunnah.com/bukhari:5999 — في 3 سجل: name_rahman, anp_rahman_prayer, anp_rahman_life
+- صحيح البخاري (6013) — https://hadeethenc.com/ar/browse/hadith/65991 — في 1 سجل: int_daily_mercy
+- صحيح البخاري (6018) — https://sunnah.com/bukhari:6018 — في 2 سجل: int_daily_tongue, int_work_colleagues
+- صحيح البخاري (6306) — https://sunnah.com/bukhari:6306 — في 5 سجل: name_khaliq, anp_khaliq_prayer, anp_khaliq_life, ae_sayyid_istighfar, am_sayyid_istighfar
+- صحيح البخاري (631) — https://hadeethenc.com/ar/browse/hadith/3059 — في 1 سجل: int_prayer_sunnah
+- صحيح البخاري (6311) — https://hadeethenc.com/ar/browse/hadith/65911 — في 1 سجل: sl_001_aslamtu
+- صحيح البخاري (6312) — https://hadeethenc.com/ar/browse/hadith/65913 — في 1 سجل: int_daily_waking
+- صحيح البخاري (6324) — https://sunnah.com/bukhari:6324 — في 2 سجل: sl_002_bismika, sl_003_wake
+- صحيح البخاري (6340) — https://hadeethenc.com/ar/browse/hadith/3232 — في 3 سجل: name_mujib, anp_mujib_prayer, anp_mujib_life
+- صحيح البخاري (6346) — https://sunnah.com/bukhari:6346 — في 3 سجل: name_halim, anp_halim_prayer, anp_halim_life
+- صحيح البخاري (6412) — https://sunnah.com/bukhari:6412 — في 1 سجل: int_daily_time
+- صحيح البخاري (645) — في 1 سجل: int_prayer_jamaah
+- صحيح البخاري (6502) — https://sunnah.com/bukhari:6502 — في 1 سجل: int_prayer_near
+- صحيح البخاري (659) — في 2 سجل: pm_006_waiting, pp_010_early
+- صحيح البخاري (676) — https://sunnah.com/bukhari:676 — في 1 سجل: int_daily_family_needs
+- صحيح البخاري (69) — https://sunnah.com/bukhari:69 — في 1 سجل: int_work_ease
+- صحيح البخاري (731) — في 1 سجل: sp_007_home
+- صحيح البخاري (744) — https://sunnah.com/bukhari:744 — في 1 سجل: pm_010_istiftah
+- صحيح البخاري (751) — https://hadeethenc.com/ar/browse/hadith/10878 — في 2 سجل: pk_005_looking, pp_009_phone
+- صحيح البخاري (757) — https://sunnah.com/bukhari:757 — في 1 سجل: pk_007_tumanina
+- صحيح البخاري (780) — https://hadeethenc.com/ar/browse/hadith/5844 — في 1 سجل: pm_018_amin
+- صحيح البخاري (796) — في 1 سجل: pm_020_itidal
+- صحيح البخاري (831) — https://hadeethenc.com/ar/browse/hadith/3096 — في 1 سجل: pm_025_tashahhud
+- صحيح البخاري (834) — https://sunnah.com/bukhari:834 — في 4 سجل: name_ghafur, anp_ghafur_prayer, anp_ghafur_life, pm_027_dua_before_salam
+- صحيح البخاري (835) — في 1 سجل: pm_027_dua_before_salam
+- صحيح البخاري (844) — https://sunnah.com/bukhari:844 — في 1 سجل: pa_002_la_mani
+- صحيح البخاري (887) — https://hadeethenc.com/ar/browse/hadith/3537 — في 1 سجل: pp_007_siwak
+- صحيح البخاري (908) — https://sunnah.com/bukhari:908 — في 2 سجل: pm_005_walking, pp_005_no_rush
+- صحيح البخاري (990) — في 1 سجل: wt_003_one_rakah
+- صحيح البخاري (998) — https://hadeethenc.com/ar/browse/hadith/7186 — في 2 سجل: int_witr_sunnah, wt_001_last
+- صحيح مسلم (1163) — https://hadeethenc.com/ar/browse/hadith/11261 — في 2 سجل: np_001_best_after_fard, int_night_near
+- صحيح مسلم (1631) — https://sunnah.com/muslim:1631 — في 1 سجل: int_work_lasting
+- صحيح مسلم (1955) — https://sunnah.com/muslim:1955 — في 1 سجل: int_work_ihsan
+- صحيح مسلم (2203) — https://sunnah.com/muslim:2203 — في 1 سجل: pk_004_wandering
+- صحيح مسلم (223) — https://sunnah.com/muslim:223 — في 1 سجل: int_daily_cleanliness
+- صحيح مسلم (228) — https://sunnah.com/muslim:228 — في 1 سجل: pp_012_complete_wudu
+- صحيح مسلم (233) — https://sunnah.com/muslim:233 — في 2 سجل: pb_002_kaffara, int_prayer_kaffara
+- صحيح مسلم (234) — https://sunnah.com/muslim:234 — في 2 سجل: pm_003_wudu_after, pm_004_two_rakahs
+- صحيح مسلم (244) — https://sunnah.com/muslim:244 — في 2 سجل: pm_002_wudu_inner, pp_003_wudu_calm
+- صحيح مسلم (2564) — https://sunnah.com/muslim:2564 — في 1 سجل: int_prayer_heart
+- صحيح مسلم (2626) — https://sunnah.com/muslim:2626 — في 2 سجل: int_daily_helping, int_daily_smile
+- صحيح مسلم (2664) — https://sunnah.com/muslim:2664 — في 3 سجل: int_daily_sport, int_daily_skill, int_work_strength
+- صحيح مسلم (2677) — في 1 سجل: wt_001_last
+- صحيح مسلم (2692) — في 2 سجل: ae_subhan_100, am_subhan_100
+- صحيح مسلم (2699) — https://sunnah.com/muslim:2699 — في 4 سجل: int_daily_study, int_daily_helping, int_work_benefit, int_work_knowledge
+- صحيح مسلم (2709) — في 1 سجل: ae_kalimat_tammat
+- صحيح مسلم (2715) — https://hadeethenc.com/ar/browse/hadith/5882 — في 1 سجل: sl_008_atamana
+- صحيح مسلم (2723) — https://hadeethenc.com/ar/browse/hadith/3008 — في 2 سجل: ae_evening_mulk, am_morning_mulk
+- صحيح مسلم (2726) — https://sunnah.com/muslim:2726 — في 1 سجل: am_juwayriya
+- صحيح مسلم (2734) — https://sunnah.com/muslim:2734 — في 1 سجل: int_daily_eating
+- صحيح مسلم (2744) — https://hadeethenc.com/ar/browse/hadith/4313 — في 3 سجل: name_tawwab, anp_tawwab_prayer, anp_tawwab_life
+- صحيح مسلم (395) — https://sunnah.com/muslim:395 — في 3 سجل: pm_012_fatiha_dialogue, pm_016_iyyaka, pp_006_fatiha_meanings
+- صحيح مسلم (479) — https://hadeethenc.com/ar/browse/hadith/10922 — في 2 سجل: pm_019_ruku, pm_023_sujud_dua
+- صحيح مسلم (482) — https://sunnah.com/muslim:482 — في 1 سجل: pm_021_sujud_near
+- صحيح مسلم (487) — https://hadeethenc.com/ar/browse/hadith/6015 — في 3 سجل: name_quddus, anp_quddus_prayer, anp_quddus_life
+- صحيح مسلم (488) — https://sunnah.com/muslim:488 — في 1 سجل: pb_012_sujud
+- صحيح مسلم (489) — في 1 سجل: pb_013_companion
+- صحيح مسلم (560) — https://sunnah.com/muslim:560 — في 2 سجل: pk_006_distractions, pp_002_leave_busy
+- صحيح مسلم (588) — في 1 سجل: pm_027_dua_before_salam
+- صحيح مسلم (591) — https://sunnah.com/muslim:591 — في 5 سجل: name_salam, anp_salam_prayer, anp_salam_life, pa_001_istighfar_salam, pm_029_after_istighfar
+- صحيح مسلم (594) — https://sunnah.com/muslim:594 — في 1 سجل: pa_003_ibn_zubayr
+- صحيح مسلم (597) — https://sunnah.com/muslim:597 — في 1 سجل: pa_004_tasbih_100
+- صحيح مسلم (627) — https://hadeethenc.com/ar/browse/hadith/3538 — في 1 سجل: int_prayer_asr
+- صحيح مسلم (634) — https://sunnah.com/muslim:634 — في 1 سجل: pb_007_no_fire
+- صحيح مسلم (656) — https://sunnah.com/muslim:656 — في 2 سجل: pb_010_isha_fajr_jamaah, int_prayer_isha_fajr
+- صحيح مسلم (657) — https://hadeethenc.com/ar/browse/hadith/6269 — في 2 سجل: pb_008_fajr_dhimma, int_prayer_fajr
+- صحيح مسلم (666) — في 2 سجل: pm_005_walking, pp_011_mosque_steps
+- صحيح مسلم (670) — https://sunnah.com/muslim:670 — في 1 سجل: sd_002_after_fajr_sitting
+- صحيح مسلم (713) — https://sunnah.com/muslim:713 — في 3 سجل: name_fattah, anp_fattah_prayer, anp_fattah_life
+- صحيح مسلم (719) — https://hadeethenc.com/ar/browse/hadith/11280 — في 1 سجل: sd_008_rakahs
+- صحيح مسلم (720) — في 3 سجل: int_duha_shukr, sd_005_joints, sd_010_intention_health
+- صحيح مسلم (725) — https://sunnah.com/muslim:725 — في 1 سجل: sp_003_fajr_world
+- صحيح مسلم (726) — https://sunnah.com/muslim:726 — في 1 سجل: sp_004_fajr_recitation
+- صحيح مسلم (728) — في 2 سجل: int_rawatib_near, sp_001_twelve
+- صحيح مسلم (748) — https://hadeethenc.com/ar/browse/hadith/11283 — في 1 سجل: sd_004_awwabin
+- صحيح مسلم (752) — في 1 سجل: wt_003_one_rakah
+- صحيح مسلم (755) — https://hadeethenc.com/ar/browse/hadith/11278 — في 1 سجل: wt_002_when
+- صحيح مسلم (757) — https://hadeethenc.com/ar/browse/hadith/3625 — في 1 سجل: np_004_hour
+- صحيح مسلم (768) — https://hadeethenc.com/ar/browse/hadith/3734 — في 1 سجل: np_007_light_start
+- صحيح مسلم (771) — https://hadeethenc.com/ar/browse/hadith/8280 — في 3 سجل: name_malik, anp_malik_prayer, anp_malik_life
+- صحيح مسلم (772) — https://hadeethenc.com/ar/browse/hadith/10921 — في 5 سجل: name_azim, anp_azim_prayer, anp_azim_life, pm_019_ruku, pm_022_sujud_ala
+- صحيح مسلم (783) — في 1 سجل: np_006_gradual
+- صحيح مسلم (831) — https://sunnah.com/muslim:831 — في 1 سجل: sd_001_sunrise_not_duha
+- صحيح مسلم (995) — https://sunnah.com/muslim:995 — في 1 سجل: int_daily_spending
+
+## كتب ابن القيم (نص ويكي مصدر) (22)
+
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: إذا عظم القلب الرب خرج تعظيم الخلق — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_020_itidal
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الراحة بالصلاة — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pk_008_rest
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الصلاة على النبيِّ — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_026_salawat
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الكلام على التسليم — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_028_taslim
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الكلام عن الوضوء — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 3 سجل: pm_002_wudu_inner, pm_003_wudu_after, pp_001_stand_before
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: حال العبد بين السجدتين — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_024_jalsa
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: حال العبد في الفاتحة — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 2 سجل: pm_012_fatiha_dialogue, pm_013_hamd
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: حال العبد في القراءة والاستعاذة — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_011_istiadha
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: سبب الاستغفار بين السجدتين — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_024_jalsa
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: سرّ الصلاة الإقبال على الله — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 3 سجل: pm_001_secret, pm_007_qibla, pm_007_qibla
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: ضرورة العبد لقول {اهدنا الصراط المستقيم } — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_017_ihdina
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية { الرَّحمَن الرَّحيم} — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 2 سجل: pm_014_rahman, pm_014_rahman
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية { مالكِ يومِ الدين} — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_015_malik
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية {رب العالمين} — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_013_hamd
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية الاستفتاح — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_010_istiftah
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية التأمين ورفع اليدين — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_018_amin
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية التكبير — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_009_takbir
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية الركوع — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_019_ruku
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: عبودية السجود — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_021_sujud_near
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: للإقبال على الله في الصلاة ثلاث منازل — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pk_002_three_presences
+- ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: لم يكرر السجود مرتين — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 2 سجل: pm_025_tashahhud, pm_030_repetition
+- ابن قيم الجوزية، الوابل الصيب من الكلم الطيب، فصل: مراتب الناس في الصلاة — https://ar.wikisource.org/wiki/%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84_%D8%A7%D9%84%D8%B5%D9%8A%D8%A8 — في 2 سجل: pk_001_five_levels, pk_001_five_levels
+
+## التفسير (23)
+
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة آل عمران، الآية 8 — https://quran.com/3/8/tafsirs — في 3 سجل: name_wahhab, anp_wahhab_prayer, anp_wahhab_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الأنفال، الآية 40 — https://quran.com/8/40/tafsirs — في 3 سجل: name_nasir, anp_nasir_prayer, anp_nasir_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الإسراء، الآية 78 — https://quran.com/17/78/tafsirs — في 1 سجل: pb_011_times
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة البروج، الآية 14 — https://quran.com/85/14/tafsirs — في 3 سجل: name_wadud, anp_wadud_prayer, anp_wadud_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة البقرة، الآية 163 — https://quran.com/2/163/tafsirs — في 3 سجل: name_rahim, anp_rahim_prayer, anp_rahim_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة البقرة، الآية 235 — https://quran.com/2/235/tafsirs — في 3 سجل: name_halim, anp_halim_prayer, anp_halim_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة البقرة، الآية 255 — https://quran.com/2/255/tafsirs — في 9 سجل: name_azim, name_hayy, name_qayyum, anp_azim_prayer, anp_azim_life, anp_hayy_prayer …
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة البقرة، الآية 32 — https://quran.com/2/32/tafsirs — في 6 سجل: name_alim, name_hakim, anp_alim_prayer, anp_alim_life, anp_hakim_prayer, anp_hakim_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة البقرة، الآية 37 — https://quran.com/2/37/tafsirs — في 3 سجل: name_tawwab, anp_tawwab_prayer, anp_tawwab_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الحجر، الآية 49 — https://quran.com/15/49/tafsirs — في 3 سجل: name_ghafur, anp_ghafur_prayer, anp_ghafur_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الحشر، الآية 23 — https://quran.com/59/23/tafsirs — في 12 سجل: name_malik, name_quddus, name_salam, name_aziz, anp_malik_prayer, anp_malik_life …
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الحشر، الآية 24 — https://quran.com/59/24/tafsirs — في 3 سجل: name_khaliq, anp_khaliq_prayer, anp_khaliq_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الذاريات، الآية 58 — https://quran.com/51/58/tafsirs — في 3 سجل: name_razzaq, anp_razzaq_prayer, anp_razzaq_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الشورى، الآية 11 — https://quran.com/42/11/tafsirs — في 6 سجل: name_sami, name_basir, anp_sami_prayer, anp_sami_life, anp_basir_prayer, anp_basir_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الفاتحة، الآية 3 — https://quran.com/1/3/tafsirs — في 3 سجل: name_rahman, anp_rahman_prayer, anp_rahman_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة الملك، الآية 14 — https://quran.com/67/14/tafsirs — في 6 سجل: name_latif, name_khabir, anp_latif_prayer, anp_latif_life, anp_khabir_prayer, anp_khabir_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة النساء، الآية 1 — https://quran.com/4/1/tafsirs — في 3 سجل: name_raqib, anp_raqib_prayer, anp_raqib_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة النساء، الآية 149 — https://quran.com/4/149/tafsirs — في 3 سجل: name_afuw, anp_afuw_prayer, anp_afuw_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة النمل، الآية 40 — https://quran.com/27/40/tafsirs — في 3 سجل: name_karim, anp_karim_prayer, anp_karim_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة سبأ، الآية 26 — https://quran.com/34/26/tafsirs — في 3 سجل: name_fattah, anp_fattah_prayer, anp_fattah_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة ص، الآية 66 — https://quran.com/38/66/tafsirs — في 3 سجل: name_ghaffar, anp_ghaffar_prayer, anp_ghaffar_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة فاطر، الآية 34 — https://quran.com/35/34/tafsirs — في 3 سجل: name_shakur, anp_shakur_prayer, anp_shakur_life
+- تفسير السعدي (تيسير الكريم الرحمن)، سورة هود، الآية 61 — https://quran.com/11/61/tafsirs — في 3 سجل: name_mujib, anp_mujib_prayer, anp_mujib_life
+
+## الفتاوى (5)
+
+- islamqa.info: «وقت صلاة الضحى» — https://islamqa.info/ar/22389 — في 2 سجل: sd_003_duha_window, sd_009_ishraq
+- الشيخ عبد العزيز بن باز، binbaz.org.sa: «كيفية تقسيم الليل لمعرفة الثلث الأخير» — https://binbaz.org.sa/fatwas/17595/%D9%83%D9%8A%D9%81%D9%8A%D8%A9-%D8%AA%D9%82%D8%B3%D9%8A%D9%85-%D8%A7%D9%84%D9%84%D9%8A%D9%84-%D9%84%D9%85%D8%B9%D8%B1%D9%81%D8%A9-%D8%A7%D9%84%D8%AB%D9%84%D8%AB-%D8%A7%D9%84%D8%A7%D8%AE%D9%8A%D8%B1 — في 1 سجل: np_003_how_computed
+- الشيخ عبد العزيز بن باز، binbaz.org.sa: «مشروعية صلاة الضحى ووقت فعلها» — https://binbaz.org.sa/fatwas/10325/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%B6%D8%AD%D9%89-%D9%88%D9%88%D9%82%D8%AA-%D9%81%D8%B9%D9%84%D9%87%D8%A7 — في 3 سجل: sd_001_sunrise_not_duha, sd_003_duha_window, sd_008_rakahs
+- الشيخ عبد العزيز بن باز، binbaz.org.sa: «وقت الثلث الأخير من الليل» — https://binbaz.org.sa/fatwas/14127/%D9%88%D9%82%D8%AA-%D8%A7%D9%84%D8%AB%D9%84%D8%AB-%D8%A7%D9%84%D8%A7%D8%AE%D9%8A%D8%B1-%D9%85%D9%86-%D8%A7%D9%84%D9%84%D9%8A%D9%84 — في 1 سجل: np_003_how_computed
+- الشيخ عبد العزيز بن باز، binbaz.org.sa: «وقت صلاة الضحى» — https://binbaz.org.sa/fatwas/4401/%D9%88%D9%82%D8%AA-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%B6%D8%AD%D9%89 — في 1 سجل: sd_004_awwabin
