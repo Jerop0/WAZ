@@ -6,10 +6,10 @@ name: Backend tests
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend-tests.yml"]
+    paths: ["backend/**", "content/ar/import_package.json", ".github/workflows/backend-tests.yml"]
   pull_request:
     branches: [main]
-    paths: ["backend/**"]
+    paths: ["backend/**", "content/ar/import_package.json"]
   workflow_dispatch:
 
 permissions:

@@ -73,7 +73,7 @@ final class Editorial
             $where[] = 'search_text LIKE ?';
             $args[] = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], EditorialSchema::fold($q)) . '%';
         }
-        foreach (['occasion', 'context'] as $k) {
+        foreach (['occasion', 'context', 'category'] as $k) {
             $v = (string) ($f[$k] ?? '');
             if ($v !== '' && preg_match('/^[a-z_]{2,24}$/', $v)) {
                 // Stored in search_text as a token, e.g. "#occasion:prayer_before".
@@ -97,6 +97,84 @@ final class Editorial
             $rows[] = $r;
         }
         return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** Every id matching [f] (for "apply to all matching results" bulk actions). @return array<int,string> */
+    public function allIds(string $kind, array $f): array
+    {
+        $ids = [];
+        for ($page = 1; ; $page++) {
+            $res = $this->search($kind, $f, $page, 100);
+            foreach ($res['rows'] as $r) {
+                $ids[] = (string) $r['item_id'];
+            }
+            if (count($ids) >= $res['total'] || !$res['rows']) {
+                return $ids;
+            }
+        }
+    }
+
+    /**
+     * Renders a combo from working copies (drafts included) for the dashboard preview. Pools give their
+     * first member; a linked slot takes the first related item of the right kind (a name for name_*).
+     *
+     * @param array<string,mixed> $data validated combo data
+     * @return array{title:string,body:string,expanded:string,opens:array<int,string>}
+     */
+    public function previewCombo(array $data, string $prayer, int $minutes): array
+    {
+        $chosen = [];
+        $values = ['prayer' => EditorialSchema::PRAYERS[$prayer] ?? '', 'minutes_phrase' => TemplateRenderer::minutesPhrase($minutes)];
+        foreach ((array) $data['slots'] as $slot => $spec) {
+            $row = null;
+            if (isset($spec['fixed'])) {
+                $row = $this->row((string) $spec['fixed']);
+            } elseif (isset($spec['pool'])) {
+                $pool = $this->row((string) $spec['pool']);
+                $first = $pool !== null ? (string) (((array) $pool['data']['members'])[0] ?? '') : '';
+                $row = $first !== '' ? $this->row($first) : null;
+            } elseif (isset($spec['linked'], $chosen[$spec['linked']])) {
+                $base = $chosen[$spec['linked']];
+                if ($spec['via'] === 'self') {
+                    $row = $base;
+                } else {
+                    foreach ((array) ($base['data']['related_items'] ?? []) as $rid) {
+                        $cand = $this->row((string) $rid);
+                        $wantName = strpos((string) $spec['field'], 'name_') === 0;
+                        if ($cand !== null && $cand['kind'] === 'worship' && (!$wantName || ($cand['data']['category'] ?? '') === 'allah_names')) {
+                            $row = $cand;
+                            break;
+                        }
+                    }
+                }
+            }
+            if ($row === null || $row['kind'] !== 'worship') {
+                $values[$slot] = '';
+                continue;
+            }
+            $chosen[$slot] = $row;
+            $d = $row['data'];
+            $variations = (array) ($d['extra']['variations'] ?? []);
+            switch ($spec['field']) {
+                case 'action':
+                    $values[$slot] = (string) $d['practical_action'];
+                    break;
+                case 'name_prayer':
+                    $values[$slot] = (string) ($variations[1] ?? $d['notification_short']);
+                    break;
+                case 'name_life':
+                    $values[$slot] = (string) ($variations[2] ?? $d['notification_short']);
+                    break;
+                default:
+                    $values[$slot] = (string) $d['notification_short'];
+            }
+        }
+        $fill = function (string $t) use ($values): string {
+            $t = (string) preg_replace_callback('/\{([a-z_]+)\}/', function ($m) use ($values) { return $values[$m[1]] ?? ''; }, $t);
+            return implode("\n", array_filter(array_map('trim', explode("\n", $t)), function ($l) { return $l !== ''; }));
+        };
+        return ['title' => $fill((string) $data['title']), 'body' => $fill((string) $data['body']), 'expanded' => $fill((string) $data['expanded']),
+            'opens' => array_values(array_unique(array_map(function ($r) { return (string) $r['item_id']; }, $chosen)))];
     }
 
     /** @return array<int,array{item_id:string,title:string,status:string}> items of [kind] for pickers */
@@ -172,6 +250,9 @@ final class Editorial
     {
         $out = [];
         foreach (EditorialSchema::links($kind, $data) as $l) {
+            if (!empty($l['soft'])) {
+                continue; // related content and pool members are filtered at publication time instead
+            }
             $label = (string) EditorialSchema::fields($kind)[$this->fieldFor($kind, $l)]['label'];
             if ($l['type'] === 'item') {
                 $t = $this->row($l['id']);
@@ -306,6 +387,10 @@ final class Editorial
             if ($missing) {
                 throw new ValidationError('لا يمكن النشر قبل إصلاح الروابط: ' . implode(' ', $missing));
             }
+            if ($r['kind'] === 'worship' && (($r['data']['review_state'] ?? '') !== 'scholar_reviewed'
+                    || trim((string) ($r['data']['reviewer'] ?? '')) === '' || ($r['data']['reviewed_at'] ?? '') === '')) {
+                throw new ValidationError('لا يُنشر محتوى العبادة قبل مراجعة شرعية: اختر «راجعه مراجع شرعي مسمّى» واكتب اسم المراجع وتاريخ المراجعة.');
+            }
             if ($r['status'] === 'PUBLISHED' && !$r['pending']) {
                 return $this->catalogRevision();
             }
@@ -418,6 +503,8 @@ final class Editorial
                     $this->archive($id, $uid);
                 } elseif ($action === 'review') {
                     $this->submitForReview($id, $uid);
+                } elseif ($action === 'unpublish') {
+                    $this->unpublish($id, $uid);
                 } else {
                     throw new ValidationError('إجراء غير معروف.');
                 }
@@ -477,6 +564,9 @@ final class Editorial
         $out = ['templates' => [], 'intentions' => [], 'names' => [], 'benefits' => []];
         $plural = ['template' => 'templates', 'intention' => 'intentions', 'name' => 'names', 'benefit' => 'benefits'];
         foreach ($published as $id => $p) {
+            if (!isset($plural[$p['kind']])) {
+                continue; // the worship library has its own endpoint; this payload stays as older apps expect
+            }
             $d = $p['data'];
             // Expired templates leave the payload a day late, so every time zone has passed the date.
             if (($d['active_until'] ?? '') !== '' && $d['active_until'] < gmdate('Y-m-d', strtotime($today . ' -1 day'))) {
@@ -535,6 +625,160 @@ final class Editorial
         $out['hadith'] = array_values($hadith);
         $checksum = hash('sha256', self::json($out));
         return ['schemaVersion' => self::SCHEMA_VERSION, 'revision' => $this->catalogRevision(), 'checksum' => $checksum] + $out;
+    }
+
+    // ---- worship library (Phase 1) ----------------------------------------------------------------
+
+    public const WORSHIP_SCHEMA_VERSION = 1;
+
+    /**
+     * GET /api/v1/catalog/worship: published worship items (each one passed a named scholar review),
+     * pools reduced to their published members, and combos whose every reference is published.
+     *
+     * @return array<string,mixed>
+     */
+    public function worshipCatalog(): array
+    {
+        $rows = $this->pdo->query("SELECT item_id, kind, published_version, published_data FROM editorial_items WHERE status = 'PUBLISHED' AND kind IN ('worship', 'pool', 'combo') ORDER BY kind, item_id")->fetchAll();
+        $items = [];
+        $pools = [];
+        $combos = [];
+        foreach ($rows as $r) {
+            $d = json_decode((string) $r['published_data'], true) ?: [];
+            $o = ['id' => $r['item_id'], 'version' => (int) $r['published_version']];
+            foreach (EditorialSchema::fields($r['kind']) as $key => $f) {
+                if (isset($f['public']) && $f['public'] === false) {
+                    continue;
+                }
+                $o[self::camel($key)] = $d[$key] ?? ($f['type'] === 'multi' || $f['type'] === 'items' || $f['type'] === 'json' ? [] : '');
+            }
+            if ($r['kind'] === 'worship') {
+                $items[$r['item_id']] = $o;
+            } elseif ($r['kind'] === 'pool') {
+                $pools[$r['item_id']] = $o;
+            } else {
+                $combos[$r['item_id']] = $o;
+            }
+        }
+        foreach ($items as $id => $o) {
+            $items[$id]['relatedItems'] = array_values(array_filter($o['relatedItems'], function ($x) use ($items) { return isset($items[$x]); }));
+        }
+        foreach ($pools as $id => $o) {
+            $pools[$id]['members'] = array_values(array_filter($o['members'], function ($x) use ($items) { return isset($items[$x]); }));
+            if (!$pools[$id]['members']) {
+                unset($pools[$id]);
+            }
+        }
+        foreach ($combos as $id => $o) {
+            foreach ((array) $o['slots'] as $spec) {
+                if ((isset($spec['fixed']) && !isset($items[$spec['fixed']])) || (isset($spec['pool']) && !isset($pools[$spec['pool']]))) {
+                    unset($combos[$id]);
+                    break;
+                }
+            }
+        }
+        $out = ['items' => array_values($items), 'pools' => array_values($pools), 'combos' => array_values($combos)];
+        return ['schemaVersion' => self::WORSHIP_SCHEMA_VERSION, 'revision' => $this->catalogRevision(),
+            'checksum' => hash('sha256', self::json($out))] + $out;
+    }
+
+    /**
+     * Imports content/ar/import_package.json. Everything lands as DRAFT (origin "import"); nothing is
+     * published. An existing item is updated as a new working-copy version only when its data changed,
+     * so its published copy and its history are kept. With [dryRun] nothing is written.
+     *
+     * @param array<string,mixed> $package
+     * @return array{create:array<int,string>,update:array<int,string>,unchanged:array<int,string>,errors:array<int,string>}
+     */
+    public function importWorship(array $package, bool $dryRun, ?int $uid): array
+    {
+        if (($package['schema'] ?? '') !== 'wadhakkir.worship_content' || (int) ($package['schema_version'] ?? 0) !== 1) {
+            throw new ValidationError('ملف الاستيراد ليس حزمة محتوى العبادة (الإصدار 1).');
+        }
+        $todo = [];
+        foreach ((array) ($package['records'] ?? []) as $r) {
+            $todo[] = ['worship', (string) ($r['id'] ?? ''), self::worshipData($r)];
+        }
+        foreach ((array) ($package['pools'] ?? []) as $p) {
+            $todo[] = ['pool', (string) ($p['id'] ?? ''), ['title' => $p['title'] ?? '', 'members' => $p['members'] ?? [],
+                'rotation' => $p['rotation'] ?? 'no_repeat_until_exhausted', 'cooldown_days' => $p['cooldown_days'] ?? 3, 'notes' => $p['note'] ?? '']];
+        }
+        foreach ((array) ($package['templates'] ?? []) as $t) {
+            $todo[] = ['combo', (string) ($t['id'] ?? ''), ['label' => $t['id'] ?? '', 'occasion' => $t['occasion'] ?? '', 'prayers' => $t['prayers'] ?? [],
+                'mode' => ($t['kind'] ?? '') === 'editorial' ? 'editorial' : 'rotating', 'title' => $t['title'] ?? '', 'body' => $t['body'] ?? '',
+                'expanded' => $t['expanded'] ?? '', 'slots' => self::comboSlots((array) ($t['slots'] ?? [])), 'weight' => $t['weight'] ?? 1, 'notes' => $t['note'] ?? '']];
+        }
+        $res = ['create' => [], 'update' => [], 'unchanged' => [], 'errors' => []];
+        foreach ($todo as [$kind, $id, $in]) {
+            try {
+                $data = EditorialSchema::validate($kind, $in);
+                $existing = $this->row($id);
+                if ($existing !== null && $existing['kind'] !== $kind) {
+                    throw new ValidationError('المعرّف مستعمل لنوع آخر.');
+                }
+                if ($existing === null) {
+                    $res['create'][] = $id;
+                    if (!$dryRun) {
+                        $this->create($kind, $data, $uid, 'import', $id);
+                    }
+                } elseif (self::json($existing['data']) === self::json($data)) {
+                    $res['unchanged'][] = $id;
+                } else {
+                    $res['update'][] = $id;
+                    if (!$dryRun) {
+                        // A reviewer's decision is never overwritten by an import.
+                        foreach (['review_state', 'reviewer', 'reviewed_at'] as $k) {
+                            if (isset($existing['data'][$k]) && $existing['data'][$k] !== '' && $existing['data'][$k] !== 'unreviewed') {
+                                $data[$k] = $existing['data'][$k];
+                            }
+                        }
+                        $this->save($id, $data, $uid, (int) $existing['version']);
+                    }
+                }
+            } catch (ValidationError $e) {
+                $res['errors'][] = $id . ': ' . $e->getMessage();
+            }
+        }
+        if (!$dryRun) {
+            $this->content->audit($uid, 'editorial.import_worship', 'worship', '', count($res['create']) . ' new, ' . count($res['update']) . ' updated');
+        }
+        return $res;
+    }
+
+    /** @param array<string,mixed> $r a content/ar record */
+    private static function worshipData(array $r): array
+    {
+        $known = ['id', 'language', 'category', 'content_type', 'title', 'notification_title', 'notification_short',
+            'notification_expanded', 'full_post', 'practical_action', 'arabic_text', 'meaning', 'count', 'count_note',
+            'narration_note', 'eligible_notification_events', 'prayers', 'related_intentions', 'related_allah_names',
+            'related_posts', 'related_prayer_stages', 'sources', 'authenticity', 'review_status', 'reviewer', 'reviewed_at', 'enabled'];
+        $extra = array_diff_key($r, array_flip($known));
+        $extra['related_prayer_stages'] = $r['related_prayer_stages'] ?? [];
+        $extra['authenticity'] = $r['authenticity'] ?? '';
+        $events = array_values(array_intersect((array) ($r['eligible_notification_events'] ?? []), array_keys(EditorialSchema::EVENTS)));
+        return [
+            'category' => $r['category'] ?? '', 'content_type' => $r['content_type'] ?? '', 'title' => $r['title'] ?? '',
+            'notification_title' => $r['notification_title'] ?? '', 'notification_short' => $r['notification_short'] ?? '',
+            'notification_expanded' => $r['notification_expanded'] ?? '', 'full_post' => $r['full_post'] ?? '',
+            'practical_action' => $r['practical_action'] ?? '', 'arabic_text' => $r['arabic_text'] ?? '',
+            'meaning' => $r['meaning'] ?? '', 'count' => (int) ($r['count'] ?? 0), 'count_note' => (string) ($r['count_note'] ?? ''),
+            'narration_note' => $r['narration_note'] ?? '', 'events' => $events, 'prayers' => $r['prayers'] ?? [],
+            'related_items' => array_values(array_unique(array_merge((array) ($r['related_intentions'] ?? []), (array) ($r['related_allah_names'] ?? []), (array) ($r['related_posts'] ?? [])))),
+            'sources' => $r['sources'] ?? [], 'extra' => $extra,
+            // Imports never carry an approval: a reviewer signs in the dashboard.
+            'review_state' => 'unreviewed', 'reviewer' => '', 'reviewed_at' => '', 'notes' => '',
+        ];
+    }
+
+    /** content/ar slot specs use "via": "related_allah_names"; the catalog links through related_items. */
+    private static function comboSlots(array $slots): array
+    {
+        foreach ($slots as $k => $s) {
+            if (isset($s['via']) && $s['via'] !== 'self') {
+                $slots[$k]['via'] = 'related_items';
+            }
+        }
+        return $slots;
     }
 
     // ---- preview --------------------------------------------------------------------------------

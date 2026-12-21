@@ -1674,5 +1674,106 @@ test('dashboard template editor shows allowed slots and a live preview with the 
     check(strpos(dash($app, 'GET', '/admin/posts/' . $post)->body, 'مرتبط بالمحتوى التحريري') !== false, 'post editor shows usage');
 });
 
+function worshipPackage(): array
+{
+    $p = json_decode((string) file_get_contents(__DIR__ . '/../../content/ar/import_package.json'), true);
+    check(is_array($p) && count($p['records']) > 200, 'the content package is readable');
+    return $p;
+}
+
+test('worship import: a dry run writes nothing, the real run creates drafts only, re-import is a no-op', function () use ($app) {
+    $e = $app->editorial;
+    $pkg = worshipPackage();
+    $dry = $e->importWorship($pkg, true, null);
+    same([], $dry['errors'], 'every record, pool and combo validates');
+    same(count($pkg['records']) + count($pkg['pools']) + count($pkg['templates']), count($dry['create']));
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn(), 'dry run wrote nothing');
+    $res = $e->importWorship($pkg, false, null);
+    same(count($dry['create']), count($res['create']));
+    same(0, (int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE status <> 'DRAFT'")->fetchColumn(), 'nothing published on import');
+    same(0, (int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE kind = 'worship' AND data NOT LIKE '%\"review_state\":\"unreviewed\"%'")->fetchColumn(), 'imports carry no approval');
+    $again = $e->importWorship($pkg, false, null);
+    same(0, count($again['create']) + count($again['update']), 'unchanged package changes nothing');
+    $r = $e->row('name_razzaq');
+    same('الرزاق', $r['data']['extra']['name']);
+    check(strpos(json_encode($r['data']['sources'], JSON_UNESCAPED_UNICODE), 'سورة الذاريات') !== false, 'sources kept');
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM content_changes')->fetchColumn(), 'post change log untouched');
+    throws(Wadhakkir\ValidationError::class, function () use ($e) { $e->importWorship(['schema' => 'other'], true, null); }, 'foreign package refused');
+});
+
+test('worship publication needs a named scholar review; the worship catalog serves only reviewed, published content', function () use ($app) {
+    $e = $app->editorial;
+    $e->importWorship(worshipPackage(), false, null);
+    throws(Wadhakkir\ValidationError::class, function () use ($e) { $e->publish('pm_021_sujud_near', null); }, 'unreviewed publish refused');
+    $row = $e->row('pm_021_sujud_near');
+    $e->save('pm_021_sujud_near', ['review_state' => 'scholar_reviewed', 'reviewer' => 'مراجع الاختبار', 'reviewed_at' => '2026-12-21'] + $row['data'], null, (int) $row['version']);
+    $e->publish('pm_021_sujud_near', null);
+    $e->publish('pool_prayer_meanings', null);
+    $e->publish('tpl_fajr_editorial', null);
+    $r = api($app, 'GET', '/api/v1/catalog/worship');
+    same(200, $r->status);
+    $d = decode($r);
+    same(1, $d['schemaVersion']);
+    same(['pm_021_sujud_near'], array_column($d['items'], 'id'));
+    same([], $d['items'][0]['relatedItems'], 'links to unpublished items are dropped');
+    same(['pm_021_sujud_near'], $d['pools'][0]['members'], 'pool reduced to published members');
+    same([], $d['combos'], 'combo with an unpublished fixed slot is withheld');
+    check(!isset($d['items'][0]['notes']), 'internal notes stay private');
+    same(304, api($app, 'GET', '/api/v1/catalog/worship', [], ['if-none-match' => $r->headers['ETag']])->status);
+    $old = decode(api($app, 'GET', '/api/v1/catalog'));
+    same([], $old['templates'], 'the older catalog never sees worship kinds');
+    same(['templates', 'intentions', 'names', 'benefits', 'posts', 'hadith'], array_values(array_diff(array_keys($old), ['schemaVersion', 'revision', 'checksum'])));
+    $e->unpublish('pm_021_sujud_near', null);
+    same([], decode(api($app, 'GET', '/api/v1/catalog/worship'))['items'], 'unpublish removes it');
+});
+
+test('worship re-import never overwrites a reviewer decision and keeps every version', function () use ($app) {
+    $e = $app->editorial;
+    $pkg = worshipPackage();
+    $e->importWorship($pkg, false, null);
+    $row = $e->row('int_work_halal');
+    $e->save('int_work_halal', ['review_state' => 'scholar_reviewed', 'reviewer' => 'مراجع', 'reviewed_at' => '2026-12-21'] + $row['data'], null, (int) $row['version']);
+    foreach ($pkg['records'] as $i => $r) {
+        if ($r['id'] === 'int_work_halal') {
+            $pkg['records'][$i]['practical_action'] = 'نص معدّل في الحزمة';
+        }
+    }
+    $res = $e->importWorship($pkg, false, null);
+    same(['int_work_halal'], $res['update']);
+    $d = $e->row('int_work_halal')['data'];
+    same('نص معدّل في الحزمة', $d['practical_action']);
+    same('scholar_reviewed', $d['review_state'], 'reviewer decision kept');
+    same(3, count($e->history('int_work_halal')), 'import, review save and re-import are three versions');
+});
+
+test('dashboard worship library: category filter, previews, combo preview, admin-only import with dry run, bulk on all matches', function () use ($app) {
+    $app->editorial->importWorship(worshipPackage(), false, null);
+    signIn($app, 'editor', 'editor@example.org');
+    $list = dash($app, 'GET', '/admin/e/worship', [], ['category' => 'witr']);
+    same(200, $list->status);
+    check(strpos($list->body, 'اجعل آخر صلاتك بالليل وترًا') !== false && strpos($list->body, 'سرّ صلاتك') === false, 'category filter');
+    $page = dash($app, 'GET', '/admin/e/worship/pm_021_sujud_near')->body;
+    check(strpos($page, 'معاينة الإشعار المختصر') !== false && strpos($page, 'المنشور الكامل') !== false && strpos($page, 'صحيح مسلم (482)') !== false, 'previews and sources');
+    $combo = dash($app, 'GET', '/admin/e/combo/tpl_fajr_editorial')->body;
+    check(strpos($combo, 'حان وقت صلاة الفجر') !== false && strpos($combo, 'الرزاق') !== false, 'combo preview renders the Fajr combination');
+    same(403, dash($app, 'GET', '/admin/worship-import')->status, 'editor cannot import');
+    same(403, dash($app, 'POST', '/admin/e/worship/bulk', ['bulk' => 'unpublish', 'scope' => 'all'])->status, 'editor cannot unpublish');
+    signIn($app, 'admin', 'admin@example.org');
+    same(200, dash($app, 'GET', '/admin/worship-import')->status);
+    $tmp = tempnam(sys_get_temp_dir(), 'pkg');
+    file_put_contents($tmp, (string) file_get_contents(__DIR__ . '/../../content/ar/import_package.json'));
+    $req = new Request('POST', '/admin/worship-import', [], [], ['_csrf' => $app->auth->csrfToken(), 'mode' => 'dry'],
+        ['package' => ['tmp_name' => $tmp, 'error' => 0, 'size' => filesize($tmp)]], '', '10.0.0.1', true);
+    $r = $app->dashboard()->handle($req);
+    same(200, $r->status);
+    check(strpos($r->body, 'لم يُحفظ شيء') !== false && strpos($r->body, 'دون تغيير: ' . (string) (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn()) !== false, 'dry run against an imported library changes nothing');
+    $bad = new Request('POST', '/admin/worship-import', [], [], ['_csrf' => 'wrong', 'mode' => 'apply'], ['package' => ['tmp_name' => $tmp, 'error' => 0, 'size' => filesize($tmp)]], '', '10.0.0.1', true);
+    same(403, $app->dashboard()->handle($bad)->status, 'CSRF enforced on import');
+    unlink($tmp);
+    $confirm = dash($app, 'POST', '/admin/e/worship/bulk', ['bulk' => 'review', 'scope' => 'all', 'f_category' => 'witr', 'f_status' => '', 'f_q' => '', 'f_occasion' => '', 'f_context' => '']);
+    same(200, $confirm->status);
+    check(substr_count($confirm->body, 'name="ids[]"') === 5, 'all five Witr items selected by the filter');
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);

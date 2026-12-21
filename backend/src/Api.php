@@ -10,6 +10,7 @@ namespace Wadhakkir;
  *   GET /api/v1/manifest              {schemaVersion, revision, updatedAt}   (ETag / If-None-Match)
  *   GET /api/v1/ramadan               Ramadan dates per region (expected / confirmed)
  *   GET /api/v1/catalog               published editorial catalog (templates, intentions, names, benefits)
+ *   GET /api/v1/catalog/worship       published, scholar-reviewed worship library (items, pools, combos)
  *                                     separate from the post change log, so older clients never see it
  *   GET /api/v1/changes?since=&limit= changes strictly after `since`          (ETag / If-None-Match)
  *   GET /api/v1/posts/{id}            one published post (410 + tombstone when archived)
@@ -92,6 +93,11 @@ final class Api
             if ($path === '/api/v1/catalog' && $this->editorial !== null) {
                 $c = $this->editorial->catalog();
                 return Response::json(200, $c)->withEtag('"cat-' . $c['checksum'] . '"', $req);
+            }
+            if ($path === '/api/v1/catalog/worship' && $this->editorial !== null) {
+                // Separately versioned payload (schemaVersion 1): reviewed, published worship content only.
+                $c = $this->editorial->worshipCatalog();
+                return Response::json(200, $c)->withEtag('"wcat-' . $c['checksum'] . '"', $req);
             }
             if ($path === '/api/v1/changes') {
                 return $this->changes($req);

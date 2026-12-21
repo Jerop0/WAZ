@@ -67,6 +67,9 @@ final class EditorialDashboard
         if (preg_match('#^/admin/users/(\d+)/(toggle|role)$#', $path, $m) && $req->method === 'POST') {
             return $this->auth->can('admin') ? $this->userAction((int) $m[1], $m[2], $req, $uid) : $this->forbidden();
         }
+        if ($path === '/admin/worship-import') {
+            return $this->auth->can('admin') ? $this->worshipImport($req, $uid) : $this->forbidden();
+        }
         if (!preg_match('#^/admin/e/([a-z]+)(?:/([a-z0-9_]{3,64}))?(?:/([a-z]+))?$#', $path, $m) || !EditorialSchema::isKind($m[1])) {
             return null;
         }
@@ -223,10 +226,12 @@ final class EditorialDashboard
         $q = trim((string) ($req->query['q'] ?? ''));
         $occasion = (string) ($req->query['occasion'] ?? '');
         $context = (string) ($req->query['context'] ?? '');
+        $category = (string) ($req->query['category'] ?? '');
         $page = max(1, (int) ($req->query['page'] ?? 1));
-        $res = $this->ed->search($kind, ['q' => $q, 'status' => $status, 'occasion' => $occasion, 'context' => $context], $page, 25);
-        $qs = function (array $over) use ($kind, $status, $q, $occasion, $context, $page): string {
-            $p = array_merge(['status' => $status, 'q' => $q, 'occasion' => $occasion, 'context' => $context, 'page' => $page], $over);
+        $filters = ['q' => $q, 'status' => $status, 'occasion' => $occasion, 'context' => $context, 'category' => $category];
+        $res = $this->ed->search($kind, $filters, $page, 25);
+        $qs = function (array $over) use ($kind, $status, $q, $occasion, $context, $category, $page): string {
+            $p = array_merge(['status' => $status, 'q' => $q, 'occasion' => $occasion, 'context' => $context, 'category' => $category, 'page' => $page], $over);
             $p = array_filter($p, function ($v) { return $v !== '' && $v !== 1; });
             return '/admin/e/' . $kind . ($p ? '?' . http_build_query($p) : '');
         };
@@ -240,28 +245,48 @@ final class EditorialDashboard
             . '<input type="search" name="q" value="' . self::h($q) . '" placeholder="ابحث في النصوص">';
         if ($kind === 'template') {
             $out .= $this->selectHtml('occasion', ['' => 'كل المناسبات'] + EditorialSchema::OCCASIONS, $occasion);
+        } elseif ($kind === 'combo') {
+            $out .= $this->selectHtml('occasion', ['' => 'كل المناسبات'] + EditorialSchema::COMBO_OCCASIONS, $occasion);
+        } elseif ($kind === 'worship') {
+            $out .= $this->selectHtml('category', ['' => 'كل الأقسام'] + EditorialSchema::WORSHIP_CATEGORIES, $category);
+        } elseif ($kind === 'pool') {
+            // no extra filter
         } else {
             $out .= $this->selectHtml('context', ['' => 'كل السياقات'] + EditorialSchema::CONTEXTS, $context);
         }
         $out .= ($status !== '' ? '<input type="hidden" name="status" value="' . self::h($status) . '">' : '') . '<button class="secondary">بحث</button></form></div>';
         if (!$res['rows']) {
-            $out .= '<div class="empty">لا توجد عناصر مطابقة.' . ($q !== '' || $occasion !== '' || $context !== '' ? ' <a href="/admin/e/' . $kind . '">إلغاء التصفية</a>' : '') . '</div>';
+            $out .= '<div class="empty">لا توجد عناصر مطابقة.' . ($q !== '' || $occasion !== '' || $context !== '' || $category !== '' ? ' <a href="/admin/e/' . $kind . '">إلغاء التصفية</a>' : '') . '</div>';
             return $this->page($meta['plural'], $out);
         }
         $out .= '<form method="post" action="/admin/e/' . $kind . '/bulk">' . $this->csrf()
             . '<ul class="posts">';
         foreach ($res['rows'] as $r) {
             $d = $r['data'];
+            if ($kind === 'worship') {
+                $sub = (EditorialSchema::WORSHIP_CATEGORIES[$d['category']] ?? '') . ' · ' . (EditorialSchema::CONTENT_TYPES[$d['content_type']] ?? '')
+                    . ' · ' . (EditorialSchema::REVIEW_STATES[$d['review_state']] ?? '') . ' — ' . $d['notification_short'];
+            } elseif ($kind === 'pool') {
+                $sub = count((array) $d['members']) . ' عنصر';
+            } elseif ($kind === 'combo') {
+                $sub = (EditorialSchema::COMBO_OCCASIONS[$d['occasion']] ?? '') . ' · ' . ($d['prayers'] ? implode('، ', array_map(function ($p) { return EditorialSchema::PRAYERS[$p]; }, $d['prayers'])) : 'الكل') . ' — ' . $d['body'];
+            } else {
             $sub = $kind === 'template'
                 ? (EditorialSchema::OCCASIONS[$d['occasion']] ?? '') . ' · ' . ($d['prayers'] ? implode('، ', array_map(function ($p) { return EditorialSchema::PRAYERS[$p]; }, $d['prayers'])) : 'كل الصلوات') . ' — ' . $d['body']
                 : ($kind === 'name' ? $d['meaning'] : implode('، ', array_map(function ($c) { return EditorialSchema::CONTEXTS[$c] ?? $c; }, (array) ($d['contexts'] ?? []))));
+            }
             $out .= '<li><label class="check"><input type="checkbox" name="ids[]" value="' . self::h($r['item_id']) . '" aria-label="تحديد"></label>'
                 . '<a href="/admin/e/' . $kind . '/' . self::h($r['item_id']) . '"><div class="ptitle">' . self::h($r['title']) . '</div><div class="psnip">' . self::h($sub) . '</div></a>'
                 . '<div class="pmeta">' . $this->statusPill($r) . '<span>' . self::h(substr((string) $r['updated_at'], 0, 10)) . '</span></div></li>';
         }
+        $scope = '';
+        foreach ($filters as $k => $v) {
+            $scope .= '<input type="hidden" name="f_' . $k . '" value="' . self::h($v) . '">';
+        }
         $out .= '</ul><div class="actbar bulkbar"><span class="sub">على المحدد:</span>'
+            . '<label class="check"><input type="checkbox" name="scope" value="all"> كل النتائج المطابقة (' . (int) $res['total'] . ')</label>' . $scope
             . '<button class="secondary" name="bulk" value="review">إرسال للمراجعة</button>'
-            . ($this->auth->can('admin') ? '<button class="secondary" name="bulk" value="publish">نشر</button>' : '')
+            . ($this->auth->can('admin') ? '<button class="secondary" name="bulk" value="publish">نشر (تفعيل)</button><button class="secondary" name="bulk" value="unpublish">إلغاء النشر (تعطيل)</button>' : '')
             . '<button class="danger" name="bulk" value="archive">أرشفة</button></div></form>';
         $pages = (int) ceil($res['total'] / 25);
         if ($pages > 1) {
@@ -276,12 +301,22 @@ final class EditorialDashboard
     {
         $ids = array_values(array_filter(array_map('strval', (array) ($req->post['ids'] ?? [])), function ($v) { return (bool) preg_match('/^[a-z0-9_]{3,64}$/', $v); }));
         $action = (string) ($req->post['bulk'] ?? '');
-        $labels = ['publish' => 'نشر', 'archive' => 'أرشفة', 'review' => 'إرسال للمراجعة'];
+        $labels = ['publish' => 'نشر', 'archive' => 'أرشفة', 'review' => 'إرسال للمراجعة', 'unpublish' => 'إلغاء نشر'];
         if (!isset($labels[$action])) {
             throw new ValidationError('اختر إجراءً.');
         }
+        if (($req->post['scope'] ?? '') === 'all') {
+            $f = [];
+            foreach (['q', 'status', 'occasion', 'context', 'category'] as $k) {
+                $f[$k] = (string) ($req->post['f_' . $k] ?? '');
+            }
+            $ids = $this->ed->allIds($kind, $f);
+        }
         if (!$ids) {
             throw new ValidationError('لم تحدد أي عنصر.');
+        }
+        if ($action === 'unpublish' && !$this->auth->can('admin')) {
+            return $this->forbidden();
         }
         if ($action !== 'review' && !$this->auth->can('admin')) {
             $published = array_filter($ids, function ($id) { $r = $this->ed->row($id); return $r !== null && $r['status'] === 'PUBLISHED'; });
@@ -379,6 +414,10 @@ final class EditorialDashboard
         $side = '';
         if ($kind === 'template') {
             $side .= $this->previewCard($row === null ? null : $data, $req, $id);
+        } elseif ($kind === 'worship' && $row !== null) {
+            $side .= $this->worshipPreview($data);
+        } elseif ($kind === 'combo' && $row !== null) {
+            $side .= $this->comboPreview($data, $req, $id);
         }
         if ($row !== null) {
             $side .= $this->lifecycleCard($kind, $row, $admin);
@@ -423,6 +462,17 @@ final class EditorialDashboard
                     $opts[$o['item_id']] = $o['title'] . ($o['status'] !== 'PUBLISHED' ? ' (' . Editorial::STATUSES[$o['status']] . ')' : '');
                 }
                 return '<label>' . $label . $this->selectHtml($key, $opts, (string) $value) . '<span class="hint"><a href="/admin/e/' . self::h($f['ref']) . '/new">إضافة جديد</a></span></label>';
+            case 'items':
+                $titles = [];
+                foreach ((array) $value as $rid) {
+                    $t = $this->ed->row((string) $rid);
+                    $titles[] = self::h((string) $rid) . ($t !== null ? ' — ' . self::h($t['title']) . ($t['status'] !== 'PUBLISHED' ? ' (' . self::h(Editorial::STATUSES[$t['status']]) . ')' : '') : ' — <span class="err">غير موجود</span>');
+                }
+                return '<label>' . $label . '<textarea name="' . $name . '" rows="3" dir="ltr">' . self::h(implode("\n", (array) $value)) . '</textarea>'
+                    . '<span class="hint">معرّف واحد في كل سطر. ' . ($titles ? '</span><details><summary>' . count($titles) . ' عنصر مرتبط</summary><ul><li>' . implode('</li><li>', $titles) . '</li></ul></details>' : '</span>') . '</label>';
+            case 'json':
+                $txt = $value === [] || $value === '' ? '' : (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+                return '<label>' . $label . '<textarea name="' . $name . '" rows="' . (int) ($f['rows'] ?? 6) . '" dir="ltr" class="mono"' . (!empty($f['required']) ? ' required' : '') . '>' . self::h($txt) . '</textarea>' . $hint . '</label>';
             case 'post':
                 $opts = ['' => '— بدون —'];
                 foreach ($this->content->posts(null, null) as $p) {
@@ -443,6 +493,83 @@ final class EditorialDashboard
                 return '<label>' . $label . $this->selectHtml($key, $opts, (string) $value) . '<span class="hint">الأحاديث المنشورة فقط، بمصدرها ودرجتها كما في قسم الأحاديث.</span></label>';
         }
         return '';
+    }
+
+    /** Collapsed, expanded and full-post previews of a worship item, with its sources and grades. */
+    private function worshipPreview(array $d): string
+    {
+        $o = '<div class="card"><h3>معاينة الإشعار المختصر</h3><div class="notif"><div class="nhead"><span class="napp">وَذَكِّر</span><span>· الآن</span></div>'
+            . '<b>' . self::h($d['notification_title'] !== '' ? $d['notification_title'] : $d['title']) . '</b><p class="nbody">' . self::h($d['notification_short']) . '</p></div>';
+        if ($d['notification_expanded'] !== '') {
+            $o .= '<h3>الإشعار الموسّع</h3><div class="notif"><b>' . self::h($d['notification_title']) . '</b><p class="nexp">' . nl2br(self::h($d['notification_expanded'])) . '</p></div>';
+        }
+        $o .= '</div><div class="card"><h3>المنشور الكامل</h3>' . ($d['arabic_text'] !== '' ? '<blockquote>' . nl2br(self::h($d['arabic_text'])) . '</blockquote>' : '')
+            . '<div class="psnip">' . nl2br(self::h($d['full_post'])) . '</div>'
+            . ($d['practical_action'] !== '' ? '<p><b>تطبيق عملي:</b> ' . self::h($d['practical_action']) . '</p>' : '') . '<h3>المصادر</h3><ul>';
+        foreach ((array) $d['sources'] as $src) {
+            $flags = [];
+            if (($src['type'] ?? '') === 'hadith' && empty($src['number_confirmed'])) {
+                $flags[] = 'رقم غير مؤكد';
+            }
+            if (!empty($src['single_source'])) {
+                $flags[] = 'مصدر واحد';
+            }
+            if (!empty($src['single_copy'])) {
+                $flags[] = 'نسخة تفسير واحدة';
+            }
+            $o .= '<li>' . self::h((string) ($src['citation'] ?? '')) . (isset($src['grade']) ? ' — <b>' . self::h((string) $src['grade']) . '</b>' : '')
+                . ($flags ? ' <span class="pill review">' . self::h(implode('، ', $flags)) . '</span>' : '')
+                . (!empty($src['url']) ? ' <a href="' . self::h((string) $src['url']) . '" target="_blank" rel="noopener">المصدر</a>' : '') . '</li>';
+        }
+        $o .= '</ul>';
+        if ($d['review_state'] !== 'scholar_reviewed') {
+            $o .= '<p class="note">لا يُنشر هذا المحتوى قبل مراجعة شرعية باسم المراجع وتاريخها.</p>';
+        }
+        return $o . '</div>';
+    }
+
+    private function comboPreview(array $data, Request $req, string $id): string
+    {
+        $prayer = (string) ($req->query['prayer'] ?? '');
+        if (!isset(EditorialSchema::PRAYERS[$prayer])) {
+            $prayer = ((array) $data['prayers'])[0] ?? 'dhuhr';
+        }
+        $minutes = max(0, min(180, (int) ($req->query['minutes'] ?? 10)));
+        $p = $this->ed->previewCombo($data, $prayer, $minutes);
+        return '<div class="card"><h3>معاينة التركيبة</h3><form method="get" action="/admin/e/combo/' . self::h($id) . '" class="inline">'
+            . $this->selectHtml('prayer', EditorialSchema::PRAYERS, $prayer)
+            . '<input type="number" name="minutes" value="' . $minutes . '" min="0" max="180" aria-label="الدقائق" style="width:80px"><button class="secondary btn small">تحديث</button></form>'
+            . '<div class="notif"><div class="nhead"><span class="napp">وَذَكِّر</span><span>· الآن</span></div><b>' . self::h($p['title']) . '</b>'
+            . '<p class="nbody">' . self::h($p['body']) . '</p>' . ($p['expanded'] !== '' ? '<p class="nexp">' . nl2br(self::h($p['expanded'])) . '</p>' : '') . '</div>'
+            . '<p class="hint">تعرض المعاينة النسخ الحالية (ومنها المسودات) وأول عنصر من كل مجموعة. التطبيق يعرض المنشور فقط ويدوّر العناصر.</p>'
+            . ($p['opens'] ? '<p class="sub">عند النقر يفتح: ' . self::h(implode('، ', $p['opens'])) . '</p>' : '') . '</div>';
+    }
+
+    /** Upload content/ar/import_package.json; a dry run lists what would change before anything is written. */
+    private function worshipImport(Request $req, int $uid): Response
+    {
+        $form = '<div class="card"><h3>استيراد حزمة محتوى العبادة</h3><p class="sub">الملف: <code>content/ar/import_package.json</code>. كل ما يُستورد يدخل مسودة غير منشورة؛ لا يُنشر شيء تلقائيًا، ولا تُستبدل قرارات المراجع.</p>'
+            . '<form method="post" action="/admin/worship-import" enctype="multipart/form-data">' . $this->csrf()
+            . '<input type="file" name="package" accept="application/json" required>'
+            . '<div class="actions"><button name="mode" value="dry" class="secondary">تجربة دون حفظ</button><button name="mode" value="apply">استيراد كمسودات</button></div></form></div>';
+        if ($req->method !== 'POST') {
+            return $this->page('استيراد محتوى العبادة', $form);
+        }
+        $file = $req->files['package'] ?? null;
+        $raw = is_array($file) && ($file['error'] ?? 1) === 0 && ($file['size'] ?? 0) <= 8 * 1024 * 1024 ? (string) file_get_contents((string) $file['tmp_name']) : '';
+        $package = json_decode($raw, true);
+        if (!is_array($package)) {
+            throw new ValidationError('ملف JSON غير صالح أو أكبر من 8 ميغابايت.');
+        }
+        $dry = ($req->post['mode'] ?? 'dry') !== 'apply';
+        $r = $this->ed->importWorship($package, $dry, $uid);
+        $body = '<div class="card"><h3>' . ($dry ? 'نتيجة التجربة (لم يُحفظ شيء)' : 'تم الاستيراد كمسودات') . '</h3><ul>'
+            . '<li>جديد: ' . count($r['create']) . '</li><li>سيُحدَّث: ' . count($r['update']) . '</li><li>دون تغيير: ' . count($r['unchanged']) . '</li><li>أخطاء: ' . count($r['errors']) . '</li></ul>';
+        if ($r['errors']) {
+            $body .= '<div class="err"><ul><li>' . implode('</li><li>', array_map([self::class, 'h'], $r['errors'])) . '</li></ul></div>';
+        }
+        $body .= '<p><a href="/admin/e/worship">مكتبة العبادة</a> · <a href="/admin/e/combo">تركيبات الإشعارات</a> · <a href="/admin/e/pool">مجموعات التدوير</a></p></div>';
+        return $this->page('استيراد محتوى العبادة', $body . $form);
     }
 
     private function slotHint(): string

@@ -1234,7 +1234,7 @@ JS;
                 }
             }
             $menu = '<nav>' . ($this->editorial !== null ? '<a href="/admin/home">الرئيسية</a>' : '') . '<a href="/admin">المنشورات</a>'
-                . ($this->editorial !== null ? '<a href="/admin/e/template">قوالب الإشعارات</a><a href="/admin/e/intention">النوايا</a><a href="/admin/e/name">أسماء الله الحسنى</a><a href="/admin/e/benefit">الفوائد والفضائل</a>' : '')
+                . ($this->editorial !== null ? '<a href="/admin/e/template">قوالب الإشعارات</a><a href="/admin/e/intention">النوايا</a><a href="/admin/e/name">أسماء الله الحسنى</a><a href="/admin/e/benefit">الفوائد والفضائل</a><a href="/admin/e/worship">مكتبة العبادة</a><a href="/admin/e/combo">تركيبات الإشعارات</a><a href="/admin/e/pool">مجموعات التدوير</a>' . ($admin ? '<a href="/admin/worship-import">استيراد المحتوى</a>' : '') : '')
                 . '<a href="/admin/hadith">الأحاديث</a><a href="/admin/topics">التصنيفات</a>' . $links . '<a href="/admin/media">الوسائط</a><a href="/admin/archived">المؤرشف</a>'
                 . ($admin ? ($this->editorial !== null ? '<a href="/admin/users">المستخدمون</a>' : '') . '<a href="/admin/deleted">المحذوف</a><a href="/admin/audit">سجل التعديلات</a>' : '')
                 . '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form></nav>';
