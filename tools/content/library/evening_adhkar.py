@@ -11,7 +11,7 @@ def rec(it):
          "practical_action": "قل هذا الذكر في مسائك.", "meaning": it["meaning"], "count": it["count"],
          "count_note": it["count_note"], "occasion": "المساء", "related_allah_names": it["names"],
          "related_intentions": ["int_daily_sleep"], "events": ["evening", "asr", "maghrib", "after_prayer"],
-         "prayers": ["asr", "maghrib"], "sources": it["sources"], "dhikr": it["dhikr"]}
+         "prayers": ["asr", "maghrib"], "sources": it["sources"], "dhikr": it.get("dhikr_evening", it["dhikr"])}
     if it.get("hisn"):
         r["hisn_ref"] = it["hisn"]
     if it.get("narration_note"):

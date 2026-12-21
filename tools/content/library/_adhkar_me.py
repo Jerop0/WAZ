@@ -3,7 +3,7 @@
 نص الذكر مقطوع من الحديث نفسه، والعدد لا يُذكر إلا إذا ورد في لفظ الحديث. hisn_ref رقم الذكر في حصن المسلم
 المضمَّن في التطبيق، للربط فقط.
 """
-from build_worship_content import H
+from build_worship_content import H, Q
 
 # key: (title, sources, dhikr spans, meaning, count, count_note, names, hisn_ref, sections, short, expanded, body, extra)
 ITEMS = [
@@ -35,8 +35,9 @@ ITEMS = [
          expanded="ابدأ يومك بالاعتراف بأن الملك كله لله.",
          body="كان النبي ﷺ يقول في المساء ذكرًا، ثم قال الراوي:\n\n{s0}"),
     dict(key="bika_asbahna", title="«اللهم بك أصبحنا وبك أمسينا»", hisn=None, sections=["morning", "evening"],
-         sources=[H("abudawud", 5068, "كان يقول إذا أصبح", "وإليك النشور", "أبي هريرة")],
+         sources=[H("abudawud", 5068, "كان يقول إذا أصبح", "قال اللهم بك أمسينا وبك نحيا وبك نموت وإليك النشور", "أبي هريرة")],
          dhikr=[(0, "اللهم بك أصبحنا", "وإليك النشور")],
+         dhikr_evening=[(0, "اللهم بك أمسينا", "وإليك النشور")],
          meaning="بعونك وحفظك دخلنا الصباح والمساء، وبك نحيا ونموت، وإليك البعث والرجوع.",
          count=1, count_note=None, names=["name_hayy", "name_qayyum"],
          short="اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",
@@ -51,8 +52,9 @@ ITEMS = [
          expanded="حصنٌ يسير لصباحك ومسائك.",
          body="{s0}"),
     dict(key="muawwidhat_3", title="الإخلاص والمعوذتان ثلاثًا", hisn=None, sections=["morning", "evening"],
-         sources=[H("abudawud", 5082, "قل هو الله أحد والمعوذتين حين تمسي", "تكفيك من كل شيء", "عبد الله بن خبيب")],
-         dhikr=[(0, "قل هو الله أحد والمعوذتين", "ثلاث مرات")],
+         sources=[H("abudawud", 5082, "قل هو الله أحد والمعوذتين حين تمسي", "تكفيك من كل شيء", "عبد الله بن خبيب"),
+                  Q("112:1-4"), Q("113:1-5"), Q("114:1-6")],
+         dhikr=[(1, None, None), (2, None, None), (3, None, None)],
          meaning="قراءة سورة الإخلاص والفلق والناس ثلاث مرات صباحًا ومساءً.",
          count=3, count_note="ثلاث مرات صباحًا ومساءً كما في الحديث.", names=["name_nasir"],
          short="اقرأ الإخلاص والمعوذتين ثلاثًا حين تصبح وحين تمسي؛ تكفيك من كل شيء.",
