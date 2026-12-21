@@ -70,3 +70,11 @@ Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, 
 - GitHub Actions on b0ce283 (run 50894933358): lint, unit tests, assembleDebug, unsigned release bundle
   and emulator tests all passed. Debug APK artifact `wadhakkir-debug-apk` (32 MB) includes the preview
   package. Backend tests (run 50892997753) and content validation passed. Real-device check: not done.
+- Production rollout (owner-authorized 2026-12-22): backup /srv/wadhakkir/backups/20261221T211817Z-before-006-007
+  (wadhakkir_content dump, SHA256 OK, previous release 20261217105525). First deploy (20261221230002) applied
+  006/007 and auto-published 47 bundled items through importBundled; fixed in 36f9c39 (drafts only) and the
+  47 were returned to DRAFT (nothing deleted). Second deploy 20261221230710: exit 0, no pending migrations,
+  releases kept. php7.4-fpm (socket of the wazaker vhost) reloaded. Worship import: 326 drafts (272 items,
+  33 combos, 21 pools), 0 errors. Published editorial items: 0. Public /api/v1/catalog and
+  /api/v1/catalog/worship empty. Posts/hadith/topics/manifest identical to the pre-deploy snapshot.
+  Dashboard pages and nav verified as admin (read-only). amporia.net 500s predate the rollout (Dec 20-21 logs).
