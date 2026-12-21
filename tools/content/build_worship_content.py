@@ -243,14 +243,23 @@ def resolve(spec: dict) -> dict:
     if kind == "tafsir":
         text, app_text = _tafsir_text(spec["tafsir"], spec["ref"])
         quote = HS.excerpt(text, spec["start"], spec["end"])
-        letters = lambda x: re.sub(r"[^\w]", "", HS.normalize(x))  # noqa: E731 - punctuation differs between copies
-        if letters(spec["start"]) not in letters(app_text) or letters(spec["end"]) not in letters(app_text):
-            raise Rejected(f"tafsir.app copy of {spec['tafsir']} {spec['ref']} lacks the quoted wording")
+        letters = lambda x: re.sub(r"[^\w]|[\d٠-٩]", "", HS.normalize(x))  # noqa: E731 - punctuation/numbering differ
+        q, app = letters(quote), letters(app_text)
+        if q and q in app:
+            second_copy = "مطابق"
+        else:
+            import difflib
+            best = 0.0
+            step = max(1, len(q) // 4)
+            for k in range(0, max(1, len(app) - len(q) + 1), step):
+                best = max(best, difflib.SequenceMatcher(None, q, app[k:k + len(q)]).ratio())
+            second_copy = f"مطابق مع فروق يسيرة ({best:.0%})" if best >= 0.9 else None
         name = TAFSIR[spec["tafsir"]][2]
         return {"type": "tafsir", "book": name, "ref": spec["ref"], "citation": f"{name}، {QS.citation(spec['ref'])}",
                 "text": quote, "url": f"https://quran.com/{spec['ref'].replace(':', '/')}/tafsirs",
                 "second_source": f"https://tafsir.app/{TAFSIR[spec['tafsir']][1]}/{spec['ref'].replace(':', '/')}",
-                "accessed": ACCESSED}
+                "second_copy": second_copy or "نسخة tafsir.app بلفظ مختلف في هذا الموضع؛ اعتُمد نص quran.com وحده",
+                "single_copy": second_copy is None, "accessed": ACCESSED}
     if kind == "fatwa":
         return {"type": "fatwa", "site": spec["site"], "title": spec["title"], "url": spec["url"],
                 "summary": spec["summary"], "citation": f"{spec['site']}: {spec['title']}", "accessed": ACCESSED}
@@ -278,11 +287,30 @@ def build_record(rec: dict, rejected: list) -> dict | None:
         except Rejected as why:
             rejected.append({"record": rec["id"], "spec": spec, "reason": str(why)})
             return None
+    try:
+        return _assemble(rec, sources)
+    except ValueError as why:  # a dhikr or dua span that does not occur in its source
+        rejected.append({"record": rec["id"], "spec": "span", "reason": str(why)})
+        return None
+
+
+def _assemble(rec: dict, sources: list) -> dict:
     if "dhikr" in rec:  # (source index, start phrase, end phrase): the recited words, cut from the source
         spans = rec["dhikr"] if isinstance(rec["dhikr"], list) else [rec["dhikr"]]
         parts = [HS.excerpt(sources[i]["text"], a, b) if a else sources[i]["text"] for i, a, b in spans]
         rec = dict(rec, arabic_text="\n".join(parts))
+    if "dua_span" in rec:  # a ma'thur supplication cut from one of the record's sources
+        i, a, b = rec["dua_span"]
+        rec = dict(rec, dua=HS.excerpt(sources[i]["text"], a, b) if a else sources[i]["text"], dua_type="ma'thur",
+                   dua_source=sources[i]["citation"])
     full = rec.get("full_post", "")
+    if "{dua_line}" in full:
+        if rec.get("dua_type") == "ma'thur":
+            line = f"دعاء مأثور ({rec['dua_source']}): «{rec['dua']}»"
+        else:
+            rec = dict(rec, dua_type="content_authored")
+            line = f"دعاء من صياغة المحتوى، وليس نصًا مأثورًا: «{rec['dua']}»"
+        full = full.replace("{dua_line}", line)
     for i, src in enumerate(sources):
         full = full.replace("{s%d}" % i, _render_quote(src))
         full = full.replace("{q%d}" % i, "«" + src.get("text", src.get("summary", "")) + "»")
@@ -306,7 +334,7 @@ def build_record(rec: dict, rejected: list) -> dict | None:
     }
     for extra in ("arabic_text", "meaning", "count", "count_note", "occasion", "narration_note", "hisn_ref",
                   "name", "vocalized", "meaning_short", "meaning_detail", "worship_by_name", "effect", "in_prayer",
-                  "in_dua", "in_work", "dua", "dua_type", "variations", "contexts", "slots"):
+                  "in_dua", "in_work", "dua", "dua_type", "dua_source", "variations", "contexts", "slots", "name_id"):
         if extra in rec:
             out[extra] = rec[extra]
     if out["content_type"] not in CONTENT_TYPES:
