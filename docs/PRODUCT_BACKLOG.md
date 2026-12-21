@@ -265,3 +265,21 @@ Not started or not verified — do not treat as done:
 - **Adhkar:** 73 adhkar without a meaning and 240 without verified evidence: `docs/content-review/adhkar_review_queue.csv`.
 - **Hadith:** 82 records to verify: `docs/content-review/hadith_review_queue.csv`.
 - **Wird:** let the user reach «وردي» from the Adhkar screen as well as from Today.
+
+## Found during Phase 1 worship content (2026-12-21)
+
+- **Scholarly review (owner):** name a reviewer for the 284 pending records in `content/ar` and the 22
+  held items; approval happens in the dashboard (`/admin/e/worship`), never by import.
+- **Production rollout (owner OK + fresh backup):** deploy migrations 006/007 and the editorial worship kinds
+  to the VPS, import `content/ar/import_package.json` as drafts, reload php-fpm.
+- **Android scheduling of the other worship events:** the engine and combos exist for sunrise, Duha
+  (`WorshipTimes.duha`, 15 min after sunrise to 10 min before Dhuhr, configurable), night, last third
+  (`PrayerTimes.night`), Witr, sleep, waking, morning/evening, work and study, but only the prayer
+  notifications use them. Needs alarms per event, quiet-hours and preference screens (work/study times
+  and weekdays), reboot/time-zone re-arming and a phone check.
+- **Old prayer texts:** the fallback in `PrayerContextContent` still shows a hadith reference inside the
+  notification («البخاري ٦٤٧»); remove it once the reviewed catalog is live.
+- **Hadith second sources:** dorar.net and sunnah.com refuse automated requests; 14 held hadith need a
+  manual grade check (see `content/ar/CONTENT_REVIEW.md`).
+- **Bukhari numbering:** hadith-api numbers drift from sunnah.com in places; flagged sources link the
+  encyclopedia until a reviewer confirms the number.
