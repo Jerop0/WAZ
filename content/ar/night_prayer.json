@@ -1,0 +1,744 @@
+[
+ {
+  "id": "np_001_best_after_fard",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "أفضل الصلاة بعد الفريضة",
+  "notification_title": "وقت قيام الليل",
+  "notification_short": "إن استطعت، فاجعل لك نصيبًا من الصلاة والدعاء والاستغفار، ولو بركعتين.",
+  "notification_expanded": "إن استطعت، فاجعل لك نصيبًا من الصلاة والدعاء والاستغفار، ولو بركعتين.\nأفضل الصلاة بعد الفريضة صلاة الليل.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَفْضَلُ الصِّيَامِ بَعْدَ رَمَضَانَ شَهْرُ اللَّهِ الْمُحَرَّمُ وَأَفْضَلُ الصَّلاَةِ بَعْدَ الْفَرِيضَةِ صَلاَةُ اللَّيْلِ» [صحيح مسلم (1163)، صحيح]\n\nفقيام الليل من أعظم النوافل، ويكفي فيه القليل الدائم.",
+  "practical_action": "صلِّ الليلة ركعتين قبل الوتر، ولو كانتا قصيرتين.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_rahim",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 1163,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (1163)",
+    "text": "أَفْضَلُ الصِّيَامِ بَعْدَ رَمَضَانَ شَهْرُ اللَّهِ الْمُحَرَّمُ وَأَفْضَلُ الصَّلاَةِ بَعْدَ الْفَرِيضَةِ صَلاَةُ اللَّيْلِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/11261",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "11261",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11261"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_002_descent",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "الثلث الأخير: وقت النزول الإلهي",
+  "notification_title": "الثلث الأخير من الليل",
+  "notification_short": "الآن الثلث الأخير من الليل: ربك يقول: من يدعوني فأستجيب له، من يسألني فأعطيه.",
+  "notification_expanded": "الآن الثلث الأخير من الليل: ربك يقول: من يدعوني فأستجيب له، من يسألني فأعطيه.\nمن يستغفرني فأغفر له.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ يَقُولُ مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ» [صحيح البخاري (1145)، صحيح]\n\nفهذا الوقت من أعظم أوقات الدعاء والاستغفار، ولو بدقائق قليلة قبل الفجر.",
+  "practical_action": "اضبط منبهًا قبل الفجر بربع ساعة، وادعُ فيه بحاجة واحدة.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_mujib",
+   "name_ghafur",
+   "name_wahhab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1145,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (1145)",
+    "text": "يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ يَقُولُ مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ",
+    "url": "https://sunnah.com/bukhari:1145",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "10412",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      1145
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/10412"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_003_how_computed",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "scholarly_explanation",
+  "title": "كيف يُحسب الثلث الأخير؟",
+  "notification_title": "متى الثلث الأخير؟",
+  "notification_short": "الثلث الأخير يتغير كل ليلة: يُحسب من المغرب إلى الفجر ويقسم على ثلاثة.",
+  "notification_expanded": "الثلث الأخير يتغير كل ليلة: يُحسب من المغرب إلى الفجر ويقسم على ثلاثة.\nلا يبدأ عند ساعة ثابتة لكل الناس.",
+  "full_post": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «كيفية تقسيم الليل لمعرفة الثلث الأخير»: «الليل من غروب الشمس إلى طلوع الفجر، هذا الليل، من غروب الشمس إلى طلوع الفجر الصادق»\n\nالشيخ عبد العزيز بن باز، binbaz.org.sa: «وقت الثلث الأخير من الليل»: «ما كان قبل الفجر هو من الثلث الأخير، حتى يطلع الفجر، الثلث الأخير يبدأ من ذهاب الثلثين، يبدأ الثلث الأخير، ويستمر إلى طلوع الفجر»\n\nولذلك يحسب التطبيق الثلث الأخير لكل ليلة من وقت المغرب إلى وقت الفجر في مدينتك، ولا يعتمد ساعة ثابتة. مثال: إذا كان المغرب ٦:٠٠ مساءً والفجر ٥:٠٠ صباحًا فالليل ١١ ساعة، وثلثه نحو ٣ ساعات و٤٠ دقيقة، فيبدأ الثلث الأخير نحو ١:٢٠ بعد منتصف الليل.",
+  "practical_action": "انظر في التطبيق إلى وقت الثلث الأخير الليلة في مدينتك.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "last_third",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "fatwa",
+    "site": "binbaz.org.sa",
+    "title": "كيفية تقسيم الليل لمعرفة الثلث الأخير",
+    "url": "https://binbaz.org.sa/fatwas/17595/%D9%83%D9%8A%D9%81%D9%8A%D8%A9-%D8%AA%D9%82%D8%B3%D9%8A%D9%85-%D8%A7%D9%84%D9%84%D9%8A%D9%84-%D9%84%D9%85%D8%B9%D8%B1%D9%81%D8%A9-%D8%A7%D9%84%D8%AB%D9%84%D8%AB-%D8%A7%D9%84%D8%A7%D8%AE%D9%8A%D8%B1",
+    "mufti": "الشيخ عبد العزيز بن باز",
+    "text": "الليل من غروب الشمس إلى طلوع الفجر، هذا الليل، من غروب الشمس إلى طلوع الفجر الصادق",
+    "citation": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «كيفية تقسيم الليل لمعرفة الثلث الأخير»",
+    "accessed": "2026-12-21"
+   },
+   {
+    "type": "fatwa",
+    "site": "binbaz.org.sa",
+    "title": "وقت الثلث الأخير من الليل",
+    "url": "https://binbaz.org.sa/fatwas/14127/%D9%88%D9%82%D8%AA-%D8%A7%D9%84%D8%AB%D9%84%D8%AB-%D8%A7%D9%84%D8%A7%D8%AE%D9%8A%D8%B1-%D9%85%D9%86-%D8%A7%D9%84%D9%84%D9%8A%D9%84",
+    "mufti": "الشيخ عبد العزيز بن باز",
+    "text": "ما كان قبل الفجر هو من الثلث الأخير، حتى يطلع الفجر، الثلث الأخير يبدأ من ذهاب الثلثين، يبدأ الثلث الأخير، ويستمر إلى طلوع الفجر",
+    "citation": "الشيخ عبد العزيز بن باز، binbaz.org.sa: «وقت الثلث الأخير من الليل»",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_004_hour",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "ساعة الإجابة في الليل",
+  "notification_title": "ساعة في الليل",
+  "notification_short": "في الليل ساعة لا يوافقها مسلم يسأل الله خيرًا إلا أعطاه إياه، وذلك كل ليلة.",
+  "notification_expanded": "في الليل ساعة لا يوافقها مسلم يسأل الله خيرًا إلا أعطاه إياه، وذلك كل ليلة.\nفلا تخلُ ليلتك من دعاء.",
+  "full_post": "عن جابر بن عبد الله رضي الله عنه، قال رسول الله ﷺ: «إِنَّ فِي اللَّيْلِ لَسَاعَةً لاَ يُوَافِقُهَا رَجُلٌ مُسْلِمٌ يَسْأَلُ اللَّهَ خَيْرًا مِنْ أَمْرِ الدُّنْيَا وَالآخِرَةِ إِلاَّ أَعْطَاهُ إِيَّاهُ وَذَلِكَ كُلَّ لَيْلَةٍ» [صحيح مسلم (757)، صحيح]",
+  "practical_action": "ادعُ الليلة قبل نومك وعند استيقاظك.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_mujib",
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 757,
+    "narrator": "جابر بن عبد الله",
+    "citation": "صحيح مسلم (757)",
+    "text": "إِنَّ فِي اللَّيْلِ لَسَاعَةً لاَ يُوَافِقُهَا رَجُلٌ مُسْلِمٌ يَسْأَلُ اللَّهَ خَيْرًا مِنْ أَمْرِ الدُّنْيَا وَالآخِرَةِ إِلاَّ أَعْطَاهُ إِيَّاهُ وَذَلِكَ كُلَّ لَيْلَةٍ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3625",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "3625",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3625"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_005_sahar_istighfar",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "quran",
+  "title": "الاستغفار بالأسحار",
+  "notification_title": "الاستغفار في السحر",
+  "notification_short": "من صفات المتقين أنهم كانوا قليلًا من الليل ما يهجعون، وبالأسحار هم يستغفرون.",
+  "notification_expanded": "من صفات المتقين أنهم كانوا قليلًا من الليل ما يهجعون، وبالأسحار هم يستغفرون.\nاستغفر الله قبل الفجر ولو دقائق.",
+  "full_post": "﴿كَانُوا۟ قَلِيلًۭا مِّنَ ٱلَّيْلِ مَا يَهْجَعُونَ ﴿17﴾ وَبِٱلْأَسْحَارِ هُمْ يَسْتَغْفِرُونَ ﴿18﴾﴾ [سورة الذاريات، الآيات 17-18]\n\nالسَّحَر: آخر الليل قبيل الفجر؛ وهو وقت يحبه الله للاستغفار.",
+  "practical_action": "قل «أستغفر الله» قبل الفجر عشر مرات على الأقل.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_ghaffar",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "51:17-18",
+    "citation": "سورة الذاريات، الآيات 17-18",
+    "text": "كَانُوا۟ قَلِيلًۭا مِّنَ ٱلَّيْلِ مَا يَهْجَعُونَ ﴿17﴾ وَبِٱلْأَسْحَارِ هُمْ يَسْتَغْفِرُونَ ﴿18﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/51/17-18",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "قرآن كريم",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_006_gradual",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "ابدأ بالقليل الدائم",
+  "notification_title": "ابدأ بركعتين",
+  "notification_short": "أحب الأعمال إلى الله أدومها وإن قلّ؛ فابدأ بركعتين كل ليلة ودُم عليهما.",
+  "notification_expanded": "أحب الأعمال إلى الله أدومها وإن قلّ؛ فابدأ بركعتين كل ليلة ودُم عليهما.\nالقليل الدائم خير من الكثير المنقطع.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ» [صحيح مسلم (783)، صحيح]\n\nوقال النبي ﷺ لعبد الله بن عمرو:\n\nعن عبد الله بن عمرو رضي الله عنه، قال رسول الله ﷺ: «لاَ تَكُنْ مِثْلَ فُلاَنٍ، كَانَ يَقُومُ اللَّيْلَ فَتَرَكَ قِيَامَ اللَّيْلِ» [صحيح البخاري (1152)، صحيح]\n\nفلا تبدأ بقيام طويل تتركه بعد أيام؛ ابدأ بما تستطيع المداومة عليه.",
+  "practical_action": "اختر عددًا قليلًا من الركعات تستطيع المحافظة عليه كل ليلة.",
+  "related_intentions": [
+   "int_night_near",
+   "int_prayer_mujahada"
+  ],
+  "related_allah_names": [
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 783,
+    "narrator": "عائشة",
+    "citation": "صحيح مسلم (783)",
+    "text": "أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1152,
+    "narrator": "عبد الله بن عمرو",
+    "citation": "صحيح البخاري (1152)",
+    "text": "لاَ تَكُنْ مِثْلَ فُلاَنٍ، كَانَ يَقُومُ اللَّيْلَ فَتَرَكَ قِيَامَ اللَّيْلِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/11270",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "11270",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11270"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح، صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_007_light_start",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "افتتح قيامك بركعتين خفيفتين",
+  "notification_title": "أول قيامك",
+  "notification_short": "إذا قمت من الليل فافتتح صلاتك بركعتين خفيفتين.",
+  "notification_expanded": "إذا قمت من الليل فافتتح صلاتك بركعتين خفيفتين.\nثم صلِّ ما كتب الله لك.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «إِذَا قَامَ أَحَدُكُمْ مِنَ اللَّيْلِ فَلْيَفْتَتِحْ صَلاَتَهُ بِرَكْعَتَيْنِ خَفِيفَتَيْنِ» [صحيح مسلم (768)، صحيح]\n\nوهذا من هدي النبي ﷺ في التدرج والتيسير.",
+  "practical_action": "ابدأ قيامك الليلة بركعتين قصيرتين.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_latif"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 768,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (768)",
+    "text": "إِذَا قَامَ أَحَدُكُمْ مِنَ اللَّيْلِ فَلْيَفْتَتِحْ صَلاَتَهُ بِرَكْعَتَيْنِ خَفِيفَتَيْنِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3734",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "3734",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3734"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_008_knots",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "عقد الشيطان على النائم",
+  "notification_title": "قم وتحرر",
+  "notification_short": "إذا استيقظت فاذكر الله، ثم توضأ، ثم صلِّ؛ تنحل عنك العقد وتصبح نشيطًا.",
+  "notification_expanded": "إذا استيقظت فاذكر الله، ثم توضأ، ثم صلِّ؛ تنحل عنك العقد وتصبح نشيطًا.\nثلاث خطوات صغيرة تغيّر صباحك.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «يَعْقِدُ الشَّيْطَانُ عَلَى قَافِيَةِ رَأْسِ أَحَدِكُمْ إِذَا هُوَ نَامَ ثَلاَثَ عُقَدٍ، يَضْرِبُ كُلَّ عُقْدَةٍ عَلَيْكَ لَيْلٌ طَوِيلٌ فَارْقُدْ، فَإِنِ اسْتَيْقَظَ فَذَكَرَ اللَّهَ انْحَلَّتْ عُقْدَةٌ، فَإِنْ تَوَضَّأَ انْحَلَّتْ عُقْدَةٌ، فَإِنْ صَلَّى انْحَلَّتْ عُقْدَةٌ فَأَصْبَحَ نَشِيطًا طَيِّبَ النَّفْسِ، وَإِلاَّ أَصْبَحَ خَبِيثَ النَّفْسِ كَسْلاَنَ» [صحيح البخاري (1142)، صحيح]",
+  "practical_action": "عند استيقاظك الليلة أو فجرًا: اذكر الله فورًا، ثم توضأ، ثم صلِّ.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "wake",
+   "fajr"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1142,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (1142)",
+    "text": "يَعْقِدُ الشَّيْطَانُ عَلَى قَافِيَةِ رَأْسِ أَحَدِكُمْ إِذَا هُوَ نَامَ ثَلاَثَ عُقَدٍ، يَضْرِبُ كُلَّ عُقْدَةٍ عَلَيْكَ لَيْلٌ طَوِيلٌ فَارْقُدْ، فَإِنِ اسْتَيْقَظَ فَذَكَرَ اللَّهَ انْحَلَّتْ عُقْدَةٌ، فَإِنْ تَوَضَّأَ انْحَلَّتْ عُقْدَةٌ، فَإِنْ صَلَّى انْحَلَّتْ عُقْدَةٌ فَأَصْبَحَ نَشِيطًا طَيِّبَ النَّفْسِ، وَإِلاَّ أَصْبَحَ خَبِيثَ النَّفْسِ كَسْلاَنَ",
+    "url": "https://sunnah.com/bukhari:1142",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3731",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      1142
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3731"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_009_wake_dhikr",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "إذا تعارّ من الليل",
+  "notification_title": "إذا استيقظت ليلًا",
+  "notification_short": "إن استيقظت من الليل، فاذكر الله وادعُ؛ فقد وعد النبي ﷺ بالإجابة.",
+  "notification_expanded": "إن استيقظت من الليل، فاذكر الله وادعُ؛ فقد وعد النبي ﷺ بالإجابة.\nثم إن توضأت وصليت قُبلت صلاتك.",
+  "full_post": "عن عبادة بن الصامت رضي الله عنه، قال رسول الله ﷺ: «مَنْ تَعَارَّ مِنَ اللَّيْلِ فَقَالَ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ. الْحَمْدُ لِلَّهِ، وَسُبْحَانَ اللَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ. ثُمَّ قَالَ اللَّهُمَّ اغْفِرْ لِي. أَوْ دَعَا اسْتُجِيبَ، فَإِنْ تَوَضَّأَ وَصَلَّى قُبِلَتْ صَلاَتُهُ» [صحيح البخاري (1154)، صحيح]\n\nتعارّ من الليل: استيقظ وتقلّب.",
+  "practical_action": "إذا استيقظت الليلة، قل هذا الذكر قبل أن تعود إلى النوم.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_mujib",
+   "name_azim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1154,
+    "narrator": "عبادة بن الصامت",
+    "citation": "صحيح البخاري (1154)",
+    "text": "مَنْ تَعَارَّ مِنَ اللَّيْلِ فَقَالَ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ. الْحَمْدُ لِلَّهِ، وَسُبْحَانَ اللَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ. ثُمَّ قَالَ اللَّهُمَّ اغْفِرْ لِي. أَوْ دَعَا اسْتُجِيبَ، فَإِنْ تَوَضَّأَ وَصَلَّى قُبِلَتْ صَلاَتُهُ",
+    "url": "https://sunnah.com/bukhari:1154",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "65725",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      1154,
+      602
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/65725"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_010_dawud",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "قيام داود عليه السلام",
+  "notification_title": "أحب القيام إلى الله",
+  "notification_short": "أحب الصلاة إلى الله صلاة داود: كان ينام نصف الليل، ويقوم ثلثه، وينام سدسه.",
+  "notification_expanded": "أحب الصلاة إلى الله صلاة داود: كان ينام نصف الليل، ويقوم ثلثه، وينام سدسه.\nقيام متوازن لا يرهق البدن.",
+  "full_post": "عن عبد الله بن عمرو رضي الله عنه، قال رسول الله ﷺ: «أَحَبُّ الصَّلاَةِ إِلَى اللَّهِ صَلاَةُ دَاوُدَ ـ عَلَيْهِ السَّلاَمُ ـ وَأَحَبُّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ، وَكَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ» [صحيح البخاري (1131)، صحيح]",
+  "practical_action": "رتب نومك لتستيقظ قبل الفجر بوقت يكفي للصلاة.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1131,
+    "narrator": "عبد الله بن عمرو",
+    "citation": "صحيح البخاري (1131)",
+    "text": "أَحَبُّ الصَّلاَةِ إِلَى اللَّهِ صَلاَةُ دَاوُدَ ـ عَلَيْهِ السَّلاَمُ ـ وَأَحَبُّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ، وَكَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/4541",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4541",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4541"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_011_shukr",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "hadith",
+  "title": "أفلا أكون عبدًا شكورًا",
+  "notification_title": "قيام الشكر",
+  "notification_short": "كان النبي ﷺ يقوم حتى تتفطر قدماه ويقول: أفلا أحب أن أكون عبدًا شكورًا.",
+  "notification_expanded": "كان النبي ﷺ يقوم حتى تتفطر قدماه ويقول: أفلا أحب أن أكون عبدًا شكورًا.\nاجعل قيامك شكرًا.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]",
+  "practical_action": "صلِّ الليلة ركعتين بنية الشكر على نعمة واحدة.",
+  "related_intentions": [
+   "int_prayer_shukr"
+  ],
+  "related_allah_names": [
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 4837,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (4837)",
+    "text": "أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا",
+    "url": "https://hadeethenc.com/ar/browse/hadith/4830",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4830",
+     "grade": "صحيح",
+     "attribution": "حديث عائشة -رضي الله عنها-: متفق عليه.\nحديث المغيرة بن شعبة -رضي الله عنه-: متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4830"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_012_quran_night",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "quran",
+  "title": "الذين تتجافى جنوبهم عن المضاجع",
+  "notification_title": "عبادة الليل",
+  "notification_short": "يتركون فراشهم يدعون ربهم خوفًا وطمعًا؛ فلا تعلم نفس ما أخفي لهم من قرة أعين.",
+  "notification_expanded": "يتركون فراشهم يدعون ربهم خوفًا وطمعًا؛ فلا تعلم نفس ما أخفي لهم من قرة أعين.\nخوفٌ ورجاءٌ ومحبة.",
+  "full_post": "﴿تَتَجَافَىٰ جُنُوبُهُمْ عَنِ ٱلْمَضَاجِعِ يَدْعُونَ رَبَّهُمْ خَوْفًۭا وَطَمَعًۭا وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَ ﴿16﴾ فَلَا تَعْلَمُ نَفْسٌۭ مَّآ أُخْفِىَ لَهُم مِّن قُرَّةِ أَعْيُنٍۢ جَزَآءًۢ بِمَا كَانُوا۟ يَعْمَلُونَ ﴿17﴾﴾ [سورة السجدة، الآيات 16-17]\n\nجمعت الآية معاني الخوف والرجاء في عبادة الليل؛ فالقائم يرجو رحمة ربه ويخشى عذابه.",
+  "practical_action": "ادعُ الليلة بدعاء يجمع الخوف والرجاء.",
+  "related_intentions": [
+   "int_night_near"
+  ],
+  "related_allah_names": [
+   "name_rahim",
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "32:16-17",
+    "citation": "سورة السجدة، الآيات 16-17",
+    "text": "تَتَجَافَىٰ جُنُوبُهُمْ عَنِ ٱلْمَضَاجِعِ يَدْعُونَ رَبَّهُمْ خَوْفًۭا وَطَمَعًۭا وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَ ﴿16﴾ فَلَا تَعْلَمُ نَفْسٌۭ مَّآ أُخْفِىَ لَهُم مِّن قُرَّةِ أَعْيُنٍۢ جَزَآءًۢ بِمَا كَانُوا۟ يَعْمَلُونَ ﴿17﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/32/16-17",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "قرآن كريم",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_013_ikhlas_night",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "educational_reflection",
+  "title": "الإخلاص في قيام الليل",
+  "notification_title": "عبادة السر",
+  "notification_short": "قيام الليل عبادة في الخفاء لا يراها أحد إلا الله؛ فهي من أصدق مواضع الإخلاص.",
+  "notification_expanded": "قيام الليل عبادة في الخفاء لا يراها أحد إلا الله؛ فهي من أصدق مواضع الإخلاص.\nاجعلها بينك وبين ربك.",
+  "full_post": "عن عمر بن الخطاب رضي الله عنه، قال رسول الله ﷺ: «إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى» [صحيح البخاري (1)، صحيح]\n\nمن أعظم ما يعين على الإخلاص أن يكون للعبد عمل صالح لا يطلع عليه أحد، وقيام الليل من أخفى العبادات.",
+  "practical_action": "لا تخبر أحدًا بقيامك؛ اجعله سرًا بينك وبين الله.",
+  "related_intentions": [
+   "int_night_near",
+   "int_prayer_heart"
+  ],
+  "related_allah_names": [
+   "name_alim",
+   "name_khabir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1,
+    "narrator": "عمر بن الخطاب",
+    "citation": "صحيح البخاري (1)",
+    "text": "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+    "url": "https://sunnah.com/bukhari:1",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4560",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      6953,
+      1
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4560"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "np_014_family",
+  "language": "ar",
+  "category": "night_prayer",
+  "content_type": "educational_reflection",
+  "title": "أيقظ أهلك للصلاة",
+  "notification_title": "مع أهلك",
+  "notification_short": "إن استطعت، فأيقظ أهلك برفق ليصلوا معك ولو ركعتين.",
+  "notification_expanded": "إن استطعت، فأيقظ أهلك برفق ليصلوا معك ولو ركعتين.\nقيام الأسرة معًا يقوي الإيمان في البيت.",
+  "full_post": "قال تعالى: ﴿وَأْمُرْ أَهْلَكَ بِٱلصَّلَوٰةِ وَٱصْطَبِرْ عَلَيْهَا ۖ لَا نَسْـَٔلُكَ رِزْقًۭا ۖ نَّحْنُ نَرْزُقُكَ ۗ وَٱلْعَٰقِبَةُ لِلتَّقْوَىٰ ﴿132﴾﴾ [سورة طه، الآية 132]\n\nفإعانة الأهل على الطاعة من القيام بحقهم، برفق ودون مشقة عليهم.",
+  "practical_action": "اتفق مع أحد أفراد أسرتك على ركعتين قبل الفجر.",
+  "related_intentions": [
+   "int_prayer_family"
+  ],
+  "related_allah_names": [
+   "name_wadud",
+   "name_rahim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "night",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "20:132",
+    "citation": "سورة طه، الآية 132",
+    "text": "وَأْمُرْ أَهْلَكَ بِٱلصَّلَوٰةِ وَٱصْطَبِرْ عَلَيْهَا ۖ لَا نَسْـَٔلُكَ رِزْقًۭا ۖ نَّحْنُ نَرْزُقُكَ ۗ وَٱلْعَٰقِبَةُ لِلتَّقْوَىٰ ﴿132﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/20/132",
+    "accessed": "2026-12-21"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]

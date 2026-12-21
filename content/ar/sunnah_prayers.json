@@ -1,0 +1,409 @@
+[
+ {
+  "id": "sp_001_twelve",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "ثنتا عشرة ركعة: بيت في الجنة",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "من صلى ثنتي عشرة ركعة في يوم وليلة بُني له بهن بيت في الجنة.",
+  "notification_expanded": "من صلى ثنتي عشرة ركعة في يوم وليلة بُني له بهن بيت في الجنة.\nالسنن الرواتب مع الفرائض.",
+  "full_post": "عن أم حبيبة رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ» [صحيح مسلم (728)، صحيح]",
+  "practical_action": "حافظ اليوم على راتبة واحدة كنت تتركها.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha",
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 728,
+    "narrator": "أم حبيبة",
+    "citation": "صحيح مسلم (728)",
+    "text": "مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sp_002_ten",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "عشر ركعات حفظها ابن عمر",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "ركعتان قبل الظهر وركعتان بعدها، وبعد المغرب، وبعد العشاء، وقبل الفجر.",
+  "notification_expanded": "ركعتان قبل الظهر وركعتان بعدها، وبعد المغرب، وبعد العشاء، وقبل الفجر.\nهذه الرواتب التي حفظها ابن عمر رضي الله عنهما.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «حَفِظْتُ مِنَ النَّبِيِّ صلى الله عليه وسلم عَشْرَ رَكَعَاتٍ رَكْعَتَيْنِ قَبْلَ الظُّهْرِ، وَرَكْعَتَيْنِ بَعْدَهَا، وَرَكْعَتَيْنِ بَعْدَ الْمَغْرِبِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ بَعْدَ الْعِشَاءِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ» [صحيح البخاري (1180)، صحيح]\n\nوفي حديث عائشة رضي الله عنها عند مسلم أن النبي ﷺ كان يصلي قبل الظهر أربعًا؛ ولذلك يذكر العلماء أن الرواتب عشر أو اثنتا عشرة ركعة.",
+  "practical_action": "تعلّم مواضع الرواتب واكتبها في جدولك.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "dhuhr",
+   "asr",
+   "maghrib",
+   "isha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1180,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (1180)",
+    "text": "حَفِظْتُ مِنَ النَّبِيِّ صلى الله عليه وسلم عَشْرَ رَكَعَاتٍ رَكْعَتَيْنِ قَبْلَ الظُّهْرِ، وَرَكْعَتَيْنِ بَعْدَهَا، وَرَكْعَتَيْنِ بَعْدَ الْمَغْرِبِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ بَعْدَ الْعِشَاءِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3062",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3062",
+     "grade": "صحيح",
+     "attribution": "متفق عليه بجميع رواياته",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3062"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sp_003_fajr_world",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "ركعتا الفجر خير من الدنيا وما فيها",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "ركعتا الفجر خير من الدنيا وما فيها؛ فلا تفرّط فيهما.",
+  "notification_expanded": "ركعتا الفجر خير من الدنيا وما فيها؛ فلا تفرّط فيهما.\nكان النبي ﷺ أشد تعاهدًا لهما من غيرهما.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا» [صحيح مسلم (725)، صحيح]\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «لَمْ يَكُنِ النَّبِيُّ صلى الله عليه وسلم عَلَى شَىْءٍ مِنَ النَّوَافِلِ أَشَدَّ مِنْهُ تَعَاهُدًا عَلَى رَكْعَتَىِ الْفَجْرِ» [صحيح البخاري (1163)، صحيح]",
+  "practical_action": "صلِّ سنة الفجر قبل الفريضة غدًا ولو كنت متأخرًا.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 725,
+    "narrator": "عائشة",
+    "citation": "صحيح مسلم (725)",
+    "text": "رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا",
+    "url": "https://sunnah.com/muslim:725",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "66400",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      725
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/66400"
+    },
+    "number_confirmed": true
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1163,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (1163)",
+    "text": "لَمْ يَكُنِ النَّبِيُّ صلى الله عليه وسلم عَلَى شَىْءٍ مِنَ النَّوَافِلِ أَشَدَّ مِنْهُ تَعَاهُدًا عَلَى رَكْعَتَىِ الْفَجْرِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/3440",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "3440",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      1169
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/3440"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح، صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sp_004_fajr_recitation",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "ما يُقرأ في سنة الفجر",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "من السنة أن تقرأ في ركعتي الفجر: قل يا أيها الكافرون، وقل هو الله أحد.",
+  "notification_expanded": "من السنة أن تقرأ في ركعتي الفجر: قل يا أيها الكافرون، وقل هو الله أحد.\nسورتان قصيرتان في التوحيد.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «قَرَأَ فِي رَكْعَتَىِ الْفَجْرِ { قُلْ يَا أَيُّهَا الْكَافِرُونَ} وَ { قُلْ هُوَ اللَّهُ أَحَدٌ» [صحيح مسلم (726)، صحيح]",
+  "practical_action": "اقرأ هاتين السورتين في سنة الفجر غدًا.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_quddus"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 726,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (726)",
+    "text": "قَرَأَ فِي رَكْعَتَىِ الْفَجْرِ { قُلْ يَا أَيُّهَا الْكَافِرُونَ} وَ { قُلْ هُوَ اللَّهُ أَحَدٌ",
+    "url": "https://sunnah.com/muslim:726",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "11256",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [
+      726
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11256"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sp_005_light",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "خفّف سنة الفجر",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "كان النبي ﷺ يخفف ركعتي الفجر؛ فلا تتركهما لضيق الوقت.",
+  "notification_expanded": "كان النبي ﷺ يخفف ركعتي الفجر؛ فلا تتركهما لضيق الوقت.\nركعتان خفيفتان قبل الفريضة.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «يُخَفِّفُ الرَّكْعَتَيْنِ اللَّتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ حَتَّى إِنِّي لأَقُولُ هَلْ قَرَأَ بِأُمِّ الْكِتَابِ» [صحيح البخاري (1165)، صحيح]",
+  "practical_action": "إن ضاق عليك الوقت، صلِّ سنة الفجر خفيفة ولا تتركها.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_latif"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "fajr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "fajr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1165,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (1165)",
+    "text": "يُخَفِّفُ الرَّكْعَتَيْنِ اللَّتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ حَتَّى إِنِّي لأَقُولُ هَلْ قَرَأَ بِأُمِّ الْكِتَابِ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sp_006_dhuhr_four",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "أربع قبل الظهر",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "كان النبي ﷺ لا يدع أربعًا قبل الظهر.",
+  "notification_expanded": "كان النبي ﷺ لا يدع أربعًا قبل الظهر.\nراتبة الظهر القبلية أربع ركعات في أكثر الروايات.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «كَانَ لاَ يَدَعُ أَرْبَعًا قَبْلَ الظُّهْرِ وَرَكْعَتَيْنِ قَبْلَ الْغَدَاةِ» [صحيح البخاري (1182)، صحيح]",
+  "practical_action": "صلِّ أربعًا قبل الظهر اليوم.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "dhuhr",
+   "before_prayer"
+  ],
+  "prayers": [
+   "dhuhr"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1182,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (1182)",
+    "text": "كَانَ لاَ يَدَعُ أَرْبَعًا قَبْلَ الظُّهْرِ وَرَكْعَتَيْنِ قَبْلَ الْغَدَاةِ",
+    "url": "https://sunnah.com/bukhari:1182",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "11249",
+     "grade": "صحيح",
+     "attribution": "رواه البخاري",
+     "cited_numbers": [
+      1182
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11249"
+    },
+    "number_confirmed": true
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "sp_007_home",
+  "language": "ar",
+  "category": "sunnah_prayers",
+  "content_type": "hadith",
+  "title": "صلِّ النافلة في بيتك",
+  "notification_title": "السنن الرواتب",
+  "notification_short": "اجعل لبيتك نصيبًا من صلاتك؛ فأفضل صلاة المرء في بيته إلا المكتوبة.",
+  "notification_expanded": "اجعل لبيتك نصيبًا من صلاتك؛ فأفضل صلاة المرء في بيته إلا المكتوبة.\nبيت تُصلّى فيه النوافل بيت حيّ بذكر الله.",
+  "full_post": "عن زيد بن ثابت رضي الله عنه، قال رسول الله ﷺ: «فَإِنَّ أَفْضَلَ الصَّلاَةِ صَلاَةُ الْمَرْءِ فِي بَيْتِهِ إِلاَّ الْمَكْتُوبَةَ» [صحيح البخاري (731)، صحيح]",
+  "practical_action": "صلِّ راتبة المغرب أو العشاء اليوم في بيتك.",
+  "related_intentions": [
+   "int_rawatib_near"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "maghrib",
+   "isha",
+   "after_prayer"
+  ],
+  "prayers": [
+   "maghrib",
+   "isha"
+  ],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 731,
+    "narrator": "زيد بن ثابت",
+    "citation": "صحيح البخاري (731)",
+    "text": "فَإِنَّ أَفْضَلَ الصَّلاَةِ صَلاَةُ الْمَرْءِ فِي بَيْتِهِ إِلاَّ الْمَكْتُوبَةَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]

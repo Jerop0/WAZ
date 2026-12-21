@@ -974,5 +974,212 @@
   "reviewer": null,
   "reviewed_at": null,
   "enabled": false
+ },
+ {
+  "id": "int_night_near",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "قيام الليل: التقرب في الخلوة",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بقيامك القرب من الله في وقت يخلو فيه الناس؛ فأفضل الصلاة بعد الفريضة صلاة الليل.",
+  "notification_expanded": "انوِ بقيامك القرب من الله في وقت يخلو فيه الناس؛ فأفضل الصلاة بعد الفريضة صلاة الليل.\nولو بركعتين.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَفْضَلُ الصِّيَامِ بَعْدَ رَمَضَانَ شَهْرُ اللَّهِ الْمُحَرَّمُ وَأَفْضَلُ الصَّلاَةِ بَعْدَ الْفَرِيضَةِ صَلاَةُ اللَّيْلِ» [صحيح مسلم (1163)، صحيح]\n\nفاجعل نيتك في الليل: القرب من الله، والدعاء، والاستغفار، بعيدًا عن أعين الناس.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "انوِ الليلة ركعتين خالصتين لله قبل الوتر.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_mujib",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "night",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 1163,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (1163)",
+    "text": "أَفْضَلُ الصِّيَامِ بَعْدَ رَمَضَانَ شَهْرُ اللَّهِ الْمُحَرَّمُ وَأَفْضَلُ الصَّلاَةِ بَعْدَ الْفَرِيضَةِ صَلاَةُ اللَّيْلِ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/11261",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "11261",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11261"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_duha_shukr",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "الضحى: شكر نعمة البدن",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بركعتي الضحى شكر الله على نعمة الصحة وسلامة جسدك.",
+  "notification_expanded": "انوِ بركعتي الضحى شكر الله على نعمة الصحة وسلامة جسدك.\nعلى كل مفصل منك صدقة، وتجزئ عنها ركعتان من الضحى.",
+  "full_post": "عن أبي ذر رضي الله عنه، قال رسول الله ﷺ: «يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى» [صحيح مسلم (720)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "قبل الضحى، تذكر نعمة الحركة والعافية واشكر الله بصلاتك.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_shakur",
+   "name_wahhab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "duha"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 720,
+    "narrator": "أبي ذر",
+    "citation": "صحيح مسلم (720)",
+    "text": "يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_witr_sunnah",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "الوتر: اتباع وصية النبي ﷺ",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بوترك اتباع وصية النبي ﷺ وختم ليلتك بطاعة؛ فإن الله وتر يحب الوتر.",
+  "notification_expanded": "انوِ بوترك اتباع وصية النبي ﷺ وختم ليلتك بطاعة؛ فإن الله وتر يحب الوتر.\nولو ركعة واحدة.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا» [صحيح البخاري (998)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "لا تنم الليلة قبل أن توتر إن خشيت ألا تستيقظ.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "witr",
+   "isha",
+   "sleep"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 998,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (998)",
+    "text": "اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا",
+    "url": "https://hadeethenc.com/ar/browse/hadith/7186",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "7186",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/7186"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "int_rawatib_near",
+  "language": "ar",
+  "category": "prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "الرواتب: جبر الفرائض والتقرب بالنوافل",
+  "notification_title": "نية صلاتك",
+  "notification_short": "انوِ بالسنن الرواتب التقرب إلى الله بالنوافل بعد الفرائض.",
+  "notification_expanded": "انوِ بالسنن الرواتب التقرب إلى الله بالنوافل بعد الفرائض.\nمن صلى ثنتي عشرة ركعة في يوم وليلة بُني له بيت في الجنة.",
+  "full_post": "عن أم حبيبة رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ» [صحيح مسلم (728)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "practical_action": "حافظ اليوم على راتبة واحدة كنت تتركها.",
+  "related_intentions": [],
+  "related_allah_names": [
+   "name_karim",
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [
+   "niyyah"
+  ],
+  "eligible_notification_events": [
+   "after_prayer",
+   "before_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 728,
+    "narrator": "أم حبيبة",
+    "citation": "صحيح مسلم (728)",
+    "text": "مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
  }
 ]

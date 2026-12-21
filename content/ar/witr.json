@@ -1,0 +1,295 @@
+[
+ {
+  "id": "wt_001_last",
+  "language": "ar",
+  "category": "witr",
+  "content_type": "hadith",
+  "title": "اجعل آخر صلاتك بالليل وترًا",
+  "notification_title": "صلاة الوتر",
+  "notification_short": "اجعل آخر صلاتك بالليل وترًا؛ فإن الله وتر يحب الوتر.",
+  "notification_expanded": "اجعل آخر صلاتك بالليل وترًا؛ فإن الله وتر يحب الوتر.\nولو ركعة واحدة.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا» [صحيح البخاري (998)، صحيح]\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَإِنَّ اللَّهَ وِتْرٌ يُحِبُّ الْوِتْرَ» [صحيح مسلم (2677)، صحيح]",
+  "practical_action": "صلِّ الوتر الليلة قبل نومك إن كنت لا تثق بالاستيقاظ.",
+  "related_intentions": [
+   "int_witr_sunnah"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "witr",
+   "isha",
+   "sleep"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 998,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (998)",
+    "text": "اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا",
+    "url": "https://hadeethenc.com/ar/browse/hadith/7186",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "7186",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/7186"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 2677,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح مسلم (2677)",
+    "text": "وَإِنَّ اللَّهَ وِتْرٌ يُحِبُّ الْوِتْرَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح، صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "wt_002_when",
+  "language": "ar",
+  "category": "witr",
+  "content_type": "hadith",
+  "title": "أول الليل أم آخره؟",
+  "notification_title": "متى توتر؟",
+  "notification_short": "من خاف ألا يقوم آخر الليل فليوتر أوله، ومن طمع أن يقوم آخره فليوتر آخر الليل.",
+  "notification_expanded": "من خاف ألا يقوم آخر الليل فليوتر أوله، ومن طمع أن يقوم آخره فليوتر آخر الليل.\nفإن صلاة آخر الليل مشهودة.",
+  "full_post": "عن جابر بن عبد الله رضي الله عنه، قال رسول الله ﷺ: «مَنْ خَافَ أَنْ لاَ يَقُومَ مِنْ آخِرِ اللَّيْلِ فَلْيُوتِرْ أَوَّلَهُ وَمَنْ طَمِعَ أَنْ يَقُومَ آخِرَهُ فَلْيُوتِرْ آخِرَ اللَّيْلِ فَإِنَّ صَلاَةَ آخِرِ اللَّيْلِ مَشْهُودَةٌ وَذَلِكَ أَفْضَلُ» [صحيح مسلم (755)، صحيح]\n\nفالأمر بحسب حال المصلي: من يغلب على ظنه أنه يستيقظ فالأفضل له أن يؤخر الوتر، ومن يخشى أن يغلبه النوم أوتر قبل أن ينام.",
+  "practical_action": "حدد الليلة: هل ستوتر قبل النوم أم في آخر الليل؟",
+  "related_intentions": [
+   "int_witr_sunnah"
+  ],
+  "related_allah_names": [
+   "name_alim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "witr",
+   "isha",
+   "last_third"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 755,
+    "narrator": "جابر بن عبد الله",
+    "citation": "صحيح مسلم (755)",
+    "text": "مَنْ خَافَ أَنْ لاَ يَقُومَ مِنْ آخِرِ اللَّيْلِ فَلْيُوتِرْ أَوَّلَهُ وَمَنْ طَمِعَ أَنْ يَقُومَ آخِرَهُ فَلْيُوتِرْ آخِرَ اللَّيْلِ فَإِنَّ صَلاَةَ آخِرِ اللَّيْلِ مَشْهُودَةٌ وَذَلِكَ أَفْضَلُ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/11278",
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": {
+     "id": "11278",
+     "grade": "صحيح",
+     "attribution": "رواه مسلم",
+     "cited_numbers": [],
+     "url": "https://hadeethenc.com/ar/browse/hadith/11278"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "wt_003_one_rakah",
+  "language": "ar",
+  "category": "witr",
+  "content_type": "hadith",
+  "title": "الوتر ركعة من آخر الليل",
+  "notification_title": "ولو ركعة",
+  "notification_short": "الوتر ركعة من آخر الليل؛ فلا تتركه ولو بركعة واحدة.",
+  "notification_expanded": "الوتر ركعة من آخر الليل؛ فلا تتركه ولو بركعة واحدة.\nأقل الوتر ركعة.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «الْوِتْرُ رَكْعَةٌ مِنْ آخِرِ اللَّيْلِ» [صحيح مسلم (752)، صحيح]\n\nعن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «صَلاَةُ اللَّيْلِ مَثْنَى مَثْنَى، فَإِذَا خَشِيَ أَحَدُكُمُ الصُّبْحَ صَلَّى رَكْعَةً وَاحِدَةً، تُوتِرُ لَهُ مَا قَدْ صَلَّى» [صحيح البخاري (990)، صحيح]",
+  "practical_action": "إن تعبت الليلة فأوتر بركعة واحدة ولا تتركه.",
+  "related_intentions": [
+   "int_witr_sunnah"
+  ],
+  "related_allah_names": [
+   "name_latif"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "witr"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح مسلم",
+    "number": 752,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح مسلم (752)",
+    "text": "الْوِتْرُ رَكْعَةٌ مِنْ آخِرِ اللَّيْلِ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-muslim)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه مسلم في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 990,
+    "narrator": "عبد الله بن عمر",
+    "citation": "صحيح البخاري (990)",
+    "text": "صَلاَةُ اللَّيْلِ مَثْنَى مَثْنَى، فَإِذَا خَشِيَ أَحَدُكُمُ الصُّبْحَ صَلَّى رَكْعَةً وَاحِدَةً، تُوتِرُ لَهُ مَا قَدْ صَلَّى",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح، صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "wt_004_eleven",
+  "language": "ar",
+  "category": "witr",
+  "content_type": "hadith",
+  "title": "كم كان النبي ﷺ يصلي من الليل؟",
+  "notification_title": "قيام النبي ﷺ",
+  "notification_short": "كان النبي ﷺ لا يزيد في رمضان ولا غيره على إحدى عشرة ركعة، يصليها بطمأنينة وحسن.",
+  "notification_expanded": "كان النبي ﷺ لا يزيد في رمضان ولا غيره على إحدى عشرة ركعة، يصليها بطمأنينة وحسن.\nالعبرة بالحضور والطول لا بالعدد وحده.",
+  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «مَا كَانَ يَزِيدُ فِي رَمَضَانَ، وَلاَ فِي غَيْرِهَا عَلَى إِحْدَى عَشْرَةَ رَكْعَةً، يُصَلِّي أَرْبَعًا فَلاَ تَسَلْ عَنْ حُسْنِهِنَّ وَطُولِهِنَّ، ثُمَّ يُصَلِّي أَرْبَعًا فَلاَ تَسَلْ عَنْ حُسْنِهِنَّ وَطُولِهِنَّ، ثُمَّ يُصَلِّي ثَلاَثًا» [صحيح البخاري (2013)، صحيح]",
+  "practical_action": "صلِّ ما تيسر بطمأنينة، ولا تجعل العدد يدفعك إلى العجلة.",
+  "related_intentions": [
+   "int_witr_sunnah"
+  ],
+  "related_allah_names": [
+   "name_hakim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "witr",
+   "night"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 2013,
+    "narrator": "عائشة",
+    "citation": "صحيح البخاري (2013)",
+    "text": "مَا كَانَ يَزِيدُ فِي رَمَضَانَ، وَلاَ فِي غَيْرِهَا عَلَى إِحْدَى عَشْرَةَ رَكْعَةً، يُصَلِّي أَرْبَعًا فَلاَ تَسَلْ عَنْ حُسْنِهِنَّ وَطُولِهِنَّ، ثُمَّ يُصَلِّي أَرْبَعًا فَلاَ تَسَلْ عَنْ حُسْنِهِنَّ وَطُولِهِنَّ، ثُمَّ يُصَلِّي ثَلاَثًا",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "wt_006_advice",
+  "language": "ar",
+  "category": "witr",
+  "content_type": "hadith",
+  "title": "وصية: الوتر قبل النوم",
+  "notification_title": "قبل أن تنام",
+  "notification_short": "أوصى النبي ﷺ أبا هريرة ألّا ينام إلا على وتر.",
+  "notification_expanded": "أوصى النبي ﷺ أبا هريرة ألّا ينام إلا على وتر.\nإن لم تثق بالاستيقاظ، فأوتر قبل النوم.",
+  "full_post": "عن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَوْصَانِي خَلِيلِي بِثَلاَثٍ لاَ أَدَعُهُنَّ حَتَّى أَمُوتَ صَوْمِ ثَلاَثَةِ أَيَّامٍ مِنْ كُلِّ شَهْرٍ، وَصَلاَةِ الضُّحَى، وَنَوْمٍ عَلَى وِتْرٍ» [صحيح البخاري (1178)، صحيح]",
+  "practical_action": "أوتر الليلة قبل النوم إن خشيت ألا تستيقظ.",
+  "related_intentions": [
+   "int_witr_sunnah"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "witr",
+   "sleep"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 1178,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (1178)",
+    "text": "أَوْصَانِي خَلِيلِي بِثَلاَثٍ لاَ أَدَعُهُنَّ حَتَّى أَمُوتَ صَوْمِ ثَلاَثَةِ أَيَّامٍ مِنْ كُلِّ شَهْرٍ، وَصَلاَةِ الضُّحَى، وَنَوْمٍ عَلَى وِتْرٍ",
+    "url": "https://hadeethenc.com/ar/browse/hadith/4538",
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-21",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": {
+     "id": "4538",
+     "grade": "صحيح",
+     "attribution": "متفق عليه",
+     "cited_numbers": [
+      1981
+     ],
+     "url": "https://hadeethenc.com/ar/browse/hadith/4538"
+    },
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "صحيح",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]
