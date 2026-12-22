@@ -48,7 +48,8 @@ class GeneralStream(
         val pool = DeliveryQueue.applyGates(candidates(nowMs), history.queue())
             .filter { it.notBeforeMs <= nowMs && (it.expiresAtMs == null || it.expiresAtMs > nowMs) }
             .associateBy { it.remoteId }
-        val eligible = ids.distinct().filter { it in pool }
+        val recent = history.history(nowMs).filter { nowMs - it.deliveredAtMs < PostCycle.MIN_REPEAT_MS }.mapTo(HashSet()) { it.postId }
+        val eligible = ids.distinct().filter { id -> pool[id]?.let { it.postId !in recent } == true }
         return com.wadhakkir.feature.worship.data.WorshipCatalog.dailyPick(eligible, day)?.let { pool[it] }
     }
 

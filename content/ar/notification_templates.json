@@ -8,7 +8,7 @@
   "kind": "editorial",
   "title": "حان وقت صلاة الفجر",
   "body": "{intention}",
-  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nتهيّأ للوقوف بين يدي الله: {preparation}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "fixed": "int_prayer_fajr",
@@ -20,6 +20,16 @@
    },
    "name": {
     "fixed": "name_razzaq",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -41,15 +51,24 @@
   "kind": "rotating",
   "title": "حان وقت صلاة الفجر",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "pool": "pool_prayer_intentions",
     "field": "short"
    },
    "name": {
-    "linked": "intention",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -58,7 +77,7 @@
    }
   },
   "weight": 2,
-  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "note": "",
   "review_status": "pending",
   "enabled": false
  },
@@ -71,16 +90,29 @@
   "kind": "rotating",
   "title": "حان وقت صلاة الفجر",
   "body": "{special}",
-  "expanded": "{special}\n{name}",
+  "expanded": "{special}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "special": {
     "pool": "pool_fajr_specific",
     "field": "short"
    },
    "name": {
-    "linked": "special",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
    }
   },
   "weight": 1,
@@ -97,7 +129,7 @@
   "kind": "editorial",
   "title": "حان وقت صلاة الظهر",
   "body": "{intention}",
-  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nتهيّأ للوقوف بين يدي الله: {preparation}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "fixed": "int_prayer_near",
@@ -109,6 +141,16 @@
    },
    "name": {
     "fixed": "name_hakim",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -130,15 +172,24 @@
   "kind": "rotating",
   "title": "حان وقت صلاة الظهر",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "pool": "pool_prayer_intentions",
     "field": "short"
    },
    "name": {
-    "linked": "intention",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -147,32 +198,6 @@
    }
   },
   "weight": 2,
-  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
-  "review_status": "pending",
-  "enabled": false
- },
- {
-  "id": "tpl_dhuhr_specific",
-  "occasion": "prayer_at",
-  "prayers": [
-   "dhuhr"
-  ],
-  "kind": "rotating",
-  "title": "حان وقت صلاة الظهر",
-  "body": "{special}",
-  "expanded": "{special}\n{name}",
-  "slots": {
-   "special": {
-    "pool": "pool_dhuhr_specific",
-    "field": "short"
-   },
-   "name": {
-    "linked": "special",
-    "via": "related_allah_names",
-    "field": "name_prayer"
-   }
-  },
-  "weight": 1,
   "note": "",
   "review_status": "pending",
   "enabled": false
@@ -186,7 +211,7 @@
   "kind": "editorial",
   "title": "حان وقت صلاة العصر",
   "body": "{intention}",
-  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nتهيّأ للوقوف بين يدي الله: {preparation}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "fixed": "int_prayer_asr",
@@ -198,6 +223,16 @@
    },
    "name": {
     "fixed": "name_sami",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -219,15 +254,24 @@
   "kind": "rotating",
   "title": "حان وقت صلاة العصر",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "pool": "pool_prayer_intentions",
     "field": "short"
    },
    "name": {
-    "linked": "intention",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -236,7 +280,7 @@
    }
   },
   "weight": 2,
-  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "note": "",
   "review_status": "pending",
   "enabled": false
  },
@@ -249,16 +293,29 @@
   "kind": "rotating",
   "title": "حان وقت صلاة العصر",
   "body": "{special}",
-  "expanded": "{special}\n{name}",
+  "expanded": "{special}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "special": {
     "pool": "pool_asr_specific",
     "field": "short"
    },
    "name": {
-    "linked": "special",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
    }
   },
   "weight": 1,
@@ -275,7 +332,7 @@
   "kind": "editorial",
   "title": "حان وقت صلاة المغرب",
   "body": "{intention}",
-  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nتهيّأ للوقوف بين يدي الله: {preparation}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "fixed": "int_prayer_shukr",
@@ -287,10 +344,20 @@
    },
    "name": {
     "fixed": "name_shakur",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
-    "fixed": "pm_023_sujud_dua",
+    "fixed": "pm_019_ruku",
     "field": "short"
    }
   },
@@ -308,15 +375,24 @@
   "kind": "rotating",
   "title": "حان وقت صلاة المغرب",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "pool": "pool_prayer_intentions",
     "field": "short"
    },
    "name": {
-    "linked": "intention",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -325,32 +401,6 @@
    }
   },
   "weight": 2,
-  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
-  "review_status": "pending",
-  "enabled": false
- },
- {
-  "id": "tpl_maghrib_specific",
-  "occasion": "prayer_at",
-  "prayers": [
-   "maghrib"
-  ],
-  "kind": "rotating",
-  "title": "حان وقت صلاة المغرب",
-  "body": "{special}",
-  "expanded": "{special}\n{name}",
-  "slots": {
-   "special": {
-    "pool": "pool_maghrib_specific",
-    "field": "short"
-   },
-   "name": {
-    "linked": "special",
-    "via": "related_allah_names",
-    "field": "name_prayer"
-   }
-  },
-  "weight": 1,
   "note": "",
   "review_status": "pending",
   "enabled": false
@@ -364,7 +414,7 @@
   "kind": "editorial",
   "title": "حان وقت صلاة العشاء",
   "body": "{intention}",
-  "expanded": "{intention}\n{preparation}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nتهيّأ للوقوف بين يدي الله: {preparation}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "fixed": "int_prayer_kaffara",
@@ -376,7 +426,17 @@
    },
    "name": {
     "fixed": "name_ghafur",
-    "field": "short"
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
+    "field": "name_prayer"
    },
    "meaning": {
     "fixed": "pm_029_after_istighfar",
@@ -397,15 +457,24 @@
   "kind": "rotating",
   "title": "حان وقت صلاة العشاء",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{meaning}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "intention": {
     "pool": "pool_prayer_intentions",
     "field": "short"
    },
    "name": {
-    "linked": "intention",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    },
    "meaning": {
@@ -414,7 +483,7 @@
    }
   },
   "weight": 2,
-  "note": "الاسم مرتبط بالنية المختارة، والمعنى من مجموعة معاني الصلاة",
+  "note": "",
   "review_status": "pending",
   "enabled": false
  },
@@ -427,16 +496,29 @@
   "kind": "rotating",
   "title": "حان وقت صلاة العشاء",
   "body": "{special}",
-  "expanded": "{special}\n{name}",
+  "expanded": "{special}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\nمعنى تستحضره: {meaning}",
   "slots": {
    "special": {
     "pool": "pool_isha_specific",
     "field": "short"
    },
    "name": {
-    "linked": "special",
-    "via": "related_allah_names",
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
+   },
+   "meaning": {
+    "pool": "pool_prayer_meanings",
+    "field": "short"
    }
   },
   "weight": 1,
@@ -449,17 +531,31 @@
   "occasion": "prayer_before",
   "prayers": [],
   "kind": "rotating",
-  "title": "تهيأ لصلاة {prayer}",
-  "body": "{preparation}",
-  "expanded": "{preparation}\n{meaning}",
+  "title": "بعد {minutes_phrase} صلاة {prayer}",
+  "body": "تهيّأ للوقوف بين يدي الله. {intention}",
+  "expanded": "تهيّأ للوقوف بين يدي الله.\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\n{quote}",
   "slots": {
-   "preparation": {
-    "pool": "pool_prayer_preparation",
+   "intention": {
+    "pool": "pool_prayer_intentions",
     "field": "short"
    },
-   "meaning": {
-    "pool": "pool_prayer_meanings",
-    "field": "short"
+   "name": {
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
+    "field": "name_prayer"
+   },
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
    }
   },
   "weight": 1,
@@ -473,8 +569,8 @@
   "prayers": [],
   "kind": "rotating",
   "title": "بعد {minutes_phrase} صلاة {prayer}",
-  "body": "{preparation}",
-  "expanded": "{preparation}\n{action}",
+  "body": "تهيّأ للوقوف بين يدي الله. {preparation}",
+  "expanded": "تهيّأ للوقوف بين يدي الله.\nالنيّة: {intention}\nقبل الصلاة: {preparation}\n{action}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}",
   "slots": {
    "preparation": {
     "pool": "pool_prayer_preparation",
@@ -484,9 +580,27 @@
     "linked": "preparation",
     "via": "self",
     "field": "action"
+   },
+   "intention": {
+    "pool": "pool_prayer_intentions",
+    "field": "short"
+   },
+   "name": {
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
+    "field": "name_prayer"
    }
   },
-  "weight": 1,
+  "weight": 2,
   "note": "",
   "review_status": "pending",
   "enabled": false
@@ -497,19 +611,72 @@
   "prayers": [],
   "kind": "rotating",
   "title": "بعد صلاة {prayer}",
+  "body": "{intention}",
+  "expanded": "النيّة: {intention}\n{dhikr}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
+  "slots": {
+   "intention": {
+    "pool": "pool_after_prayer_intentions",
+    "field": "short"
+   },
+   "dhikr": {
+    "pool": "pool_after_prayer",
+    "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_after_prayer",
+    "field": "quote_line"
+   },
+   "name": {
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   }
+  },
+  "weight": 3,
+  "note": "",
+  "review_status": "pending",
+  "enabled": false
+ },
+ {
+  "id": "tpl_after_prayer_benefit",
+  "occasion": "prayer_after",
+  "prayers": [],
+  "kind": "rotating",
+  "title": "أذكار ما بعد صلاة {prayer}",
   "body": "{dhikr}",
-  "expanded": "{dhikr}\n{benefit}",
+  "expanded": "{dhikr}\nالنيّة: {intention}\n{quote}\n{benefit}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "dhikr": {
     "pool": "pool_after_prayer",
     "field": "short"
    },
+   "intention": {
+    "pool": "pool_after_prayer_intentions",
+    "field": "short"
+   },
    "benefit": {
     "pool": "pool_prayer_benefits",
     "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_after_prayer",
+    "field": "quote_line"
+   },
+   "name": {
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
-  "weight": 1,
+  "weight": 2,
   "note": "",
   "review_status": "pending",
   "enabled": false
@@ -517,20 +684,36 @@
  {
   "id": "tpl_rawatib",
   "occasion": "prayer_after",
-  "prayers": [],
+  "prayers": [
+   "dhuhr",
+   "maghrib",
+   "isha"
+  ],
   "kind": "rotating",
-  "title": "السنن الرواتب",
+  "title": "السنة الراتبة بعد {prayer}",
   "body": "{sunnah}",
-  "expanded": "{sunnah}\n{action}",
+  "expanded": "{sunnah}\nالنيّة: {intention}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "sunnah": {
     "pool": "pool_rawatib",
     "field": "short"
    },
-   "action": {
-    "linked": "sunnah",
+   "intention": {
+    "fixed": "int_rawatib_near",
+    "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_after_prayer",
+    "field": "quote_line"
+   },
+   "name": {
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
     "via": "self",
-    "field": "action"
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -545,15 +728,28 @@
   "kind": "editorial",
   "title": "وقت الشروق",
   "body": "{line}",
-  "expanded": "{line}\n{action}",
+  "expanded": "{line}\n{sitting}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "line": {
     "fixed": "sd_001_sunrise_not_duha",
     "field": "short"
    },
-   "action": {
+   "sitting": {
     "fixed": "sd_002_after_fajr_sitting",
     "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
+   },
+   "name": {
+    "pool": "pool_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -568,16 +764,25 @@
   "kind": "rotating",
   "title": "حان وقت صلاة الضحى",
   "body": "{duha}",
-  "expanded": "{duha}\n{name}",
+  "expanded": "{duha}\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}",
   "slots": {
    "duha": {
     "pool": "pool_duha",
     "field": "short"
    },
+   "intention": {
+    "fixed": "int_duha_shukr",
+    "field": "short"
+   },
    "name": {
     "linked": "duha",
     "via": "related_allah_names",
-    "field": "short"
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -592,16 +797,30 @@
   "kind": "rotating",
   "title": "وقت قيام الليل",
   "body": "{night}",
-  "expanded": "{night}\n{name}",
+  "expanded": "{night}\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\n{action}",
   "slots": {
    "night": {
     "pool": "pool_night",
     "field": "short"
    },
+   "intention": {
+    "fixed": "int_night_near",
+    "field": "short"
+   },
    "name": {
     "linked": "night",
     "via": "related_allah_names",
-    "field": "short"
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "action": {
+    "linked": "night",
+    "via": "self",
+    "field": "action"
    }
   },
   "weight": 1,
@@ -616,14 +835,28 @@
   "kind": "editorial",
   "title": "الثلث الأخير من الليل",
   "body": "{line}",
-  "expanded": "{line}\n{name}",
+  "expanded": "{line}\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}",
   "slots": {
    "line": {
     "fixed": "np_002_descent",
     "field": "short"
    },
+   "intention": {
+    "fixed": "int_night_near",
+    "field": "short"
+   },
    "name": {
     "fixed": "name_mujib",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "in_prayer": {
+    "linked": "name",
+    "via": "self",
     "field": "name_prayer"
    }
   },
@@ -639,16 +872,30 @@
   "kind": "rotating",
   "title": "الثلث الأخير من الليل",
   "body": "{line}",
-  "expanded": "{line}\n{name}",
+  "expanded": "{line}\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\n{action}",
   "slots": {
    "line": {
     "pool": "pool_last_third",
     "field": "short"
    },
+   "intention": {
+    "fixed": "int_night_near",
+    "field": "short"
+   },
    "name": {
     "linked": "line",
     "via": "related_allah_names",
-    "field": "short"
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "action": {
+    "linked": "line",
+    "via": "self",
+    "field": "action"
    }
   },
   "weight": 1,
@@ -663,11 +910,25 @@
   "kind": "rotating",
   "title": "صلاة الوتر",
   "body": "{witr}",
-  "expanded": "{witr}\n{action}",
+  "expanded": "{witr}\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\n{action}",
   "slots": {
    "witr": {
     "pool": "pool_witr",
     "field": "short"
+   },
+   "intention": {
+    "fixed": "int_witr_sunnah",
+    "field": "short"
+   },
+   "name": {
+    "linked": "witr",
+    "via": "related_allah_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    },
    "action": {
     "linked": "witr",
@@ -687,7 +948,7 @@
   "kind": "rotating",
   "title": "قبل النوم",
   "body": "{dhikr}",
-  "expanded": "{dhikr}\n{intention}",
+  "expanded": "{dhikr}\nالنيّة: {intention}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "dhikr": {
     "pool": "pool_sleep",
@@ -696,6 +957,20 @@
    "intention": {
     "fixed": "int_daily_sleep",
     "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
+   },
+   "name": {
+    "linked": "dhikr",
+    "via": "related_allah_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -710,15 +985,24 @@
   "kind": "editorial",
   "title": "صباح الخير بذكر الله",
   "body": "{dhikr}",
-  "expanded": "{dhikr}\n{intention}",
+  "expanded": "{dhikr}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "dhikr": {
     "fixed": "sl_003_wake",
     "field": "short"
    },
-   "intention": {
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
+   },
+   "name": {
     "fixed": "name_hayy",
-    "field": "short"
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -733,11 +1017,25 @@
   "kind": "rotating",
   "title": "أذكار الصباح",
   "body": "{dhikr}",
-  "expanded": "{dhikr}",
+  "expanded": "{dhikr}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "dhikr": {
     "pool": "pool_morning",
     "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
+   },
+   "name": {
+    "linked": "dhikr",
+    "via": "related_allah_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -752,11 +1050,25 @@
   "kind": "rotating",
   "title": "أذكار المساء",
   "body": "{dhikr}",
-  "expanded": "{dhikr}",
+  "expanded": "{dhikr}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "dhikr": {
     "pool": "pool_evening",
     "field": "short"
+   },
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
+   },
+   "name": {
+    "linked": "dhikr",
+    "via": "related_allah_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
    }
   },
   "weight": 1,
@@ -771,7 +1083,7 @@
   "kind": "rotating",
   "title": "جدد نيتك قبل العمل",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{action}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\n{life}\nآية للتدبر: {verse}\n{action}",
   "slots": {
    "intention": {
     "pool": "pool_work_intentions",
@@ -780,6 +1092,16 @@
    "name": {
     "linked": "intention",
     "via": "related_allah_names",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "life": {
+    "linked": "name",
+    "via": "self",
     "field": "name_life"
    },
    "action": {
@@ -789,7 +1111,7 @@
    }
   },
   "weight": 2,
-  "note": "نية العمل + اسم من أسماء الله مرتبط بها + نصيحة عملية؛ تركيبة مختلفة كل يوم",
+  "note": "",
   "review_status": "pending",
   "enabled": false
  },
@@ -800,7 +1122,7 @@
   "kind": "editorial",
   "title": "اجعل عملك عبادة",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}\n{action}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\n{life}\nآية للتدبر: {verse}\n{action}",
   "slots": {
    "intention": {
     "fixed": "int_work_halal",
@@ -808,6 +1130,16 @@
    },
    "name": {
     "fixed": "name_razzaq",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "life": {
+    "linked": "name",
+    "via": "self",
     "field": "name_life"
    },
    "action": {
@@ -827,7 +1159,7 @@
   "kind": "editorial",
   "title": "قبل أن تذاكر",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\n{life}\nآية للتدبر: {verse}",
   "slots": {
    "intention": {
     "fixed": "int_daily_study",
@@ -835,6 +1167,16 @@
    },
    "name": {
     "fixed": "name_fattah",
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "life": {
+    "linked": "name",
+    "via": "self",
     "field": "name_life"
    }
   },
@@ -850,16 +1192,30 @@
   "kind": "rotating",
   "title": "حوّل عادتك إلى عبادة",
   "body": "{intention}",
-  "expanded": "{intention}\n{name}",
+  "expanded": "النيّة: {intention}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}\n{action}",
   "slots": {
    "intention": {
     "pool": "pool_daily_intentions",
     "field": "short"
    },
+   "quote": {
+    "pool": "pool_dhikr_benefits",
+    "field": "quote_line"
+   },
    "name": {
     "linked": "intention",
     "via": "related_allah_names",
-    "field": "name_life"
+    "field": "name_line"
+   },
+   "verse": {
+    "linked": "name",
+    "via": "self",
+    "field": "verse"
+   },
+   "action": {
+    "linked": "intention",
+    "via": "self",
+    "field": "action"
    }
   },
   "weight": 1,

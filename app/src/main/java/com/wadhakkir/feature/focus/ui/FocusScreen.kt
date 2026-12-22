@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Settings
@@ -102,9 +101,6 @@ fun FocusScreen(viewModel: FocusViewModel, onOpenSettings: () -> Unit) {
                 item(key = "active") { ActiveSessionCard(current, state.currentLinkText, state.paused, viewModel) }
             } else {
                 item(key = "config") { ConfigCard(state, viewModel) }
-            }
-            item(key = "restriction") {
-                RestrictionCard(state.restriction)
             }
             if (state.history.isNotEmpty()) {
                 item(key = "historyHeader") {
@@ -289,37 +285,4 @@ private fun TaskPickerDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } },
         containerColor = MaterialTheme.colorScheme.surface,
     )
-}
-
-@Composable
-private fun RestrictionCard(restriction: FocusRestrictionState) {
-    WaCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Outlined.Lock,
-                contentDescription = null,
-                tint = if (restriction.protecting && !restriction.released) MaterialTheme.colorScheme.primary else WaTheme.colors.textSecondary,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(Modifier.width(WaTheme.spacing.md))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        restriction.released -> "يومك في أمان"
-                        restriction.protecting && restriction.remaining.isNotEmpty() -> "التطبيقات المشتتة محجوبة"
-                        restriction.protecting -> "الحماية مفعّلة"
-                        else -> "حماية يومك"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = WaTheme.colors.textPrimary,
-                )
-                val subtitle = when {
-                    restriction.released -> "أُنجزت كل الالتزامات الإلزامية. استمتع بوقتك."
-                    restriction.remaining.isEmpty() -> "أضف التزامات إلزامية من «يومي في أمان» لحجب التطبيقات المشتتة."
-                    else -> "${restriction.requiredDone} من ${restriction.requiredTotal} مكتمل. المتبقي: ${restriction.remaining.joinToString(", ") { it.title }}"
-                }
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-            }
-        }
-    }
 }

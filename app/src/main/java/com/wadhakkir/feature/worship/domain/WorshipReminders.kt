@@ -7,6 +7,7 @@ import java.time.ZoneId
 
 /** The worship reminders outside the five prayers. Every one is off until the user turns it on. */
 enum class WorshipEvent(val occasion: String, val labelAr: String) {
+    SUNRISE("sunrise", "الشروق"),
     DUHA("duha", "الضحى"),
     NIGHT("night", "قيام الليل"),
     LAST_THIRD("last_third", "الثلث الأخير"),
@@ -14,11 +15,20 @@ enum class WorshipEvent(val occasion: String, val labelAr: String) {
     WORK("work", "العمل"),
 }
 
+/** When the night-prayer reminder comes. The last third has its own switch. */
+enum class NightAt(val labelAr: String) {
+    AFTER_ISHA("بعد العشاء"),
+    MIDDLE("منتصف الليل"),
+    FIXED("ساعة أختارها"),
+}
+
 data class WorshipReminderSettings(
+    val sunrise: Boolean = false,
     val duha: Boolean = false,
     val duhaStartAfterSunrise: Int = WorshipTimes.DUHA_START_AFTER_SUNRISE,
     val duhaEndBeforeDhuhr: Int = WorshipTimes.DUHA_END_BEFORE_DHUHR,
     val night: Boolean = false,
+    val nightAt: NightAt = NightAt.FIXED,
     val nightMinute: Int = 22 * 60 + 30,
     val lastThird: Boolean = false,
     val witr: Boolean = false,
@@ -27,7 +37,7 @@ data class WorshipReminderSettings(
     val workMinute: Int = 8 * 60 + 30,
     val workDays: Set<DayOfWeek> = setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY),
 ) {
-    val anyEnabled: Boolean get() = duha || night || lastThird || witr || work
+    val anyEnabled: Boolean get() = sunrise || duha || night || lastThird || witr || work
 }
 
 /** One day's own times in minutes from local midnight; null when unknown (no city, polar day/night). */
@@ -41,12 +51,15 @@ data class WorshipDue(val event: WorshipEvent, val atMs: Long, val epochDay: Lon
 /**
  * The next worship reminder. Pure: prayer times come from [times], quiet hours from [quiet].
  *
+ * Sunrise: the calculated sunrise itself; its text says that it is not a time for prayer.
  * Duha: the middle of the Duha window (the preferred time, "حين ترمض الفصال"), never at sunrise.
  * Last third: from the actual Maghrib-to-next-Fajr night ([PrayerTimes.night]), never a fixed hour.
- * Night and Witr: the user's time; a time before noon belongs to the night after that day's Maghrib.
+ * Night: 30 minutes after Isha, the middle of the night, or the user's time. Witr: the user's time. A time before noon belongs to the night after that day's Maghrib.
  * Work: the user's time on the chosen weekdays. Anything inside quiet hours is skipped, not moved.
  */
 object WorshipReminders {
+    private const val AFTER_ISHA_MS = 30 * 60_000L
+
     fun next(
         settings: WorshipReminderSettings,
         nowMs: Long,
@@ -66,6 +79,7 @@ object WorshipReminders {
         val t = times(day)
         fun at(d: LocalDate, minute: Int) = d.atTime(minute / 60, minute % 60).atZone(zone).toInstant().toEpochMilli()
         val out = mutableListOf<WorshipDue>()
+        if (settings.sunrise && t.sunrise != null) out += WorshipDue(WorshipEvent.SUNRISE, at(date, t.sunrise), day)
         if (settings.duha) {
             WorshipTimes.duha(t.sunrise, t.dhuhr, settings.duhaStartAfterSunrise, settings.duhaEndBeforeDhuhr)?.let {
                 out += WorshipDue(WorshipEvent.DUHA, at(date, it.middle), day)
@@ -73,16 +87,22 @@ object WorshipReminders {
         }
         // Night-time events belong to the night that starts at this day's Maghrib.
         fun nightly(minute: Int) = if (minute < 12 * 60) at(date.plusDays(1), minute) else at(date, minute)
-        if (settings.night) out += WorshipDue(WorshipEvent.NIGHT, nightly(settings.nightMinute), day)
         if (settings.witr) out += WorshipDue(WorshipEvent.WITR, nightly(settings.witrMinute), day)
-        if (settings.lastThird) {
+        if (settings.lastThird || settings.night) {
             val nextFajr = times(day + 1).fajr
             val night = if (t.maghrib != null && t.isha != null && nextFajr != null) {
                 PrayerTimes.night(date, zone, t.maghrib, t.isha, nextFajr)
             } else null
-            if (night != null) {
-                val third = night.lastThird
-                out += WorshipDue(WorshipEvent.LAST_THIRD, if (third < t.maghrib!!) at(date.plusDays(1), third) else at(date, third), day)
+            fun inNight(minute: Int) = if (minute < t.maghrib!!) at(date.plusDays(1), minute) else at(date, minute)
+            if (settings.lastThird && night != null) out += WorshipDue(WorshipEvent.LAST_THIRD, inNight(night.lastThird), day)
+            if (settings.night) {
+                val due = when {
+                    settings.nightAt == NightAt.FIXED -> nightly(settings.nightMinute)
+                    night == null -> null
+                    settings.nightAt == NightAt.MIDDLE -> inNight(night.middle)
+                    else -> inNight(night.isha) + AFTER_ISHA_MS
+                }
+                if (due != null) out += WorshipDue(WorshipEvent.NIGHT, due, day)
             }
         }
         if (settings.work && date.dayOfWeek in settings.workDays) {

@@ -1,5 +1,7 @@
 # WADHAKKIR — Google Play / Android Policy Checklist
 
+> 1.0.0: Protected Day is no longer declared in any build, and its screens are not reachable. See `play-store/`.
+
 **Policy pages last checked:** 2026-12-17 · **Code checked:** `main` after `e9f61b4`  
 **Package:** `com.wadhakkir`
 

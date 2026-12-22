@@ -1,41 +1,85 @@
 package com.wadhakkir.feature.prayer.data
 
 import android.content.Context
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import org.json.JSONArray
 
-/** A selectable city with fixed coordinates (bundled; no GPS / no location permission). */
+/** A selectable city with fixed coordinates (bundled; works without a location permission). */
 data class City(
     val nameAr: String,
     val countryAr: String,
     val lat: Double,
     val lon: Double,
+    val nameEn: String = "",
 ) {
     val displayAr: String get() = "$nameAr، $countryAr"
 }
 
-/** Loads the bundled city list from assets and offers a simple Arabic substring search. */
+/** Pure lookups over the bundled city list. */
+object Cities {
+    private const val EARTH_KM = 6371.0
+    /** A device fix farther than this from every listed city keeps a neutral label. */
+    const val NEAR_KM = 40.0
+
+    fun parse(json: String): List<City> {
+        val arr = JSONArray(json)
+        return List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            City(o.getString("nameAr"), o.getString("countryAr"), o.getDouble("lat"), o.getDouble("lon"), o.optString("nameEn"))
+        }
+    }
+
+    private val marks = Regex("[\\u064B-\\u0652\\u0640]")
+
+    fun fold(s: String): String = s.trim().lowercase().replace(marks, "")
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
+
+    /** Cities whose Arabic or English name or country contains [query]; names that start with it come first. */
+    fun search(all: List<City>, query: String): List<City> {
+        val q = fold(query)
+        if (q.isEmpty()) return all
+        fun starts(name: String) = fold(name).let { it.startsWith(q) || it.removePrefix("ال").startsWith(q) }
+        return all.filter { q in fold(it.nameAr) || q in fold(it.countryAr) || q in fold(it.nameEn) }
+            .sortedByDescending { starts(it.nameAr) || starts(it.nameEn) }
+    }
+
+    fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val dLat = Math.toRadians(lat2 - lat1) / 2
+        val dLon = Math.toRadians(lon2 - lon1) / 2
+        val h = sin(dLat) * sin(dLat) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon) * sin(dLon)
+        return 2 * EARTH_KM * asin(sqrt(h))
+    }
+
+    /** The device's own approximate coordinates, named after the closest listed city. */
+    fun fromFix(all: List<City>, lat: Double, lon: Double): City {
+        val near = all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) }
+            ?.takeIf { distanceKm(lat, lon, it.lat, it.lon) <= NEAR_KM }
+        return City(near?.nameAr ?: "موقعي التقريبي", near?.countryAr ?: "حسب موقع الجهاز", lat, lon)
+    }
+
+    /**
+     * The calculation authority commonly followed in the city's country; the user can always change it.
+     * The regions follow praytimes.org; countries without an entry keep the Muslim World League default.
+     */
+    fun suggestedMethod(countryAr: String?): CalculationMethod = when (countryAr) {
+        "مصر", "السودان", "ليبيا", "سوريا", "لبنان" -> CalculationMethod.EGYPT
+        "السعودية", "اليمن", "البحرين", "قطر", "الكويت", "الإمارات", "عُمان" -> CalculationMethod.MAKKAH
+        "باكستان", "الهند", "بنغلاديش", "أفغانستان" -> CalculationMethod.KARACHI
+        "الولايات المتحدة", "كندا" -> CalculationMethod.ISNA
+        else -> CalculationMethod.MWL
+    }
+}
+
+/** Loads the bundled city list from assets once. */
 class CityRepository(context: Context) {
     private val appContext = context.applicationContext
 
     @Volatile private var cache: List<City>? = null
 
-    fun all(): List<City> {
-        cache?.let { return it }
-        val loaded = runCatching {
-            val json = appContext.assets.open("prayer/cities.json").bufferedReader().use { it.readText() }
-            val arr = JSONArray(json)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                City(o.getString("nameAr"), o.getString("countryAr"), o.getDouble("lat"), o.getDouble("lon"))
-            }
-        }.getOrDefault(emptyList())
-        cache = loaded
-        return loaded
-    }
-
-    fun search(query: String): List<City> {
-        val q = query.trim()
-        if (q.isEmpty()) return all()
-        return all().filter { it.nameAr.contains(q) || it.countryAr.contains(q) }
-    }
+    fun all(): List<City> = cache ?: runCatching {
+        Cities.parse(appContext.assets.open("prayer/cities.json").bufferedReader().use { it.readText() })
+    }.getOrDefault(emptyList()).also { cache = it }
 }

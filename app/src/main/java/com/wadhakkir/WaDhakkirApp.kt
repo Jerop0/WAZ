@@ -77,9 +77,6 @@ class WaDhakkirApp : Application() {
         ReminderDependencies.presenter = container.reminderPresenter
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.
         com.wadhakkir.feature.content.sync.ContentSyncScheduler.schedulePeriodic(this)
-        // The one shared instance: the service, the accessibility detector and the blocking screen read it.
-        container.protectedDayRestrictionManager
-            .startMonitoring(container.appSelectionRepository.settings)
 
         PrayerNotifier(this).ensureChannel()
         PrayerDependencies.init(

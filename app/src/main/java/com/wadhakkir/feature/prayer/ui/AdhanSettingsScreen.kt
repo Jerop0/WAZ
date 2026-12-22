@@ -38,6 +38,7 @@ import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaTimePickerDialog
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.feature.prayer.data.AdhanPlayer
@@ -48,13 +49,29 @@ import com.wadhakkir.feature.prayer.domain.AdhanRecording
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AdhanSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.worship.data.WorshipReminderPrefs
+import com.wadhakkir.feature.worship.data.WorshipReminderScheduler
+import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class AdhanSettingsViewModel(private val prefs: AdhanPrefs, private val scheduler: AdhanScheduler) : ViewModel() {
+class AdhanSettingsViewModel(
+    private val prefs: AdhanPrefs,
+    private val scheduler: AdhanScheduler,
+    private val worshipPrefs: WorshipReminderPrefs,
+    private val worshipScheduler: WorshipReminderScheduler,
+) : ViewModel() {
+    val worship: StateFlow<WorshipReminderSettings> =
+        worshipPrefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), worshipPrefs.current())
+
+    fun updateWorship(change: (WorshipReminderSettings) -> WorshipReminderSettings) {
+        worshipPrefs.update(change)
+        viewModelScope.launch(Dispatchers.IO) { worshipScheduler.scheduleNext() }
+    }
+
     val settings: StateFlow<AdhanSettings> =
         prefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AdhanSettings())
     val catalog: AdhanCatalog get() = prefs.catalog
@@ -78,6 +95,8 @@ class AdhanSettingsViewModel(private val prefs: AdhanPrefs, private val schedule
 @Composable
 fun AdhanSettingsScreen(viewModel: AdhanSettingsViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val worship by viewModel.worship.collectAsStateWithLifecycle()
+    var pickNight by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var exact by remember { mutableStateOf(NotificationAccess.canScheduleExactAlarms(context)) }
     var notifications by remember { mutableStateOf(NotificationAccess.areNotificationsEnabled(context)) }
@@ -129,6 +148,14 @@ fun AdhanSettingsScreen(viewModel: AdhanSettingsViewModel, onBack: () -> Unit) {
             onOpenNotificationSettings = { NotificationAccess.openAppNotificationSettings(context) },
             onOpenExactSettings = { NotificationAccess.openExactAlarmSettings(context) },
             modifier = Modifier.padding(padding),
+            sunriseAndNight = { SunriseNightAlertsCard(worship, onPickTime = { pickNight = true }, onChange = viewModel::updateWorship) },
+        )
+    }
+    if (pickNight) {
+        WaTimePickerDialog(
+            title = "وقت قيام الليل", initialMinute = worship.nightMinute, use24h = false,
+            onConfirm = { minute -> viewModel.updateWorship { it.copy(nightMinute = minute) }; pickNight = false },
+            onDismiss = { pickNight = false },
         )
     }
 }
@@ -151,6 +178,7 @@ fun AdhanSettingsContent(
     onOpenNotificationSettings: () -> Unit,
     onOpenExactSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    sunriseAndNight: @Composable () -> Unit = {},
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -159,7 +187,6 @@ fun AdhanSettingsContent(
     ) {
         WaCard {
             ToggleRow("تنبيه عند دخول وقت الصلاة", settings.enabled, Modifier.testTag("adhan_enabled"), onEnabled)
-            Hint("مستقل عن التذكير قبل الصلاة وعن أذكار ما بعدها، ولا يغيّر أيًّا منهما.")
             if (settings.enabled && !notificationsAllowed) {
                 Hint("الإشعارات متوقفة لهذا التطبيق، فلن يصلك التنبيه.")
                 TextButton(onClick = onOpenNotificationSettings) { Text("فتح إعدادات الإشعارات") }
@@ -169,9 +196,10 @@ fun AdhanSettingsContent(
                 TextButton(onClick = onOpenExactSettings) { Text("فتح إعدادات التنبيهات الدقيقة") }
             }
         }
+        sunriseAndNight()
         if (settings.enabled) {
             WaCard {
-                SectionHeader("الصلوات")
+                SectionHeader("الصلوات الخمس")
                 PrayerName.entries.forEach { prayer ->
                     ToggleRow(prayer.labelAr, prayer in settings.prayers, Modifier.testTag("adhan_${prayer.name}")) { onPrayer(prayer, it) }
                 }
@@ -183,9 +211,9 @@ fun AdhanSettingsContent(
                 TextButton(onClick = onPreviewTone) { Text("تجربة النغمة") }
                 val hasRecordings = catalog.recordings.isNotEmpty()
                 ChoiceRow(AdhanSound.FULL.labelAr, settings.sound == AdhanSound.FULL, hasRecordings) { onSound(AdhanSound.FULL) }
-                if (!hasRecordings) Hint("لا يتوفر تسجيل أذان مرخّص في هذا الإصدار بعد.")
+                if (!hasRecordings) Hint("لا يتوفر تسجيل أذان في هذا الإصدار.")
                 if (hasRecordings && catalog.general.isEmpty()) {
-                    Hint("الأذان الكامل متاح حاليًا لصلاة الفجر فقط. بقية الصلوات تُنبَّه بالنغمة القصيرة حتى يتوفر تسجيل مرخّص لها.")
+                    Hint("الأذان الكامل متاح حاليًا لصلاة الفجر فقط. بقية الصلوات تُنبَّه بالنغمة القصيرة.")
                 }
                 catalog.general.forEach { recording ->
                     val selected = catalog.recordingFor(PrayerName.DHUHR, settings.recordingId)?.id == recording.id

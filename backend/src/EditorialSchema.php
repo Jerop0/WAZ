@@ -87,6 +87,7 @@ final class EditorialSchema
         'allah_names' => 'أسماء الله الحسنى', 'allah_names_posts' => 'منشورات الأسماء', 'work_intentions' => 'نوايا العمل',
         'daily_intentions' => 'نوايا العادات اليومية', 'morning_adhkar' => 'أذكار الصباح', 'evening_adhkar' => 'أذكار المساء',
         'sunrise_duha' => 'الشروق والضحى', 'night_prayer' => 'قيام الليل', 'witr' => 'الوتر', 'sunnah_prayers' => 'السنن الرواتب',
+        'after_prayer_intentions' => 'نوايا ما بعد الصلاة', 'dhikr_benefits' => 'فوائد الذكر',
         'sleep_adhkar' => 'أذكار النوم والاستيقاظ', 'general_posts' => 'منشورات إيمانية عامة',
     ];
 
@@ -410,7 +411,7 @@ final class EditorialSchema
      */
     private static function validateSlots(array $out): void
     {
-        $fields = ['short', 'action', 'name_prayer', 'name_life'];
+        $fields = ['short', 'action', 'name_prayer', 'name_life', 'name_line', 'verse', 'quote_line'];
         $names = [];
         foreach ($out['slots'] as $name => $spec) {
             if (!is_string($name) || !preg_match('/^[a-z_]{2,24}$/', $name) || !is_array($spec)) {

@@ -1,6 +1,9 @@
 package com.wadhakkir.core.notifications
 
-/** Short editorial meanings with Quran references. Never modify the source text or route. */
+/**
+ * The name of Allah shown under a post: one chosen by the editor, else one that fits the text, else a
+ * name from the worship library in turn. The eight short entries below are used until it is loaded.
+ */
 object DivineNames {
     data class Entry(val name: String, val meaning: String, val reference: String)
 
@@ -13,7 +16,6 @@ object DivineNames {
     private val gentle = Entry("اللطيف", "يلطف بعباده ويرزق من يشاء.", "الشورى ١٩")
     private val merciful = Entry("الرحيم", "يرحم عباده، فارجُ رحمته.", "الزمر ٥٣")
     private val rotation = listOf(hearing, knowing, seeing, near, forgiving, gentle, merciful, provider)
-    val defaults: List<Entry> get() = rotation
 
     private val marks = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
     private val words = Regex("[ء-ي]+")
@@ -22,6 +24,8 @@ object DivineNames {
         com.wadhakkir.feature.worship.data.WorshipCatalog.state.value?.name(postId, slot)?.let {
             return "من أسماء الله الحسنى · ${it.label}\n${it.detail} (${it.reference})"
         }
+        val names = com.wadhakkir.feature.worship.data.WorshipLibraryStore.library.value
+            ?.byCategory("allah_names").orEmpty().filter { it.nameLine.isNotBlank() }
         val normalized = context.take(600).replace(marks, "").replace('أ', 'ا').replace('إ', 'ا')
         val tokens = words.findAll(normalized).map { it.value }.toSet()
         val entry = when {
@@ -30,6 +34,10 @@ object DivineNames {
             tokens.any { it.contains("دعاء") || it.contains("الدعاء") } -> near
             tokens.any { it == "الوضوء" || it == "النية" || it == "نيتك" } -> knowing
             tokens.any { it == "العمل" || it == "عملك" } -> seeing
+            names.isNotEmpty() -> {
+                val name = names[Math.floorMod(slot, names.size.toLong()).toInt()]
+                return listOf("من أسماء الله الحسنى", name.nameLine, name.verse).filter { it.isNotBlank() }.joinToString("\n")
+            }
             else -> rotation[Math.floorMod(slot, rotation.size.toLong()).toInt()]
         }
         return "من أسماء الله الحسنى · ${entry.name}\n${entry.meaning} (${entry.reference})"

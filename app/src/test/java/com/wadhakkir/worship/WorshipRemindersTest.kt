@@ -1,6 +1,7 @@
 package com.wadhakkir.worship
 
 import com.wadhakkir.feature.worship.domain.DayTimes
+import com.wadhakkir.feature.worship.domain.NightAt
 import com.wadhakkir.feature.worship.domain.WorshipEvent
 import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
 import com.wadhakkir.feature.worship.domain.WorshipReminders
@@ -49,6 +50,20 @@ class WorshipRemindersTest {
         val second = WorshipReminders.next(s, first.atMs + 60_000, zone, times)!!
         assertEquals(WorshipEvent.NIGHT, second.event)
         assertEquals(day.plusDays(1), local(second.atMs).toLocalDate())
+    }
+
+    @Test fun sunriseIsTheCalculatedSunrise() {
+        val due = WorshipReminders.next(WorshipReminderSettings(sunrise = true), ms(day, 5, 0), zone, times)!!
+        assertEquals(WorshipEvent.SUNRISE, due.event)
+        assertEquals(6 * 60 + 50, local(due.atMs).let { it.hour * 60 + it.minute })
+    }
+
+    @Test fun nightPrayerFollowsIshaOrTheMiddleOfTheNight() {
+        val after = WorshipReminders.next(WorshipReminderSettings(night = true, nightAt = NightAt.AFTER_ISHA), ms(day, 12, 0), zone, times)!!
+        assertEquals(19 * 60 + 5, local(after.atMs).let { it.hour * 60 + it.minute })
+        // 17:15 -> 05:20 is 12 h 05 min, so its middle is 23:17
+        val middle = WorshipReminders.next(WorshipReminderSettings(night = true, nightAt = NightAt.MIDDLE), ms(day, 12, 0), zone, times)!!
+        assertEquals(23 * 60 + 17, local(middle.atMs).let { it.hour * 60 + it.minute })
     }
 
     @Test fun workOnlyOnChosenDays() {

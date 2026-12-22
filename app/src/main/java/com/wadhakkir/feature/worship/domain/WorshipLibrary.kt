@@ -13,8 +13,8 @@ data class WorshipSource(
 
 /**
  * One item of the Phase 1 worship library (content/ar): a prayer meaning, intention, name of Allah,
- * dhikr, Duha/night/Witr post... [approved] is true only for items served by the reviewed catalog;
- * preview items (debug builds) are never approved.
+ * dhikr, a scholar's words on dhikr, Duha/night/Witr post... [nameLine], [verse] and [quoteLine] are the
+ * ready notification parts: the name with its meaning, a short ayah for it, and the attributed quote.
  */
 data class WorshipItem(
     val id: String,
@@ -34,7 +34,9 @@ data class WorshipItem(
     val related: List<String>,
     val sources: List<WorshipSource>,
     val variations: List<String>,
-    val approved: Boolean,
+    val nameLine: String = "",
+    val verse: String = "",
+    val quoteLine: String = "",
 ) {
     val isName: Boolean get() = category == "allah_names"
 }
@@ -65,26 +67,47 @@ data class WorshipLibrary(
     val items: Map<String, WorshipItem>,
     val pools: Map<String, WorshipPool>,
     val combos: List<WorshipCombo>,
-    /** True for the bundled, unreviewed preview package (debug builds only). */
-    val preview: Boolean,
 ) {
     fun byCategory(category: String): List<WorshipItem> = items.values.filter { it.category == category }
 
+    /**
+     * This bundled library with [server] on top: a published item, pool or combination replaces the bundled
+     * one with the same id, and new ones are added. A server item saved before the short ayah and quote
+     * fields existed keeps the bundled ones.
+     */
+    fun mergedWith(server: WorshipLibrary?): WorshipLibrary {
+        if (server == null) return this
+        val updated = server.items.mapValues { (id, item) ->
+            val own = items[id] ?: return@mapValues item
+            item.copy(
+                nameLine = item.nameLine.ifBlank { own.nameLine },
+                verse = item.verse.ifBlank { own.verse },
+                quoteLine = item.quoteLine.ifBlank { own.quoteLine },
+            )
+        }
+        val serverCombos = server.combos.associateBy { it.id }
+        return WorshipLibrary(
+            items = items + updated,
+            pools = pools + server.pools.mapValues { (id, pool) ->
+                // The server lists published members only; the bundled ones stay in rotation beside them.
+                pool.copy(members = (pool.members + pools[id]?.members.orEmpty()).distinct())
+            },
+            combos = combos.filterNot { it.id in serverCombos } + server.combos,
+        )
+    }
+
     companion object {
-        val EMPTY = WorshipLibrary(emptyMap(), emptyMap(), emptyList(), preview = false)
+        val EMPTY = WorshipLibrary(emptyMap(), emptyMap(), emptyList())
 
         /**
-         * Parses either the reviewed public catalog (GET /api/v1/catalog/worship, camelCase, schemaVersion 1)
-         * or the preview package content/ar/import_package.json (snake_case, schema wadhakkir.worship_content).
-         * Anything else fails: a corrupt or unknown payload can never replace a good cache.
+         * Parses the catalog shape shared by the bundled asset and GET /api/v1/catalog/worship
+         * (camelCase, schemaVersion 1). Anything else fails: a corrupt or unknown payload can never
+         * replace a good cache.
          */
         fun parse(raw: String): WorshipLibrary {
             val json = JSONObject(raw)
-            return when {
-                json.optString("schema") == "wadhakkir.worship_content" && json.optInt("schema_version") == 1 -> parsePackage(json)
-                json.optInt("schemaVersion") == 1 && json.has("items") -> parseCatalog(json)
-                else -> throw IllegalArgumentException("unknown worship payload")
-            }
+            require(json.optInt("schemaVersion") == 1 && json.has("items")) { "unknown worship payload" }
+            return parseCatalog(json)
         }
 
         private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
@@ -125,7 +148,8 @@ data class WorshipLibrary(
                     count = o.optInt("count"), countNote = o.optString("countNote"),
                     events = o.optJSONArray("events").strings().toSet(), prayers = o.optJSONArray("prayers").strings().toSet(),
                     related = o.optJSONArray("relatedItems").strings(), sources = sources(o.optJSONArray("sources")),
-                    variations = extra.optJSONArray("variations").strings(), approved = true,
+                    variations = extra.optJSONArray("variations").strings(),
+                    nameLine = extra.optString("name_line"), verse = extra.optString("verse"), quoteLine = extra.optString("quote_line"),
                 )
             }.associateBy { it.id }
             val pools = json.getJSONArray("pools").objects().map {
@@ -138,36 +162,7 @@ data class WorshipLibrary(
                     expanded = it.optString("expanded"), slots = slots(it.getJSONObject("slots")), weight = it.optInt("weight", 1),
                 )
             }
-            return WorshipLibrary(items, pools, combos, preview = false)
-        }
-
-        private fun parsePackage(json: JSONObject): WorshipLibrary {
-            val items = json.getJSONArray("records").objects().map { o ->
-                WorshipItem(
-                    id = o.getString("id"), category = o.getString("category"), contentType = o.getString("content_type"),
-                    title = o.getString("title"), notificationTitle = o.optString("notification_title"),
-                    short = o.getString("notification_short"), expanded = o.optString("notification_expanded"),
-                    fullPost = o.getString("full_post"), action = o.optString("practical_action"),
-                    arabicText = o.optString("arabic_text"), count = o.optInt("count"), countNote = o.optString("count_note"),
-                    events = o.optJSONArray("eligible_notification_events").strings().toSet(),
-                    prayers = o.optJSONArray("prayers").strings().toSet(),
-                    related = o.optJSONArray("related_intentions").strings() + o.optJSONArray("related_allah_names").strings() +
-                        o.optJSONArray("related_posts").strings(),
-                    sources = sources(o.optJSONArray("sources")), variations = o.optJSONArray("variations").strings(),
-                    approved = false,
-                )
-            }.associateBy { it.id }
-            val pools = json.getJSONArray("pools").objects().map {
-                WorshipPool(it.getString("id"), it.getJSONArray("members").strings(), it.optInt("cooldown_days", 3))
-            }.associateBy { it.id }
-            val combos = json.getJSONArray("templates").objects().map {
-                WorshipCombo(
-                    id = it.getString("id"), occasion = it.getString("occasion"), prayers = it.optJSONArray("prayers").strings().toSet(),
-                    editorial = it.optString("kind") == "editorial", title = it.getString("title"), body = it.getString("body"),
-                    expanded = it.optString("expanded"), slots = slots(it.getJSONObject("slots")), weight = it.optInt("weight", 1),
-                )
-            }
-            return WorshipLibrary(items, pools, combos, preview = true)
+            return WorshipLibrary(items, pools, combos)
         }
     }
 }

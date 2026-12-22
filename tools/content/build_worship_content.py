@@ -18,7 +18,8 @@ content/ar/rejected.json for the report.
 `{q0}` ... by the bare quote in guillemets, for use inside a sentence (the citation stays in `sources`).
 Every record is written with review_status "pending" and enabled false: approval is a human act.
 
-Usage: python3 -I tools/content/build_worship_content.py
+Usage: python3 -I tools/content/build_worship_content.py [--only file1,file2]
+`--only` rebuilds the named library files and leaves every other content/ar file as it is.
 """
 from __future__ import annotations
 
@@ -88,6 +89,26 @@ def E(entry_id: int, start: str, end: str, narrator: str = "") -> dict:
 
 def B(book: str, start: str, end: str, section: str) -> dict:
     return {"kind": "book", "book": book, "start": start, "end": end, "section": section}
+
+
+# كتب نُقل النص منها من صفحتها في المكتبة الشاملة، ويُحفظ رقم الصفحة المطبوعة ورابطها.
+SHAMELA = {
+    "wabil_ataat": ("الوابل الصيب", "طبعة عطاءات العلم", 18128),
+    "madarij_ataat": ("مدارج السالكين", "طبعة عطاءات العلم", 199),
+    "zad_ataat": ("زاد المعاد", "طبعة عطاءات العلم", 197),
+}
+
+
+def S(book: str | None, text: str, page: str, page_id: int | None, said_by: str, author: str = "ابن القيم",
+      title: str = "", url: str = "") -> dict:
+    """A scholar's words copied from the page itself (page number and link kept). Works offline.
+    `said_by` differs from `author` when the author reports someone else's words."""
+    edition = ""
+    if book:
+        title, edition, bid = SHAMELA[book]
+        url = f"https://shamela.ws/book/{bid}/{page_id}"
+    return {"kind": "scholar", "author": author, "said_by": said_by, "title": title, "edition": edition, "page": page,
+            "url": url, "text": text.replace(" \ufdff", " عز وجل")}
 
 
 TAFSIR = {  # quran.com API resource id, tafsir.app source key, display name
@@ -235,7 +256,7 @@ def resolve(spec: dict) -> dict:
             src["grader"] = f"أخرجه {'البخاري' if spec['collection'] == 'bukhari' else 'مسلم'} في صحيحه"
             try:
                 src["second_source"] = _second_source(spec, quote)
-            except Rejected:
+            except (Rejected, OSError):  # no entry, or the encyclopedia is unreachable from here
                 src["second_source"] = None
             confirm(src["second_source"])
         else:
@@ -266,6 +287,11 @@ def resolve(spec: dict) -> dict:
                 "citation": f"{meta['author']}، {meta['title']}، فصل: {spec['section']}", "text": quote,
                 "url": meta["url"], "edition_note": "نص ويكي مصدر؛ يُطابَق على طبعة محققة قبل الاعتماد",
                 "accessed": ACCESSED}
+    if kind == "scholar":
+        where = f"{spec['title']} ({spec['page']})" + (f"، {spec['edition']}" if spec["edition"] else "")
+        return {"type": "scholarly", "author": spec["author"], "said_by": spec["said_by"], "book": spec["title"],
+                "page": spec["page"], "citation": f"{spec['author']}، {where}", "text": spec["text"], "url": spec["url"],
+                "edition_note": "منقول من صفحته المذكورة دون تشكيل", "accessed": ACCESSED}
     if kind == "tafsir":
         text, app_text = _tafsir_text(spec["tafsir"], spec["ref"])
         quote = HS.excerpt(text, spec["start"], spec["end"])
@@ -302,6 +328,10 @@ def _render_quote(src: dict) -> str:
         return f"{lead}قال رسول الله ﷺ: «{src['text']}» [{src['citation']}، {src['grade']}]"
     if src["type"] == "tafsir":
         return f"جاء في {src['book']}: «{src['text']}»"
+    if src["type"] == "scholarly" and src.get("said_by"):
+        if src["said_by"] != src["author"]:
+            return f"نقل {src['author']} رحمه الله عن {src['said_by']}: «{src['text']}» [{src['book']}، {src['page']}]"
+        return f"قال {src['author']} رحمه الله: «{src['text']}» [{src['book']}، {src['page']}]"
     if src["type"] == "scholarly":
         return f"قال {src['author']} رحمه الله: «{src['text']}» [{src['book']}]"
     if src["type"] == "fatwa":
@@ -339,7 +369,7 @@ def _assemble(rec: dict, sources: list) -> dict:
             line = f"دعاء مأثور ({rec['dua_source']}): «{rec['dua']}»"
         else:
             rec = dict(rec, dua_type="content_authored")
-            line = f"دعاء من صياغة المحتوى، وليس نصًا مأثورًا: «{rec['dua']}»"
+            line = f"دعاء مقترح: «{rec['dua']}»"
         full = full.replace("{dua_line}", line)
     for i, src in enumerate(sources):
         full = full.replace("{s%d}" % i, _render_quote(src))
@@ -364,7 +394,8 @@ def _assemble(rec: dict, sources: list) -> dict:
     }
     for extra in ("arabic_text", "meaning", "count", "count_note", "occasion", "narration_note", "hisn_ref",
                   "name", "vocalized", "meaning_short", "meaning_detail", "worship_by_name", "effect", "in_prayer",
-                  "in_dua", "in_work", "dua", "dua_type", "dua_source", "variations", "contexts", "slots", "name_id"):
+                  "in_dua", "in_work", "dua", "dua_type", "dua_source", "variations", "contexts", "slots", "name_id",
+                  "quote", "quote_by"):
         if extra in rec:
             out[extra] = rec[extra]
     if out["content_type"] not in CONTENT_TYPES:
@@ -388,15 +419,23 @@ def main() -> int:
     rejected: list = []
     held: list = []
     lib_dir = HERE / "library"
+    only = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
     for path in sorted(lib_dir.glob("*.py")):
-        if path.name.startswith("_"):
+        if path.name.startswith("_") or (only and path.stem not in only):
             continue
         mod = importlib.import_module(f"library.{path.stem}")
-        built = [r for r in (build_record(rec, rejected) for rec in mod.RECORDS) if r is not None]
+        if getattr(mod, "RAW", False):
+            built = mod.RECORDS
+        else:
+            built = [r for r in (build_record(rec, rejected) for rec in mod.RECORDS) if r is not None]
         target = OUT / f"{mod.FILE}.json"
         target.write_text(json.dumps(built, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"{target.relative_to(ROOT)}: {len(built)} records")
         held.extend(getattr(mod, "HELD", []))
+    if only:
+        for r in rejected:
+            print("rejected:", r["record"], r["reason"])
+        return 1 if rejected else 0
     (OUT / "rejected.json").write_text(json.dumps(rejected, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (OUT / "held_for_review.json").write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"held for review: {len(held)}")

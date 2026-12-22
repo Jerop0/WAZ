@@ -27,6 +27,7 @@ import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.reminder.domain.ReminderSchedule
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
 import com.wadhakkir.feature.worship.domain.DayTimes
+import com.wadhakkir.feature.worship.domain.NightAt
 import com.wadhakkir.feature.worship.domain.WorshipDue
 import com.wadhakkir.feature.worship.domain.WorshipEvent
 import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
@@ -53,10 +54,12 @@ class WorshipReminderPrefs(context: Context) {
     fun current(): WorshipReminderSettings = state.value
 
     private fun read() = WorshipReminderSettings(
+        sunrise = prefs.getBoolean("sunrise", false),
         duha = prefs.getBoolean("duha", false),
         duhaStartAfterSunrise = prefs.getInt("duha_start", 15),
         duhaEndBeforeDhuhr = prefs.getInt("duha_end", 10),
         night = prefs.getBoolean("night", false),
+        nightAt = NightAt.entries.firstOrNull { it.name == prefs.getString("night_at", null) } ?: NightAt.FIXED,
         nightMinute = prefs.getInt("night_minute", 22 * 60 + 30),
         lastThird = prefs.getBoolean("last_third", false),
         witr = prefs.getBoolean("witr", false),
@@ -70,8 +73,9 @@ class WorshipReminderPrefs(context: Context) {
     fun update(change: (WorshipReminderSettings) -> WorshipReminderSettings) {
         val s = change(state.value)
         prefs.edit()
+            .putBoolean("sunrise", s.sunrise)
             .putBoolean("duha", s.duha).putInt("duha_start", s.duhaStartAfterSunrise).putInt("duha_end", s.duhaEndBeforeDhuhr)
-            .putBoolean("night", s.night).putInt("night_minute", s.nightMinute)
+            .putBoolean("night", s.night).putString("night_at", s.nightAt.name).putInt("night_minute", s.nightMinute)
             .putBoolean("last_third", s.lastThird)
             .putBoolean("witr", s.witr).putInt("witr_minute", s.witrMinute)
             .putBoolean("work", s.work).putInt("work_minute", s.workMinute)
@@ -87,7 +91,7 @@ object WorshipReminderDependencies {
 }
 
 /**
- * One alarm for the next Duha / night / last-third / Witr / work reminder, the same way as the prayer
+ * One alarm for the next sunrise / Duha / night / last-third / Witr / work reminder, the same way as the prayer
  * reminders: exact when the user allowed it, inexact otherwise; re-armed after each delivery, on boot and
  * on time or time-zone changes, and cancelled when the master switch is off or nothing is enabled.
  */
@@ -169,7 +173,7 @@ class WorshipReminderScheduler(
     }
 }
 
-/** Posts on its own channel; the text is a reviewed combination when one exists, else a neutral line. */
+/** Posts on its own channel, with a full text from the worship library. */
 object WorshipReminderNotifier {
     const val CHANNEL = "worship_reminders"
 
@@ -178,12 +182,13 @@ object WorshipReminderNotifier {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "تذكيرات العبادات", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "الضحى وقيام الليل والثلث الأخير والوتر ونية العمل" },
+                .apply { description = "الشروق والضحى وقيام الليل والثلث الأخير والوتر ونية العمل" },
         )
     }
 
-    /** Neutral fallback: a time reminder with no religious claim, used only without reviewed content. */
+    /** A plain time reminder, used only when the worship library cannot be read. */
     private fun fallback(event: WorshipEvent): Pair<String, String> = when (event) {
+        WorshipEvent.SUNRISE -> "وقت الشروق" to "انتظر حتى ترتفع الشمس قليلًا، ثم صلِّ الضحى إن تيسّر لك."
         WorshipEvent.DUHA -> "حان وقت صلاة الضحى" to "إن تيسّر لك، فصلِّ ركعتين من الضحى."
         WorshipEvent.NIGHT -> "وقت قيام الليل" to "إن استطعت، فاجعل لك نصيبًا من الصلاة والدعاء الليلة."
         WorshipEvent.LAST_THIRD -> "الثلث الأخير من الليل" to "وقت للدعاء والاستغفار قبل الفجر."
@@ -200,11 +205,7 @@ object WorshipReminderNotifier {
         }.getOrNull()
         val (title, body) = picked?.let { it.title to it.body } ?: fallback(event)
         val expanded = picked?.expanded ?: body
-        val route = when {
-            picked == null -> "worship_hub"
-            picked.opens.size == 1 -> "worship/item/${picked.opens.single()}"
-            else -> "worship/bundle/${picked.opens.joinToString(",")}"
-        }
+        val route = picked?.route ?: "worship_hub"
         val id = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
         val open = PendingIntent.getActivity(
             context, id,

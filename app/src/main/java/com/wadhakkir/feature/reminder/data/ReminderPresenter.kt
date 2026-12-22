@@ -6,7 +6,10 @@ import com.wadhakkir.core.notifications.DeliverVia
 import com.wadhakkir.core.notifications.OverlayAccess
 import com.wadhakkir.core.notifications.PresentationPolicy
 import com.wadhakkir.feature.reminder.platform.OverlayCard
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.reminder.platform.OverlayPresenter
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
+import com.wadhakkir.feature.worship.domain.PostSubject
 import kotlinx.coroutines.flow.first
 
 /** One reminder, independent of how it ends up on screen. */
@@ -26,7 +29,8 @@ data class ReminderPayload(
     val videoDownloading: Boolean = false,
     /** Notification id; an explicit resend uses one derived from its event id. */
     val notificationId: Int = ReminderNotifier.NOTIFICATION_ID_REPEATING,
-    val remoteId: String? = null,
+    /** Set for a post: its text is followed by an intention and a name of Allah with an ayah. */
+    val companionFor: PostSubject? = null,
 )
 
 /**
@@ -45,10 +49,11 @@ class ReminderPresenter(
     suspend fun present(payload: ReminderPayload): Boolean {
         if (!com.wadhakkir.core.notifications.NotificationGate.masterEnabled) return false
         val settings = appPrefs.settings.first()
-        val expanded = com.wadhakkir.core.notifications.DivineNames.append(
-            payload.fullBody.ifBlank { payload.body }, payload.title + " " + payload.body,
-            System.currentTimeMillis() / 3_600_000L + com.wadhakkir.core.time.WaDates.todayEpochDay(), payload.remoteId,
-        )
+        val text = payload.fullBody.ifBlank { payload.body }
+        val companion = payload.companionFor?.let { subject ->
+            runCatching { WorshipLibraryStore.companion(appContext, WaDates.todayEpochDay(), subject) }.getOrNull()
+        }
+        val expanded = listOfNotNull(text, companion).joinToString("\n\n")
         val via = PresentationPolicy.choose(settings.presentationMode, OverlayAccess.canDrawOverlays(appContext))
         if (via == DeliverVia.OVERLAY) {
             val shown = OverlayPresenter.show(

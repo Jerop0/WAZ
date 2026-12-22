@@ -1,16 +1,11 @@
 package com.wadhakkir.feature.settings
 
-import android.app.AppOpsManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.Process
-import android.provider.Settings
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,10 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Accessibility
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +24,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,31 +33,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.R
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaBrandLockup
 import com.wadhakkir.core.designsystem.component.WaCard
-import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
-import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.time.HijriDates
-import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.protectedday.platform.ProtectedDayAccessibilityService
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
+
+/** What the app is built with, as its licences ask. */
+private val LICENCES = listOf(
+    "نص القرآن الكريم: مشروع تنزيل (tanzil.net)، رخصة Creative Commons Attribution 3.0، دون تغيير في النص.",
+    "أسماء المدن وإحداثياتها: GeoNames، رخصة Creative Commons Attribution 4.0.",
+    "الأذان: المركز الإسلامي في مالمو، رخصة Creative Commons Attribution 3.0، بعد اقتطاع ما بعد الأذان وتسوية الصوت.",
+    "الخطوط: IBM Plex Sans Arabic وAmiri Quran وInter، رخصة SIL Open Font License 1.1.",
+)
+
+private fun openLink(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
 
 class SettingsViewModel(private val prefs: AppPrefs) : ViewModel() {
     val settings: StateFlow<AppSettings> =
@@ -76,31 +73,6 @@ class SettingsViewModel(private val prefs: AppPrefs) : ViewModel() {
     fun setFirstDay(day: DayOfWeek) { viewModelScope.launch { prefs.setFirstDayOfWeek(day) } }
     fun setUse24h(v: Boolean) { viewModelScope.launch { prefs.setUse24hTime(v) } }
     fun setHijriAdjustment(days: Int) { viewModelScope.launch { prefs.setHijriAdjustment(days) } }
-
-    /** Check Usage Access permission (PACKAGE_USAGE_STATS). */
-    fun hasUsageAccess(context: Context): Boolean {
-        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        } else {
-            @Suppress("DEPRECATION")
-            appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        }
-        return mode == AppOpsManager.MODE_ALLOWED
-    }
-
-    /** Includes runtime permission and the app-level notification switch. */
-    fun hasNotifications(context: Context): Boolean = NotificationAccess.areNotificationsEnabled(context)
-
-    fun hasExactAlarm(context: Context): Boolean = NotificationAccess.canScheduleExactAlarms(context)
-
-    /** Check whether the optional Protected Day AccessibilityService is enabled. */
-    fun hasAccessibility(context: Context): Boolean {
-        val expected = ComponentName(context, ProtectedDayAccessibilityService::class.java).flattenToString()
-        val enabledServices = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            ?: return false
-        return enabledServices.split(":").map { it.trim() }.contains(expected)
-    }
 }
 
 private fun ThemeMode.labelAr() = when (this) {
@@ -109,11 +81,6 @@ private fun ThemeMode.labelAr() = when (this) {
     ThemeMode.DARK -> "داكن"
 }
 
-/**
- * الإعدادات. Every control here changes something real and persists (DataStore).
- * Groups for notifications, focus and alarms are added together with those features —
- * never as placeholder switches.
- */
 @Composable
 private fun RadioLine(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
@@ -125,12 +92,32 @@ private fun RadioLine(label: String, selected: Boolean, onSelect: () -> Unit) {
     }
 }
 
+/** One settings page per topic; each row opens it. */
+@Composable
+private fun SettingsLink(title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = WaTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = WaTheme.colors.textSecondary)
+    }
+}
+
+/** الإعدادات: the prayer and reminder settings first, then the look, the calendar, privacy and licences. */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onReplayIntro: () -> Unit,
     onOpenNotifications: () -> Unit = {},
+    onOpenPrayer: () -> Unit = {},
+    onOpenAdhan: () -> Unit = {},
+    onOpenWorshipReminders: () -> Unit = {},
+    onOpenAdhkar: () -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -144,6 +131,20 @@ fun SettingsScreen(
                 .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
+            WaCard {
+                SettingsLink("الموقع ومواقيت الصلاة", "تلقائي أو يدوي، طريقة الحساب، تصحيح الوقت، وإعدادات كل صلاة", onOpenPrayer)
+                HorizontalDivider(color = WaTheme.colors.border)
+                SettingsLink("الأذان والشروق والقيام", "الصلوات والصوت وتنبيه الشروق وقيام الليل", onOpenAdhan)
+                HorizontalDivider(color = WaTheme.colors.border)
+                SettingsLink("الإشعارات والتذكيرات", "المفتاح الرئيسي، النوايا ومنشور المساء، ساعات الهدوء، والأذونات", onOpenNotifications)
+                HorizontalDivider(color = WaTheme.colors.border)
+                SettingsLink("تذكيرات العبادات", "الضحى والوتر والثلث الأخير ونية العمل", onOpenWorshipReminders)
+                HorizontalDivider(color = WaTheme.colors.border)
+                SettingsLink("تذكيرات الأذكار", "الصباح والمساء والنوم", onOpenAdhkar)
+                HorizontalDivider(color = WaTheme.colors.border)
+                SettingsLink("إعادة الإعداد", "الشرح والإعداد خطوة بخطوة من البداية", onReplayIntro)
+            }
+
             WaCard {
                 SectionHeader("المظهر")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
@@ -187,16 +188,6 @@ fun SettingsScreen(
                 )
             }
 
-            WaCard(modifier = Modifier.clickable(onClick = onOpenNotifications)) {
-                SectionHeader("التذكيرات والإشعارات")
-                Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text(
-                    "الصلاة والأذكار والنوايا ومنشور المساء",
-                    style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
-                )
-            }
-
-
             WaCard {
                 SectionHeader("الخصوصية والبيانات")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
@@ -207,7 +198,7 @@ fun SettingsScreen(
                         "قد ينسخ Android بقية بيانات التطبيق احتياطيًا إلى حسابك إن كان النسخ الاحتياطي مفعّلًا في جهازك.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
                 )
-
+                TextButton(onClick = { openLink(context, context.getString(R.string.privacy_policy_url)) }) { Text("سياسة الخصوصية") }
             }
 
             WaCard {
@@ -225,122 +216,16 @@ fun SettingsScreen(
                 Spacer(Modifier.height(WaTheme.spacing.md))
                 Text("وَذَكِّر — الإصدار $version", style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.wadhakkir.R.drawable.as_publisher),
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.as_publisher),
                     contentDescription = "AS",
                     modifier = Modifier.fillMaxWidth().height(72.dp),
                 )
                 Text("AS · ancientssecrets.com", style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    "الخط: IBM Plex Sans Arabic — مرخّص برخصة SIL Open Font License 1.1.",
-                    style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-                )
-                TextButton(onClick = onReplayIntro) { Text("عرض المقدمة مرة أخرى") }
+                LICENCES.forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun PermissionsCard(viewModel: SettingsViewModel) {
-    val context = LocalContext.current
-    val usageAccess = remember { viewModel.hasUsageAccess(context) }
-    var notifications by remember { mutableStateOf(viewModel.hasNotifications(context)) }
-    var exactAlarm by remember { mutableStateOf(viewModel.hasExactAlarm(context)) }
-    val accessibility = remember { viewModel.hasAccessibility(context) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                notifications = viewModel.hasNotifications(context)
-                exactAlarm = viewModel.hasExactAlarm(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    WaCard {
-        SectionHeader("الأذونات والحماية")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-
-        PermissionRow(
-            icon = Icons.Outlined.Visibility,
-            title = "إحصائيات الاستخدام",
-            granted = usageAccess,
-            description = "مطلوب لاكتشاف التطبيق المفتوح أثناء «يومي في أمان» وإعادته إلى وَذَكِّر.",
-            onOpenSettings = { openSettingsScreen(context, Settings.ACTION_USAGE_ACCESS_SETTINGS) },
-        )
-
-        HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
-
-        PermissionRow(
-            icon = Icons.Outlined.Notifications,
-            title = "الإشعارات",
-            granted = notifications,
-            description = "مطلوب لتذكيرات النية والآخرة وتنبيهات يومي في أمان.",
-            onOpenSettings = { openAppNotificationSettings(context) },
-        )
-
-        HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
-
-        PermissionRow(
-            icon = Icons.Outlined.Schedule,
-            title = "المنبّه الدقيق",
-            granted = exactAlarm,
-            description = "يحسّن توقيت التذكيرات على Android 12+.",
-            onOpenSettings = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    NotificationAccess.openExactAlarmSettings(context)
-                }
-            },
-        )
-
-        HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
-
-        PermissionRow(
-            icon = Icons.Outlined.Accessibility,
-            title = "الوصول المحسّن (اختياري)",
-            granted = accessibility,
-            description = "اكتشاف أسرع للتطبيق المفتوح أثناء الحماية. لا يقرأ محتوى الشاشة ولا ضغطات المفاتيح.",
-            onOpenSettings = { openSettingsScreen(context, Settings.ACTION_ACCESSIBILITY_SETTINGS) },
-        )
-    }
-}
-
-@Composable
-private fun PermissionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    granted: Boolean,
-    description: String,
-    onOpenSettings: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Icon(icon, contentDescription = null, tint = if (granted) WaTheme.colors.success else WaTheme.colors.warning, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.padding(start = WaTheme.spacing.md))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
-            Text(
-                if (granted) "$description — مفعّل" else description,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (granted) WaTheme.colors.success else WaTheme.colors.textSecondary,
-            )
-        }
-        if (!granted) {
-            WaPrimaryButton(text = "منح", onClick = onOpenSettings)
-        }
-    }
-}
-
-private fun openAppNotificationSettings(context: Context) {
-    NotificationAccess.openAppNotificationSettings(context)
-}
-
-private fun openSettingsScreen(context: Context, action: String) {
-    val intent = Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-    if (action == Settings.ACTION_USAGE_ACCESS_SETTINGS) {
-        // Usage access screen is global; the user must pick وَذَكِّر from the list.
-    }
-    runCatching { context.startActivity(intent) }
 }

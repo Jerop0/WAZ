@@ -74,18 +74,10 @@ import com.wadhakkir.feature.more.MoreScreen
 import com.wadhakkir.feature.worship.ui.WorshipHubScreen
 import com.wadhakkir.feature.mytime.MyTimeScreen
 import com.wadhakkir.feature.mytime.MyTimeViewModel
-import com.wadhakkir.feature.intro.IntroScreen
-import com.wadhakkir.feature.intro.IntroViewModel
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerScreen
 import com.wadhakkir.feature.prayer.ui.PrayerTrackerViewModel
 import com.wadhakkir.feature.prayer.ui.PrayerLearningScreen
 import com.wadhakkir.feature.prayer.ui.PrayerLearningCategoryScreen
-import com.wadhakkir.feature.protectedday.ui.CarryForwardScreen
-import com.wadhakkir.feature.protectedday.ui.CarryForwardViewModel
-import com.wadhakkir.feature.protectedday.ui.TemplateEditorScreen
-import com.wadhakkir.feature.protectedday.ui.TemplateEditorViewModel
-import com.wadhakkir.feature.protectedday.ui.TodayCommitmentsScreen
-import com.wadhakkir.feature.protectedday.ui.TodayCommitmentsViewModel
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 import com.wadhakkir.feature.purpose.ui.ArchivedGoalsScreen
 import com.wadhakkir.feature.purpose.ui.ArchivedGoalsViewModel
@@ -102,6 +94,8 @@ import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
 import com.wadhakkir.feature.reminder.ui.ReminderScreen
 import com.wadhakkir.feature.reminder.ui.ReminderViewModel
 import com.wadhakkir.feature.settings.SettingsScreen
+import com.wadhakkir.feature.setup.SetupScreen
+import com.wadhakkir.feature.setup.SetupViewModel
 import com.wadhakkir.feature.settings.SettingsViewModel
 import com.wadhakkir.feature.tasks.ui.ArchivedTasksScreen
 import com.wadhakkir.feature.tasks.ui.ArchivedTasksViewModel
@@ -198,8 +192,13 @@ fun AppRoot(
                     Routes.ONBOARDING,
                     arguments = listOf(navArgument("replay") { type = NavType.BoolType; defaultValue = false }),
                 ) {
-                    val vm = rememberVm { IntroViewModel(container.appPrefs) }
-                    IntroScreen(vm, onEnter = {
+                    val vm = rememberVm {
+                        SetupViewModel(
+                            container.appPrefs, container.prayerLocationPrefs, container.adhanPrefs, container.worshipReminderPrefs,
+                            container.adhkarReminderPrefs, reminder, container.cityRepository, container.notificationCoordinator,
+                        )
+                    }
+                    SetupScreen(vm, onDone = {
                         navController.navigate(TopDestination.TODAY.route) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -258,8 +257,6 @@ fun AppRoot(
                     WorshipHubScreen(
                         onOpenQuran = { navController.navigate(Routes.QURAN_SURAHS) },
                         onOpenHadith = { navController.navigate(Routes.HADITH_LIST) },
-                        onOpenNames = { navController.navigate("worship/names") },
-                        onOpenIntentions = { navController.navigate("worship/intentions") },
                         onOpenFasting = { navController.navigate(Routes.FASTING) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
@@ -306,10 +303,18 @@ fun AppRoot(
                 }
 
                 composable("worship/names") {
-                    com.wadhakkir.feature.worship.ui.WorshipReadingScreen(true) { navController.popBackStack() }
+                    com.wadhakkir.feature.worship.ui.WorshipGroupScreen(
+                        index = com.wadhakkir.feature.worship.ui.NAMES_GROUP,
+                        onOpenItem = { navController.navigate("worship/item/$it") },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable("worship/intentions") {
-                    com.wadhakkir.feature.worship.ui.WorshipReadingScreen(false) { navController.popBackStack() }
+                    com.wadhakkir.feature.worship.ui.WorshipGroupScreen(
+                        index = com.wadhakkir.feature.worship.ui.INTENTIONS_GROUP,
+                        onOpenItem = { navController.navigate("worship/item/$it") },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable(TopDestination.POSTS.route) {
                     // One Posts feed: every published post of every topic (حسن الخلق and النية included), with
@@ -341,7 +346,7 @@ fun AppRoot(
                     val id = entry.arguments?.getLong("id") ?: 0L
                     val appCtx = navController.context.applicationContext
                     val vm = rememberVm {
-                        ContentDetailViewModel(container.contentLibraryRepository, id, container.generalStream) { mediaId ->
+                        ContentDetailViewModel(container.contentLibraryRepository, id) { mediaId ->
                             com.wadhakkir.feature.content.sync.MediaDownloadScheduler.downloadNow(appCtx, mediaId)
                         }
                     }
@@ -430,6 +435,10 @@ fun AppRoot(
                         onBack = { navController.popBackStack() },
                         onReplayIntro = { navController.navigate(Routes.onboarding(replay = true)) },
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenAdhan = { navController.navigate(Routes.ADHAN_SETTINGS) },
+                        onOpenWorshipReminders = { navController.navigate("worship/reminders") },
+                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                     )
                 }
 
@@ -536,34 +545,6 @@ fun AppRoot(
                     ArchivedGoalsScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
-                composable(Routes.PROTECTED_DAY) {
-                    val vm = rememberVm { TodayCommitmentsViewModel(protectedDay) }
-                    TodayCommitmentsScreen(
-                        viewModel = vm,
-                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                        onEditTemplate = { navController.navigate(Routes.PROTECTED_DAY_TEMPLATE) },
-                        onCarryForward = { navController.navigate(Routes.carryForward(WaDates.todayEpochDay() - 1, WaDates.todayEpochDay())) },
-                    )
-                }
-
-                composable(Routes.PROTECTED_DAY_TEMPLATE) {
-                    val vm = rememberVm { TemplateEditorViewModel(protectedDay) }
-                    TemplateEditorScreen(viewModel = vm, onBack = { navController.popBackStack() })
-                }
-
-                composable(
-                    Routes.CARRY_FORWARD,
-                    arguments = listOf(
-                        navArgument("from") { type = NavType.LongType },
-                        navArgument("to") { type = NavType.LongType },
-                    ),
-                ) { entry ->
-                    val from = entry.arguments?.getLong("from") ?: 0L
-                    val to = entry.arguments?.getLong("to") ?: 0L
-                    val vm = rememberVm { CarryForwardViewModel(protectedDay, from, to) }
-                    CarryForwardScreen(viewModel = vm, onBack = { navController.popBackStack() })
-                }
-
                 composable(Routes.REMINDER) {
                     val application = navController.context.applicationContext as android.app.Application
                     val vm = rememberVm {
@@ -601,7 +582,7 @@ fun AppRoot(
                     val vm = rememberVm {
                         PrayerTrackerViewModel(
                             prayer, container.cityRepository, container.prayerLocationPrefs, container.prayerReminderScheduler,
-                            container.adhanScheduler, container.fastingScheduler,
+                            container.adhanScheduler, container.fastingScheduler, container.adhanPrefs, container.worshipReminderScheduler,
                         )
                     }
                     PrayerTrackerScreen(
@@ -625,7 +606,9 @@ fun AppRoot(
 
                 composable(Routes.ADHAN_SETTINGS) {
                     val vm = rememberVm {
-                        com.wadhakkir.feature.prayer.ui.AdhanSettingsViewModel(container.adhanPrefs, container.adhanScheduler)
+                        com.wadhakkir.feature.prayer.ui.AdhanSettingsViewModel(
+                            container.adhanPrefs, container.adhanScheduler, container.worshipReminderPrefs, container.worshipReminderScheduler,
+                        )
                     }
                     com.wadhakkir.feature.prayer.ui.AdhanSettingsScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }

@@ -22,7 +22,7 @@ import quran_source as QS  # noqa: E402
 
 CONTENT = HERE.parents[1] / "content" / "ar"
 NOT_RECORDS = {"rejected.json", "held_for_review.json", "notification_templates.json", "notification_pools.json",
-               "import_package.json"}
+               "import_package.json", "import_additions.json"}
 CONTENT_TYPES = {"quran", "hadith", "scholarly_explanation", "educational_reflection", "suggested_intention",
                  "practical_advice"}
 NEEDS_SOURCE = {"quran", "hadith", "scholarly_explanation"}
@@ -74,6 +74,8 @@ def main() -> int:
             for field in ("notification_title", "notification_short", "notification_expanded"):
                 text = rec.get(field) or ""
                 for pattern, label in FORBIDDEN:
+                    if label == "درجة" and rid.startswith("name_asma_"):
+                        continue  # the owner's own prose uses «الضعيف» and «حسن» as ordinary words
                     if pattern.search(text):
                         errors.append(f"{rid}: {label} in {field}: {text[:60]}")
             if len(rec.get("notification_short", "")) > 90:

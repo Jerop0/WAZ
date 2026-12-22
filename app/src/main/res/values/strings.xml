@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">وَذَكِّر</string>
     <string name="accessibility_service_description">خدمة اختيارية لميزة «يوم محمي»: تعرف اسم حزمة التطبيق المفتوح فقط لتطبيق القيود التي اخترتها. لا تقرأ محتوى الشاشة ولا ما تكتبه، ولا تحفظ هذه المعلومة ولا ترسلها خارج الجهاز. يمكنك إيقافها من هنا في أي وقت، ويبقى التطبيق يعمل بدونها.</string>
+    <string name="privacy_policy_url" translatable="false">https://wazaker.amporia.net/privacy</string>
 </resources>

@@ -3,6 +3,8 @@
 
   WORSHIP_CONTENT_REVIEW.xlsx  one sheet per category, a review sheet with every flag, and the held items
   ALL_CONTENT.md               every record as a readable Arabic post
+  import_additions.json        the records added on 2026-12-22 only, with the pools and templates
+  app/src/main/assets/worship/library.json  the library the app ships, in the public catalog's shape
   import_package.json          one package for the dashboard import (records, pools, templates, held)
   SOURCES.md                   every source used, with the records that cite it
   CONTENT_REVIEW.md            status report: ready for review, needs attention, disputed, held, not used
@@ -22,14 +24,15 @@ from openpyxl.styles import Alignment, Font, PatternFill
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "content" / "ar"
 SKIP = {"rejected.json", "held_for_review.json", "notification_templates.json", "notification_pools.json",
-        "import_package.json"}
+        "import_package.json", "import_additions.json"}
 CATEGORY_AR = {
     "prayer_meanings": "معاني الصلاة", "prayer_khushu": "الخشوع", "prayer_intentions": "نوايا الصلاة",
     "prayer_preparation": "التهيئة للصلاة", "prayer_benefits": "فضل الصلاة", "prayer_adhkar": "الأذكار بعد الصلاة",
     "allah_names": "أسماء الله الحسنى", "allah_names_posts": "منشورات الأسماء", "work_intentions": "نوايا العمل",
     "daily_intentions": "نوايا العادات اليومية", "morning_adhkar": "أذكار الصباح", "evening_adhkar": "أذكار المساء",
     "sunrise_duha": "الشروق والضحى", "night_prayer": "قيام الليل", "witr": "الوتر", "sunnah_prayers": "السنن الرواتب",
-    "sleep_adhkar": "أذكار النوم والاستيقاظ",
+    "sleep_adhkar": "أذكار النوم والاستيقاظ", "after_prayer_intentions": "نوايا ما بعد الصلاة",
+    "dhikr_benefits": "فوائد الذكر",
 }
 TYPE_AR = {"quran": "قرآن", "hadith": "حديث", "scholarly_explanation": "كلام أهل العلم",
            "educational_reflection": "تأمل تحريري", "suggested_intention": "نية مقترحة", "practical_advice": "نصيحة عملية"}
@@ -58,7 +61,7 @@ def flags(rec: dict) -> list[str]:
                 out.append(f"خلاف في الدرجة: {s['citation']}")
         if s.get("single_copy"):
             out.append(f"نسخة واحدة من التفسير: {s['citation']}")
-        if s["type"] == "scholarly":
+        if s["type"] == "scholarly" and "shamela" not in (s.get("url") or ""):
             out.append(f"يطابق على طبعة محققة: {s['book']}")
     if rec.get("dua_type") == "content_authored":
         out.append("دعاء من صياغة المحتوى")
@@ -153,7 +156,7 @@ def sources_md(recs, path: Path):
         for s in r["sources"]:
             used[(s["type"], s["citation"], s.get("url") or "")].append(r["id"])
     groups = {"quran": "القرآن الكريم (نص تنزيل العثماني المضمّن في التطبيق)", "hadith": "الحديث",
-              "scholarly": "كتب ابن القيم (نص ويكي مصدر)", "tafsir": "التفسير", "fatwa": "الفتاوى"}
+              "scholarly": "كتب أهل العلم (ويكي مصدر، والمكتبة الشاملة لفوائد الذكر)", "tafsir": "التفسير", "fatwa": "الفتاوى"}
     lines = ["# سجل المصادر", "",
              "أدوات التحقق: نص القرآن من `app/src/main/assets/quran/quran_uthmani.json`؛ نص الحديث من مجموعات "
              "`fawazahmed0/hadith-api` (ملكية عامة) بالرقم المعياري؛ المصدر الثاني للحكم من الموسوعة الحديثية "
@@ -196,6 +199,39 @@ def review_md(recs, held, path: Path):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+ADDED = {"allah_names_69.json", "after_prayer_intentions.json", "dhikr_benefits.json"}
+APP_LIBRARY = CONTENT.parents[1] / "app/src/main/assets/worship/library.json"
+
+
+def app_library(recs, pools, templates) -> dict:
+    """The library bundled in the app, in the public catalog's shape (GET /api/v1/catalog/worship).
+
+    The owner chose to ship it (docs/CONTENT_ACCURACY.md, 2026-12-22). That is the owner's decision, not a
+    scholar's review: the records here and in the dashboard keep review_status "pending"."""
+    ids = {r["id"] for r in recs}
+    items = [{
+        "id": r["id"], "category": r["category"], "contentType": r["content_type"], "title": r["title"],
+        "notificationTitle": r.get("notification_title", ""), "notificationShort": r["notification_short"],
+        "notificationExpanded": r.get("notification_expanded", ""), "fullPost": r["full_post"],
+        "practicalAction": r.get("practical_action", ""), "arabicText": r.get("arabic_text") or "",
+        "count": r.get("count") or 0, "countNote": r.get("count_note") or "",
+        "events": r["eligible_notification_events"], "prayers": r.get("prayers", []),
+        "relatedItems": [i for i in dict.fromkeys(r["related_intentions"] + r["related_allah_names"] + r["related_posts"]) if i in ids],
+        "sources": [{k: s[k] for k in ("citation", "text", "summary", "grade", "url") if s.get(k)} for s in r["sources"]],
+        "extra": {k: r[k] for k in ("variations", "name_line", "verse", "quote_line") if r.get(k)},
+    } for r in recs]
+    combos = []
+    for t in templates:
+        slots = {k: ({**v, "via": "related_items"} if v.get("via") not in (None, "self") else v) for k, v in t["slots"].items()}
+        combos.append({"id": t["id"], "occasion": t["occasion"], "prayers": t["prayers"],
+                       "mode": "editorial" if t["kind"] == "editorial" else "rotating", "title": t["title"],
+                       "body": t["body"], "expanded": t["expanded"], "slots": slots, "weight": t["weight"]})
+    return {"schemaVersion": 1, "revision": 0,
+            "approval": {"by": "app owner", "date": "2026-12-22", "scholar_reviewed": False},
+            "items": items, "pools": [{"id": p["id"], "title": p["title"], "members": p["members"],
+                                       "cooldownDays": p["cooldown_days"]} for p in pools], "combos": combos}
+
+
 def main() -> int:
     recs, held, pools, templates = load()
     workbook(recs, held, pools, templates, CONTENT / "WORSHIP_CONTENT_REVIEW.xlsx")
@@ -207,6 +243,13 @@ def main() -> int:
                "held_for_review": held,
                "import_rules": "every record imports as pending and disabled; nothing publishes on import"}
     (CONTENT / "import_package.json").write_text(json.dumps(package, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    # New records only, with the current pools and templates: safe on a database whose older records were edited.
+    added = {r["id"] for name in ADDED for r in json.loads((CONTENT / name).read_text(encoding="utf-8"))}
+    additions = {**package, "records": [r for r in recs if r["id"] in added], "held_for_review": []}
+    (CONTENT / "import_additions.json").write_text(json.dumps(additions, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    APP_LIBRARY.parent.mkdir(parents=True, exist_ok=True)
+    APP_LIBRARY.write_text(json.dumps(app_library(recs, pools, templates), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{len(added)} new records in import_additions.json")
     print(f"{len(recs)} records, {len(held)} held, {len(pools)} pools, {len(templates)} templates")
     return 0
 

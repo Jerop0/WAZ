@@ -100,7 +100,7 @@ object PrayerTimes {
         return toMinutes(hours + offsetHours - longitude / 15.0)
     }
 
-    data class Night(val isha: Int, val dawn: Int, val lastThird: Int)
+    data class Night(val isha: Int, val dawn: Int, val lastThird: Int, val middle: Int)
 
     /** Use elapsed duration across DST changes, measured from sunset to the following dawn. */
     fun night(date: LocalDate, zone: java.time.ZoneId, sunset: Int, isha: Int, dawn: Int): Night? {
@@ -110,8 +110,10 @@ object PrayerTimes {
         val end = at(date.plusDays(1), dawn)
         val prayer = at(if (isha < sunset) date.plusDays(1) else date, isha)
         if (!prayer.isAfter(start) || !prayer.isBefore(end)) return null
-        val third = end.minusSeconds(java.time.Duration.between(start, end).seconds / 3)
-        return Night(isha, dawn, third.hour * 60 + third.minute)
+        val length = java.time.Duration.between(start, end).seconds
+        val third = end.minusSeconds(length / 3)
+        val middle = start.plusSeconds(length / 2)
+        return Night(isha, dawn, third.hour * 60 + third.minute, middle.hour * 60 + middle.minute)
     }
 
     private fun asrFactor(asr: AsrMethod) = if (asr == AsrMethod.HANAFI) 2.0 else 1.0

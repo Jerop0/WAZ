@@ -48,6 +48,7 @@ class ResendDelivery(
                     videoPending = c.videoPending,
                     videoMediaId = c.videoMediaId,
                     videoDownloading = c.videoDownloading,
+                    companionFor = com.wadhakkir.feature.content.data.LibraryPosts.subjectOf(c.topicId),
                     notificationId = ImmediateResend.notificationIdOf(eventId),
                 ),
             )

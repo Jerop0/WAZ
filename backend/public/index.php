@@ -18,6 +18,9 @@ try {
         $res = $app->api()->handle($req);
     } elseif (strpos($req->path, '/admin') === 0) {
         $res = $app->dashboard()->handle($req);
+    } elseif ($req->path === '/privacy') {
+        // The public privacy policy linked from the app and from Google Play.
+        $res = Response::html(200, (string) file_get_contents(__DIR__ . '/../data/privacy.html'));
     } else {
         $res = Response::json(404, ['error' => 'not_found']);
     }

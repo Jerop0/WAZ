@@ -2,8 +2,47 @@
 
 أدوات التحقق: نص القرآن من `app/src/main/assets/quran/quran_uthmani.json`؛ نص الحديث من مجموعات `fawazahmed0/hadith-api` (ملكية عامة) بالرقم المعياري؛ المصدر الثاني للحكم من الموسوعة الحديثية (hadeethenc.com)؛ تفسير السعدي من quran.com مقارنًا بـ tafsir.app؛ الفتاوى من صفحاتها في binbaz.org.sa وislamqa.info. تعذّر فتح dorar.net و sunnah.com آليًا (403).
 
-## القرآن الكريم (نص تنزيل العثماني المضمّن في التطبيق) (55)
+## القرآن الكريم (نص تنزيل العثماني المضمّن في التطبيق) (101)
 
+- آل عمران، آية 173 — https://quran.com/3/173 — في 1 سجل: name_asma_079
+- الأعلى، آية 1 — https://quran.com/87/1 — في 1 سجل: name_asma_003
+- الأنعام، آية 18 — https://quran.com/6/18 — في 1 سجل: name_asma_050
+- الأنعام، آية 65 — https://quran.com/6/65 — في 1 سجل: name_asma_049
+- الأنفال، آية 40 — https://quran.com/8/40 — في 1 سجل: name_asma_072
+- الإخلاص، آية 1 — https://quran.com/112/1 — في 1 سجل: name_asma_002
+- الإخلاص، آية 2 — https://quran.com/112/2 — في 1 سجل: name_asma_038
+- البقرة، آية 115 — https://quran.com/2/115 — في 1 سجل: name_asma_077
+- البقرة، آية 143 — https://quran.com/2/143 — في 1 سجل: name_asma_028
+- البقرة، آية 158 — https://quran.com/2/158 — في 1 سجل: name_asma_035
+- البقرة، آية 163 — https://quran.com/2/163 — في 1 سجل: name_asma_005
+- البقرة، آية 186 — https://quran.com/2/186 — في 1 سجل: name_asma_053
+- البقرة، آية 20 — https://quran.com/2/20 — في 1 سجل: name_asma_052
+- البقرة، آية 255 — https://quran.com/2/255 — في 1 سجل: name_asma_044
+- البقرة، آية 257 — https://quran.com/2/257 — في 1 سجل: name_asma_080
+- الحج، آية 17 — https://quran.com/22/17 — في 1 سجل: name_asma_037
+- الحج، آية 6 — https://quran.com/22/6 — في 1 سجل: name_asma_018
+- الحجر، آية 23 — https://quran.com/15/23 — في 1 سجل: name_asma_076
+- الحديد، آية 3 — https://quran.com/57/3 — في 4 سجل: name_asma_006, name_asma_007, name_asma_008, name_asma_009
+- الحشر، آية 22 — https://quran.com/59/22 — في 1 سجل: name_asma_039
+- الحشر، آية 23 — https://quran.com/59/23 — في 4 سجل: name_asma_014, name_asma_059, name_asma_061, name_asma_073
+- الحشر، آية 24 — https://quran.com/59/24 — في 2 سجل: name_asma_010, name_asma_067
+- الذاريات، آية 58 — https://quran.com/51/58 — في 1 سجل: name_asma_062
+- الرعد، آية 16 — https://quran.com/13/16 — في 2 سجل: name_asma_055, name_asma_075
+- الرعد، آية 9 — https://quran.com/13/9 — في 2 سجل: name_asma_056, name_asma_060
+- الشورى، آية 19 — https://quran.com/42/19 — في 1 سجل: name_asma_054
+- الشورى، آية 28 — https://quran.com/42/28 — في 1 سجل: name_asma_080
+- الطور، آية 28 — https://quran.com/52/28 — في 1 سجل: name_asma_011
+- العلق، آية 3 — https://quran.com/96/3 — في 1 سجل: name_asma_004
+- الفاتحة، آية 2 — https://quran.com/1/2 — في 1 سجل: name_asma_001
+- الفاتحة، آية 5 — https://quran.com/1/5 — في 1 سجل: name_asma_066
+- الفجر، آية 15 — https://quran.com/89/15 — في 2 سجل: name_asma_092, name_asma_093
+- الفجر، آية 16 — https://quran.com/89/16 — في 2 سجل: name_asma_092, name_asma_093
+- الفجر، آية 17 — https://quran.com/89/17 — في 2 سجل: name_asma_092, name_asma_093
+- القمر، آية 55 — https://quran.com/54/55 — في 2 سجل: name_asma_068, name_asma_071
+- النساء، آية 126 — https://quran.com/4/126 — في 1 سجل: name_asma_065
+- النساء، آية 85 — https://quran.com/4/85 — في 1 سجل: name_asma_069
+- النساء، آية 86 — https://quran.com/4/86 — في 1 سجل: name_asma_016
+- النور، آية 25 — https://quran.com/24/25 — في 1 سجل: name_asma_019
 - سورة آل عمران، الآية 8 — https://quran.com/3/8 — في 3 سجل: name_wahhab, anp_wahhab_prayer, anp_wahhab_life
 - سورة الأعراف، الآية 31 — https://quran.com/7/31 — في 1 سجل: pp_008_adornment
 - سورة الأعلى، الآية 1 — https://quran.com/87/1 — في 1 سجل: pm_022_sujud_ala
@@ -47,6 +86,7 @@
 - سورة الناس، الآيات 1-6 — https://quran.com/114/1-6 — في 1 سجل: sl_004_muawwidhat_nafth
 - سورة النحل، الآية 98 — https://quran.com/16/98 — في 1 سجل: pm_011_istiadha
 - سورة النساء، الآية 1 — https://quran.com/4/1 — في 3 سجل: name_raqib, anp_raqib_prayer, anp_raqib_life
+- سورة النساء، الآية 103 — https://quran.com/4/103 — في 10 سجل: ap_istighfar, ap_shukr, ap_tathbit, ap_qurb, ap_ittiba, ap_qabul …
 - سورة النساء، الآية 149 — https://quran.com/4/149 — في 3 سجل: name_afuw, anp_afuw_prayer, anp_afuw_life
 - سورة النساء، الآية 58 — https://quran.com/4/58 — في 1 سجل: int_work_amanah
 - سورة النمل، الآية 40 — https://quran.com/27/40 — في 3 سجل: name_karim, anp_karim_prayer, anp_karim_life
@@ -59,9 +99,20 @@
 - سورة نوح، الآية 10 — https://quran.com/71/10 — في 3 سجل: name_ghaffar, anp_ghaffar_prayer, anp_ghaffar_life
 - سورة هود، الآية 114 — https://quran.com/11/114 — في 1 سجل: int_prayer_tawbah
 - سورة هود، الآية 61 — https://quran.com/11/61 — في 3 سجل: name_mujib, anp_mujib_prayer, anp_mujib_life
+- فاطر، آية 15 — https://quran.com/35/15 — في 2 سجل: name_asma_022, name_asma_047
+- هود، آية 57 — https://quran.com/11/57 — في 1 سجل: name_asma_017
+- هود، آية 73 — https://quran.com/11/73 — في 1 سجل: name_asma_064
+- يس، آية 81 — https://quran.com/36/81 — في 1 سجل: name_asma_027
+- يوسف، آية 18 — https://quran.com/12/18 — في 1 سجل: name_asma_066
+- يوسف، آية 64 — https://quran.com/12/64 — في 1 سجل: name_asma_015
 
-## الحديث (135)
+## الحديث (156)
 
+- سنن أبي داود 1488 — https://sunnah.com/abudawud:1488 — في 1 سجل: name_asma_085
+- سنن أبي داود 1495 — https://sunnah.com/abudawud:1495 — في 1 سجل: name_asma_098
+- سنن أبي داود 3451 — https://sunnah.com/abudawud:3451 — في 2 سجل: name_asma_092, name_asma_093
+- سنن أبي داود 4806 — https://sunnah.com/abudawud:4806 — في 1 سجل: name_asma_089
+- سنن أبي داود 4955 — https://sunnah.com/abudawud:4955 — في 1 سجل: name_asma_084
 - صحيح البخاري (1) — https://sunnah.com/bukhari:1 — في 3 سجل: int_daily_principle, np_013_ikhlas_night, pm_008_niyyah
 - صحيح البخاري (10) — https://sunnah.com/bukhari:10 — في 1 سجل: int_work_rights
 - صحيح البخاري (1131) — https://hadeethenc.com/ar/browse/hadith/4541 — في 1 سجل: np_010_dawud
@@ -138,11 +189,18 @@
 - صحيح البخاري (831) — https://hadeethenc.com/ar/browse/hadith/3096 — في 1 سجل: pm_025_tashahhud
 - صحيح البخاري (834) — https://sunnah.com/bukhari:834 — في 4 سجل: name_ghafur, anp_ghafur_prayer, anp_ghafur_life, pm_027_dua_before_salam
 - صحيح البخاري (835) — في 1 سجل: pm_027_dua_before_salam
+- صحيح البخاري (843) — في 1 سجل: db_iwad
 - صحيح البخاري (844) — https://sunnah.com/bukhari:844 — في 1 سجل: pa_002_la_mani
 - صحيح البخاري (887) — https://hadeethenc.com/ar/browse/hadith/3537 — في 1 سجل: pp_007_siwak
 - صحيح البخاري (908) — https://sunnah.com/bukhari:908 — في 2 سجل: pm_005_walking, pp_005_no_rush
 - صحيح البخاري (990) — في 1 سجل: wt_003_one_rakah
 - صحيح البخاري (998) — https://hadeethenc.com/ar/browse/hadith/7186 — في 2 سجل: int_witr_sunnah, wt_001_last
+- صحيح البخاري 3116 — https://sunnah.com/bukhari:3116 — في 1 سجل: name_asma_097
+- صحيح البخاري 3370 — https://sunnah.com/bukhari:3370 — في 1 سجل: name_asma_064
+- صحيح البخاري 5743 — https://sunnah.com/bukhari:5743 — في 1 سجل: name_asma_090
+- صحيح البخاري 990 — https://sunnah.com/bukhari:990 — في 1 سجل: name_asma_099
+- صحيح الجامع 1800 — https://dorar.net/h/cdiGip7B — في 1 سجل: name_asma_083
+- صحيح الجامع 1824 — https://dorar.net/h/VVxdbK90 — في 1 سجل: name_asma_096
 - صحيح مسلم (1163) — https://hadeethenc.com/ar/browse/hadith/11261 — في 2 سجل: np_001_best_after_fard, int_night_near
 - صحيح مسلم (1631) — https://sunnah.com/muslim:1631 — في 1 سجل: int_work_lasting
 - صحيح مسلم (1955) — https://sunnah.com/muslim:1955 — في 1 سجل: int_work_ihsan
@@ -197,9 +255,56 @@
 - صحيح مسلم (783) — في 1 سجل: np_006_gradual
 - صحيح مسلم (831) — https://sunnah.com/muslim:831 — في 1 سجل: sd_001_sunrise_not_duha
 - صحيح مسلم (995) — https://sunnah.com/muslim:995 — في 1 سجل: int_daily_spending
+- صحيح مسلم 1015 — https://sunnah.com/muslim:1015 — في 1 سجل: name_asma_091
+- صحيح مسلم 2593 — https://sunnah.com/muslim:2593 — في 1 سجل: name_asma_087
+- صحيح مسلم 2677 — https://sunnah.com/muslim:2677a — في 1 سجل: name_asma_099
+- صحيح مسلم 2713 — https://sunnah.com/muslim:2713a — في 4 سجل: name_asma_006, name_asma_007, name_asma_008, name_asma_009
+- صحيح مسلم 479 — https://sunnah.com/muslim:479a — في 1 سجل: name_asma_086
+- صحيح مسلم 487 — https://sunnah.com/muslim:487a — في 1 سجل: name_asma_088
+- صحيح مسلم 771 — https://sunnah.com/muslim:771a — في 2 سجل: name_asma_094, name_asma_095
+- صحيح مسلم 772 — https://sunnah.com/muslim:772 — في 1 سجل: name_asma_003
+- صحيح مسلم 91 — https://sunnah.com/muslim:91a — في 1 سجل: name_asma_082
 
-## كتب ابن القيم (نص ويكي مصدر) (22)
+## كتب أهل العلم (ويكي مصدر، والمكتبة الشاملة لفوائد الذكر) (62)
 
+- ابن القيم، الوابل الصيب (100)، طبعة عطاءات العلم — https://shamela.ws/book/18128/149 — في 1 سجل: db_aysar
+- ابن القيم، الوابل الصيب (104)، طبعة عطاءات العلم — https://shamela.ws/book/18128/153 — في 1 سجل: db_nisyan
+- ابن القيم، الوابل الصيب (108)، طبعة عطاءات العلم — https://shamela.ws/book/18128/157 — في 1 سجل: db_thawab_ajil
+- ابن القيم، الوابل الصيب (109)، طبعة عطاءات العلم — https://shamela.ws/book/18128/158 — في 3 سجل: db_janna, db_sujud_it, db_mahbus
+- ابن القيم، الوابل الصيب (112)، طبعة عطاءات العلم — https://shamela.ws/book/18128/161 — في 1 سجل: db_kull_hal
+- ابن القيم، الوابل الصيب (114)، طبعة عطاءات العلم — https://shamela.ws/book/18128/163 — في 1 سجل: db_nur_qabr
+- ابن القيم، الوابل الصيب (155)، طبعة عطاءات العلم — https://shamela.ws/book/18128/204 — في 3 سجل: db_bab, db_khalla, db_ghina
+- ابن القيم، الوابل الصيب (157)، طبعة عطاءات العلم — https://shamela.ws/book/18128/206 — في 3 سجل: db_yaqza, db_shajara, db_maiyya
+- ابن القيم، الوابل الصيب (161)، طبعة عطاءات العلم — https://shamela.ws/book/18128/210 — في 1 سجل: db_shukr
+- ابن القيم، الوابل الصيب (165)، طبعة عطاءات العلم — https://shamela.ws/book/18128/214 — في 1 سجل: db_ratb
+- ابن القيم، الوابل الصيب (171)، طبعة عطاءات العلم — https://shamela.ws/book/18128/220 — في 2 سجل: db_qaswa, db_shifa
+- ابن القيم، الوابل الصيب (172)، طبعة عطاءات العلم — https://shamela.ws/book/18128/221 — في 1 سجل: db_yuhibbuh
+- ابن القيم، الوابل الصيب (173)، طبعة عطاءات العلم — https://shamela.ws/book/18128/222 — في 1 سجل: db_niam
+- ابن القيم، الوابل الصيب (174)، طبعة عطاءات العلم — https://shamela.ws/book/18128/223 — في 1 سجل: db_riyad
+- ابن القيم، الوابل الصيب (178)، طبعة عطاءات العلم — https://shamela.ws/book/18128/227 — في 1 سجل: db_iqama
+- ابن القيم، الوابل الصيب (180)، طبعة عطاءات العلم — https://shamela.ws/book/18128/229 — في 1 سجل: db_ankabut
+- ابن القيم، الوابل الصيب (181)، طبعة عطاءات العلم — https://shamela.ws/book/18128/230 — في 1 سجل: db_afdal
+- ابن القيم، الوابل الصيب (183)، طبعة عطاءات العلم — https://shamela.ws/book/18128/232 — في 1 سجل: db_iwad
+- ابن القيم، الوابل الصيب (184)، طبعة عطاءات العلم — https://shamela.ws/book/18128/233 — في 1 سجل: db_awn
+- ابن القيم، الوابل الصيب (185)، طبعة عطاءات العلم — https://shamela.ws/book/18128/234 — في 4 سجل: db_yusr, db_faraj, db_amn, db_taqa
+- ابن القيم، الوابل الصيب (188)، طبعة عطاءات العلم — https://shamela.ws/book/18128/237 — في 1 سجل: db_sibaq
+- ابن القيم، الوابل الصيب (195)، طبعة عطاءات العلم — https://shamela.ws/book/18128/244 — في 1 سجل: db_nifaq
+- ابن القيم، الوابل الصيب (196)، طبعة عطاءات العلم — https://shamela.ws/book/18128/245 — في 2 سجل: db_ladhdha, db_nudra
+- ابن القيم، الوابل الصيب (197)، طبعة عطاءات العلم — https://shamela.ws/book/18128/246 — في 1 سجل: db_shuhud
+- ابن القيم، الوابل الصيب (198)، طبعة عطاءات العلم — https://shamela.ws/book/18128/247 — في 1 سجل: db_lisan2
+- ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم — https://shamela.ws/book/18128/143 — في 8 سجل: db_rida, db_shaytan, db_hamm, db_farah, db_quwwa, db_nur_wajh …
+- ابن القيم، الوابل الصيب (95)، طبعة عطاءات العلم — https://shamela.ws/book/18128/144 — في 5 سجل: db_mahabba_bab, db_muraqaba, db_inaba, db_qurb, db_marifa
+- ابن القيم، الوابل الصيب (96)، طبعة عطاءات العلم — https://shamela.ws/book/18128/145 — في 4 سجل: db_yadhkuruk, db_samak, db_qut, db_ghadwa
+- ابن القيم، الوابل الصيب (97)، طبعة عطاءات العلم — https://shamela.ws/book/18128/146 — في 3 سجل: db_jala, db_khataya, db_wahsha
+- ابن القيم، الوابل الصيب (98)، طبعة عطاءات العلم — https://shamela.ws/book/18128/147 — في 1 سجل: db_sakina
+- ابن القيم، الوابل الصيب (99)، طبعة عطاءات العلم — https://shamela.ws/book/18128/148 — في 3 سجل: db_lisan, db_hasra, db_majlis
+- ابن القيم، زاد المعاد (1/352)، طبعة عطاءات العلم — https://shamela.ws/book/197/501 — في 1 سجل: db_z_kursi
+- ابن القيم، مدارج السالكين (3/207)، طبعة عطاءات العلم — https://shamela.ws/book/199/1595 — في 2 سجل: db_m_qut, db_m_hazin
+- ابن القيم، مدارج السالكين (3/208)، طبعة عطاءات العلم — https://shamela.ws/book/199/1596 — في 3 سجل: db_m_bab, db_m_jala, db_m_hasan
+- ابن القيم، مدارج السالكين (3/209)، طبعة عطاءات العلم — https://shamela.ws/book/199/1597 — في 2 سجل: db_m_ruh, db_m_khatima
+- ابن القيم، مدارج السالكين (3/219)، طبعة عطاءات العلم — https://shamela.ws/book/199/1607 — في 1 سجل: db_m_tawatu
+- ابن تيمية، مجموع الفتاوى (10/660) — https://islamqa.com/ar/answers/122245 — في 1 سجل: db_it_afdal
+- ابن رجب، جامع العلوم والحكم (شرح الحديث الخمسين) — https://islamweb.net/ar/library/content/81/268 — في 1 سجل: db_rajab_aqib
 - ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: إذا عظم القلب الرب خرج تعظيم الخلق — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_020_itidal
 - ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الراحة بالصلاة — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pk_008_rest
 - ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: الصلاة على النبيِّ — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pm_026_salawat
@@ -222,6 +327,8 @@
 - ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: للإقبال على الله في الصلاة ثلاث منازل — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 1 سجل: pk_002_three_presences
 - ابن قيم الجوزية، أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع، فصل: لم يكرر السجود مرتين — https://ar.wikisource.org/wiki/%D8%A3%D8%B3%D8%B1%D8%A7%D8%B1_%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9 — في 2 سجل: pm_025_tashahhud, pm_030_repetition
 - ابن قيم الجوزية، الوابل الصيب من الكلم الطيب، فصل: مراتب الناس في الصلاة — https://ar.wikisource.org/wiki/%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84_%D8%A7%D9%84%D8%B5%D9%8A%D8%A8 — في 2 سجل: pk_001_five_levels, pk_001_five_levels
+- النووي، الأذكار (فصل: الذكر يكون بالقلب) — https://usul.ai/ar/t/al-adhkar-li-l-nawawi — في 1 سجل: db_nawawi_qalb
+- النووي، الأذكار (فصل: المراد من الذكر حضور القلب) — https://usul.ai/ar/t/al-adhkar-li-l-nawawi — في 1 سجل: db_nawawi_hudur
 
 ## التفسير (23)
 

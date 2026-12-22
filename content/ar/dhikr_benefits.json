@@ -1,0 +1,3608 @@
+[
+ {
+  "id": "db_rida",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يرضي الرحمن",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اذكر الله الآن؛ فأول ما تطلبه بذكرك رضاه.",
+  "notification_expanded": "اذكر الله الآن؛ فأول ما تطلبه بذكرك رضاه.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يرضي الرحمن عز وجل» [الوابل الصيب، 94]\n\nاذكر الله الآن؛ فأول ما تطلبه بذكرك رضاه.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_rahman",
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يرضي الرحمن عز وجل",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يرضي الرحمن عز وجل",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يرضي الرحمن عز وجل»"
+ },
+ {
+  "id": "db_shaytan",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يطرد الشيطان",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "إذا وجدت وسوسة، فأقبل على الذكر.",
+  "notification_expanded": "إذا وجدت وسوسة، فأقبل على الذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يطرد الشيطان ويقمعه ويكسره» [الوابل الصيب، 94]\n\nإذا وجدت وسوسة، فأقبل على الذكر.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_nasir",
+   "name_asma_054"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يطرد الشيطان ويقمعه ويكسره",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يطرد الشيطان ويقمعه ويكسره",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يطرد الشيطان ويقمعه ويكسره»"
+ },
+ {
+  "id": "db_hamm",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يزيل الهم",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ضاق صدرك؟ اجلس دقيقة مع ذكر الله.",
+  "notification_expanded": "ضاق صدرك؟ اجلس دقيقة مع ذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يزيل الهم والغم عن القلب» [الوابل الصيب، 94]\n\nضاق صدرك؟ اجلس دقيقة مع ذكر الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_latif",
+   "name_fattah"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يزيل الهم والغم عن القلب",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يزيل الهم والغم عن القلب",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يزيل الهم والغم عن القلب»"
+ },
+ {
+  "id": "db_farah",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يجلب الفرح",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اطلب فرح قلبك بذكر ربك.",
+  "notification_expanded": "اطلب فرح قلبك بذكر ربك.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يجلب للقلب الفرح والسرور والبسط» [الوابل الصيب، 94]\n\nاطلب فرح قلبك بذكر ربك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wahhab",
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يجلب للقلب الفرح والسرور والبسط",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يجلب للقلب الفرح والسرور والبسط",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يجلب للقلب الفرح والسرور والبسط»"
+ },
+ {
+  "id": "db_quwwa",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر قوة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "قبل عمل شاق، ابدأ بذكر الله.",
+  "notification_expanded": "قبل عمل شاق، ابدأ بذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يقوي القلب والبدن» [الوابل الصيب، 94]\n\nقبل عمل شاق، ابدأ بذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_054",
+   "name_asma_062"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يقوي القلب والبدن",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يقوي القلب والبدن",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يقوي القلب والبدن»"
+ },
+ {
+  "id": "db_nur_wajh",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر نور",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "نوّر قلبك اليوم بذكر الله.",
+  "notification_expanded": "نوّر قلبك اليوم بذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه ينور الوجه والقلب» [الوابل الصيب، 94]\n\nنوّر قلبك اليوم بذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_quddus"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه ينور الوجه والقلب",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه ينور الوجه والقلب",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه ينور الوجه والقلب»"
+ },
+ {
+  "id": "db_rizq",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يجلب الرزق",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "خرجت في طلب رزقك؟ خذ معك ذكر الله.",
+  "notification_expanded": "خرجت في طلب رزقك؟ خذ معك ذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يجلب الرزق» [الوابل الصيب، 94]\n\nخرجت في طلب رزقك؟ خذ معك ذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_asma_077"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يجلب الرزق",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يجلب الرزق",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يجلب الرزق»"
+ },
+ {
+  "id": "db_mahabba",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر باب المحبة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أكثر من ذكر من تحب أن يحبك.",
+  "notification_expanded": "أكثر من ذكر من تحب أن يحبك.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يورثه المحبة التي هي روح الإسلام، وقطب رحى الدين، ومدار السعادة والنجاة» [الوابل الصيب، 94]\n\nأكثر من ذكر من تحب أن يحبك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "94",
+    "citation": "ابن القيم، الوابل الصيب (94)، طبعة عطاءات العلم",
+    "text": "أنه يورثه المحبة التي هي روح الإسلام، وقطب رحى الدين، ومدار السعادة والنجاة",
+    "url": "https://shamela.ws/book/18128/143",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يورثه المحبة التي هي روح الإسلام، وقطب رحى الدين، ومدار السعادة والنجاة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يورثه المحبة التي هي روح الإسلام، وقطب رحى الدين، ومدار السعادة والنجاة»"
+ },
+ {
+  "id": "db_mahabba_bab",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر باب المحبة وطريقها",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أدِم الذكر يفتح لك باب محبة الله.",
+  "notification_expanded": "أدِم الذكر يفتح لك باب محبة الله.",
+  "full_post": "قال ابن القيم رحمه الله: «فالذكر باب المحبة، وشارعها الأعظم، وصراطها الأقوم» [الوابل الصيب، 95]\n\nأدِم الذكر يفتح لك باب محبة الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "95",
+    "citation": "ابن القيم، الوابل الصيب (95)، طبعة عطاءات العلم",
+    "text": "فالذكر باب المحبة، وشارعها الأعظم، وصراطها الأقوم",
+    "url": "https://shamela.ws/book/18128/144",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فالذكر باب المحبة، وشارعها الأعظم، وصراطها الأقوم",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فالذكر باب المحبة، وشارعها الأعظم، وصراطها الأقوم»"
+ },
+ {
+  "id": "db_muraqaba",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يورث المراقبة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اذكر الله ذكر من يعلم أنه يراه.",
+  "notification_expanded": "اذكر الله ذكر من يعلم أنه يراه.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يورثه المراقبة حتى يدخله في باب الإحسان، فيعبد الله كأنه يراه» [الوابل الصيب، 95]\n\nاذكر الله ذكر من يعلم أنه يراه.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_raqib",
+   "name_basir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "95",
+    "citation": "ابن القيم، الوابل الصيب (95)، طبعة عطاءات العلم",
+    "text": "أنه يورثه المراقبة حتى يدخله في باب الإحسان، فيعبد الله كأنه يراه",
+    "url": "https://shamela.ws/book/18128/144",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يورثه المراقبة حتى يدخله في باب الإحسان، فيعبد الله كأنه يراه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يورثه المراقبة حتى يدخله في باب الإحسان، فيعبد الله كأنه يراه»"
+ },
+ {
+  "id": "db_inaba",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يورث الرجوع إلى الله",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ارجع إلى الله بذكره في كل أمرك.",
+  "notification_expanded": "ارجع إلى الله بذكره في كل أمرك.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يورثه الإنابة، وهي الرجوع إلى الله عز وجل، فمتى أكثر الرجوع إليه بذكره أورثه ذلك رجوعه بقلبه إليه في كل أحواله» [الوابل الصيب، 95]\n\nارجع إلى الله بذكره في كل أمرك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_tawwab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "95",
+    "citation": "ابن القيم، الوابل الصيب (95)، طبعة عطاءات العلم",
+    "text": "أنه يورثه الإنابة، وهي الرجوع إلى الله عز وجل، فمتى أكثر الرجوع إليه بذكره أورثه ذلك رجوعه بقلبه إليه في كل أحواله",
+    "url": "https://shamela.ws/book/18128/144",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يورثه الإنابة، وهي الرجوع إلى الله عز وجل، فمتى أكثر الرجوع إليه بذكره أورثه ذلك رجوعه بقلبه إليه في كل أحواله",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يورثه الإنابة، وهي الرجوع إلى الله عز وجل، فمتى أكثر الرجوع إليه بذكره أورثه ذلك رجوعه بقلبه إليه في كل أحواله»"
+ },
+ {
+  "id": "db_qurb",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يقرّبك من الله",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "كم تحب أن تكون قريبًا من الله؟ اذكره بقدر ذلك.",
+  "notification_expanded": "كم تحب أن تكون قريبًا من الله؟ اذكره بقدر ذلك.",
+  "full_post": "قال ابن القيم رحمه الله: «فعلى قدر ذكره لله عز وجل يكون قربه منه، وعلى قدر غفلته يكون بعده منه» [الوابل الصيب، 95]\n\nكم تحب أن تكون قريبًا من الله؟ اذكره بقدر ذلك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_053",
+   "name_mujib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "95",
+    "citation": "ابن القيم، الوابل الصيب (95)، طبعة عطاءات العلم",
+    "text": "فعلى قدر ذكره لله عز وجل يكون قربه منه، وعلى قدر غفلته يكون بعده منه",
+    "url": "https://shamela.ws/book/18128/144",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فعلى قدر ذكره لله عز وجل يكون قربه منه، وعلى قدر غفلته يكون بعده منه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فعلى قدر ذكره لله عز وجل يكون قربه منه، وعلى قدر غفلته يكون بعده منه»"
+ },
+ {
+  "id": "db_marifa",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر باب المعرفة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "كلما ذكرت الله عرفته أكثر.",
+  "notification_expanded": "كلما ذكرت الله عرفته أكثر.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يفتح له بابا عظيما من أبواب المعرفة، وكلما أكثر من الذكر ازداد من المعرفة» [الوابل الصيب، 95]\n\nكلما ذكرت الله عرفته أكثر.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_fattah",
+   "name_alim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "95",
+    "citation": "ابن القيم، الوابل الصيب (95)، طبعة عطاءات العلم",
+    "text": "أنه يفتح له بابا عظيما من أبواب المعرفة، وكلما أكثر من الذكر ازداد من المعرفة",
+    "url": "https://shamela.ws/book/18128/144",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يفتح له بابا عظيما من أبواب المعرفة، وكلما أكثر من الذكر ازداد من المعرفة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يفتح له بابا عظيما من أبواب المعرفة، وكلما أكثر من الذكر ازداد من المعرفة»"
+ },
+ {
+  "id": "db_yadhkuruk",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "اذكره يذكرك",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "تذكر أنك إذا ذكرت الله ذكرك.",
+  "notification_expanded": "تذكر أنك إذا ذكرت الله ذكرك.",
+  "full_post": "قال الله تعالى: ﴿فَٱذْكُرُونِىٓ أَذْكُرْكُمْ﴾ [البقرة: ١٥٢]. ذكر ابن القيم هذه الفائدة ثم قال ما يلي.\n\nقال ابن القيم رحمه الله: «ولو لم يكن في الذكر إلا هذه وحدها لكفى بها فضلا وشرفا» [الوابل الصيب، 96]\n\nتذكر أنك إذا ذكرت الله ذكرك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "96",
+    "citation": "ابن القيم، الوابل الصيب (96)، طبعة عطاءات العلم",
+    "text": "ولو لم يكن في الذكر إلا هذه وحدها لكفى بها فضلا وشرفا",
+    "url": "https://shamela.ws/book/18128/145",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "ولو لم يكن في الذكر إلا هذه وحدها لكفى بها فضلا وشرفا",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «ولو لم يكن في الذكر إلا هذه وحدها لكفى بها فضلا وشرفا»"
+ },
+ {
+  "id": "db_samak",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر للقلب كالماء للسمك",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "لا تترك قلبك بلا ذكر؛ فهو حياته.",
+  "notification_expanded": "لا تترك قلبك بلا ذكر؛ فهو حياته.",
+  "full_post": "نقل ابن القيم رحمه الله عن ابن تيمية: «الذكر للقلب مثل الماء للسمك، فكيف يكون حال السمك إذا فارق الماء» [الوابل الصيب، 96]\n\nلا تترك قلبك بلا ذكر؛ فهو حياته.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن تيمية",
+    "book": "الوابل الصيب",
+    "page": "96",
+    "citation": "ابن القيم، الوابل الصيب (96)، طبعة عطاءات العلم",
+    "text": "الذكر للقلب مثل الماء للسمك، فكيف يكون حال السمك إذا فارق الماء",
+    "url": "https://shamela.ws/book/18128/145",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "الذكر للقلب مثل الماء للسمك، فكيف يكون حال السمك إذا فارق الماء",
+  "quote_by": "ابن تيمية",
+  "quote_line": "قال شيخ الإسلام ابن تيمية: «الذكر للقلب مثل الماء للسمك، فكيف يكون حال السمك إذا فارق الماء»"
+ },
+ {
+  "id": "db_qut",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر قوت القلب",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أعطِ قلبك قوته من الذكر كما تعطي جسدك طعامه.",
+  "notification_expanded": "أعطِ قلبك قوته من الذكر كما تعطي جسدك طعامه.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه قوت القلب والروح؛ فإذا فقده العبد صار بمنزلة الجسم إذا حيل بينه وبين قوته» [الوابل الصيب، 96]\n\nأعطِ قلبك قوته من الذكر كما تعطي جسدك طعامه.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_razzaq",
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "96",
+    "citation": "ابن القيم، الوابل الصيب (96)، طبعة عطاءات العلم",
+    "text": "أنه قوت القلب والروح؛ فإذا فقده العبد صار بمنزلة الجسم إذا حيل بينه وبين قوته",
+    "url": "https://shamela.ws/book/18128/145",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه قوت القلب والروح؛ فإذا فقده العبد صار بمنزلة الجسم إذا حيل بينه وبين قوته",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه قوت القلب والروح؛ فإذا فقده العبد صار بمنزلة الجسم إذا حيل بينه وبين قوته»"
+ },
+ {
+  "id": "db_ghadwa",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "غداء ابن تيمية بعد الفجر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اجلس بعد الفجر تذكر الله ولو دقائق.",
+  "notification_expanded": "اجلس بعد الفجر تذكر الله ولو دقائق.",
+  "full_post": "قالها ابن تيمية لتلميذه ابن القيم وقد جلس بعد الفجر يذكر الله إلى قريب من نصف النهار.\n\nنقل ابن القيم رحمه الله عن ابن تيمية: «هذه غدوتي، ولو لم أتغد هذا الغداء لسقطت قوتي» [الوابل الصيب، 96]\n\nاجلس بعد الفجر تذكر الله ولو دقائق.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن تيمية",
+    "book": "الوابل الصيب",
+    "page": "96",
+    "citation": "ابن القيم، الوابل الصيب (96)، طبعة عطاءات العلم",
+    "text": "هذه غدوتي، ولو لم أتغد هذا الغداء لسقطت قوتي",
+    "url": "https://shamela.ws/book/18128/145",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "هذه غدوتي، ولو لم أتغد هذا الغداء لسقطت قوتي",
+  "quote_by": "ابن تيمية",
+  "quote_line": "قال شيخ الإسلام ابن تيمية: «هذه غدوتي، ولو لم أتغد هذا الغداء لسقطت قوتي»"
+ },
+ {
+  "id": "db_jala",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر جلاء القلب",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اجلُ قلبك الآن باستغفار وذكر.",
+  "notification_expanded": "اجلُ قلبك الآن باستغفار وذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «وكل شيء له صدأ، وصدأ القلب الغفلة والهوى، وجلاؤه الذكر والتوبة والاستغفار» [الوابل الصيب، 97]\n\nاجلُ قلبك الآن باستغفار وذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_ghaffar",
+   "name_tawwab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "97",
+    "citation": "ابن القيم، الوابل الصيب (97)، طبعة عطاءات العلم",
+    "text": "وكل شيء له صدأ، وصدأ القلب الغفلة والهوى، وجلاؤه الذكر والتوبة والاستغفار",
+    "url": "https://shamela.ws/book/18128/146",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وكل شيء له صدأ، وصدأ القلب الغفلة والهوى، وجلاؤه الذكر والتوبة والاستغفار",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وكل شيء له صدأ، وصدأ القلب الغفلة والهوى، وجلاؤه الذكر والتوبة والاستغفار»"
+ },
+ {
+  "id": "db_khataya",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يحط الخطايا",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "سبّح بعد صلاتك وارجُ مغفرة ربك.",
+  "notification_expanded": "سبّح بعد صلاتك وارجُ مغفرة ربك.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يحط الخطايا ويذهبها؛ فإنه من أعظم الحسنات، والحسنات يذهبن السيئات» [الوابل الصيب، 97]\n\nسبّح بعد صلاتك وارجُ مغفرة ربك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_ghafur",
+   "name_afuw"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "97",
+    "citation": "ابن القيم، الوابل الصيب (97)، طبعة عطاءات العلم",
+    "text": "أنه يحط الخطايا ويذهبها؛ فإنه من أعظم الحسنات، والحسنات يذهبن السيئات",
+    "url": "https://shamela.ws/book/18128/146",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يحط الخطايا ويذهبها؛ فإنه من أعظم الحسنات، والحسنات يذهبن السيئات",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يحط الخطايا ويذهبها؛ فإنه من أعظم الحسنات، والحسنات يذهبن السيئات»"
+ },
+ {
+  "id": "db_wahsha",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يزيل الوحشة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "إذا شعرت بالبعد، فابدأ بالذكر.",
+  "notification_expanded": "إذا شعرت بالبعد، فابدأ بالذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «فإن الغافل بينه وبين الله عز وجل وحشة لا تزول إلا بالذكر» [الوابل الصيب، 97]\n\nإذا شعرت بالبعد، فابدأ بالذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_053"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "97",
+    "citation": "ابن القيم، الوابل الصيب (97)، طبعة عطاءات العلم",
+    "text": "فإن الغافل بينه وبين الله عز وجل وحشة لا تزول إلا بالذكر",
+    "url": "https://shamela.ws/book/18128/146",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فإن الغافل بينه وبين الله عز وجل وحشة لا تزول إلا بالذكر",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فإن الغافل بينه وبين الله عز وجل وحشة لا تزول إلا بالذكر»"
+ },
+ {
+  "id": "db_sakina",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر سبب السكينة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اجلس في مصلاك لحظة واطلب السكينة بالذكر.",
+  "notification_expanded": "اجلس في مصلاك لحظة واطلب السكينة بالذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه سبب نزول السكينة، وغشيان الرحمة، وحفوف الملائكة بالذاكر، كما أخبر به النبي ﷺ» [الوابل الصيب، 98]\n\nاجلس في مصلاك لحظة واطلب السكينة بالذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_salam",
+   "name_rahim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "98",
+    "citation": "ابن القيم، الوابل الصيب (98)، طبعة عطاءات العلم",
+    "text": "أنه سبب نزول السكينة، وغشيان الرحمة، وحفوف الملائكة بالذاكر، كما أخبر به النبي ﷺ",
+    "url": "https://shamela.ws/book/18128/147",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه سبب نزول السكينة، وغشيان الرحمة، وحفوف الملائكة بالذاكر، كما أخبر به النبي ﷺ",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه سبب نزول السكينة، وغشيان الرحمة، وحفوف الملائكة بالذاكر، كما أخبر به النبي ﷺ»"
+ },
+ {
+  "id": "db_lisan",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يحفظ اللسان",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "عوّد لسانك الذكر يسلم من اللغو.",
+  "notification_expanded": "عوّد لسانك الذكر يسلم من اللغو.",
+  "full_post": "قال ابن القيم رحمه الله: «فمن عود لسانه ذكر الله صان الله لسانه عن الباطل واللغو» [الوابل الصيب، 99]\n\nعوّد لسانك الذكر يسلم من اللغو.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_017",
+   "name_sami"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "99",
+    "citation": "ابن القيم، الوابل الصيب (99)، طبعة عطاءات العلم",
+    "text": "فمن عود لسانه ذكر الله صان الله لسانه عن الباطل واللغو",
+    "url": "https://shamela.ws/book/18128/148",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فمن عود لسانه ذكر الله صان الله لسانه عن الباطل واللغو",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فمن عود لسانه ذكر الله صان الله لسانه عن الباطل واللغو»"
+ },
+ {
+  "id": "db_hasra",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر أمان من الحسرة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "لا تقم من مجلسك قبل أن تذكر الله فيه.",
+  "notification_expanded": "لا تقم من مجلسك قبل أن تذكر الله فيه.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يؤمن العبد من الحسرة يوم القيامة» [الوابل الصيب، 99]\n\nلا تقم من مجلسك قبل أن تذكر الله فيه.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_059"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "99",
+    "citation": "ابن القيم، الوابل الصيب (99)، طبعة عطاءات العلم",
+    "text": "أنه يؤمن العبد من الحسرة يوم القيامة",
+    "url": "https://shamela.ws/book/18128/148",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يؤمن العبد من الحسرة يوم القيامة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يؤمن العبد من الحسرة يوم القيامة»"
+ },
+ {
+  "id": "db_majlis",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "مجالس الذكر مجالس الملائكة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اختر مجلسك اليوم: ذكر أم لغو؟",
+  "notification_expanded": "اختر مجلسك اليوم: ذكر أم لغو؟",
+  "full_post": "قال ابن القيم رحمه الله: «فليتخير العبد أعجبهما إليه، وأولاهما به؛ فهو مع أهله في الدنيا والآخرة» [الوابل الصيب، 99]\n\nاختر مجلسك اليوم: ذكر أم لغو؟",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_salam"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "99",
+    "citation": "ابن القيم، الوابل الصيب (99)، طبعة عطاءات العلم",
+    "text": "فليتخير العبد أعجبهما إليه، وأولاهما به؛ فهو مع أهله في الدنيا والآخرة",
+    "url": "https://shamela.ws/book/18128/148",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فليتخير العبد أعجبهما إليه، وأولاهما به؛ فهو مع أهله في الدنيا والآخرة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فليتخير العبد أعجبهما إليه، وأولاهما به؛ فهو مع أهله في الدنيا والآخرة»"
+ },
+ {
+  "id": "db_aysar",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر أيسر العبادات",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "في الطريق أو الانتظار، حرّك لسانك بالذكر.",
+  "notification_expanded": "في الطريق أو الانتظار، حرّك لسانك بالذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه أيسر العبادات، وهو من أجلها وأفضلها؛ فإن حركة اللسان أخف حركات الجوارح وأيسرها» [الوابل الصيب، 100]\n\nفي الطريق أو الانتظار، حرّك لسانك بالذكر.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_karim",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "100",
+    "citation": "ابن القيم، الوابل الصيب (100)، طبعة عطاءات العلم",
+    "text": "أنه أيسر العبادات، وهو من أجلها وأفضلها؛ فإن حركة اللسان أخف حركات الجوارح وأيسرها",
+    "url": "https://shamela.ws/book/18128/149",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه أيسر العبادات، وهو من أجلها وأفضلها؛ فإن حركة اللسان أخف حركات الجوارح وأيسرها",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه أيسر العبادات، وهو من أجلها وأفضلها؛ فإن حركة اللسان أخف حركات الجوارح وأيسرها»"
+ },
+ {
+  "id": "db_nisyan",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر أمان من النسيان",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اذكر الله حتى لا تنسى نفسك.",
+  "notification_expanded": "اذكر الله حتى لا تنسى نفسك.",
+  "full_post": "يتحدث ابن القيم هنا عن دوام ذكر الرب تبارك وتعالى.\n\nقال ابن القيم رحمه الله: «يوجب الأمان من نسيانه الذي هو سبب شقاء العبد في معاشه ومعاده» [الوابل الصيب، 104]\n\nاذكر الله حتى لا تنسى نفسك.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_017"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "104",
+    "citation": "ابن القيم، الوابل الصيب (104)، طبعة عطاءات العلم",
+    "text": "يوجب الأمان من نسيانه الذي هو سبب شقاء العبد في معاشه ومعاده",
+    "url": "https://shamela.ws/book/18128/153",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "يوجب الأمان من نسيانه الذي هو سبب شقاء العبد في معاشه ومعاده",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «يوجب الأمان من نسيانه الذي هو سبب شقاء العبد في معاشه ومعاده»"
+ },
+ {
+  "id": "db_thawab_ajil",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "ثواب الذكر العاجل",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ذق اليوم راحة الإقبال على الله.",
+  "notification_expanded": "ذق اليوم راحة الإقبال على الله.",
+  "full_post": "يصف ابن القيم الإقبال على الله، وامتلاء القلب من محبته، واللهج بذكره.\n\nقال ابن القيم رحمه الله: «ثواب عاجل، وجنة حاضرة، وعيش لا نسبة لعيش الملوك إليه ألبتة» [الوابل الصيب، 108]\n\nذق اليوم راحة الإقبال على الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_shakur",
+   "name_asma_011"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "108",
+    "citation": "ابن القيم، الوابل الصيب (108)، طبعة عطاءات العلم",
+    "text": "ثواب عاجل، وجنة حاضرة، وعيش لا نسبة لعيش الملوك إليه ألبتة",
+    "url": "https://shamela.ws/book/18128/157",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "ثواب عاجل، وجنة حاضرة، وعيش لا نسبة لعيش الملوك إليه ألبتة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «ثواب عاجل، وجنة حاضرة، وعيش لا نسبة لعيش الملوك إليه ألبتة»"
+ },
+ {
+  "id": "db_janna",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "جنة الدنيا",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "في الدنيا جنة، ومدخلها ذكر الله ومعرفته.",
+  "notification_expanded": "في الدنيا جنة، ومدخلها ذكر الله ومعرفته.",
+  "full_post": "نقل ابن القيم رحمه الله عن ابن تيمية: «إن في الدنيا جنة من لم يدخلها لا يدخل جنة الآخرة» [الوابل الصيب، 109]\n\nفي الدنيا جنة، ومدخلها ذكر الله ومعرفته.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wahhab"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن تيمية",
+    "book": "الوابل الصيب",
+    "page": "109",
+    "citation": "ابن القيم، الوابل الصيب (109)، طبعة عطاءات العلم",
+    "text": "إن في الدنيا جنة من لم يدخلها لا يدخل جنة الآخرة",
+    "url": "https://shamela.ws/book/18128/158",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "إن في الدنيا جنة من لم يدخلها لا يدخل جنة الآخرة",
+  "quote_by": "ابن تيمية",
+  "quote_line": "قال شيخ الإسلام ابن تيمية: «إن في الدنيا جنة من لم يدخلها لا يدخل جنة الآخرة»"
+ },
+ {
+  "id": "db_sujud_it",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "دعاء ابن تيمية في سجوده",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "قل في سجودك: اللهم أعني على ذكرك وشكرك.",
+  "notification_expanded": "قل في سجودك: اللهم أعني على ذكرك وشكرك.",
+  "full_post": "ينقل ابن القيم هذا عن شيخه ابن تيمية أيام سجنه في القلعة.\n\nقال ابن القيم رحمه الله: «وكان يقول في سجوده وهو محبوس: \"اللهم أعني على ذكرك وشكرك وحسن عبادتك\"» [الوابل الصيب، 109]\n\nقل في سجودك: اللهم أعني على ذكرك وشكرك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_nasir",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "109",
+    "citation": "ابن القيم، الوابل الصيب (109)، طبعة عطاءات العلم",
+    "text": "وكان يقول في سجوده وهو محبوس: \"اللهم أعني على ذكرك وشكرك وحسن عبادتك\"",
+    "url": "https://shamela.ws/book/18128/158",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وكان يقول في سجوده وهو محبوس: \"اللهم أعني على ذكرك وشكرك وحسن عبادتك\"",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وكان يقول في سجوده وهو محبوس: \"اللهم أعني على ذكرك وشكرك وحسن عبادتك\"»"
+ },
+ {
+  "id": "db_mahbus",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "المحبوس من حُبس قلبه",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "حرّر قلبك من الغفلة بذكر الله.",
+  "notification_expanded": "حرّر قلبك من الغفلة بذكر الله.",
+  "full_post": "نقل ابن القيم رحمه الله عن ابن تيمية: «المحبوس من حبس قلبه عن ربه تعالى، والمأسور من أسره هواه» [الوابل الصيب، 109]\n\nحرّر قلبك من الغفلة بذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_fattah"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن تيمية",
+    "book": "الوابل الصيب",
+    "page": "109",
+    "citation": "ابن القيم، الوابل الصيب (109)، طبعة عطاءات العلم",
+    "text": "المحبوس من حبس قلبه عن ربه تعالى، والمأسور من أسره هواه",
+    "url": "https://shamela.ws/book/18128/158",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "المحبوس من حبس قلبه عن ربه تعالى، والمأسور من أسره هواه",
+  "quote_by": "ابن تيمية",
+  "quote_line": "قال شيخ الإسلام ابن تيمية: «المحبوس من حبس قلبه عن ربه تعالى، والمأسور من أسره هواه»"
+ },
+ {
+  "id": "db_kull_hal",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر في كل حال",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "وأنت في عملك أو طريقك أو فراشك: اذكر الله.",
+  "notification_expanded": "وأنت في عملك أو طريقك أو فراشك: اذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذكر يسير العبد وهو قاعد على فراشه، وفي سوقه، وفي حال صحته وسقمه» [الوابل الصيب، 112]\n\nوأنت في عملك أو طريقك أو فراشك: اذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "112",
+    "citation": "ابن القيم، الوابل الصيب (112)، طبعة عطاءات العلم",
+    "text": "أن الذكر يسير العبد وهو قاعد على فراشه، وفي سوقه، وفي حال صحته وسقمه",
+    "url": "https://shamela.ws/book/18128/161",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذكر يسير العبد وهو قاعد على فراشه، وفي سوقه، وفي حال صحته وسقمه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذكر يسير العبد وهو قاعد على فراشه، وفي سوقه، وفي حال صحته وسقمه»"
+ },
+ {
+  "id": "db_nur_qabr",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "نور في الدنيا والقبر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أعدّ لقبرك نورًا من ذكر الله.",
+  "notification_expanded": "أعدّ لقبرك نورًا من ذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذكر نور للذاكر في الدنيا، ونور له في قبره، ونور له في معاده، يسعى بين يديه على الصراط» [الوابل الصيب، 114]\n\nأعدّ لقبرك نورًا من ذكر الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_059"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "114",
+    "citation": "ابن القيم، الوابل الصيب (114)، طبعة عطاءات العلم",
+    "text": "أن الذكر نور للذاكر في الدنيا، ونور له في قبره، ونور له في معاده، يسعى بين يديه على الصراط",
+    "url": "https://shamela.ws/book/18128/163",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذكر نور للذاكر في الدنيا، ونور له في قبره، ونور له في معاده، يسعى بين يديه على الصراط",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذكر نور للذاكر في الدنيا، ونور له في قبره، ونور له في معاده، يسعى بين يديه على الصراط»"
+ },
+ {
+  "id": "db_bab",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر باب الدخول على الله",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ادخل على ربك من باب ذكره.",
+  "notification_expanded": "ادخل على ربك من باب ذكره.",
+  "full_post": "قال ابن القيم رحمه الله: «فمن فتح له فيه فقد فتح له باب الدخول على الله عز وجل» [الوابل الصيب، 155]\n\nادخل على ربك من باب ذكره.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_fattah"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "155",
+    "citation": "ابن القيم، الوابل الصيب (155)، طبعة عطاءات العلم",
+    "text": "فمن فتح له فيه فقد فتح له باب الدخول على الله عز وجل",
+    "url": "https://shamela.ws/book/18128/204",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فمن فتح له فيه فقد فتح له باب الدخول على الله عز وجل",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فمن فتح له فيه فقد فتح له باب الدخول على الله عز وجل»"
+ },
+ {
+  "id": "db_khalla",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "فاقة لا يسدها إلا الذكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "فراغ في قلبك؟ املأه بذكر الله.",
+  "notification_expanded": "فراغ في قلبك؟ املأه بذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن في القلب خلة وفاقة لا يسدها شيء ألبته إلا ذكر الله عز وجل» [الوابل الصيب، 155]\n\nفراغ في قلبك؟ املأه بذكر الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_047",
+   "name_asma_038"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "155",
+    "citation": "ابن القيم، الوابل الصيب (155)، طبعة عطاءات العلم",
+    "text": "أن في القلب خلة وفاقة لا يسدها شيء ألبته إلا ذكر الله عز وجل",
+    "url": "https://shamela.ws/book/18128/204",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن في القلب خلة وفاقة لا يسدها شيء ألبته إلا ذكر الله عز وجل",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن في القلب خلة وفاقة لا يسدها شيء ألبته إلا ذكر الله عز وجل»"
+ },
+ {
+  "id": "db_ghina",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "غنى بلا مال",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اطلب غنى قلبك من ذكر الغني.",
+  "notification_expanded": "اطلب غنى قلبك من ذكر الغني.",
+  "full_post": "قال ابن القيم رحمه الله: «فيكون صاحبه غنيا بلا مال، عزيزا بلا عشيرة، مهيبا بلا سلطان» [الوابل الصيب، 155]\n\nاطلب غنى قلبك من ذكر الغني.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_047",
+   "name_aziz"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "155",
+    "citation": "ابن القيم، الوابل الصيب (155)، طبعة عطاءات العلم",
+    "text": "فيكون صاحبه غنيا بلا مال، عزيزا بلا عشيرة، مهيبا بلا سلطان",
+    "url": "https://shamela.ws/book/18128/204",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فيكون صاحبه غنيا بلا مال، عزيزا بلا عشيرة، مهيبا بلا سلطان",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فيكون صاحبه غنيا بلا مال، عزيزا بلا عشيرة، مهيبا بلا سلطان»"
+ },
+ {
+  "id": "db_yaqza",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يوقظ القلب",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أيقظ قلبك الآن بذكر الله.",
+  "notification_expanded": "أيقظ قلبك الآن بذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذكر ينبه القلب من نومه، ويوقظه من سنته» [الوابل الصيب، 157]\n\nأيقظ قلبك الآن بذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "157",
+    "citation": "ابن القيم، الوابل الصيب (157)، طبعة عطاءات العلم",
+    "text": "أن الذكر ينبه القلب من نومه، ويوقظه من سنته",
+    "url": "https://shamela.ws/book/18128/206",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذكر ينبه القلب من نومه، ويوقظه من سنته",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذكر ينبه القلب من نومه، ويوقظه من سنته»"
+ },
+ {
+  "id": "db_shajara",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "شجرة الذكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ازرع اليوم ذكرًا تجنِ ثمرته في قلبك.",
+  "notification_expanded": "ازرع اليوم ذكرًا تجنِ ثمرته في قلبك.",
+  "full_post": "قال ابن القيم رحمه الله: «وكلما عظمت تلك الشجرة ورسخ أصلها كان أعظم لثمرتها» [الوابل الصيب، 157]\n\nازرع اليوم ذكرًا تجنِ ثمرته في قلبك.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_khaliq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "157",
+    "citation": "ابن القيم، الوابل الصيب (157)، طبعة عطاءات العلم",
+    "text": "وكلما عظمت تلك الشجرة ورسخ أصلها كان أعظم لثمرتها",
+    "url": "https://shamela.ws/book/18128/206",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وكلما عظمت تلك الشجرة ورسخ أصلها كان أعظم لثمرتها",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وكلما عظمت تلك الشجرة ورسخ أصلها كان أعظم لثمرتها»"
+ },
+ {
+  "id": "db_maiyya",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "معية الله للذاكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "لست وحدك وأنت تذكر الله.",
+  "notification_expanded": "لست وحدك وأنت تذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذاكر قريب من مذكوره، ومذكوره معه» [الوابل الصيب، 157]\n\nلست وحدك وأنت تذكر الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_053",
+   "name_asma_080"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "157",
+    "citation": "ابن القيم، الوابل الصيب (157)، طبعة عطاءات العلم",
+    "text": "أن الذاكر قريب من مذكوره، ومذكوره معه",
+    "url": "https://shamela.ws/book/18128/206",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذاكر قريب من مذكوره، ومذكوره معه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذاكر قريب من مذكوره، ومذكوره معه»"
+ },
+ {
+  "id": "db_shukr",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر رأس الشكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اشكر ربك على أن أعانك على صلاتك.",
+  "notification_expanded": "اشكر ربك على أن أعانك على صلاتك.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذكر رأس الشكر، فما شكر الله تعالى من لم يذكره» [الوابل الصيب، 161]\n\nاشكر ربك على أن أعانك على صلاتك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_shakur",
+   "name_asma_022"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "161",
+    "citation": "ابن القيم، الوابل الصيب (161)، طبعة عطاءات العلم",
+    "text": "أن الذكر رأس الشكر، فما شكر الله تعالى من لم يذكره",
+    "url": "https://shamela.ws/book/18128/210",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذكر رأس الشكر، فما شكر الله تعالى من لم يذكره",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذكر رأس الشكر، فما شكر الله تعالى من لم يذكره»"
+ },
+ {
+  "id": "db_ratb",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "لسان رطب بالذكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أبقِ لسانك رطبًا بذكر الله.",
+  "notification_expanded": "أبقِ لسانك رطبًا بذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن أكرم الخلق على الله تعالى من المتقين من لا يزال لسانه رطبا بذكره» [الوابل الصيب، 165]\n\nأبقِ لسانك رطبًا بذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_karim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "165",
+    "citation": "ابن القيم، الوابل الصيب (165)، طبعة عطاءات العلم",
+    "text": "أن أكرم الخلق على الله تعالى من المتقين من لا يزال لسانه رطبا بذكره",
+    "url": "https://shamela.ws/book/18128/214",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن أكرم الخلق على الله تعالى من المتقين من لا يزال لسانه رطبا بذكره",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن أكرم الخلق على الله تعالى من المتقين من لا يزال لسانه رطبا بذكره»"
+ },
+ {
+  "id": "db_qaswa",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "دواء قسوة القلب",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "قلبك قاسٍ؟ هذا دواؤه.",
+  "notification_expanded": "قلبك قاسٍ؟ هذا دواؤه.",
+  "full_post": "قال ابن القيم رحمه الله: «أن في القلب قسوة لا يذيبها إلا ذكر الله تعالى، فينبغي للعبد أن يداوي قسوة قلبه بذكر الله تعالى» [الوابل الصيب، 171]\n\nقلبك قاسٍ؟ هذا دواؤه.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_latif",
+   "name_asma_028"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "171",
+    "citation": "ابن القيم، الوابل الصيب (171)، طبعة عطاءات العلم",
+    "text": "أن في القلب قسوة لا يذيبها إلا ذكر الله تعالى، فينبغي للعبد أن يداوي قسوة قلبه بذكر الله تعالى",
+    "url": "https://shamela.ws/book/18128/220",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن في القلب قسوة لا يذيبها إلا ذكر الله تعالى، فينبغي للعبد أن يداوي قسوة قلبه بذكر الله تعالى",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن في القلب قسوة لا يذيبها إلا ذكر الله تعالى، فينبغي للعبد أن يداوي قسوة قلبه بذكر الله تعالى»"
+ },
+ {
+  "id": "db_shifa",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر شفاء",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "داوِ قلبك بالذكر من مرض الغفلة.",
+  "notification_expanded": "داوِ قلبك بالذكر من مرض الغفلة.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذكر شفاء القلب ودواؤه، والغفلة مرضه» [الوابل الصيب، 171]\n\nداوِ قلبك بالذكر من مرض الغفلة.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_rahim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "171",
+    "citation": "ابن القيم، الوابل الصيب (171)، طبعة عطاءات العلم",
+    "text": "أن الذكر شفاء القلب ودواؤه، والغفلة مرضه",
+    "url": "https://shamela.ws/book/18128/220",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذكر شفاء القلب ودواؤه، والغفلة مرضه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذكر شفاء القلب ودواؤه، والغفلة مرضه»"
+ },
+ {
+  "id": "db_yuhibbuh",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "حتى يحبه",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "داوم على الذكر حتى يحبك الله.",
+  "notification_expanded": "داوم على الذكر حتى يحبك الله.",
+  "full_post": "قال ابن القيم رحمه الله: «فإن العبد لا يزال يذكر ربه عز وجل حتى يحبه فيواليه» [الوابل الصيب، 172]\n\nداوم على الذكر حتى يحبك الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wadud",
+   "name_asma_080"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "172",
+    "citation": "ابن القيم، الوابل الصيب (172)، طبعة عطاءات العلم",
+    "text": "فإن العبد لا يزال يذكر ربه عز وجل حتى يحبه فيواليه",
+    "url": "https://shamela.ws/book/18128/221",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فإن العبد لا يزال يذكر ربه عز وجل حتى يحبه فيواليه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فإن العبد لا يزال يذكر ربه عز وجل حتى يحبه فيواليه»"
+ },
+ {
+  "id": "db_niam",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يجلب النعم",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "احفظ نعم الله عليك بذكره.",
+  "notification_expanded": "احفظ نعم الله عليك بذكره.",
+  "full_post": "قال ابن القيم رحمه الله: «فالذكر جلاب للنعم، دفاع للنقم» [الوابل الصيب، 173]\n\nاحفظ نعم الله عليك بذكره.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wahhab",
+   "name_asma_017"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "173",
+    "citation": "ابن القيم، الوابل الصيب (173)، طبعة عطاءات العلم",
+    "text": "فالذكر جلاب للنعم، دفاع للنقم",
+    "url": "https://shamela.ws/book/18128/222",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فالذكر جلاب للنعم، دفاع للنقم",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فالذكر جلاب للنعم، دفاع للنقم»"
+ },
+ {
+  "id": "db_riyad",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "رياض الجنة في الدنيا",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اسكن اليوم روضة من رياض الجنة.",
+  "notification_expanded": "اسكن اليوم روضة من رياض الجنة.",
+  "full_post": "قال ابن القيم رحمه الله: «أن من شاء أن يسكن رياض الجنة في الدنيا فليستوطن مجالس الذكر؛ فإنها رياض الجنة» [الوابل الصيب، 174]\n\nاسكن اليوم روضة من رياض الجنة.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_011"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "174",
+    "citation": "ابن القيم، الوابل الصيب (174)، طبعة عطاءات العلم",
+    "text": "أن من شاء أن يسكن رياض الجنة في الدنيا فليستوطن مجالس الذكر؛ فإنها رياض الجنة",
+    "url": "https://shamela.ws/book/18128/223",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن من شاء أن يسكن رياض الجنة في الدنيا فليستوطن مجالس الذكر؛ فإنها رياض الجنة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن من شاء أن يسكن رياض الجنة في الدنيا فليستوطن مجالس الذكر؛ فإنها رياض الجنة»"
+ },
+ {
+  "id": "db_iqama",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الصلاة لإقامة ذكر الله",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ما شُرعت صلاتك إلا لذكر الله؛ فأتمّها بذكره.",
+  "notification_expanded": "ما شُرعت صلاتك إلا لذكر الله؛ فأتمّها بذكره.",
+  "full_post": "قال ابن القيم رحمه الله: «أن جميع الأعمال إنما شرعت إقامة لذكر الله تعالى، والمقصود بها تحصيل ذكر الله تعالى» [الوابل الصيب، 178]\n\nما شُرعت صلاتك إلا لذكر الله؛ فأتمّها بذكره.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_azim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "178",
+    "citation": "ابن القيم، الوابل الصيب (178)، طبعة عطاءات العلم",
+    "text": "أن جميع الأعمال إنما شرعت إقامة لذكر الله تعالى، والمقصود بها تحصيل ذكر الله تعالى",
+    "url": "https://shamela.ws/book/18128/227",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن جميع الأعمال إنما شرعت إقامة لذكر الله تعالى، والمقصود بها تحصيل ذكر الله تعالى",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن جميع الأعمال إنما شرعت إقامة لذكر الله تعالى، والمقصود بها تحصيل ذكر الله تعالى»"
+ },
+ {
+  "id": "db_ankabut",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "أعظم مقصود الصلاة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أعظم ما في صلاتك ذكر الله فيها.",
+  "notification_expanded": "أعظم ما في صلاتك ذكر الله فيها.",
+  "full_post": "في تفسير قوله تعالى: ﴿إِنَّ ٱلصَّلَوٰةَ تَنْهَىٰ عَنِ ٱلْفَحْشَآءِ وَٱلْمُنكَرِ ۗ وَلَذِكْرُ ٱللَّهِ أَكْبَرُ﴾ [العنكبوت: ٤٥].\n\nنقل ابن القيم رحمه الله عن ابن تيمية: «ولما فيها من ذكر الله أعظم من نهيها عن الفحشاء والمنكر» [الوابل الصيب، 180]\n\nأعظم ما في صلاتك ذكر الله فيها.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_azim",
+   "name_asma_056"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن تيمية",
+    "book": "الوابل الصيب",
+    "page": "180",
+    "citation": "ابن القيم، الوابل الصيب (180)، طبعة عطاءات العلم",
+    "text": "ولما فيها من ذكر الله أعظم من نهيها عن الفحشاء والمنكر",
+    "url": "https://shamela.ws/book/18128/229",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "ولما فيها من ذكر الله أعظم من نهيها عن الفحشاء والمنكر",
+  "quote_by": "ابن تيمية",
+  "quote_line": "قال شيخ الإسلام ابن تيمية: «ولما فيها من ذكر الله أعظم من نهيها عن الفحشاء والمنكر»"
+ },
+ {
+  "id": "db_afdal",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "أفضل كل عامل أكثرهم ذكرًا",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أكثر من ذكر الله في عملك تكن من أفضل أهله.",
+  "notification_expanded": "أكثر من ذكر الله في عملك تكن من أفضل أهله.",
+  "full_post": "قال ابن القيم رحمه الله: «أن أفضل أهل كل عمل أكثرهم فيه ذكرا لله عز وجل» [الوابل الصيب، 181]\n\nأكثر من ذكر الله في عملك تكن من أفضل أهله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_064"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "181",
+    "citation": "ابن القيم، الوابل الصيب (181)، طبعة عطاءات العلم",
+    "text": "أن أفضل أهل كل عمل أكثرهم فيه ذكرا لله عز وجل",
+    "url": "https://shamela.ws/book/18128/230",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن أفضل أهل كل عمل أكثرهم فيه ذكرا لله عز وجل",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن أفضل أهل كل عمل أكثرهم فيه ذكرا لله عز وجل»"
+ },
+ {
+  "id": "db_iwad",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر دبر الصلاة عوض وسبق",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "سبّح واحمد وكبّر بعد صلاتك تسبق من سبقك.",
+  "notification_expanded": "سبّح واحمد وكبّر بعد صلاتك تسبق من سبقك.",
+  "full_post": "أصل هذا حديث فقراء المهاجرين الذين علّمهم النبي ﷺ التسبيح والتحميد والتكبير خلف كل صلاة.\n\nقال ابن القيم رحمه الله: «فجعل الذكر عوضا لهم عما فاتهم من الحج والعمرة والجهاد، وأخبر أنهم يسبقونهم بهذا الذكر» [الوابل الصيب، 183]\n\nسبّح واحمد وكبّر بعد صلاتك تسبق من سبقك.\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَلاَ أُحَدِّثُكُمْ بِأَمْرٍ إِنْ أَخَذْتُمْ بِهِ أَدْرَكْتُمْ مَنْ سَبَقَكُمْ وَلَمْ يُدْرِكْكُمْ أَحَدٌ بَعْدَكُمْ، وَكُنْتُمْ خَيْرَ مَنْ أَنْتُمْ بَيْنَ ظَهْرَانَيْهِ، إِلاَّ مَنْ عَمِلَ مِثْلَهُ تُسَبِّحُونَ وَتَحْمَدُونَ، وَتُكَبِّرُونَ خَلْفَ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ» [صحيح البخاري (843)، صحيح]",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_077",
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "183",
+    "citation": "ابن القيم، الوابل الصيب (183)، طبعة عطاءات العلم",
+    "text": "فجعل الذكر عوضا لهم عما فاتهم من الحج والعمرة والجهاد، وأخبر أنهم يسبقونهم بهذا الذكر",
+    "url": "https://shamela.ws/book/18128/232",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   },
+   {
+    "type": "hadith",
+    "collection": "صحيح البخاري",
+    "number": 843,
+    "narrator": "أبي هريرة",
+    "citation": "صحيح البخاري (843)",
+    "text": "أَلاَ أُحَدِّثُكُمْ بِأَمْرٍ إِنْ أَخَذْتُمْ بِهِ أَدْرَكْتُمْ مَنْ سَبَقَكُمْ وَلَمْ يُدْرِكْكُمْ أَحَدٌ بَعْدَكُمْ، وَكُنْتُمْ خَيْرَ مَنْ أَنْتُمْ بَيْنَ ظَهْرَانَيْهِ، إِلاَّ مَنْ عَمِلَ مِثْلَهُ تُسَبِّحُونَ وَتَحْمَدُونَ، وَتُكَبِّرُونَ خَلْفَ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ",
+    "url": null,
+    "text_source": "fawazahmed0/hadith-api (ara-bukhari)",
+    "accessed": "2026-12-22",
+    "grade": "صحيح",
+    "grader": "أخرجه البخاري في صحيحه",
+    "second_source": null,
+    "number_confirmed": false,
+    "number_note": "رقم الحديث بحسب ترقيم نسخة hadith-api؛ لم تؤكده الموسوعة الحديثية، فيُراجع الرقم"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فجعل الذكر عوضا لهم عما فاتهم من الحج والعمرة والجهاد، وأخبر أنهم يسبقونهم بهذا الذكر",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فجعل الذكر عوضا لهم عما فاتهم من الحج والعمرة والجهاد، وأخبر أنهم يسبقونهم بهذا الذكر»"
+ },
+ {
+  "id": "db_awn",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر عون على الطاعة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ثقلت عليك طاعة؟ استعن عليها بالذكر.",
+  "notification_expanded": "ثقلت عليك طاعة؟ استعن عليها بالذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «أن ذكر الله عز وجل من أكبر العون على طاعته؛ فإنه يحببها إلى العبد، ويسهلها عليه» [الوابل الصيب، 184]\n\nثقلت عليك طاعة؟ استعن عليها بالذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_nasir",
+   "name_asma_054"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "184",
+    "citation": "ابن القيم، الوابل الصيب (184)، طبعة عطاءات العلم",
+    "text": "أن ذكر الله عز وجل من أكبر العون على طاعته؛ فإنه يحببها إلى العبد، ويسهلها عليه",
+    "url": "https://shamela.ws/book/18128/233",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن ذكر الله عز وجل من أكبر العون على طاعته؛ فإنه يحببها إلى العبد، ويسهلها عليه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن ذكر الله عز وجل من أكبر العون على طاعته؛ فإنه يحببها إلى العبد، ويسهلها عليه»"
+ },
+ {
+  "id": "db_yusr",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يهوّن الصعب",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أمامك أمر صعب؟ ابدأه بذكر الله.",
+  "notification_expanded": "أمامك أمر صعب؟ ابدأه بذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «فما ذكر الله عز وجل على صعب إلا هان، ولا على عسير إلا تيسر، ولا مشقة إلا خفت» [الوابل الصيب، 185]\n\nأمامك أمر صعب؟ ابدأه بذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_fattah",
+   "name_asma_052"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "185",
+    "citation": "ابن القيم، الوابل الصيب (185)، طبعة عطاءات العلم",
+    "text": "فما ذكر الله عز وجل على صعب إلا هان، ولا على عسير إلا تيسر، ولا مشقة إلا خفت",
+    "url": "https://shamela.ws/book/18128/234",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فما ذكر الله عز وجل على صعب إلا هان، ولا على عسير إلا تيسر، ولا مشقة إلا خفت",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فما ذكر الله عز وجل على صعب إلا هان، ولا على عسير إلا تيسر، ولا مشقة إلا خفت»"
+ },
+ {
+  "id": "db_faraj",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر فرج بعد الشدة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "كربتك اليوم فرجها قريب؛ أكثر من الذكر.",
+  "notification_expanded": "كربتك اليوم فرجها قريب؛ أكثر من الذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «فذكر الله تعالى هو الفرج بعد الشدة، واليسر بعد العسر، والفرج بعد الغم والهم» [الوابل الصيب، 185]\n\nكربتك اليوم فرجها قريب؛ أكثر من الذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_latif",
+   "name_asma_079"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "185",
+    "citation": "ابن القيم، الوابل الصيب (185)، طبعة عطاءات العلم",
+    "text": "فذكر الله تعالى هو الفرج بعد الشدة، واليسر بعد العسر، والفرج بعد الغم والهم",
+    "url": "https://shamela.ws/book/18128/234",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فذكر الله تعالى هو الفرج بعد الشدة، واليسر بعد العسر، والفرج بعد الغم والهم",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فذكر الله تعالى هو الفرج بعد الشدة، واليسر بعد العسر، والفرج بعد الغم والهم»"
+ },
+ {
+  "id": "db_amn",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يذهب الخوف",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "خائف من شيء؟ اذكر الله يأمن قلبك.",
+  "notification_expanded": "خائف من شيء؟ اذكر الله يأمن قلبك.",
+  "full_post": "قال ابن القيم رحمه الله: «أن ذكر الله عز وجل يذهب عن القلب مخاوفه كلها، وله تأثير عجيب في حصول الأمن» [الوابل الصيب، 185]\n\nخائف من شيء؟ اذكر الله يأمن قلبك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_059",
+   "name_asma_079"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "185",
+    "citation": "ابن القيم، الوابل الصيب (185)، طبعة عطاءات العلم",
+    "text": "أن ذكر الله عز وجل يذهب عن القلب مخاوفه كلها، وله تأثير عجيب في حصول الأمن",
+    "url": "https://shamela.ws/book/18128/234",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن ذكر الله عز وجل يذهب عن القلب مخاوفه كلها، وله تأثير عجيب في حصول الأمن",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن ذكر الله عز وجل يذهب عن القلب مخاوفه كلها، وله تأثير عجيب في حصول الأمن»"
+ },
+ {
+  "id": "db_taqa",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يعطي قوة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اذكر الله قبل عملك تجد عونًا.",
+  "notification_expanded": "اذكر الله قبل عملك تجد عونًا.",
+  "full_post": "قال ابن القيم رحمه الله: «أن الذكر يعطي الذاكر قوة، حتى إنه ليفعل مع الذكر ما لا يطيق فعله بدونه» [الوابل الصيب، 185]\n\nاذكر الله قبل عملك تجد عونًا.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_054",
+   "name_asma_062"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "185",
+    "citation": "ابن القيم، الوابل الصيب (185)، طبعة عطاءات العلم",
+    "text": "أن الذكر يعطي الذاكر قوة، حتى إنه ليفعل مع الذكر ما لا يطيق فعله بدونه",
+    "url": "https://shamela.ws/book/18128/234",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن الذكر يعطي الذاكر قوة، حتى إنه ليفعل مع الذكر ما لا يطيق فعله بدونه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن الذكر يعطي الذاكر قوة، حتى إنه ليفعل مع الذكر ما لا يطيق فعله بدونه»"
+ },
+ {
+  "id": "db_sibaq",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذاكرون هم السابقون",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اسبق اليوم إلى الله بلسانك وقلبك.",
+  "notification_expanded": "اسبق اليوم إلى الله بلسانك وقلبك.",
+  "full_post": "قال ابن القيم رحمه الله: «أن عمال الآخرة في مضمار السباق، والذاكرون هم أسبقهم في ذلك المضمار» [الوابل الصيب، 188]\n\nاسبق اليوم إلى الله بلسانك وقلبك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_006"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "188",
+    "citation": "ابن القيم، الوابل الصيب (188)، طبعة عطاءات العلم",
+    "text": "أن عمال الآخرة في مضمار السباق، والذاكرون هم أسبقهم في ذلك المضمار",
+    "url": "https://shamela.ws/book/18128/237",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن عمال الآخرة في مضمار السباق، والذاكرون هم أسبقهم في ذلك المضمار",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن عمال الآخرة في مضمار السباق، والذاكرون هم أسبقهم في ذلك المضمار»"
+ },
+ {
+  "id": "db_nifaq",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "كثرة الذكر أمان من النفاق",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "أكثر من ذكر الله في سرّك وعلانيتك.",
+  "notification_expanded": "أكثر من ذكر الله في سرّك وعلانيتك.",
+  "full_post": "قال ابن القيم رحمه الله: «أن كثرة ذكر الله عز وجل أمان من النفاق؛ فإن المنافقين قليلو الذكر لله عز وجل» [الوابل الصيب، 195]\n\nأكثر من ذكر الله في سرّك وعلانيتك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_khabir",
+   "name_alim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "195",
+    "citation": "ابن القيم، الوابل الصيب (195)، طبعة عطاءات العلم",
+    "text": "أن كثرة ذكر الله عز وجل أمان من النفاق؛ فإن المنافقين قليلو الذكر لله عز وجل",
+    "url": "https://shamela.ws/book/18128/244",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن كثرة ذكر الله عز وجل أمان من النفاق؛ فإن المنافقين قليلو الذكر لله عز وجل",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن كثرة ذكر الله عز وجل أمان من النفاق؛ فإن المنافقين قليلو الذكر لله عز وجل»"
+ },
+ {
+  "id": "db_ladhdha",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "لذة الذكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ابحث اليوم عن لذة الذكر لا عن عدده فقط.",
+  "notification_expanded": "ابحث اليوم عن لذة الذكر لا عن عدده فقط.",
+  "full_post": "قال ابن القيم رحمه الله: «أن للذكر من بين الأعمال لذة لا يشبهها شيء» [الوابل الصيب، 196]\n\nابحث اليوم عن لذة الذكر لا عن عدده فقط.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "196",
+    "citation": "ابن القيم، الوابل الصيب (196)، طبعة عطاءات العلم",
+    "text": "أن للذكر من بين الأعمال لذة لا يشبهها شيء",
+    "url": "https://shamela.ws/book/18128/245",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن للذكر من بين الأعمال لذة لا يشبهها شيء",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أن للذكر من بين الأعمال لذة لا يشبهها شيء»"
+ },
+ {
+  "id": "db_nudra",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "نضرة في الدنيا ونور في الآخرة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اطلب نضرة وجهك في كثرة ذكر الله.",
+  "notification_expanded": "اطلب نضرة وجهك في كثرة ذكر الله.",
+  "full_post": "قال ابن القيم رحمه الله: «أنه يكسو الوجه نضرة في الدنيا، ونورا في الآخرة» [الوابل الصيب، 196]\n\nاطلب نضرة وجهك في كثرة ذكر الله.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_067"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "196",
+    "citation": "ابن القيم، الوابل الصيب (196)، طبعة عطاءات العلم",
+    "text": "أنه يكسو الوجه نضرة في الدنيا، ونورا في الآخرة",
+    "url": "https://shamela.ws/book/18128/245",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه يكسو الوجه نضرة في الدنيا، ونورا في الآخرة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه يكسو الوجه نضرة في الدنيا، ونورا في الآخرة»"
+ },
+ {
+  "id": "db_shuhud",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "البقاع تشهد لك",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اذكر الله حيث كنت؛ فالمكان يشهد لك.",
+  "notification_expanded": "اذكر الله حيث كنت؛ فالمكان يشهد لك.",
+  "full_post": "قال ابن القيم رحمه الله: «فإن البقعة، والدار، والجبل، والأرض تشهد للذاكر يوم القيامة» [الوابل الصيب، 197]\n\nاذكر الله حيث كنت؛ فالمكان يشهد لك.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_037"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "197",
+    "citation": "ابن القيم، الوابل الصيب (197)، طبعة عطاءات العلم",
+    "text": "فإن البقعة، والدار، والجبل، والأرض تشهد للذاكر يوم القيامة",
+    "url": "https://shamela.ws/book/18128/246",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فإن البقعة، والدار، والجبل، والأرض تشهد للذاكر يوم القيامة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فإن البقعة، والدار، والجبل، والأرض تشهد للذاكر يوم القيامة»"
+ },
+ {
+  "id": "db_lisan2",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "لسان ذاكر أو لاغٍ",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "لسانك لن يسكت؛ فاختر له الذكر.",
+  "notification_expanded": "لسانك لن يسكت؛ فاختر له الذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «فإن اللسان لا يسكت ألبتة؛ فإما لسان ذاكر، وإما لسان لاغ، ولابد من أحدهما» [الوابل الصيب، 198]\n\nلسانك لن يسكت؛ فاختر له الذكر.",
+  "practical_action": "طبّقها الآن: قل سبحان الله وبحمده، سبحان الله العظيم، بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_sami"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "الوابل الصيب",
+    "page": "198",
+    "citation": "ابن القيم، الوابل الصيب (198)، طبعة عطاءات العلم",
+    "text": "فإن اللسان لا يسكت ألبتة؛ فإما لسان ذاكر، وإما لسان لاغ، ولابد من أحدهما",
+    "url": "https://shamela.ws/book/18128/247",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فإن اللسان لا يسكت ألبتة؛ فإما لسان ذاكر، وإما لسان لاغ، ولابد من أحدهما",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «فإن اللسان لا يسكت ألبتة؛ فإما لسان ذاكر، وإما لسان لاغ، ولابد من أحدهما»"
+ },
+ {
+  "id": "db_m_qut",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "قوت القلوب",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "لا تجعل قلبك يومًا بلا قوت.",
+  "notification_expanded": "لا تجعل قلبك يومًا بلا قوت.",
+  "full_post": "قال ابن القيم رحمه الله: «وهو قوت قلوب القوم الذي متى فارقها صارت الأجساد لها قبورا» [مدارج السالكين، 3/207]\n\nلا تجعل قلبك يومًا بلا قوت.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/207",
+    "citation": "ابن القيم، مدارج السالكين (3/207)، طبعة عطاءات العلم",
+    "text": "وهو قوت قلوب القوم الذي متى فارقها صارت الأجساد لها قبورا",
+    "url": "https://shamela.ws/book/199/1595",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وهو قوت قلوب القوم الذي متى فارقها صارت الأجساد لها قبورا",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وهو قوت قلوب القوم الذي متى فارقها صارت الأجساد لها قبورا»"
+ },
+ {
+  "id": "db_m_hazin",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر يفرح الحزين",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "احزن إن شئت، لكن اذكر الله معه.",
+  "notification_expanded": "احزن إن شئت، لكن اذكر الله معه.",
+  "full_post": "قال ابن القيم رحمه الله: «يدع القلب الحزين ضاحكا مسرورا» [مدارج السالكين، 3/207]\n\nاحزن إن شئت، لكن اذكر الله معه.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_latif"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/207",
+    "citation": "ابن القيم، مدارج السالكين (3/207)، طبعة عطاءات العلم",
+    "text": "يدع القلب الحزين ضاحكا مسرورا",
+    "url": "https://shamela.ws/book/199/1595",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "يدع القلب الحزين ضاحكا مسرورا",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «يدع القلب الحزين ضاحكا مسرورا»"
+ },
+ {
+  "id": "db_m_bab",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "باب مفتوح ما لم تغفل",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "الباب مفتوح الآن؛ فلا تغلقه بالغفلة.",
+  "notification_expanded": "الباب مفتوح الآن؛ فلا تغلقه بالغفلة.",
+  "full_post": "قال ابن القيم رحمه الله: «وهو باب الله الأعظم المفتوح بينه وبين عبده ما لم يغلقه العبد بغفلته» [مدارج السالكين، 3/208]\n\nالباب مفتوح الآن؛ فلا تغلقه بالغفلة.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_fattah",
+   "name_mujib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/208",
+    "citation": "ابن القيم، مدارج السالكين (3/208)، طبعة عطاءات العلم",
+    "text": "وهو باب الله الأعظم المفتوح بينه وبين عبده ما لم يغلقه العبد بغفلته",
+    "url": "https://shamela.ws/book/199/1596",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وهو باب الله الأعظم المفتوح بينه وبين عبده ما لم يغلقه العبد بغفلته",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وهو باب الله الأعظم المفتوح بينه وبين عبده ما لم يغلقه العبد بغفلته»"
+ },
+ {
+  "id": "db_m_jala",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "جلاء القلوب ودواؤها",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اصقل قلبك بعد صلاتك بالذكر.",
+  "notification_expanded": "اصقل قلبك بعد صلاتك بالذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «وهو جلاء القلوب وصقالها ودواؤها إذا غشيها اعتلالها» [مدارج السالكين، 3/208]\n\nاصقل قلبك بعد صلاتك بالذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_quddus"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/208",
+    "citation": "ابن القيم، مدارج السالكين (3/208)، طبعة عطاءات العلم",
+    "text": "وهو جلاء القلوب وصقالها ودواؤها إذا غشيها اعتلالها",
+    "url": "https://shamela.ws/book/199/1596",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وهو جلاء القلوب وصقالها ودواؤها إذا غشيها اعتلالها",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وهو جلاء القلوب وصقالها ودواؤها إذا غشيها اعتلالها»"
+ },
+ {
+  "id": "db_m_hasan",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "أين تجد الحلاوة؟",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "ابحث عن حلاوة الإيمان في صلاتك وذكرك وقرآنك.",
+  "notification_expanded": "ابحث عن حلاوة الإيمان في صلاتك وذكرك وقرآنك.",
+  "full_post": "نقل ابن القيم رحمه الله عن الحسن البصري: «تفقدوا الحلاوة في ثلاثة أشياء: في الصلاة والذكر وقراءة القرآن» [مدارج السالكين، 3/208]\n\nابحث عن حلاوة الإيمان في صلاتك وذكرك وقرآنك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "الحسن البصري",
+    "book": "مدارج السالكين",
+    "page": "3/208",
+    "citation": "ابن القيم، مدارج السالكين (3/208)، طبعة عطاءات العلم",
+    "text": "تفقدوا الحلاوة في ثلاثة أشياء: في الصلاة والذكر وقراءة القرآن",
+    "url": "https://shamela.ws/book/199/1596",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "تفقدوا الحلاوة في ثلاثة أشياء: في الصلاة والذكر وقراءة القرآن",
+  "quote_by": "الحسن البصري",
+  "quote_line": "قال الحسن البصري: «تفقدوا الحلاوة في ثلاثة أشياء: في الصلاة والذكر وقراءة القرآن»"
+ },
+ {
+  "id": "db_m_ruh",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر روح الأعمال",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اجعل لصلاتك وعملك روحًا بالذكر.",
+  "notification_expanded": "اجعل لصلاتك وعملك روحًا بالذكر.",
+  "full_post": "قال ابن القيم رحمه الله: «وهو روح الأعمال الصالحة، فإذا خلا العمل عن الذكر كان كالجسد الذي لا روح فيه» [مدارج السالكين، 3/209]\n\nاجعل لصلاتك وعملك روحًا بالذكر.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy",
+   "name_khaliq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/209",
+    "citation": "ابن القيم، مدارج السالكين (3/209)، طبعة عطاءات العلم",
+    "text": "وهو روح الأعمال الصالحة، فإذا خلا العمل عن الذكر كان كالجسد الذي لا روح فيه",
+    "url": "https://shamela.ws/book/199/1597",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وهو روح الأعمال الصالحة، فإذا خلا العمل عن الذكر كان كالجسد الذي لا روح فيه",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وهو روح الأعمال الصالحة، فإذا خلا العمل عن الذكر كان كالجسد الذي لا روح فيه»"
+ },
+ {
+  "id": "db_m_khatima",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر خاتمة العمل",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اختم صلاتك بالذكر كما افتتحتها بالتكبير.",
+  "notification_expanded": "اختم صلاتك بالذكر كما افتتحتها بالتكبير.",
+  "full_post": "عدّ ابن القيم وجوه ذكر «الذكر» في القرآن، ومنها هذا الوجه.\n\nقال ابن القيم رحمه الله: «أنه جعله خاتمة الأعمال الصالحة كما كان مفتاحها» [مدارج السالكين، 3/209]\n\nاختم صلاتك بالذكر كما افتتحتها بالتكبير.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_006",
+   "name_asma_056"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/209",
+    "citation": "ابن القيم، مدارج السالكين (3/209)، طبعة عطاءات العلم",
+    "text": "أنه جعله خاتمة الأعمال الصالحة كما كان مفتاحها",
+    "url": "https://shamela.ws/book/199/1597",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أنه جعله خاتمة الأعمال الصالحة كما كان مفتاحها",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم في فوائد الذكر: «أنه جعله خاتمة الأعمال الصالحة كما كان مفتاحها»"
+ },
+ {
+  "id": "db_m_tawatu",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "أعلى الذكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اجمع قلبك مع لسانك وأنت تسبّح.",
+  "notification_expanded": "اجمع قلبك مع لسانك وأنت تسبّح.",
+  "full_post": "قسّم ابن القيم الذكر ثلاث مراتب، وهذه أولاها.\n\nقال ابن القيم رحمه الله: «ذكر يتواطأ عليه القلب واللسان، وهو أعلاها» [مدارج السالكين، 3/219]\n\nاجمع قلبك مع لسانك وأنت تسبّح.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_khabir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "مدارج السالكين",
+    "page": "3/219",
+    "citation": "ابن القيم، مدارج السالكين (3/219)، طبعة عطاءات العلم",
+    "text": "ذكر يتواطأ عليه القلب واللسان، وهو أعلاها",
+    "url": "https://shamela.ws/book/199/1607",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "ذكر يتواطأ عليه القلب واللسان، وهو أعلاها",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «ذكر يتواطأ عليه القلب واللسان، وهو أعلاها»"
+ },
+ {
+  "id": "db_z_kursi",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "آية الكرسي بعد كل صلاة",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اقرأ آية الكرسي قبل أن تقوم من مصلاك.",
+  "notification_expanded": "اقرأ آية الكرسي قبل أن تقوم من مصلاك.",
+  "full_post": "آية الكرسي أعظم آية في كتاب الله كما ثبت عن النبي ﷺ. والحديث الوارد في فضل قراءتها دبر الصلاة ذكر ابن القيم اختلاف العلماء فيه، ثم نقل هذا عن شيخه.\n\nقال ابن القيم رحمه الله: «وبلغني عن شيخنا أبي العباس ابن تيمية قدس الله روحه أنه قال: ما تركتها عقيب كل صلاة» [زاد المعاد، 1/352]\n\nاقرأ آية الكرسي قبل أن تقوم من مصلاك.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_hayy",
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن القيم",
+    "said_by": "ابن القيم",
+    "book": "زاد المعاد",
+    "page": "1/352",
+    "citation": "ابن القيم، زاد المعاد (1/352)، طبعة عطاءات العلم",
+    "text": "وبلغني عن شيخنا أبي العباس ابن تيمية قدس الله روحه أنه قال: ما تركتها عقيب كل صلاة",
+    "url": "https://shamela.ws/book/197/501",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "وبلغني عن شيخنا أبي العباس ابن تيمية قدس الله روحه أنه قال: ما تركتها عقيب كل صلاة",
+  "quote_by": "ابن القيم",
+  "quote_line": "قال ابن القيم: «وبلغني عن شيخنا أبي العباس ابن تيمية قدس الله روحه أنه قال: ما تركتها عقيب كل صلاة»"
+ },
+ {
+  "id": "db_it_afdal",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "أفضل ما تشغل به نفسك",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "إن حار وقتك فيمَ تقضيه، فابدأ بذكر الله.",
+  "notification_expanded": "إن حار وقتك فيمَ تقضيه، فابدأ بذكر الله.",
+  "full_post": "قال ابن تيمية رحمه الله: «أن ملازمة ذكر الله دائما هو أفضل ما شغل العبد به نفسه في الجملة» [مجموع الفتاوى، 10/660]\n\nإن حار وقتك فيمَ تقضيه، فابدأ بذكر الله.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_077"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن تيمية",
+    "said_by": "ابن تيمية",
+    "book": "مجموع الفتاوى",
+    "page": "10/660",
+    "citation": "ابن تيمية، مجموع الفتاوى (10/660)",
+    "text": "أن ملازمة ذكر الله دائما هو أفضل ما شغل العبد به نفسه في الجملة",
+    "url": "https://islamqa.com/ar/answers/122245",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "أن ملازمة ذكر الله دائما هو أفضل ما شغل العبد به نفسه في الجملة",
+  "quote_by": "ابن تيمية",
+  "quote_line": "قال شيخ الإسلام ابن تيمية: «أن ملازمة ذكر الله دائما هو أفضل ما شغل العبد به نفسه في الجملة»"
+ },
+ {
+  "id": "db_nawawi_qalb",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "ذكر القلب واللسان",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "اذكر الله بلسانك وقلبك معًا.",
+  "notification_expanded": "اذكر الله بلسانك وقلبك معًا.",
+  "full_post": "قال النووي رحمه الله: «الذكر يكون بالقلب، ويكون باللسان، والأفضل منه ما كان بالقلب واللسان جميعا» [الأذكار، فصل: الذكر يكون بالقلب]\n\nاذكر الله بلسانك وقلبك معًا.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_khabir"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "النووي",
+    "said_by": "النووي",
+    "book": "الأذكار",
+    "page": "فصل: الذكر يكون بالقلب",
+    "citation": "النووي، الأذكار (فصل: الذكر يكون بالقلب)",
+    "text": "الذكر يكون بالقلب، ويكون باللسان، والأفضل منه ما كان بالقلب واللسان جميعا",
+    "url": "https://usul.ai/ar/t/al-adhkar-li-l-nawawi",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "الذكر يكون بالقلب، ويكون باللسان، والأفضل منه ما كان بالقلب واللسان جميعا",
+  "quote_by": "النووي",
+  "quote_line": "قال النووي: «الذكر يكون بالقلب، ويكون باللسان، والأفضل منه ما كان بالقلب واللسان جميعا»"
+ },
+ {
+  "id": "db_nawawi_hudur",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "المراد من الذكر",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "توقف عند معنى التسبيحة قبل التي تليها.",
+  "notification_expanded": "توقف عند معنى التسبيحة قبل التي تليها.",
+  "full_post": "قال النووي رحمه الله: «المراد من الذكر حضور القلب» [الأذكار، فصل: المراد من الذكر حضور القلب]\n\nتوقف عند معنى التسبيحة قبل التي تليها.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_raqib"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "النووي",
+    "said_by": "النووي",
+    "book": "الأذكار",
+    "page": "فصل: المراد من الذكر حضور القلب",
+    "citation": "النووي، الأذكار (فصل: المراد من الذكر حضور القلب)",
+    "text": "المراد من الذكر حضور القلب",
+    "url": "https://usul.ai/ar/t/al-adhkar-li-l-nawawi",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "المراد من الذكر حضور القلب",
+  "quote_by": "النووي",
+  "quote_line": "قال النووي: «المراد من الذكر حضور القلب»"
+ },
+ {
+  "id": "db_rajab_aqib",
+  "language": "ar",
+  "category": "dhikr_benefits",
+  "content_type": "scholarly_explanation",
+  "title": "الذكر عقيب الفرائض",
+  "notification_title": "فوائد الذكر",
+  "notification_short": "لا تقم من صلاتك قبل أذكارها.",
+  "notification_expanded": "لا تقم من صلاتك قبل أذكارها.",
+  "full_post": "قال ابن رجب رحمه الله: «فمما يتأكد فيه الذكر عقيب الصلوات المفروضات» [جامع العلوم والحكم، شرح الحديث الخمسين]\n\nلا تقم من صلاتك قبل أذكارها.",
+  "practical_action": "بعد صلاتك القادمة، لا تقم حتى تتم أذكارها بقلب حاضر.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_shakur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer",
+   "daily",
+   "morning",
+   "evening"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "scholarly",
+    "author": "ابن رجب",
+    "said_by": "ابن رجب",
+    "book": "جامع العلوم والحكم",
+    "page": "شرح الحديث الخمسين",
+    "citation": "ابن رجب، جامع العلوم والحكم (شرح الحديث الخمسين)",
+    "text": "فمما يتأكد فيه الذكر عقيب الصلوات المفروضات",
+    "url": "https://islamweb.net/ar/library/content/81/268",
+    "edition_note": "منقول من صفحته المذكورة دون تشكيل",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "منقول بنصه من المصدر المذكور",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false,
+  "quote": "فمما يتأكد فيه الذكر عقيب الصلوات المفروضات",
+  "quote_by": "ابن رجب",
+  "quote_line": "قال ابن رجب: «فمما يتأكد فيه الذكر عقيب الصلوات المفروضات»"
+ }
+]

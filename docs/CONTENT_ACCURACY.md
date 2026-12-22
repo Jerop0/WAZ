@@ -51,3 +51,15 @@ A hadith missing a verified source does **not** ship.
 ## ZAD voting
 Upvote/downvote/save/share/report only. No public comments or open posting in this
 phase. Voting is for discovery/feedback, never a signal of religious authenticity.
+
+## Owner decision, 2026-12-22: the worship library ships in the app
+
+The owner read the prepared library and decided that it ships without waiting for a scholar's review. From 1.0.0
+`app/src/main/assets/worship/library.json` is bundled in every build. This is the owner's approval, not a scholarly one:
+
+- repository records and dashboard drafts stay `review_status: pending`, and the dashboard still refuses to publish a
+  worship item without a named reviewer;
+- a published dashboard item replaces the bundled one with the same id;
+- the 73 benefits of dhikr were compared with their source pages on 2026-12-22 and 2026-12-23 (69 with the Shamela pages,
+  letter by letter without diacritics; 4 with islamqa.com, usul.ai and islamweb.net);
+- the ayah shown with a name is a contiguous cut of the bundled Tanzil text.

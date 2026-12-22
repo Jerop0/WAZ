@@ -217,39 +217,6 @@ class ReminderViewModel(
     }
 
     /**
-     * Show one notification immediately for the user to preview the experience.
-     * Does not count against the daily cap and does not reschedule.
-     */
-    fun testPreview() {
-        viewModelScope.launch {
-            try {
-                // Preview the post the general stream would choose next (posts only; never a sentence).
-                // Nothing is recorded as delivered, so the real rotation is unaffected.
-                val c = stream?.next(System.currentTimeMillis())?.candidate
-                if (c == null || presenter == null) {
-                    _message.value = "لا يوجد منشور منشور متاح للمعاينة بعد. زامن المحتوى أولًا."
-                    return@launch
-                }
-                val shown = presenter.present(
-                    ReminderPayload(
-                        title = c.title, body = c.body, categoryLabel = c.category.labelAr, route = c.route,
-                        actionLabel = c.actionLabel, channel = ReminderNotifier.CHANNEL_REPEATING,
-                        hasVideo = c.hasVideo, thumbnailPath = c.thumbnailPath, fullBody = c.fullBody,
-                        videoPath = c.videoPath, videoPending = c.videoPending,
-                        videoMediaId = c.videoMediaId, videoDownloading = c.videoDownloading,
-                    ),
-                )
-                _message.value = if (shown) "تم إرسال معاينة التذكير." else "تعذّر إرسال المعاينة. تحقق من إذن الإشعارات والقناة."
-            } catch (e: Exception) {
-                _message.value = "تعذّر إرسال المعاينة."
-            }
-        }
-    }
-
-    fun hasNotificationPermission(): Boolean =
-        NotificationAccess.areNotificationsEnabled(getApplication<Application>())
-
-    /**
      * Open the system screen where the user can grant exact-alarm permission.
      * Only meaningful on Android 12+.
      */

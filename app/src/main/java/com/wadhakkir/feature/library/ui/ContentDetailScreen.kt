@@ -28,6 +28,7 @@ import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.DivineNames
 import com.wadhakkir.core.media.VideoPlayer
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
@@ -51,14 +52,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-/** This device's delivery facts for the post, plus whether it is still waiting in the deferred queue. */
-data class LocalDeliveryInfo(val summary: PostDeliverySummary, val pendingReleaseAtMs: Long?)
-
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ContentDetailViewModel(
     repo: ContentLibraryRepository,
     id: Long,
-    private val stream: GeneralStream? = null,
     private val onDownloadVideo: ((String) -> Unit)? = null,
 ) : ViewModel() {
     private val repoRef = repo
@@ -97,25 +93,11 @@ class ContentDetailViewModel(
         val row = item.value ?: return
         viewModelScope.launch { repoRef.toggleFavorite(row.stablePostId) }
     }
-
-    private val _delivery = MutableStateFlow<LocalDeliveryInfo?>(null)
-    val delivery: StateFlow<LocalDeliveryInfo?> = _delivery.asStateFlow()
-
-    init {
-        val s = stream
-        if (s != null) {
-            viewModelScope.launch {
-                val row = item.filterNotNull().first()
-                _delivery.value = LocalDeliveryInfo(s.deliverySummaryOf(row.stablePostId), s.pendingReleaseOf(row.stablePostId))
-            }
-        }
-    }
 }
 
 @Composable
 fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, onOpenItem: (Long) -> Unit = {}) {
     val item by viewModel.item.collectAsStateWithLifecycle()
-    val delivery by viewModel.delivery.collectAsStateWithLifecycle()
     val video by viewModel.video.collectAsStateWithLifecycle()
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     val favorite by viewModel.favorite.collectAsStateWithLifecycle()
@@ -183,6 +165,10 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
             if (!it.bodyAr.isNullOrBlank()) {
                 WaCard { Text(it.bodyAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
             }
+            Text(
+                DivineNames.line(it.titleAr + " " + it.bodyAr.orEmpty(), it.id, it.remoteId),
+                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.accent,
+            )
             val attribution = listOfNotNull(
                 it.authorAr?.let { a -> "الكاتب/العالم: $a" },
                 it.sourceAr?.let { s -> "المصدر: $s" },
@@ -229,41 +215,6 @@ private fun UploadedVideo(media: ContentMediaEntity, onDownload: () -> Unit) {
                 WaPrimaryButton(text = "تنزيل الآن (${(media.sizeBytes / 1_000_000).coerceAtLeast(1)} م.ب تقريبًا)", onClick = onDownload)
                 Text("يبدأ التنزيل عند وجود اتصال بالإنترنت.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
             }
-        }
-    }
-}
-
-/**
- * «سجل التذكير على هذا الجهاز»: only what THIS phone recorded. The server's publication history is a
- * different thing and lives in the dashboard; nothing here is estimated.
- */
-@Composable
-private fun LocalDeliveryCard(d: LocalDeliveryInfo, item: ContentItemEntity) {
-    val s = d.summary
-    WaCard {
-        Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-            Text("سجل التذكير على هذا الجهاز", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
-            val lines = buildList {
-                add("مرات الظهور المسجّلة هنا: ${WaDates.formatNumber(s.deliveries.toLong())}")
-                s.lastDeliveredAtMs?.let { add("آخر ظهور: ${WaDates.formatFullDate(it)}") }
-                add("مراجعة المنشور الحالية: ${WaDates.formatNumber(item.postRevision.toLong())}")
-                s.lastRepostEventId?.let { add("آخر ظهور كان بسبب إعادة إرسال من المحرر (${it.take(8)})") }
-                add(
-                    d.pendingReleaseAtMs?.let { "في قائمة الانتظار حتى ${WaDates.formatFullDate(it)}" }
-                        ?: "ليس في قائمة انتظار الإشعارات",
-                )
-                s.repeats.forEach { r ->
-                    add(
-                        "تكرار ${WaDates.formatFullDate(r.atMs)}: " + when (r.reason) {
-                            RepeatReason.EXPLICIT_REPOST -> "أعاد المحرر إرساله (حدث إرسال جديد)."
-                            RepeatReason.RECYCLED_AFTER_COOLDOWN -> "لم يتوفر محتوى جديد فأُعيد بعد انتهاء فترة التهدئة."
-                            RepeatReason.LAST_RESORT_REPEAT -> "أُعيد قبل انتهاء فترة التهدئة (سلوك إصدار سابق من التطبيق؛ لم يعد يحدث)."
-                        },
-                    )
-                }
-                if (s.historyMayBeTruncated) add("سجلّ هذا الجهاز غير مكتمل لما قبل تاريخ معيّن (إصدار سابق كان يحتفظ بآخر ٤٠٠ إشعار فقط، أو مضت سنة)؛ قد تكون مرات أقدم غير مسجّلة.")
-            }
-            lines.forEach { line -> Text(line, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary) }
         }
     }
 }

@@ -165,13 +165,29 @@ final class Editorial
                 case 'name_life':
                     $values[$slot] = (string) ($variations[2] ?? $d['notification_short']);
                     break;
+                case 'name_line':
+                    $values[$slot] = (string) ($d['extra']['name_line'] ?? $d['title'] . ' — ' . $d['notification_short']);
+                    break;
+                case 'verse':
+                case 'quote_line':
+                    $values[$slot] = (string) ($d['extra'][$spec['field']] ?? '');
+                    break;
                 default:
                     $values[$slot] = (string) $d['notification_short'];
             }
         }
+        // A line whose slots are all empty is dropped together with its label, exactly as the app does.
         $fill = function (string $t) use ($values): string {
-            $t = (string) preg_replace_callback('/\{([a-z_]+)\}/', function ($m) use ($values) { return $values[$m[1]] ?? ''; }, $t);
-            return implode("\n", array_filter(array_map('trim', explode("\n", $t)), function ($l) { return $l !== ''; }));
+            $out = [];
+            foreach (explode("\n", $t) as $line) {
+                preg_match_all('/\{([a-z_]+)\}/', $line, $m);
+                $filled = array_filter($m[1], function ($s) use ($values) { return trim($values[$s] ?? '') !== ''; });
+                $line = trim((string) preg_replace_callback('/\{([a-z_]+)\}/', function ($x) use ($values) { return $values[$x[1]] ?? ''; }, $line));
+                if ($line !== '' && (!$m[1] || $filled)) {
+                    $out[] = $line;
+                }
+            }
+            return implode("\n", $out);
         };
         return ['title' => $fill((string) $data['title']), 'body' => $fill((string) $data['body']), 'expanded' => $fill((string) $data['expanded']),
             'opens' => array_values(array_unique(array_map(function ($r) { return (string) $r['item_id']; }, $chosen)))];

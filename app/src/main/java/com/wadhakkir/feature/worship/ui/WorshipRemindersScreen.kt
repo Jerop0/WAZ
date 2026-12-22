@@ -28,6 +28,7 @@ import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaTimePickerDialog
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.prayer.ui.SunriseNightAlertsCard
 import com.wadhakkir.feature.worship.data.WorshipReminderPrefs
 import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
 import java.time.DayOfWeek
@@ -45,8 +46,7 @@ private fun timeAr(minute: Int): String {
 }
 
 /**
- * تذكيرات العبادات: Duha, night prayer, the last third, Witr and the work intention. All off by default.
- * Duha and the last third follow the city's prayer times; the others use the user's own times. Quiet hours
+ * تذكيرات العبادات: sunrise, night prayer, the last third, Duha, Witr and the work intention. Quiet hours
  * from the notifications settings are respected. [onChanged] re-arms the alarm.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -61,12 +61,11 @@ fun WorshipRemindersScreen(prefs: WorshipReminderPrefs, cityConfigured: Boolean,
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(WaTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            Text("كل التذكيرات مطفأة حتى تفعّلها. تحترم أوقات الهدوء في إعدادات الإشعارات.",
-                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
             if (!cityConfigured) {
-                Text("حدّد مدينتك في الصلاة ليُحسب وقت الضحى والثلث الأخير.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.warning)
+                Text("حدّد مدينتك في الصلاة ليُحسب وقت الشروق والضحى والقيام.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.warning)
             }
-            Toggle("صلاة الضحى", "في منتصف وقت الضحى: بعد الشروق بـ${WaDates.formatNumber(s.duhaStartAfterSunrise.toLong())} دقيقة إلى قبل الظهر بـ${WaDates.formatNumber(s.duhaEndBeforeDhuhr.toLong())} دقائق. لا تذكير عند الشروق.", s.duha) { on -> set { it.copy(duha = on) } }
+            SunriseNightAlertsCard(s, onPickTime = { picking = "night" }, onChange = ::set)
+            Toggle("صلاة الضحى", "في منتصف وقت الضحى: بعد الشروق بـ${WaDates.formatNumber(s.duhaStartAfterSunrise.toLong())} دقيقة إلى قبل الظهر بـ${WaDates.formatNumber(s.duhaEndBeforeDhuhr.toLong())} دقائق.", s.duha) { on -> set { it.copy(duha = on) } }
             if (s.duha) {
                 Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
                     listOf(15, 20, 30).forEach { m ->
@@ -75,8 +74,6 @@ fun WorshipRemindersScreen(prefs: WorshipReminderPrefs, cityConfigured: Boolean,
                     }
                 }
             }
-            Toggle("قيام الليل", "الساعة ${timeAr(s.nightMinute)}", s.night, onTime = { picking = "night" }) { on -> set { it.copy(night = on) } }
-            Toggle("الثلث الأخير من الليل", "يُحسب كل ليلة من المغرب إلى الفجر في مدينتك.", s.lastThird) { on -> set { it.copy(lastThird = on) } }
             Toggle("صلاة الوتر", "الساعة ${timeAr(s.witrMinute)}", s.witr, onTime = { picking = "witr" }) { on -> set { it.copy(witr = on) } }
             Toggle("نية العمل", "الساعة ${timeAr(s.workMinute)} في الأيام المختارة", s.work, onTime = { picking = "work" }) { on -> set { it.copy(work = on) } }
             if (s.work) {

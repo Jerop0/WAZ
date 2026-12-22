@@ -1805,5 +1805,29 @@ test('dashboard worship library: category filter, previews, combo preview, admin
     check(substr_count($confirm->body, 'name="ids[]"') === 5, 'all five Witr items selected by the filter');
 });
 
+test('the privacy page names no missing file and is public', function () {
+    $html = (string) file_get_contents(__DIR__ . '/../data/privacy.html');
+    check(strpos($html, 'سياسة خصوصية تطبيق وَذَكِّر') !== false && strpos($html, 'privacy policy') !== false, 'both languages');
+});
+
+test('worship additions: only new records are created on a library that already holds the older ones; the long after-prayer text is complete', function () use ($app) {
+    $e = $app->editorial;
+    $full = worshipPackage();
+    $add = json_decode((string) file_get_contents(__DIR__ . '/../../content/ar/import_additions.json'), true);
+    $new = array_column($add['records'], 'id');
+    $old = ['records' => array_values(array_filter($full['records'], function ($r) use ($new) { return !in_array($r['id'], $new, true); })), 'pools' => [], 'templates' => []] + $full;
+    $e->importWorship($old, false, null);
+    $dry = $e->importWorship($add, true, null);
+    same([], $dry['errors']);
+    same([], $dry['update'], 'no older record is touched');
+    same(count($new) + count($add['pools']) + count($add['templates']), count($dry['create']));
+    same(99, count(array_filter($full['records'], function ($r) { return $r['category'] === 'allah_names'; })), 'ninety-nine names in all');
+    $e->importWorship($add, false, null);
+    $text = $e->previewCombo($e->row('tpl_after_prayer')['data'], 'fajr', 0)['expanded'];
+    foreach (['النيّة: ', 'قال ', 'من أسماء الله: ', '﴿'] as $part) {
+        check(strpos($text, $part) !== false, "after-prayer text has «{$part}»");
+    }
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);

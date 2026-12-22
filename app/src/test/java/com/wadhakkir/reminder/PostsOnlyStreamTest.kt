@@ -52,7 +52,7 @@ class PostsOnlyStreamTest {
         assertEquals("p1", ContentRotation.select(withPost, emptyList(), 0L, config, Random(1))!!.candidate.postId)
     }
 
-    private fun runCycles(posts: List<RotationCandidate>, n: Int, startHistory: List<DeliveryRecord> = emptyList(), startCycle: Long = 0L): Triple<List<String>, List<DeliveryRecord>, Long> {
+    private fun runCycles(posts: List<RotationCandidate>, n: Int, startHistory: List<DeliveryRecord> = emptyList(), startCycle: Long = 0L, step: Long = minute): Triple<List<String>, List<DeliveryRecord>, Long> {
         val config = RotationPrefs(topicCooldownHours = 0).toPostsOnlyConfig()
         var history = startHistory
         var cycle = startCycle
@@ -64,7 +64,7 @@ class PostsOnlyStreamTest {
             val c = pick.selection.candidate
             shown += c.postId
             history = listOf(DeliveryRecord(c.postId, 1, c.topicId, c.category, now, null)) + history
-            now += minute
+            now += step
         }
         return Triple(shown, history, cycle)
     }
@@ -72,11 +72,22 @@ class PostsOnlyStreamTest {
     @Test
     fun everyPostIsShownOnceBeforeAnyRepeatsAndCyclesContinue() {
         val posts = (0 until 30).map { post("p$it", "t${it % 3}") }
-        val (shown, _, _) = runCycles(posts, 24 * 60)
-        assertEquals(24 * 60, shown.size) // never silent at a one-minute cadence
+        val (shown, _, _) = runCycles(posts, 120, step = day) // one post a day
         shown.chunked(30).forEach { cycle -> assertEquals(posts.map { it.postId }.toSet(), cycle.toSet()) }
-        // No post twice in a row across a cycle boundary either.
-        shown.zipWithNext().forEach { (a, b) -> assertTrue(a != b) }
+        shown.windowed(7).forEach { week -> assertEquals("no post twice in seven days", 7, week.toSet().size) }
+    }
+
+    @Test
+    fun aSmallLibraryWaitsInsteadOfRepeatingWithinSevenDays() {
+        val config = RotationPrefs(topicCooldownHours = 0).toPostsOnlyConfig()
+        val posts = listOf(post("a", "t"), post("b", "t"))
+        val now = 100 * day
+        val history = listOf(
+            DeliveryRecord("a", 1, "t", RotationCategory.POST, now - 2 * day, null),
+            DeliveryRecord("b", 1, "t", RotationCategory.POST, now - 6 * day, null),
+        )
+        assertNull(PostCycle.select(posts, history, 0L, now, config, Random(1)))
+        assertEquals("b", PostCycle.select(posts, history, 0L, now + day, config, Random(1))!!.selection.candidate.postId)
     }
 
     @Test

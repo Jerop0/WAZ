@@ -68,7 +68,7 @@ class PrayerRepository(
 
     /**
      * Compute today's five prayer times from the selected location and store them. Keeps
-     * existing done flags; only overwrites times/location. No-op if location unconfigured.
+     * existing done flags and applies the user's corrections; only overwrites times/location. No-op if location unconfigured.
      */
     suspend fun autofillTimes(epochDay: Long, location: PrayerLocation, timezoneOffsetHours: Double) {
         if (!location.isConfigured) return
@@ -84,11 +84,11 @@ class PrayerRepository(
         val current = getOrCreateToday(epochDay)
         dao.upsert(
             current.copy(
-                fajrMinute = times[PrayerName.FAJR],
-                dhuhrMinute = times[PrayerName.DHUHR],
-                asrMinute = times[PrayerName.ASR],
-                maghribMinute = times[PrayerName.MAGHRIB],
-                ishaMinute = times[PrayerName.ISHA],
+                fajrMinute = location.corrected(PrayerName.FAJR, times[PrayerName.FAJR]),
+                dhuhrMinute = location.corrected(PrayerName.DHUHR, times[PrayerName.DHUHR]),
+                asrMinute = location.corrected(PrayerName.ASR, times[PrayerName.ASR]),
+                maghribMinute = location.corrected(PrayerName.MAGHRIB, times[PrayerName.MAGHRIB]),
+                ishaMinute = location.corrected(PrayerName.ISHA, times[PrayerName.ISHA]),
                 city = location.cityAr,
                 country = location.countryAr,
                 // Coordinates (device fix or chosen city) live only in the backup-excluded

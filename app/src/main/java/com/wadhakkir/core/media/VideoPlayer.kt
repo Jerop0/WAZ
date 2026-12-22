@@ -34,7 +34,8 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePath: String? = null) {
+fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePath: String? = null,
+    aspectRatio: Float = 16f / 9f, autoPlay: Boolean = false) {
     // A verified app-private file (downloaded post video) or a bundled asset. Never a remote URL.
     val source = filePath?.let { android.net.Uri.fromFile(java.io.File(it)).toString() } ?: "asset:///$assetPath"
     val context = LocalContext.current
@@ -54,6 +55,7 @@ fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePa
                     loading = false
                 }
             })
+            playWhenReady = autoPlay
             prepare()
         }
     }
@@ -90,7 +92,7 @@ fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePa
             ) { Text(if (full) "تصغير" else "ملء الشاشة") }
         }
     }
-    Box(modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+    Box(modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
         if (!full) surface()
     }
     if (full) {

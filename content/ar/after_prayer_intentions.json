@@ -1,0 +1,411 @@
+[
+ {
+  "id": "ap_istighfar",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الاستغفار بعد السلام",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ باستغفارك بعد السلام جبر ما وقع في صلاتك من نقص.",
+  "notification_expanded": "انوِ باستغفارك بعد السلام جبر ما وقع في صلاتك من نقص.",
+  "full_post": "انوِ باستغفارك بعد السلام جبر ما وقع في صلاتك من نقص.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_ghaffar",
+   "name_ghafur"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_shukr",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الشكر",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ بأذكارك شكر الله أن أقامك بين يديه وأعانك على الفريضة.",
+  "notification_expanded": "انوِ بأذكارك شكر الله أن أقامك بين يديه وأعانك على الفريضة.",
+  "full_post": "انوِ بأذكارك شكر الله أن أقامك بين يديه وأعانك على الفريضة.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_shakur",
+   "name_asma_022"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_tathbit",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الثبات",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ أن يبقى أثر هذه الصلاة معك إلى الصلاة التي بعدها.",
+  "notification_expanded": "انوِ أن يبقى أثر هذه الصلاة معك إلى الصلاة التي بعدها.",
+  "full_post": "انوِ أن يبقى أثر هذه الصلاة معك إلى الصلاة التي بعدها.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_017",
+   "name_qayyum"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_qurb",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية القرب",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ بجلوسك في مصلاك القرب من الله، لا مجرد إتمام العدد.",
+  "notification_expanded": "انوِ بجلوسك في مصلاك القرب من الله، لا مجرد إتمام العدد.",
+  "full_post": "انوِ بجلوسك في مصلاك القرب من الله، لا مجرد إتمام العدد.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_053",
+   "name_wadud"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_ittiba",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الاتباع",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ بهذه الأذكار اتباع النبي ﷺ فيما كان يقوله دبر صلاته.",
+  "notification_expanded": "انوِ بهذه الأذكار اتباع النبي ﷺ فيما كان يقوله دبر صلاته.",
+  "full_post": "انوِ بهذه الأذكار اتباع النبي ﷺ فيما كان يقوله دبر صلاته.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_080"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_qabul",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية طلب القبول",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ أن تسأل الله قبول صلاتك؛ فالعمل لا ينفع إلا بقبوله.",
+  "notification_expanded": "انوِ أن تسأل الله قبول صلاتك؛ فالعمل لا ينفع إلا بقبوله.",
+  "full_post": "انوِ أن تسأل الله قبول صلاتك؛ فالعمل لا ينفع إلا بقبوله.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_sami",
+   "name_alim"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_khuluq",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية حسن الخلق",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ أن يظهر أثر صلاتك في لسانك ومعاملتك للناس اليوم.",
+  "notification_expanded": "انوِ أن يظهر أثر صلاتك في لسانك ومعاملتك للناس اليوم.",
+  "full_post": "انوِ أن يظهر أثر صلاتك في لسانك ومعاملتك للناس اليوم.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_rahim",
+   "name_asma_011"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_tawakkul",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية التوكل",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ أن تخرج من صلاتك إلى عملك متوكلًا على الله.",
+  "notification_expanded": "انوِ أن تخرج من صلاتك إلى عملك متوكلًا على الله.",
+  "full_post": "انوِ أن تخرج من صلاتك إلى عملك متوكلًا على الله.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_asma_079",
+   "name_razzaq"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_dua",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية الدعاء لغيرك",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ أن تذكر في دعائك والديك ومن له حق عليك.",
+  "notification_expanded": "انوِ أن تذكر في دعائك والديك ومن له حق عليك.",
+  "full_post": "انوِ أن تذكر في دعائك والديك ومن له حق عليك.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_mujib",
+   "name_asma_028"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ },
+ {
+  "id": "ap_intizar",
+  "language": "ar",
+  "category": "after_prayer_intentions",
+  "content_type": "suggested_intention",
+  "title": "نية انتظار الصلاة",
+  "notification_title": "نية ما بعد الصلاة",
+  "notification_short": "انوِ من الآن الصلاة القادمة ليبقى قلبك معلّقًا بها.",
+  "notification_expanded": "انوِ من الآن الصلاة القادمة ليبقى قلبك معلّقًا بها.",
+  "full_post": "انوِ من الآن الصلاة القادمة ليبقى قلبك معلّقًا بها.\n\nوقد أمر الله بذكره بعد قضاء الصلاة:\n\n﴿فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾﴾ [سورة النساء، الآية 103]\n\nوالنية محلها القلب؛ يكفي أن تستحضر المعنى.",
+  "practical_action": "استحضر هذه النية لحظة قبل أن تبدأ أذكار الصلاة.",
+  "related_intentions": [
+   "int_prayer_dhikr"
+  ],
+  "related_allah_names": [
+   "name_wadud",
+   "name_salam"
+  ],
+  "related_posts": [],
+  "related_prayer_stages": [],
+  "eligible_notification_events": [
+   "after_prayer"
+  ],
+  "prayers": [],
+  "sources": [
+   {
+    "type": "quran",
+    "ref": "4:103",
+    "citation": "سورة النساء، الآية 103",
+    "text": "فَإِذَا قَضَيْتُمُ ٱلصَّلَوٰةَ فَٱذْكُرُوا۟ ٱللَّهَ قِيَٰمًۭا وَقُعُودًۭا وَعَلَىٰ جُنُوبِكُمْ ۚ فَإِذَا ٱطْمَأْنَنتُمْ فَأَقِيمُوا۟ ٱلصَّلَوٰةَ ۚ إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَٰبًۭا مَّوْقُوتًۭا ﴿103﴾",
+    "edition": "Tanzil Uthmani (bundled quran_uthmani.json)",
+    "url": "https://quran.com/4/103",
+    "accessed": "2026-12-22"
+   }
+  ],
+  "authenticity": "كلام تحريري مبني على الأدلة المذكورة، وليس نصًا شرعيًا",
+  "review_status": "pending",
+  "reviewer": null,
+  "reviewed_at": null,
+  "enabled": false
+ }
+]

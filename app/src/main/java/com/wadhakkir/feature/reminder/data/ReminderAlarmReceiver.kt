@@ -139,25 +139,28 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             val linked = if (!postAlreadyToday && ids.isNotEmpty()) stream?.linked(now, ids, day) else null
             if (!posts && linked == null) {
                 val contexts = if (morning) setOf("morning", "work", "food", "daily") else setOf("daily", "work", "food")
+                val picked = runCatching {
+                    com.wadhakkir.feature.worship.data.WorshipLibraryStore.pick(appContext, "daily", null, day, "", "")
+                }.getOrNull()
                 delivered = presenter.present(
                     ReminderPayload(
-                        title = "جدّد نيّتك",
-                        body = catalog?.intention(contexts, day + local.hour)
+                        title = picked?.title ?: "جدّد نيّتك",
+                        body = picked?.body ?: catalog?.intention(contexts, day + local.hour)
                             ?: com.wadhakkir.feature.reminder.domain.ReminderSchedule.intention(scheduledMs, zone),
+                        fullBody = picked?.expanded.orEmpty(),
                         categoryLabel = "نية اليوم",
-                        route = "today",
-                        actionLabel = "افتح اليوم",
+                        route = picked?.route ?: "today",
+                        actionLabel = if (picked != null) "اقرأ" else "افتح اليوم",
                         channel = channel,
                     ),
                 )
             }
             // Preserve the one-post-per-day cap even when an editor links the morning slot.
-            val c = linked ?: if (posts && ids.isEmpty() && !postAlreadyToday) stream?.next(now)?.candidate else null
+            val c = linked ?: if (posts && !postAlreadyToday) stream?.next(now)?.candidate else null
             if (stream != null && c != null) {
                 delivered = presenter.present(
                     ReminderPayload(
                         title = c.title,
-                        remoteId = c.remoteId,
                         body = c.body,
                         categoryLabel = c.category.labelAr,
                         route = c.route,
@@ -170,6 +173,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         videoPending = c.videoPending,
                         videoMediaId = c.videoMediaId,
                         videoDownloading = c.videoDownloading,
+                        companionFor = com.wadhakkir.feature.content.data.LibraryPosts.subjectOf(c.topicId),
                     ),
                 )
                 // History is written only for what the user was actually shown.

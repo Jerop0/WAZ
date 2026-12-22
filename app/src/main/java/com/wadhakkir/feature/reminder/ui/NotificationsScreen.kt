@@ -2,7 +2,6 @@ package com.wadhakkir.feature.reminder.ui
 
 import android.Manifest
 import android.app.Application
-import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,16 +51,11 @@ import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
-import com.wadhakkir.core.notifications.DeliveryLogEntry
-import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.notifications.OverlayAccess
 import com.wadhakkir.core.notifications.PresentationMode
-import com.wadhakkir.core.notifications.ReminderDeliveryLog
-import com.wadhakkir.core.notifications.ReminderDiagnostics
-import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.notifications.SetupStatus
 import com.wadhakkir.core.notifications.SetupStatusReader
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
@@ -132,8 +126,6 @@ data class NotificationsUiState(
     val syncRevision: Long = 0,
     val lastSyncSuccessMs: Long = 0,
     val lastSyncError: String? = null,
-    /** The latest alarms that reached the app, newest first (local diagnostics only). */
-    val recentDeliveries: List<DeliveryLogEntry> = emptyList(),
     val errorMessage: String? = null,
 ) {
     val status: NotificationStatus
@@ -201,7 +193,6 @@ class NotificationsViewModel(
         val syncRevision: Long = 0,
         val lastSuccessMs: Long = 0,
         val lastError: String? = null,
-        val deliveries: List<DeliveryLogEntry> = emptyList(),
     )
 
     private val extras = MutableStateFlow(Extras())
@@ -219,9 +210,8 @@ class NotificationsViewModel(
         viewModelScope.launch(Dispatchers.IO + failureHandler) {
             val distribution = generalStream.distribution()
             val state = contentRepository.syncState()
-            val deliveries = ReminderDeliveryLog.get(getApplication<Application>()).entries().takeLast(5).asReversed()
             extras.update {
-                Extras(distribution, state.revision, state.lastSuccessAtMs, state.lastError, deliveries)
+                Extras(distribution, state.revision, state.lastSuccessAtMs, state.lastError)
             }
         }
     }
@@ -268,7 +258,6 @@ class NotificationsViewModel(
             syncRevision = x.syncRevision,
             lastSyncSuccessMs = x.lastSuccessMs,
             lastSyncError = x.lastError,
-            recentDeliveries = x.deliveries,
         )
     }.combine(systemStatus) { base, sys ->
         base.copy(
@@ -404,23 +393,6 @@ class NotificationsViewModel(
         BackgroundRestrictions.openAppDetailsSettings(getApplication<Application>())
     }
 
-    /** The text the user may share after a device test. Built on demand, never stored or sent. */
-    suspend fun deliveryReport(): String = withContext(Dispatchers.IO) {
-        val app = getApplication<Application>()
-        val now = System.currentTimeMillis()
-        val next = mapOf(
-            "general" to reminderRepository.nextReminderTime(now),
-            "prayer" to prayerScheduler.nextReminderMs(now),
-            "adhkar" to adhkarScheduler.nextReminderMs(now),
-            "adhan" to adhanScheduler?.nextDue(now)?.atMs,
-        )
-        ReminderDiagnostics.report(
-            facts = ReminderDiagnostics.facts(app, channelIds, next),
-            entries = ReminderDeliveryLog.get(app).entries(),
-            zone = java.time.ZoneId.systemDefault(),
-        )
-    }
-
     private companion object {
         const val TAG = "WaNotificationsUi"
     }
@@ -518,7 +490,7 @@ fun NotificationsScreen(
                     Spacer(Modifier.height(WaTheme.spacing.sm))
                     SwitchRow(
                         title = "تذكيرات الصلاة",
-                        subtitle = if (state.prayerConfigured) "نيّة قبل الصلاة وأذكار بعدها، وورد بعد الفجر." else "اختر المدينة أو حدّد موقعك لتفعيل المواقيت.",
+                        subtitle = if (state.prayerConfigured) "النية والتهيؤ واسم من أسماء الله وآية قبل الصلاة، والأذكار وفوائدها بعدها." else "اختر المدينة أو حدّد موقعك لتفعيل المواقيت.",
                         checked = state.prayerEnabled,
                         enabled = state.masterEnabled,
                         onCheckedChange = viewModel::setPrayer,
@@ -541,9 +513,6 @@ fun NotificationsScreen(
             item(key = "updates") { UpdatesCard(state, viewModel) }
 
             item(key = "background") { BackgroundReliabilityCard(state, viewModel) }
-
-            item(key = "delivery_log") { DeliveryLogCard(state.recentDeliveries, viewModel) }
-
 
         }
     }
@@ -650,14 +619,14 @@ private fun StreamCard(state: NotificationsUiState, viewModel: NotificationsView
         Spacer(Modifier.height(WaTheme.spacing.xs))
         SwitchRow(
             title = "النوايا ومنشور المساء",
-            subtitle = "تذكّر نية العمل والطعام في بداية يومك.",
+            subtitle = "نية مع اسم من أسماء الله وآية وفائدة من فوائد الذكر.",
             checked = state.generalEnabled,
             enabled = state.masterEnabled,
             onCheckedChange = viewModel::setGeneral,
         )
         val on = state.masterEnabled && state.generalEnabled
         ThinDivider()
-        SwitchRow("المنشورات", "منشور واحد في موعد المساء.", state.rotation.posts && state.contentEnabled, on) {
+        SwitchRow("المنشورات", "منشور واحد في موعد المساء، ولا يتكرر في الأسبوع نفسه.", state.rotation.posts && state.contentEnabled, on) {
             viewModel.setContent(it)
             viewModel.setCategory(RotationCategory.POST, it)
         }
@@ -861,69 +830,6 @@ private fun BackgroundReliabilityCard(state: NotificationsUiState, viewModel: No
     }
 }
 
-/** What really happened to the latest alarms, with an export only the user can start. */
-@Composable
-private fun DeliveryLogCard(entries: List<DeliveryLogEntry>, viewModel: NotificationsViewModel) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    WaCard {
-        SectionHeader("سجل وصول التذكيرات")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        Text(
-            "يُحفظ على جهازك فقط: نوع التذكير وموعده ووقت وصوله ونتيجته، دون نصّه. لا يُرسل إلا إذا شاركته أنت، وقد تدل أوقات الصلاة فيه على منطقتك.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        if (entries.isEmpty()) {
-            Text("لم يصل أي تذكير بعد.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
-        }
-        entries.forEach { e ->
-            Text(
-                "${familyLabel(e.family)} • ${slotTime(e.scheduledMs)} • ${outcomeLabel(e)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = WaTheme.colors.textPrimary,
-            )
-        }
-        TextButton(
-            onClick = {
-                scope.launch {
-                    val send = Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, viewModel.deliveryReport())
-                    context.startActivity(Intent.createChooser(send, null))
-                }
-            },
-        ) { Text("مشاركة تقرير الوصول") }
-    }
-}
-
-private fun slotTime(ms: Long): String {
-    val local = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
-    return TaskSchedule.formatTime(local.hour * 60 + local.minute, use24h = false)
-}
-
-private fun familyLabel(family: ReminderFamily): String = when (family) {
-    ReminderFamily.GENERAL -> "النوايا والمنشورات"
-    ReminderFamily.PRAYER -> "الصلاة"
-    ReminderFamily.ADHKAR -> "الأذكار"
-    ReminderFamily.ADHAN -> "الأذان"
-    ReminderFamily.FASTING -> "الصيام"
-    ReminderFamily.WORSHIP -> "تذكيرات العبادات"
-}
-
-private fun outcomeLabel(e: DeliveryLogEntry): String = when (e.outcome) {
-    DeliveryOutcome.POSTED -> {
-        val late = (e.latenessMs / 60_000L).toInt()
-        if (late <= 0) "وصل في موعده" else "وصل متأخرًا ${arabicNumber(late)} د"
-    }
-    DeliveryOutcome.BLOCKED -> "منعه إعداد الإشعارات"
-    DeliveryOutcome.NOTHING_TO_SHOW -> "لا يوجد محتوى جديد"
-    DeliveryOutcome.SKIPPED_LATE -> "تُخطّي لتأخره"
-    DeliveryOutcome.SKIPPED_QUIET -> "تُخطّي لساعات الهدوء"
-    DeliveryOutcome.SKIPPED_DUPLICATE -> "تُخطّي لأنه مكرر"
-}
-
 @Composable
 private fun StatusCard(
     state: NotificationsUiState,
@@ -1029,15 +935,4 @@ private fun ThinDivider() {
         color = WaTheme.colors.border,
         modifier = Modifier.padding(vertical = WaTheme.spacing.xs),
     )
-}
-
-@Composable
-private fun HonestNoteCard() {
-    WaCard {
-        Text(
-            "التذكيرات تعمل على جهازك دون إنترنت، وقد يؤخّر هاتفك بعضها قليلًا لتوفير البطارية.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-    }
 }

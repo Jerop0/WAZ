@@ -51,21 +51,13 @@ class ManifestPolicyTest {
         assertEquals(setOf(".MainActivity"), exported.map { it.a("name") }.toSet())
     }
 
-    /** Protected Day is unreachable, so the Play build must not ask for Usage Access or Accessibility. */
+    /** Protected Day is not part of the app: no build asks for Usage Access or Accessibility. */
     @Test
-    fun protectedDayIsDeclaredForDebugBuildsOnly() {
+    fun protectedDayIsNeverDeclared() {
         val main = manifest.all("uses-permission").map { it.a("name") } + listOf("activity", "service", "receiver").flatMap { manifest.all(it) }.map { it.a("name") }
         assertFalse(main.any { "protectedday" in it || it.endsWith("PACKAGE_USAGE_STATS") })
         assertTrue(manifest.all("queries").isEmpty())
-        val debug = xml("src/debug/AndroidManifest.xml")
-        val components = listOf("activity", "service", "receiver").flatMap { debug.all(it) }
-        assertEquals(
-            setOf("BlockingActivity", "RestrictionService", "ProtectedDayAccessibilityService", "ProtectedDaySystemReceiver", "UnlockReminderReceiver"),
-            components.map { it.a("name").substringAfterLast('.') }.toSet(),
-        )
-        val accessibility = components.single { it.a("name").endsWith("AccessibilityService") }
-        assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", accessibility.a("permission"))
-        assertTrue(components.filter { it.a("name").endsWith("Receiver") || it.a("name").endsWith("Activity") }.all { it.a("exported") == "false" })
+        assertFalse(listOf("src/debug/AndroidManifest.xml", "app/src/debug/AndroidManifest.xml").any { File(it).exists() })
     }
 
     @Test

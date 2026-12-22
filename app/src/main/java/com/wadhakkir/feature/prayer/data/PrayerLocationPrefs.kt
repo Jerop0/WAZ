@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,7 +30,19 @@ data class PrayerLocation(
     val remindersEnabled: Boolean = false,
     val advanceMinutes: Int = 10,
     val fromDevice: Boolean = false,
+    /** Minutes the user adds to (or takes from) one prayer's calculated time, e.g. to match their mosque. */
+    val corrections: Map<PrayerName, Int> = emptyMap(),
+    /** Prayers whose reminder before the time is off; everything not listed is on. */
+    val beforeOff: Set<PrayerName> = emptySet(),
+    /** Prayers whose reminder after the prayer is off. */
+    val afterOff: Set<PrayerName> = emptySet(),
+    /** How long after the prayer time the after-prayer reminder comes. */
+    val afterMinutes: Int = 20,
 ) {
+    /** The calculated [minute] of [prayer] with the user's correction, kept inside the same day. */
+    fun corrected(prayer: PrayerName, minute: Int?): Int? =
+        minute?.let { (it + (corrections[prayer] ?: 0)).coerceIn(0, 24 * 60 - 1) }
+
     val isConfigured: Boolean get() = lat != null && lon != null
     val asrMethod: PrayerTimes.AsrMethod
         get() = if (asrHanafi) PrayerTimes.AsrMethod.HANAFI else PrayerTimes.AsrMethod.STANDARD
@@ -51,7 +65,13 @@ class PrayerLocationPrefs(context: Context) {
         val REMINDERS = booleanPreferencesKey("reminders_enabled")
         val ADVANCE = intPreferencesKey("advance_minutes")
         val FROM_DEVICE = booleanPreferencesKey("device_fix")
+        val BEFORE_OFF = stringSetPreferencesKey("before_off")
+        val AFTER_OFF = stringSetPreferencesKey("after_off")
+        val AFTER_MINUTES = intPreferencesKey("after_minutes")
+        fun correction(prayer: PrayerName) = intPreferencesKey("correction_${prayer.name}")
     }
+
+    private fun names(saved: Set<String>?): Set<PrayerName> = PrayerName.entries.filter { it.name in saved.orEmpty() }.toSet()
 
     val location: Flow<PrayerLocation> = store.data.map { p ->
         PrayerLocation(
@@ -65,6 +85,10 @@ class PrayerLocationPrefs(context: Context) {
             // The 0..45 slider became 5/10/15/30 options: a saved value maps to the nearest one.
             advanceMinutes = com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(p[Keys.ADVANCE] ?: 10),
             fromDevice = p[Keys.FROM_DEVICE] ?: false,
+            corrections = PrayerName.entries.mapNotNull { n -> p[Keys.correction(n)]?.takeIf { it != 0 }?.let { n to it } }.toMap(),
+            beforeOff = names(p[Keys.BEFORE_OFF]),
+            afterOff = names(p[Keys.AFTER_OFF]),
+            afterMinutes = p[Keys.AFTER_MINUTES] ?: 20,
         )
     }
 
@@ -82,4 +106,19 @@ class PrayerLocationPrefs(context: Context) {
     suspend fun setAsrHanafi(hanafi: Boolean) { store.edit { it[Keys.ASR_HANAFI] = hanafi } }
     suspend fun setRemindersEnabled(enabled: Boolean) { store.edit { it[Keys.REMINDERS] = enabled } }
     suspend fun setAdvanceMinutes(minutes: Int) { store.edit { it[Keys.ADVANCE] = minutes.coerceIn(0, 60) } }
+    suspend fun setAfterMinutes(minutes: Int) { store.edit { it[Keys.AFTER_MINUTES] = minutes.coerceIn(5, 60) } }
+    suspend fun setCorrection(prayer: PrayerName, minutes: Int) {
+        store.edit { it[Keys.correction(prayer)] = minutes.coerceIn(-MAX_CORRECTION, MAX_CORRECTION) }
+    }
+    suspend fun setBefore(prayer: PrayerName, on: Boolean) = toggle(Keys.BEFORE_OFF, prayer, on)
+    suspend fun setAfter(prayer: PrayerName, on: Boolean) = toggle(Keys.AFTER_OFF, prayer, on)
+
+    private suspend fun toggle(key: Preferences.Key<Set<String>>, prayer: PrayerName, on: Boolean) {
+        store.edit { p -> p[key] = if (on) p[key].orEmpty() - prayer.name else p[key].orEmpty() + prayer.name }
+    }
+
+    companion object {
+        const val MAX_CORRECTION = 30
+        val AFTER_OPTIONS = listOf(10, 15, 20, 30)
+    }
 }

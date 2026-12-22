@@ -3,6 +3,7 @@ package com.wadhakkir.feature.worship.data
 import android.content.Context
 import android.util.AtomicFile
 import com.wadhakkir.feature.content.sync.HttpContentApi
+import com.wadhakkir.feature.worship.domain.PostSubject
 import com.wadhakkir.feature.worship.domain.RenderedWorship
 import com.wadhakkir.feature.worship.domain.UseRecord
 import com.wadhakkir.feature.worship.domain.WorshipLibrary
@@ -18,53 +19,38 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The Phase 1 worship library on the device.
- *
- * [approved] is the reviewed catalog from /api/v1/catalog/worship, cached atomically for offline use.
- * [preview] exists only in debug builds (assets/worship_preview/import_package.json, copied at build time)
- * and is used only while the tester switches preview on: it holds pending, unreviewed content and is never
- * part of a release APK. With neither, every caller keeps its previous behaviour.
+ * The worship library on the device: the one bundled in the app (assets/worship/library.json, approved by
+ * the app owner), with the catalog published from the dashboard on top. The published catalog comes from
+ * /api/v1/catalog/worship and is cached atomically, so everything works offline.
  */
 object WorshipLibraryStore {
-    private const val PREVIEW_ASSET = "worship_preview/import_package.json"
-    private val approvedState = MutableStateFlow<WorshipLibrary?>(null)
-    private val previewState = MutableStateFlow<WorshipLibrary?>(null)
-    private val previewOn = MutableStateFlow(false)
-    val approved = approvedState.asStateFlow()
-    val previewEnabled = previewOn.asStateFlow()
+    private const val BUNDLED_ASSET = "worship/library.json"
+    private val state = MutableStateFlow<WorshipLibrary?>(null)
+    /** Null only until [restore] has read the bundled library. */
+    val library = state.asStateFlow()
     private val lock = Mutex()
+    private val historyLock = Any()
+    @Volatile private var bundled: WorshipLibrary? = null
     private var etag: String? = null
 
     private fun cache(context: Context) = AtomicFile(File(context.noBackupFilesDir, "worship-library.json"))
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("worship_library", Context.MODE_PRIVATE)
 
-    fun hasPreview(context: Context): Boolean =
-        runCatching { context.assets.open(PREVIEW_ASSET).close(); true }.getOrDefault(false)
-
-    /** The library the app should use now: preview (debug, switched on) or the reviewed catalog. */
-    fun current(context: Context): WorshipLibrary? {
-        if (previewOn.value && hasPreview(context)) {
-            val preview = previewState.value ?: runCatching {
-                WorshipLibrary.parse(context.assets.open(PREVIEW_ASSET).use { it.readBytes().toString(Charsets.UTF_8) })
-            }.getOrNull()?.also { previewState.value = it }
-            if (preview != null) return preview
-        }
-        return approvedState.value?.takeIf { it.items.isNotEmpty() && it.combos.isNotEmpty() }
+    private fun bundled(context: Context): WorshipLibrary = bundled ?: synchronized(this) {
+        bundled ?: WorshipLibrary.parse(
+            context.assets.open(BUNDLED_ASSET).use { it.readBytes().toString(Charsets.UTF_8) },
+        ).also { bundled = it }
     }
 
-    fun setPreview(context: Context, on: Boolean) {
-        val allowed = on && hasPreview(context)
-        prefs(context).edit().putBoolean("preview", allowed).apply()
-        previewOn.value = allowed
-    }
+    /** The library to use now. Reads the bundled one if a receiver runs before [restore]; call off the main thread. */
+    fun current(context: Context): WorshipLibrary = state.value ?: bundled(context).mergedWith(
+        runCatching { WorshipLibrary.parse(cache(context).readFully().toString(Charsets.UTF_8)) }.getOrNull(),
+    ).also { state.value = it }
 
     suspend fun restore(context: Context) = withContext(Dispatchers.IO) {
         lock.withLock {
-            previewOn.value = prefs(context).getBoolean("preview", false) && hasPreview(context)
-            if (approvedState.value == null) {
-                approvedState.value = runCatching { WorshipLibrary.parse(cache(context).readFully().toString(Charsets.UTF_8)) }
-                    .getOrNull()?.takeIf { !it.preview }
-            }
+            current(context)
+            Unit
         }
     }
 
@@ -73,7 +59,6 @@ object WorshipLibraryStore {
             try {
                 val (json, tag) = HttpContentApi().worshipLibrary(etag) ?: return@withLock
                 val decoded = WorshipLibrary.parse(json)
-                require(!decoded.preview) { "the public endpoint must serve the reviewed catalog" }
                 val file = cache(context)
                 val out = file.startWrite()
                 try {
@@ -83,7 +68,7 @@ object WorshipLibraryStore {
                     file.failWrite(out)
                     throw error
                 }
-                approvedState.value = decoded
+                state.value = bundled(context).mergedWith(decoded)
                 etag = tag
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
@@ -108,14 +93,31 @@ object WorshipLibraryStore {
         prefs(context).edit().putString("history", arr.toString()).apply()
     }
 
-    /** Picks, records and returns a notification for [occasion], or null to keep the old behaviour. */
-    fun pick(context: Context, occasion: String, prayer: String?, epochDay: Long, prayerLabel: String, minutesPhrase: String): RenderedWorship? {
-        val library = current(context) ?: return null
-        val shown = WorshipSelector.select(
-            library, occasion, prayer, epochDay, history(context), prayerLabel, minutesPhrase,
-            allowPreview = library.preview,
-        ) ?: return null
+    /**
+     * Picks, records and returns the text for [occasion]. The name of Allah shown before a prayer is kept
+     * when its time begins, so one name goes with the user into that prayer.
+     */
+    fun pick(context: Context, occasion: String, prayer: String?, epochDay: Long, prayerLabel: String, minutesPhrase: String): RenderedWorship? =
+        synchronized(historyLock) {
+            val library = current(context)
+            val session = "$epochDay:$prayer:"
+            val prefer = prefs(context).getString("prayer_name", null)
+                ?.takeIf { occasion == "prayer_at" && it.startsWith(session) }?.removePrefix(session)
+            val shown = WorshipSelector.select(library, occasion, prayer, epochDay, history(context), prayerLabel, minutesPhrase, prefer)
+            if (shown != null) {
+                remember(context, shown, epochDay)
+                if (occasion == "prayer_before") {
+                    val name = shown.opens.firstOrNull { library.items[it]?.isName == true }
+                    prefs(context).edit().putString("prayer_name", name?.let { session + it }).apply()
+                }
+            }
+            shown
+        }
+
+    /** The intention, name of Allah and ayah shown under a post, recorded like any other use. */
+    fun companion(context: Context, epochDay: Long, subject: PostSubject): String? = synchronized(historyLock) {
+        val shown = WorshipSelector.companion(current(context), epochDay, history(context), subject) ?: return@synchronized null
         remember(context, shown, epochDay)
-        return shown
+        shown.expanded
     }
 }

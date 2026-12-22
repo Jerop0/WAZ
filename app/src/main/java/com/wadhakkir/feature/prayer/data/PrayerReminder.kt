@@ -22,8 +22,9 @@ import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerContextContent
-import com.wadhakkir.feature.prayer.domain.PrayerContextLine
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
+import com.wadhakkir.feature.worship.domain.WorshipTimes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,8 +35,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Simple pre-prayer (advance) reminder. A quiet local notification [advanceMinutes] before
- * each prayer, using the same AlarmManager approach as the editorial reminders (exact when
+ * The reminders around each prayer: [PrayerLocation.advanceMinutes] before it and
+ * [PrayerLocation.afterMinutes] after it, using the same AlarmManager approach as the editorial reminders (exact when
  * permitted, inexact fallback otherwise). The Adhan at the prayer time is a separate family: see [AdhanScheduler]. Honest about
  * Doze/OEM delays. Reschedules on reboot / time / time-zone change.
  */
@@ -47,88 +48,30 @@ class PrayerNotifier(context: Context) {
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "تنبيهات الصلاة", NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = "تذكير قبل دخول وقت كل صلاة" },
+                .apply { description = "النية والتهيؤ قبل الصلاة، والأذكار وفوائدها بعدها" },
         )
     }
 
-    fun show(prayer: PrayerName, minutesBefore: Int, after: Boolean = false, fasting: String? = null): Boolean {
+    /** The reminder before ([minutesBefore] > 0) or after a prayer; the tap opens every item its text used. */
+    fun show(prayer: PrayerName, minutesBefore: Int, after: Boolean = false): Boolean {
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
             !NotificationAccess.isChannelEnabled(appContext, CHANNEL)
         ) return false
+        val occasion = when { after -> "prayer_after"; minutesBefore == 0 -> "prayer_at"; else -> "prayer_before" }
+        val message = PrayerMessage.of(appContext, prayer, occasion, minutesBefore)
         val deliveryId = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
-        val open = PendingIntent.getActivity(
-            appContext, deliveryId,
-            Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, if (after) "adhkar/hisn_25" else "prayer_tracker")
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val day = WaDates.todayEpochDay()
-        // Phase 1 worship library: a reviewed combination (or the debug preview) replaces the texts below;
-        // without one, nothing changes. Sources and grades never appear in the notification.
-        val worship = runCatching {
-            com.wadhakkir.feature.worship.data.WorshipLibraryStore.pick(
-                appContext,
-                occasion = when { after -> "prayer_after"; minutesBefore == 0 -> "prayer_at"; else -> "prayer_before" },
-                prayer = prayer.name.lowercase(), epochDay = day, prayerLabel = prayer.labelAr,
-                minutesPhrase = com.wadhakkir.feature.worship.domain.WorshipTimes.minutesPhraseAr(minutesBefore, WaDates::formatNumber),
-            )
-        }.getOrNull()
-        if (worship != null) return showWorship(prayer, after, fasting, worship, deliveryId)
-        val lead = when {
-            after -> PrayerContextContent.after(prayer, day)
-            minutesBefore == 0 -> "حان وقت ${prayer.labelAr}."
-            else -> PrayerContextContent.lead(prayer, WaDates.formatNumber(minutesBefore.toLong()))
-        }
-        val lines = runCatching {
-            PrayerLearningRepository(appContext).lessons().flatMap { lesson ->
-                lesson.items.filter { it.isNotBlank() }.map { PrayerContextLine(lesson.title, it, lesson.school, lesson.source) }
-            }
-        }.getOrDefault(emptyList())
-        val line = PrayerContextContent.lineFor(
-            lines, prayer, WaDates.epochDayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault()),
-        )
-        val big = buildString {
-            append(lead)
-            val contexts = when {
-                !after -> setOf("prayer", "wudu", "mosque")
-                prayer == PrayerName.FAJR -> setOf("after", "quran")
-                else -> setOf("after")
-            }
-            val intention = com.wadhakkir.feature.worship.data.WorshipCatalog.state.value?.intention(contexts, day * 5 + prayer.ordinal)
-            if (after && intention != null) append("\n\n").append(intention)
-            if (!after) {
-                append("\n\n").append(intention ?: PrayerContextContent.intention(prayer, day))
-                if (line != null) append("\n\n").append(PrayerContextContent.lessonText(line))
-            }
-            if (fasting != null) append("\n\nغدًا $fasting بحسب التقويم. إن نويت الصيام فاحفظ لسانك وجوارحك. راجع تقويم بلدك.")
-        }
         val n = NotificationCompat.Builder(appContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(when {
-                after -> if (prayer == PrayerName.FAJR) "أذكار الفجر وورد القرآن" else "أذكار بعد ${prayer.labelAr}"
-                minutesBefore == 0 -> "صلاة ${prayer.labelAr}"
-                else -> PrayerContextContent.title(prayer)
-            })
-            .setContentText(lead)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(
-                com.wadhakkir.core.notifications.DivineNames.append(big, if (after) "بعد الصلاة" else PrayerContextContent.intention(prayer, day),
-                    day * 5 + prayer.ordinal + if (after) 3 else 0),
-            ))
+            .setContentTitle(message.title)
+            .setContentText(message.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message.expanded))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
-            .setContentIntent(open)
+            .setContentIntent(open(deliveryId, message.route))
             .apply {
+                if (after) addAction(R.drawable.ic_notification, "أذكار الصلاة", open(deliveryId, "adhkar/hisn_25", "com.wadhakkir.READ_ADHKAR"))
                 if (after && prayer == PrayerName.FAJR) {
-                    val read = Intent(appContext, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        action = "com.wadhakkir.READ_QURAN"
-                        putExtra(MainActivity.EXTRA_OPEN_ROUTE, "quran_surahs")
-                    }
-                    addAction(R.drawable.ic_notification, "ورد القرآن", PendingIntent.getActivity(
-                        appContext, deliveryId, read, PendingIntent.FLAG_IMMUTABLE,
-                    ))
+                    addAction(R.drawable.ic_notification, "ورد القرآن", open(deliveryId, "quran_surahs", "com.wadhakkir.READ_QURAN"))
                 }
             }
             .build()
@@ -140,54 +83,60 @@ class PrayerNotifier(context: Context) {
         }
     }
 
-    /** Same channel, id scheme and Quran action as before; the tap opens every item the text used. */
-    private fun showWorship(
-        prayer: PrayerName, after: Boolean, fasting: String?,
-        w: com.wadhakkir.feature.worship.domain.RenderedWorship, deliveryId: Int,
-    ): Boolean {
-        val route = if (w.opens.size == 1) "worship/item/${w.opens.single()}" else "worship/bundle/${w.opens.joinToString(",")}"
-        val open = PendingIntent.getActivity(
-            appContext, deliveryId,
-            Intent(appContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, route)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val big = buildString {
-            append(w.expanded)
-            if (fasting != null) append("\n\nغدًا $fasting بحسب التقويم. إن نويت الصيام فاحفظ لسانك وجوارحك. راجع تقويم بلدك.")
-        }
-        val n = NotificationCompat.Builder(appContext, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(w.title)
-            .setContentText(w.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(big))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(open)
-            .apply {
-                if (after && prayer == PrayerName.FAJR) {
-                    val read = Intent(appContext, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        action = "com.wadhakkir.READ_QURAN"
-                        putExtra(MainActivity.EXTRA_OPEN_ROUTE, "quran_surahs")
-                    }
-                    addAction(R.drawable.ic_notification, "ورد القرآن", PendingIntent.getActivity(appContext, deliveryId, read, PendingIntent.FLAG_IMMUTABLE))
-                }
-            }
-            .build()
-        return try {
-            NotificationManagerCompat.from(appContext).notify(deliveryId, n)
-            true
-        } catch (_: SecurityException) {
-            false
-        }
-    }
+    private fun open(id: Int, route: String, intentAction: String? = null): PendingIntent = PendingIntent.getActivity(
+        appContext, id,
+        Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            action = intentAction // a different action keeps each button's own route
+            putExtra(MainActivity.EXTRA_OPEN_ROUTE, route)
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     companion object {
         const val CHANNEL = "prayer_reminder"
         const val NOTIFICATION_ID = 2001
+    }
+}
+
+/** The full text around one prayer: intention, preparation, a name of Allah with its ayah, dhikr and its benefit. */
+data class PrayerMessage(val title: String, val body: String, val expanded: String, val route: String) {
+    fun putInto(intent: Intent) {
+        intent.putExtra("title", title).putExtra("body", body).putExtra("expanded", expanded).putExtra("route", route)
+    }
+
+    companion object {
+        fun from(intent: Intent): PrayerMessage? {
+            return PrayerMessage(
+                title = intent.getStringExtra("title") ?: return null,
+                body = intent.getStringExtra("body") ?: return null,
+                expanded = intent.getStringExtra("expanded") ?: return null,
+                route = intent.getStringExtra("route") ?: return null,
+            )
+        }
+
+        fun of(context: Context, prayer: PrayerName, occasion: String, minutesBefore: Int): PrayerMessage {
+            val day = WaDates.todayEpochDay()
+            val picked = runCatching {
+                WorshipLibraryStore.pick(
+                    context, occasion, prayer.name.lowercase(), day, prayer.labelAr,
+                    WorshipTimes.minutesPhraseAr(minutesBefore, WaDates::formatNumber),
+                )
+            }.getOrNull()
+            if (picked != null) return PrayerMessage(picked.title, picked.body, picked.expanded, picked.route)
+            // Only when the library cannot be read at all: the alert itself must never be lost.
+            val body = when (occasion) {
+                "prayer_after" -> PrayerContextContent.after(prayer, day)
+                "prayer_at" -> "حان وقت صلاة ${prayer.labelAr}."
+                else -> PrayerContextContent.lead(prayer, WaDates.formatNumber(minutesBefore.toLong()))
+            }
+            val title = when (occasion) {
+                "prayer_after" -> "أذكار بعد ${prayer.labelAr}"
+                "prayer_at" -> "حان وقت صلاة ${prayer.labelAr}"
+                else -> PrayerContextContent.title(prayer)
+            }
+            return PrayerMessage(title, body, body + "\n" + PrayerContextContent.intention(prayer, day), "prayer_tracker")
+        }
     }
 }
 
@@ -236,11 +185,11 @@ class PrayerReminderScheduler(
                 val minute = row.minuteOf(name) ?: continue
                 val start = LocalDate.ofEpochDay(day).atTime(minute / 60, minute % 60).atZone(zone)
                 val remindAt = start.minusMinutes(loc.advanceMinutes.toLong()).toInstant().toEpochMilli()
-                val followUp = start.plusMinutes(20).toInstant().toEpochMilli()
+                val followUp = start.plusMinutes(loc.afterMinutes.toLong()).toInstant().toEpochMilli()
                 val merged = com.wadhakkir.feature.prayer.domain.AdhanPolicy
                     .mergesAdvanceReminder(loc.remindersEnabled, loc.advanceMinutes, adhan, name)
-                if (remindAt > nowMs + 1000L && !merged) candidates += PrayerDue(name, remindAt)
-                if (followUp > nowMs + 1000L) candidates += PrayerDue(name, followUp, true)
+                if (remindAt > nowMs + 1000L && !merged && name !in loc.beforeOff) candidates += PrayerDue(name, remindAt)
+                if (followUp > nowMs + 1000L && name !in loc.afterOff) candidates += PrayerDue(name, followUp, true)
             }
             if (candidates.isNotEmpty()) break
         }
@@ -315,16 +264,13 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                     val after = intent.getBooleanExtra("after", false)
                                     val now = System.currentTimeMillis()
                                     val late = (now - intent.getLongExtra("due", now)).coerceAtLeast(0)
-                                    // Voluntary fasting has its own reminders (feature/fasting): the Isha follow-up no
-                                    // longer adds a fasting line, so the same day is never announced twice.
-                                    val fasting: String? = null
                                     val remaining = (loc.advanceMinutes - (late / 60_000L).toInt()).coerceAtLeast(0)
                                     val slot = if (after) "${explicitPrayer.name}:after" else explicitPrayer.name
                                     val log = ReminderDeliveryLog.get(app)
                                     val outcome = when {
                                         late >= (if (after) 60L else loc.advanceMinutes + 15L) * 60_000L -> DeliveryOutcome.SKIPPED_LATE
                                         DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.PRAYER, slot, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
-                                        PrayerNotifier(app).show(explicitPrayer, remaining, after, fasting) -> DeliveryOutcome.POSTED
+                                        PrayerNotifier(app).show(explicitPrayer, remaining, after) -> DeliveryOutcome.POSTED
                                         else -> DeliveryOutcome.BLOCKED
                                     }
                                     log.record(

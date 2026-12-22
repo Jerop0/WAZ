@@ -163,7 +163,7 @@ class AdhanTest {
         rule.onNodeWithTag("adhan_FAJR").performScrollTo().performClick()
         rule.runOnIdle { assertFalse(PrayerName.FAJR in settings.prayers) }
         rule.onNodeWithText("أذان كامل").performScrollTo().assertIsNotEnabled()
-        rule.onNodeWithText("لا يتوفر تسجيل أذان مرخّص في هذا الإصدار بعد.").assertExists()
+        rule.onNodeWithText("لا يتوفر تسجيل أذان في هذا الإصدار.").assertExists()
         rule.onNodeWithText("إشعار صامت").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(AdhanSound.SILENT, settings.sound) }
     }

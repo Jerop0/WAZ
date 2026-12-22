@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>
+@font-face{font-family:P;font-weight:400;src:url(../../app/src/main/res/font/ibm_plex_sans_arabic_regular.ttf)}
+@font-face{font-family:P;font-weight:600;src:url(../../app/src/main/res/font/ibm_plex_sans_arabic_semibold.ttf)}
+@font-face{font-family:P;font-weight:700;src:url(../../app/src/main/res/font/ibm_plex_sans_arabic_bold.ttf)}
+@font-face{font-family:Q;src:url(../../app/src/main/res/font/amiri_quran_regular.ttf)}
+*{box-sizing:border-box;margin:0}body{width:864px;height:1080px;overflow:hidden;background:#EAF1F7;font-family:P;color:#14263D;position:relative}
+.scene{position:absolute;inset:0;padding:56px 64px 48px;opacity:0;display:flex;flex-direction:column}
+.cap{font-weight:700;font-size:50px;line-height:1.35;color:#1B476E}.sub{font-size:31px;line-height:1.55;color:#657386;margin-top:8px}
+.card{background:#fff;border:2px solid #E1E7EF;border-radius:28px;padding:26px 30px;margin-top:22px}
+.row{display:flex;align-items:center;justify-content:space-between;font-size:33px;padding:15px 0;border-top:2px solid #E1E7EF}.row:first-child{border:0}
+.sw{width:78px;height:44px;border-radius:22px;background:#C9D3DF;position:relative;flex:none}.sw i{position:absolute;top:6px;width:32px;height:32px;border-radius:50%;background:#fff;right:7px}
+.chip{display:inline-block;border:2px solid #C9D3DF;border-radius:16px;padding:8px 28px;font-size:31px;margin-left:14px}.on{background:#D9F2EC;border-color:#19A98F;color:#12806D;font-weight:600}
+.btn{background:#245B91;color:#fff;border-radius:20px;text-align:center;font-weight:600;font-size:34px;padding:18px;margin-top:20px}
+.n{font-size:28.5px;line-height:1.62;padding:7px 0}.n b{color:#12806D;font-weight:600}.q{font-family:Q;font-size:33px;line-height:1.9}
+.head{display:flex;gap:16px;align-items:center;color:#657386;font-size:26px}.head img{width:46px;height:46px;border-radius:12px}
+.bar{position:absolute;bottom:0;right:0;height:10px;background:#19A98F}
+</style><body>
+<div class="scene" style="align-items:center;justify-content:center;text-align:center"><img src="../../app/src/main/res/drawable-nodpi/wazaker_logo_full.png" style="width:430px"><div class="cap" style="margin-top:26px">تطبيق للتذكير، لا للمواقيت فقط</div><div class="sub">نية، واسم من أسماء الله، وآية، وذكر<br>قبل كل صلاة وبعدها</div></div>
+<div class="scene"><div class="cap">١. حدّد موقعك</div><div class="sub">تلقائيًا بضغطة، أو ابحث عن مدينتك</div><div class="card"><div style="font-size:33px;font-weight:600;margin-bottom:18px">الموقع</div><span class="chip" id="auto">تلقائي</span><span class="chip" id="man">يدوي</span><div id="a1"><div class="btn">تحديد موقعي تلقائيًا</div></div><div id="a2"><div style="border:2px solid #245B91;border-radius:16px;padding:16px 22px;font-size:32px;margin-top:20px" id="typed"></div><div class="row" style="border:0">الإسكندرية، مصر</div></div></div><div class="card" id="times"><div class="row"><span>الفجر</span><b>٥:١٢</b></div><div class="row" style="color:#657386"><span>الشروق</span><b>٦:٤٤</b></div><div class="row"><span>الظهر</span><b>١١:٥٥</b></div></div></div>
+<div class="scene"><div class="cap">٢. اختر تنبيهاتك</div><div class="sub">الصلوات الخمس، والشروق، وقيام الليل</div><div class="card" id="sws"></div></div>
+<div class="scene"><div class="cap">٣. قبل الصلاة تهيّأ</div><div class="sub">اسحب الإشعار لأسفل لتقرأه كاملًا</div><div class="card"><div class="head"><img src="../../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png">وَذَكِّر</div><div style="font-weight:700;font-size:35px;margin:10px 0">بعد ١٠ دقائق صلاة الظهر</div><div id="n1"><div class="n">تهيّأ للوقوف بين يدي الله.</div><div class="n"><b>النيّة:</b> انوِ بصلاتك شكر الله على نعمه؛ فالصلاة من أعظم صور الشكر.</div><div class="n"><b>من أسماء الله:</b> الرزاق — كثير الرزق، الذي ما من دابة في الأرض إلا عليه رزقها.</div><div class="n q">﴿إِنَّ ٱللَّهَ هُوَ ٱلرَّزَّاقُ ذُو ٱلْقُوَّةِ ٱلْمَتِينُ﴾</div><div class="n"><b>وأنت تصلي:</b> لا يشغلك طلب الرزق عن عبادته.</div></div></div></div>
+<div class="scene"><div class="cap">٤. وبعد الصلاة اذكر</div><div class="sub">الأذكار وفوائدها من كلام أهل العلم</div><div class="card"><div class="head"><img src="../../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png">وَذَكِّر</div><div style="font-weight:700;font-size:35px;margin:10px 0">بعد صلاة الظهر</div><div id="n2"><div class="n"><b>النيّة:</b> انوِ باستغفارك بعد السلام جبر ما وقع في صلاتك من نقص.</div><div class="n">سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٣، وتمام المائة: لا إله إلا الله.</div><div class="n">قال ابن القيم في فوائد الذكر: «أنه يزيل الهم والغم عن القلب»</div><div class="n"><b>من أسماء الله:</b> الغفار — الذي يغفر الذنوب كلها لمن تاب إليه.</div></div></div></div>
+<div class="scene"><div class="cap">٥. واقرأ متى شئت</div><div class="sub">من تبويب «عبادتي» و«المنشورات»</div><div id="tiles"><div class="card" style="font-size:35px;font-weight:600">أسماء الله الحسنى: ٩٩ اسمًا بمعانيها وآياتها</div><div class="card" style="font-size:35px;font-weight:600">النوايا: للصلاة والعمل واليوم</div><div class="card" style="font-size:35px;font-weight:600">فوائد الذكر من كلام أهل العلم</div><div class="card" style="font-size:35px;font-weight:600">القرآن والأذكار والأحاديث</div></div></div>
+<div class="scene" style="align-items:center;justify-content:center;text-align:center"><div class="cap">غيّر كل شيء في أي وقت</div><div class="sub">الإعدادات ← الموقع، الأذان، التذكيرات، المظهر</div><div class="btn" style="padding:22px 70px;margin-top:44px">ابدأ الإعداد</div></div>
+<div class="bar" id="bar"></div>
+<script>
+const D=[4,7,6.5,8.5,8,6,4],T=D.reduce((a,b)=>a+b),S=[...document.querySelectorAll('.scene')],$=i=>document.getElementById(i);
+$('sws').innerHTML=['الفجر','الشروق','الظهر','العصر','المغرب','العشاء','قيام الليل'].map(x=>`<div class="row"><span>${x}</span><span class="sw"><i></i></span></div>`).join('');
+const c=(x)=>Math.max(0,Math.min(1,x)),e=x=>{x=c(x);return 1-(1-x)**3};
+const reveal=(el,t,s,g)=>[...el.children].forEach((k,i)=>{const p=e((t-s-i*g)/.5);k.style.opacity=p;k.style.transform=`translateY(${(1-p)*24}px)`});
+window.setT=t=>{let a=0;$('bar').style.width=t/T*100+'%';S.forEach((s,i)=>{const l=t-a,d=D[i];a+=d;const on=l>=0&&l<d;s.style.opacity=on?Math.min(i?c(l/.35):1,i<6?c((d-l)/.3):1):0;if(!on)return;
+if(i==1){const m=l>2.6;$('auto').className='chip'+(m?'':' on');$('man').className='chip'+(m?' on':'');$('a1').style.display=m?'none':'';$('a2').style.display=m?'':'none';$('typed').textContent='الإسكندرية'.slice(0,Math.floor(c((l-2.9)/1.2)*10))||' ';$('times').style.opacity=e((l-4.6)/.5)}
+if(i==2)[...document.querySelectorAll('.sw')].forEach((w,k)=>{const p=e((l-1-k*.5)/.3);w.style.background=p>.5?'#19A98F':'#C9D3DF';w.firstChild.style.right=7+p*32+'px'});
+if(i==3)reveal($('n1'),l,.7,.75);if(i==4)reveal($('n2'),l,.7,.85);if(i==5)reveal($('tiles'),l,.4,.6)})};window.T=T;setT(0)
+</script></body></html>

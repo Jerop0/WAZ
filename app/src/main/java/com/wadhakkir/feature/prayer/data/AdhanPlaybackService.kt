@@ -28,6 +28,7 @@ class AdhanPlaybackService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var player: AdhanPlayer
     private var playing: PrayerName? = null
+    private var message: PrayerMessage? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -43,10 +44,11 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
         AdhanNotifier.ensureChannels(this)
+        if (playing == null) message = PrayerMessage.from(intent)
         ServiceCompat.startForeground(
             this,
             AdhanNotifier.NOTIFICATION_ID,
-            AdhanNotifier.build(this, playing ?: prayer, AdhanNotifier.CHANNEL_SILENT, stopIntent()),
+            AdhanNotifier.build(this, playing ?: prayer, AdhanNotifier.CHANNEL_SILENT, stopIntent(), message = message),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (playing != null) return START_NOT_STICKY // never two at once
@@ -59,11 +61,11 @@ class AdhanPlaybackService : Service() {
         val prefs = (application as? WaDhakkirApp)?.container?.adhanPrefs
         val recording = prefs?.catalog?.recordingFor(prayer, prefs.settings.first().recordingId)
         if (playing != prayer) return // stopped while the settings were being read
-        val started = recording != null && player.play(recording) { end(); AdhanNotifier.show(this, prayer, AdhanSound.SILENT) }
+        val started = recording != null && player.play(recording) { end(); AdhanNotifier.show(this, prayer, AdhanSound.SILENT, message) }
         if (!started) {
             // Missing or damaged file, or no audio focus: say it with the short tone instead.
             end()
-            AdhanNotifier.show(this, prayer, AdhanSound.TONE)
+            AdhanNotifier.show(this, prayer, AdhanSound.TONE, message)
         }
     }
 
@@ -91,10 +93,11 @@ class AdhanPlaybackService : Service() {
         const val EXTRA_PRAYER = "prayer_name"
 
         /** @return false when Android refuses to start playback from the background right now. */
-        fun start(context: Context, prayer: PrayerName): Boolean = try {
+        fun start(context: Context, prayer: PrayerName, message: PrayerMessage): Boolean = try {
             ContextCompat.startForegroundService(
                 context,
-                Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name),
+                Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name)
+                    .also(message::putInto),
             )
             true
         } catch (e: IllegalStateException) { // ForegroundServiceStartNotAllowedException on Android 12+

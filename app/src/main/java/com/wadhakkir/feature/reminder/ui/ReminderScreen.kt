@@ -89,7 +89,7 @@ private fun DayOfWeek.shortAr(): String = WaDates.weekdayShortAr(this)
 /**
  * Reminder settings screen. Lets the user enable/disable reminders, choose fixed
  * times or interval mode, set weekdays, categories, rotation, quiet/active hours,
- * daily cap, pause/resume/stop, and send a test preview.
+ * daily cap, pause/resume/stop.
  */
 @Composable
 fun ReminderScreen(
@@ -540,52 +540,5 @@ private fun PauseCard(state: ReminderUiState, viewModel: ReminderViewModel) {
                 WaSecondaryButton(text = "حتى الغد", onClick = { viewModel.stopForToday() }, modifier = Modifier.weight(1f))
             }
         }
-    }
-}
-
-@Composable
-private fun PreviewCard(viewModel: ReminderViewModel) {
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        viewModel.refreshStatus()
-        if (granted) viewModel.testPreview()
-    }
-
-    WaCard {
-        SectionHeader("معاينة")
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        Text(
-            "أرسل الآن المنشور التالي الذي سيُختار لترى كيف يظهر. لا يُحتسب ضمن الحد اليومي ولا يُسجَّل كتذكير مُرسَل. " +
-                "التذكيرات العامة في هذا الإصدار من المنشورات المنشورة فقط.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = WaTheme.colors.textSecondary,
-        )
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        WaPrimaryButton(
-            text = "إرسال معاينة",
-            onClick = {
-                if (viewModel.hasNotificationPermission()) {
-                    viewModel.testPreview()
-                } else {
-                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun HonestNotesCard() {
-    WaCard {
-        SectionHeader("ملاحظات")
-        Text(
-            "التذكيرات العامة منشورات من منصة المحتوى فقط؛ تذكيرات الصلاة والأذكار منفصلة. " +
-                "قد يؤخّر هاتفك بعض التذكيرات قليلًا لتوفير البطارية، ويختلف ذلك من جهاز لآخر.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-            textAlign = TextAlign.Start,
-        )
     }
 }

@@ -380,9 +380,14 @@ data class CycleSelection(val selection: RotationSelection, val cycleStartMs: Lo
  * only when none is left unseen. "Seen" is by dedupe key, so an edit (same key) does not make a post new
  * again while an explicit repost (new event key) does. A post published mid-cycle simply joins the
  * current cycle. Topics are spread (topic cooldown and "different from the last topic"), but a topic rule
- * never makes the stream silent while posts remain. Pure; [cycleStartMs] 0 = all history counts.
+ * never makes the stream silent while posts remain. The same post never comes back within
+ * [MIN_REPEAT_MS] (seven days), even when a small library starts a new cycle: then nothing is sent until
+ * one is old enough. Pure; [cycleStartMs] 0 = all history counts.
  */
 object PostCycle {
+    /** The owner's rule: no post twice in the same week. */
+    const val MIN_REPEAT_MS = 7 * RotationConfig.DAY_MS
+
     fun select(
         candidates: List<RotationCandidate>,
         history: List<DeliveryRecord>,
@@ -408,13 +413,16 @@ object PostCycle {
         val seenInCycle = history.asSequence().filter { it.deliveredAtMs >= cycleStartMs }.map { it.dedupeKey }.toSet()
         var start = cycleStartMs
         var newCycle = false
+        val recent = history.asSequence().filter { nowMs - it.deliveredAtMs < MIN_REPEAT_MS }.map { it.postId }.toSet()
         var pool = live.filter { it.dedupeKey !in seenInCycle }
         if (pool.isEmpty()) {
-            // Every eligible post was shown in this cycle: begin the next one (never with the post just shown).
+            // Every eligible post was shown in this cycle: begin the next one.
             start = nowMs
             newCycle = true
-            pool = live.filter { it.dedupeKey != last?.dedupeKey }.ifEmpty { live }
+            pool = live
         }
+        pool = pool.filter { it.postId !in recent }
+        if (pool.isEmpty()) return null
         val blocked = if (config.topicCooldownMs <= 0L) emptySet() else
             history.asSequence().filter { nowMs - it.deliveredAtMs < config.topicCooldownMs }.mapNotNull { it.topicId }.toSet()
         val cooled = pool.filter { it.topicId == null || it.topicId !in blocked }.ifEmpty { pool }

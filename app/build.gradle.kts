@@ -15,8 +15,8 @@ android {
         targetSdk = 36
         // Single source of truth. Bump versionCode monotonically (never reset); use a
         // semantic versionName. See downloads/versions/README.md for the release procedure.
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -42,7 +42,8 @@ android {
         }
         release {
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -61,26 +62,20 @@ android {
         compose = true
     }
     lint {
-        // Keep lint informative but non-blocking for the foundation. Tighten later (TASK-022).
+        // Real errors (missing permission checks, wrong API levels) stop a release build.
         abortOnError = false
-        checkReleaseBuilds = false
+        checkReleaseBuilds = true
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    bundle {
+        // The app is Arabic only, and the in-app text must never wait for a language download.
+        language { enableSplit = false }
+    }
 }
-
-// Debug builds only: the unreviewed Phase 1 worship package (content/ar/import_package.json) for the
-// in-app preview switch. Release builds never contain it; users only ever see the reviewed catalog.
-val worshipPreviewDir = layout.buildDirectory.dir("generated/worshipPreview").get().asFile
-val copyWorshipPreview by tasks.registering(Copy::class) {
-    from(rootProject.file("content/ar/import_package.json"))
-    into(File(worshipPreviewDir, "worship_preview"))
-}
-android.sourceSets.getByName("debug").assets.srcDir(worshipPreviewDir)
-tasks.named("preBuild") { dependsOn(copyWorshipPreview) }
 
 dependencies {
     implementation(libs.androidx.core.ktx)

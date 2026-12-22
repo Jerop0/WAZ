@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.content.data
 
 import android.content.Context
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 
 /**
  * Seeds the owner-approved المنشورات (Posts) content into Room once on first launch, then is a
@@ -8,6 +9,8 @@ import android.content.Context
  *
  * Content is OWNER-SUPPLIED verbatim (three categories, six articles, five videos). The app
  * never fabricates Quran, hadith, grades or attribution. See docs/CONTENT_ACCURACY.md.
+ *
+ * The worship library is added beside them as posts (see [LibraryPosts]).
  *
  * Videos are of two honest kinds:
  *  - BUNDLED: `videoAssetPath` -> an .mp4 under assets/videos/… played offline by VideoPlayer.
@@ -35,14 +38,16 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         val marker = appContext.getSharedPreferences(SEED_PREFS, Context.MODE_PRIVATE)
         val seededVersion = marker.getInt(SEED_VERSION_KEY, 0)
         // Any status counts as present: an archived or deleted row is not "missing" and is never re-seeded.
-        val existingIds = repository.existingIds(ITEMS.map { it.id })
-        val allPresent = ITEMS.all { it.id in existingIds }
+        val library = LibraryPosts.items(WorshipLibraryStore.current(appContext))
+        val rows = ITEMS + library
+        val existingIds = rows.map { it.id }.chunked(500).flatMap { repository.existingIds(it) }.toSet()
+        val allPresent = rows.all { it.id in existingIds }
         if (seededVersion >= SEED_VERSION && allPresent) return
         // One Posts system (Room v28): bundled حسن الخلق / النية rows live in POSTS as topics.
         val unified = com.wadhakkir.feature.content.sync.ContentChangePlanner::unifiedSection
         repository.upsertSeed(
-            TOPICS.map { it.copy(section = unified(it.section)) },
-            ITEMS.map { it.copy(section = unified(it.section)) },
+            (TOPICS + LibraryPosts.TOPICS).map { it.copy(section = unified(it.section)) },
+            rows.map { it.copy(section = unified(it.section)) },
         )
         marker.edit().putInt(SEED_VERSION_KEY, SEED_VERSION).apply()
     }
@@ -69,7 +74,8 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         private const val SEED_PREFS = "content_seed"
         private const val SEED_VERSION_KEY = "seed_version"
         // v4 = bundled video posts are notification-eligible (death/Hereafter videos were never sent).
-        private const val SEED_VERSION = 4
+        // v5 = the worship library (names of Allah, intentions, benefits of dhikr) as posts.
+        private const val SEED_VERSION = 5
 
         private val TOPICS = listOf(
             ContentTopicEntity(id = TOPIC_DEATH, section = ContentSection.POSTS.name, titleAr = "الموت والآخرة", sortOrder = 0),

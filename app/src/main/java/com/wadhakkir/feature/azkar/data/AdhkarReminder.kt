@@ -30,6 +30,7 @@ import com.wadhakkir.feature.azkar.domain.AdhkarReminderContent
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -117,6 +118,10 @@ object AdhkarReminderNotifier {
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(context) ||
             !NotificationAccess.isChannelEnabled(context, CHANNEL)
         ) return false
+        val occasion = when (sectionId) { "morning" -> "adhkar_morning"; "evening" -> "adhkar_evening"; else -> "sleep" }
+        val worship = runCatching {
+            WorshipLibraryStore.pick(context, occasion, null, WaDates.todayEpochDay(), "", "")
+        }.getOrNull()
         val deliveryId = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
         val open = PendingIntent.getActivity(
             context, deliveryId,
@@ -129,11 +134,8 @@ object AdhkarReminderNotifier {
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(message.title)
-            .setContentText(message.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(
-                com.wadhakkir.core.notifications.DivineNames.append(message.bigText, message.title,
-                    WaDates.todayEpochDay() + sectionId.hashCode()),
-            ))
+            .setContentText(worship?.body ?: message.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(worship?.expanded ?: message.bigText))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setContentIntent(open)
