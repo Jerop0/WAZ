@@ -84,3 +84,8 @@ Reachable: hadeethenc.com, islamqa.info, binbaz.org.sa, shamela.ws, tafsir.app, 
   WORSHIP in the delivery log, settings screen «تذكيرات العبادات» in عبادتي (all off by default), re-armed by
   NotificationCoordinator and on boot/time/zone changes. Texts from the reviewed catalog (or debug
   preview), otherwise a neutral line with no religious claim. Local JVM run: 18/18. CI and phone pending.
+- CI: 61ad567 failed in "Unit tests" (third intermittent failure: 452f837, 61ad567); the same app code
+  passed in full on 7e55f37 (run 50929308002: lint, unit tests, assembleDebug, release bundle, emulator).
+  CI now names failing unit tests in public annotations, so the next occurrence identifies the test.
+  A local Gradle run on the VPS was stopped for low memory (6 GB host shared with production sites);
+  Android builds stay in CI.
