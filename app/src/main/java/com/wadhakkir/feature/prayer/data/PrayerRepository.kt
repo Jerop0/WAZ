@@ -4,7 +4,6 @@ import com.wadhakkir.feature.prayer.domain.PrayerConfig
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
 import com.wadhakkir.feature.prayer.domain.PrayerStatus
-import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -71,24 +70,16 @@ class PrayerRepository(
      * existing done flags and applies the user's corrections; only overwrites times/location. No-op if location unconfigured.
      */
     suspend fun autofillTimes(epochDay: Long, location: PrayerLocation, timezoneOffsetHours: Double) {
-        if (!location.isConfigured) return
-        val times = PrayerTimes.compute(
-            date = LocalDate.ofEpochDay(epochDay),
-            latitude = location.lat!!,
-            longitude = location.lon!!,
-            timezoneOffsetHours = timezoneOffsetHours,
-            method = location.calcMethod,
-            asr = location.asrMethod,
-        )
+        val times = location.timesOn(LocalDate.ofEpochDay(epochDay), timezoneOffsetHours)
         if (times.isEmpty()) return
         val current = getOrCreateToday(epochDay)
         dao.upsert(
             current.copy(
-                fajrMinute = location.corrected(PrayerName.FAJR, times[PrayerName.FAJR]),
-                dhuhrMinute = location.corrected(PrayerName.DHUHR, times[PrayerName.DHUHR]),
-                asrMinute = location.corrected(PrayerName.ASR, times[PrayerName.ASR]),
-                maghribMinute = location.corrected(PrayerName.MAGHRIB, times[PrayerName.MAGHRIB]),
-                ishaMinute = location.corrected(PrayerName.ISHA, times[PrayerName.ISHA]),
+                fajrMinute = times[PrayerName.FAJR],
+                dhuhrMinute = times[PrayerName.DHUHR],
+                asrMinute = times[PrayerName.ASR],
+                maghribMinute = times[PrayerName.MAGHRIB],
+                ishaMinute = times[PrayerName.ISHA],
                 city = location.cityAr,
                 country = location.countryAr,
                 // Coordinates (device fix or chosen city) live only in the backup-excluded

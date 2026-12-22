@@ -62,7 +62,8 @@ android {
         compose = true
     }
     lint {
-        // Real errors (missing permission checks, wrong API levels) stop a release build.
+        // Release builds run the fatal lint checks too. Findings are reported; abortOnError = false means
+        // that lint alone never fails a build, so read the report before publishing.
         abortOnError = false
         checkReleaseBuilds = true
     }

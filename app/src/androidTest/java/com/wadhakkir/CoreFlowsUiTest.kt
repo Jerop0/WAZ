@@ -66,7 +66,7 @@ class CoreFlowsUiTest {
     @Test
     fun boots_skipsOnboarding_showsAyah_andOpensTabs() {
         step("app start", 25_000) { tagExists("intro_enter") || textExists("السلام عليكم") }
-        // IntroScreen is a centered, non-scrolling Column, so the button is always on screen.
+        // The setup's buttons sit in a fixed bar below the scrolling page, so this one is always on screen.
         // No performScrollTo() here — the node has no scrollable parent and it would throw.
         if (tagExists("intro_enter")) rule.onNodeWithTag("intro_enter").performClick()
 

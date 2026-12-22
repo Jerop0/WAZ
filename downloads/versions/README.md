@@ -10,12 +10,12 @@
    git tag v0.3.0
    git push origin v0.3.0
    ```
-5. The `Android Release` workflow builds the APK and publishes a GitHub Release with
-   auto-generated notes and the debug APK attached.
-6. Google Play bundle: add four repository secrets once — `WAZ_KEYSTORE_BASE64` (the upload
-   keystore, `base64 -w0 upload.jks`), `WAZ_KEYSTORE_PASSWORD`, `WAZ_KEY_ALIAS`, `WAZ_KEY_PASSWORD`.
-   A tag, or a manual run of `Android Release`, then also builds a signed `.aab` and keeps it as the
-   `wadhakkir-release-aab` workflow artifact. Nothing is uploaded to Google Play automatically.
-   The release build leaves out Protected Day (see `app/src/debug/AndroidManifest.xml`).
+5. The tag, or a manual run of the `Android Release` workflow on `main`, builds the signed Play bundle
+   (`.aab`), a signed APK and the R8 mapping file, and keeps them as the `wadhakkir-release` workflow
+   artifact. It publishes nothing: no GitHub Release and no Google Play upload.
+6. It needs four repository secrets, added once by the owner: `WAZ_KEYSTORE_BASE64`,
+   `WAZ_KEYSTORE_PASSWORD`, `WAZ_KEY_ALIAS`, `WAZ_KEY_PASSWORD` (see `play-store/OWNER_GUIDE_AR.md`).
+   Without them the run stops and names the missing one.
+7. Protected Day is not declared in any build since 1.0.0.
 
 The installed version is shown in **الإعدادات → عن التطبيق**.

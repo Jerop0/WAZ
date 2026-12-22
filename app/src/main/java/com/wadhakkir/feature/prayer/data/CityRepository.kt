@@ -16,6 +16,9 @@ data class City(
     val nameEn: String = "",
 ) {
     val displayAr: String get() = "$nameAr، $countryAr"
+
+    /** Arabic name, country and English name as the search compares them: prepared once, not on every letter typed. */
+    internal val searchKeys: List<String> = listOf(nameAr, countryAr, nameEn).map(Cities::fold)
 }
 
 /** Pure lookups over the bundled city list. */
@@ -41,9 +44,9 @@ object Cities {
     fun search(all: List<City>, query: String): List<City> {
         val q = fold(query)
         if (q.isEmpty()) return all
-        fun starts(name: String) = fold(name).let { it.startsWith(q) || it.removePrefix("ال").startsWith(q) }
-        return all.filter { q in fold(it.nameAr) || q in fold(it.countryAr) || q in fold(it.nameEn) }
-            .sortedByDescending { starts(it.nameAr) || starts(it.nameEn) }
+        fun starts(key: String) = key.startsWith(q) || key.removePrefix("ال").startsWith(q)
+        return all.filter { city -> city.searchKeys.any { q in it } }
+            .sortedByDescending { city -> starts(city.searchKeys.first()) || starts(city.searchKeys.last()) }
     }
 
     fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.setup
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
@@ -22,6 +23,9 @@ import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.worship.data.WorshipReminderPrefs
 import com.wadhakkir.feature.worship.domain.NightAt
 import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The setup pages, in order. [LOCATION] to [LOOK] can be skipped one by one. */
 enum class SetupStep(val titleAr: String) {
@@ -58,7 +63,7 @@ data class SetupState(
 
 /**
  * First-launch setup, reopened from Settings at any time. Every choice is saved at once in the same stores
- * the settings screens use, so leaving half-way loses nothing; the alarms are armed when it closes.
+ * the settings screens use, so leaving half-way loses nothing; the alarms are armed whenever it is left.
  */
 class SetupViewModel(
     private val appPrefs: AppPrefs,
@@ -70,6 +75,8 @@ class SetupViewModel(
     private val cityRepository: CityRepository,
     private val coordinator: NotificationCoordinator,
 ) : ViewModel() {
+    init { viewModelScope.launch(Dispatchers.IO) { cityRepository.all() } } // a long list: read it before its page opens
+
     val cities: List<City> get() = cityRepository.all()
     val hasRecording: Boolean get() = adhanPrefs.catalog.recordings.isNotEmpty()
 
@@ -126,12 +133,25 @@ class SetupViewModel(
     fun setUse24h(v: Boolean) = save { appPrefs.setUse24hTime(v) }
     fun permissionAsked() = save { appPrefs.setNotificationPermissionAsked(true) }
 
-    /** Closes the setup for good, arms every alarm the user chose, then opens the app. */
+    /**
+     * Arms every alarm the user chose. The screen calls it whenever it is left: finished, skipped, back or
+     * Home. It runs to the end even though leaving clears this view model.
+     */
+    fun armAlarms() {
+        viewModelScope.launch {
+            try {
+                withContext(NonCancellable) { coordinator.reconcile() }
+            } catch (e: IOException) {
+                Log.e("WaSetup", "could not arm the alarms", e) // the next app start tries again
+            }
+        }
+    }
+
+    /** Closes the setup for good and opens the app. */
     fun finish(onDone: () -> Unit) = save {
         appPrefs.setNotificationWelcomeSeen(true)
         appPrefs.setOnboardingCompleted(true)
         onDone()
-        coordinator.reconcile()
     }
 
     /** Skipping the whole setup changes nothing except that it is not shown again. */

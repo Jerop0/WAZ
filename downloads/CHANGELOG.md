@@ -8,6 +8,7 @@ All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 - Sunrise, night prayer and last-third alerts beside the Adhan; settings and a manual correction for each prayer.
 - 99 Names of Allah, 10 after-prayer intentions and 73 benefits of dhikr, in عبادتي and as posts.
 - No post twice within seven days. 2,808 offline cities.
+- A manual correction moves every alert of that prayer, the fasting alerts included.
 - Removed: preview switch, delivery log, test notification, Protected Day.
 - Signed AAB and APK from GitHub Actions, with R8.
 

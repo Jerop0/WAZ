@@ -30,7 +30,6 @@ import com.wadhakkir.feature.fasting.domain.FastingMessages
 import com.wadhakkir.feature.fasting.domain.FastingPlan
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerLocation
-import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,6 +105,13 @@ object FastingNotifier {
         )
 }
 
+/** The times a fasting day turns on, the same corrected ones as the Adhan: iftar follows the Maghrib the user sees. */
+internal fun PrayerLocation.fastingTimes(date: LocalDate, zone: ZoneId): DayTimes? {
+    if (!isConfigured) return null
+    val row = timesOn(date, date.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0)
+    return DayTimes(row[PrayerName.FAJR], row[PrayerName.DHUHR], row[PrayerName.MAGHRIB], row[PrayerName.ISHA])
+}
+
 class FastingReminderScheduler(
     context: Context,
     private val repository: FastingRepository,
@@ -126,13 +132,7 @@ class FastingReminderScheduler(
 
     suspend fun currentTimes(date: LocalDate, zone: ZoneId) = times(date, zone, location.location.first())
 
-    private fun times(date: LocalDate, zone: ZoneId, loc: PrayerLocation): DayTimes? {
-        val lat = loc.lat ?: return null
-        val lon = loc.lon ?: return null
-        val offset = date.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0
-        val row = PrayerTimes.compute(date, lat, lon, offset, loc.calcMethod, loc.asrMethod)
-        return DayTimes(row[PrayerName.FAJR], row[PrayerName.DHUHR], row[PrayerName.MAGHRIB], row[PrayerName.ISHA])
-    }
+    private fun times(date: LocalDate, zone: ZoneId, loc: PrayerLocation): DayTimes? = loc.fastingTimes(date, zone)
 
     @Synchronized
     fun scheduleNext() {

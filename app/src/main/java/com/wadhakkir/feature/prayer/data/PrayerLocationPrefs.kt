@@ -14,6 +14,7 @@ import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 /**
  * Persisted prayer location + calculation + reminder preferences. The selected city is saved
@@ -42,6 +43,16 @@ data class PrayerLocation(
     /** The calculated [minute] of [prayer] with the user's correction, kept inside the same day. */
     fun corrected(prayer: PrayerName, minute: Int?): Int? =
         minute?.let { (it + (corrections[prayer] ?: 0)).coerceIn(0, 24 * 60 - 1) }
+
+    /**
+     * The five times of [date] here, by the chosen method and with the user's corrections; empty without a
+     * place. Every screen and every alert reads the times from this one function, so none can miss a correction.
+     */
+    fun timesOn(date: LocalDate, offsetHours: Double): Map<PrayerName, Int> {
+        if (lat == null || lon == null) return emptyMap()
+        return PrayerTimes.compute(date, lat, lon, offsetHours, calcMethod, asrMethod)
+            .mapValues { (prayer, minute) -> corrected(prayer, minute) ?: minute }
+    }
 
     val isConfigured: Boolean get() = lat != null && lon != null
     val asrMethod: PrayerTimes.AsrMethod

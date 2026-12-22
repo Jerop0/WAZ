@@ -135,7 +135,8 @@ data class PrayerMessage(val title: String, val body: String, val expanded: Stri
                 "prayer_at" -> "حان وقت صلاة ${prayer.labelAr}"
                 else -> PrayerContextContent.title(prayer)
             }
-            return PrayerMessage(title, body, body + "\n" + PrayerContextContent.intention(prayer, day), "prayer_tracker")
+            val expanded = if (occasion == "prayer_after") body else body + "\n" + PrayerContextContent.intention(prayer, day)
+            return PrayerMessage(title, body, expanded, "prayer_tracker")
         }
     }
 }

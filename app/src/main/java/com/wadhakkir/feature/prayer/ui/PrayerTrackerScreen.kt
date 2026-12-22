@@ -49,6 +49,7 @@ import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.worship.data.WorshipReminderScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -66,6 +67,8 @@ data class PrayerTrackerState(
     val row: PrayerTimeEntity? = null,
     val location: PrayerLocation = PrayerLocation(),
     val adhan: AdhanSettings = AdhanSettings(),
+    /** False until the saved settings have been read, so the screen never shows a "choose your place" that is not needed. */
+    val loaded: Boolean = false,
 )
 
 class PrayerTrackerViewModel(
@@ -86,10 +89,13 @@ class PrayerTrackerViewModel(
         repository.observeToday(today),
         locationPrefs.location,
         adhanPrefs.settings,
-    ) { row, loc, adhan -> PrayerTrackerState(today, row, loc, adhan) }
+    ) { row, loc, adhan -> PrayerTrackerState(today, row, loc, adhan, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerTrackerState())
 
-    init { recalc() }
+    init {
+        recalc()
+        viewModelScope.launch(Dispatchers.IO) { cityRepository.all() } // a long list: read it before the picker needs it
+    }
 
     private fun tzHours(): Double {
         val zone = ZoneId.systemDefault()
@@ -103,7 +109,7 @@ class PrayerTrackerViewModel(
         }
     }
 
-    private suspend fun refreshAlarms() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    private suspend fun refreshAlarms() = kotlinx.coroutines.withContext(Dispatchers.IO) {
         reminderScheduler.scheduleNext()
         com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext()
         adhanScheduler.scheduleNext()
@@ -182,6 +188,7 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
+            if (!state.loaded) return@LazyColumn
             if (!state.location.isConfigured) {
                 item(key = "location") { LocationChooser(state.location, viewModel.cities, viewModel::selectCity, viewModel::selectDeviceFix) }
             }
@@ -227,9 +234,7 @@ private fun extrasOf(state: PrayerTrackerState): DayExtras {
     val date = LocalDate.ofEpochDay(state.today)
     fun offset(day: LocalDate) = day.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0
     val tomorrow = date.plusDays(1)
-    val dawn = loc.corrected(
-        PrayerName.FAJR, PrayerTimes.compute(tomorrow, lat, lon, offset(tomorrow), loc.calcMethod, loc.asrMethod)[PrayerName.FAJR],
-    )
+    val dawn = loc.timesOn(tomorrow, offset(tomorrow))[PrayerName.FAJR]
     val sunset = state.row?.minuteOf(PrayerName.MAGHRIB)
     val isha = state.row?.minuteOf(PrayerName.ISHA)
     return DayExtras(

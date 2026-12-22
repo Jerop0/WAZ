@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.data.prefs.ThemeMode
@@ -69,8 +69,10 @@ fun SetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
     fun go(to: SetupStep) { stepName = to.name }
 
     BackHandler(enabled = step != SetupStep.WELCOME) { go(step.previous) }
+    LifecycleResumeEffect(viewModel) { onPauseOrDispose { viewModel.armAlarms() } }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    // The navigation bar inset is already applied around every screen (AppRoot).
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (step != SetupStep.WELCOME) {
             LinearProgressIndicator(
                 progress = { step.ordinal.toFloat() / SetupStep.entries.lastIndex },
@@ -223,7 +225,10 @@ private fun NeedsLocation() {
 
 @Composable
 private fun PrayersPage(state: SetupState, viewModel: SetupViewModel) {
-    if (!state.location.isConfigured) return NeedsLocation()
+    if (!state.location.isConfigured) {
+        NeedsLocation()
+        return
+    }
     LaunchedEffect(Unit) { viewModel.offerDefaults() }
     var pickNight by remember { mutableStateOf(false) }
     WaCard {

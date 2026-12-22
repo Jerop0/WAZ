@@ -5,6 +5,7 @@ import com.wadhakkir.feature.prayer.data.Cities
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import java.io.File
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,5 +48,18 @@ class CitiesTest {
         assertEquals(1439, loc.corrected(PrayerName.ISHA, 1430))
         assertEquals(700, loc.corrected(PrayerName.DHUHR, 700))
         assertNull(loc.corrected(PrayerName.ASR, null))
+    }
+
+    @Test fun everyTimeOfADayCarriesItsCorrection() {
+        val date = LocalDate.of(2026, 12, 23)
+        val cairo = PrayerLocation(lat = 30.0444, lon = 31.2357, method = CalculationMethod.EGYPT.name)
+        val plain = cairo.timesOn(date, 2.0)
+        val moved = cairo.copy(corrections = mapOf(PrayerName.FAJR to -2, PrayerName.MAGHRIB to 3)).timesOn(date, 2.0)
+        assertEquals(PrayerName.entries.toSet(), plain.keys)
+        PrayerName.entries.forEach { p ->
+            val expected = when (p) { PrayerName.FAJR -> -2; PrayerName.MAGHRIB -> 3; else -> 0 }
+            assertEquals(p.name, expected, moved.getValue(p) - plain.getValue(p))
+        }
+        assertTrue(PrayerLocation().timesOn(date, 2.0).isEmpty())
     }
 }
