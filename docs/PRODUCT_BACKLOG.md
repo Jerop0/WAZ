@@ -268,13 +268,13 @@ Not started or not verified — do not treat as done:
 
 ## Found during Phase 1 worship content (2026-12-21)
 
-- **Scholarly review (owner):** name a reviewer for the 284 pending records in `content/ar` and the 22
+- **Scholarly review (owner):** name a reviewer for the 424 pending records in `content/ar` and the 22
   held items; approval happens in the dashboard (`/admin/e/worship`), never by import.
-- **Production rollout (owner OK + fresh backup):** deploy migrations 006/007 and the editorial worship kinds
-  to the VPS, import `content/ar/import_package.json` as drafts, reload php-fpm.
+- **Production rollout — DONE:** migrations 006/007 and the first 326 drafts on 2026-12-22; release 1.0.0 with 156
+  more drafts on 2026-12-23 (see `progress/TASK-release-1.0.0.md`). Nothing from the library is published.
 - **Worship reminders (built 2026-12-22, phone check pending):** Duha, night, last third, Witr and work are
   scheduled by `WorshipReminderScheduler` (channel `worship_reminders`, all off by default, quiet hours
-  respected). Still open: sunrise, sleep, waking, morning/evening and study reminders; a Duha end-time
+  respected). Sunrise was added in 1.0.0. Still open: waking and study reminders; a Duha end-time
   option in the UI; verifying exact delivery, reboot and time-zone changes on a real phone.
 - **Old prayer texts:** the fallback in `PrayerContextContent` still shows a hadith reference inside the
   notification («البخاري ٦٤٧»); remove it once the reviewed catalog is live.
@@ -282,3 +282,17 @@ Not started or not verified — do not treat as done:
   manual grade check (see `content/ar/CONTENT_REVIEW.md`).
 - **Bukhari numbering:** hadith-api numbers drift from sunnah.com in places; flagged sources link the
   encyclopedia until a reviewer confirms the number.
+
+### After release 1.0.0 (2026-12-23)
+
+- **Privacy page (owner):** `backend/data/privacy.html` still shows four `[[...]]` values. The nginx logs of this site rotate
+  daily and keep 14 files, so a line lives 15 days at most. The page is public but must not be given to Google Play yet.
+- **Signing (owner):** run `play-store/create-upload-key.sh`, add the four GitHub secrets, then run `Android Release`.
+- **Phone checks (owner):** the eight points in `docs/CLAUDE_VPS_RELEASE_PROMPT.md`, section 6. The release build is the
+  first one with R8; only a phone shows that it starts and keeps its settings.
+- **Two unused texts in the dashboard:** `tpl_dhuhr_specific` and `tpl_maghrib_specific` are no longer in the package. They stay
+  as drafts; archive them from the dashboard if they are not wanted.
+- **Lint is reported, never blocking** (`abortOnError = false`). Decide after reading the first release report.
+- **Time pickers** in the Adhan and worship reminder screens always use 12 hours; the setup follows the user's setting.
+- **GitHub Actions versions:** the runs warn that `checkout`, `setup-java` and `upload-artifact` v4 use the deprecated Node.js 20,
+  and that `setup-java` v4 gets no more updates. Nothing fails today; move to the next major versions in a change of its own.

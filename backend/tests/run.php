@@ -1829,5 +1829,19 @@ test('worship additions: only new records are created on a library that already 
     }
 });
 
+test('dashboard shows the new worship sections and all ninety-nine names', function () use ($app) {
+    $app->editorial->importWorship(worshipPackage(), false, null);
+    signIn($app, 'editor', 'editor@example.org');
+    $all = dash($app, 'GET', '/admin/e/worship')->body;
+    foreach (['فوائد الذكر', 'نوايا ما بعد الصلاة'] as $section) {
+        check(strpos($all, $section) !== false, "the filter offers «{$section}»");
+    }
+    foreach (['allah_names' => 99, 'dhikr_benefits' => 73, 'after_prayer_intentions' => 10] as $category => $count) {
+        $page = dash($app, 'GET', '/admin/e/worship', [], ['category' => $category]);
+        same(200, $page->status);
+        check(strpos($page->body, ">{$count} عنصر<") !== false, "{$category} lists {$count} items");
+    }
+});
+
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
 exit($GLOBALS['failures'] === 0 ? 0 : 1);

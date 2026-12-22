@@ -391,3 +391,16 @@ Full record: `docs/CLAUDE_TEMPORARY_HANDOFF.md`. Overlay grouping was excluded b
 | T4 | Adhan at the prayer time | IMPLEMENTED, CI VERIFIED (#119). **OWNER AUDIO ASSET REQUIRED** (`docs/ADHAN_AUDIO.md`) |
 | T5 | Hadith and dhikr evidence | IMPLEMENTED, CI VERIFIED (#123). 22 of 267 adhkar with a verified virtue, 0 of 82 hadith verified; scholar review and text reuse permission BLOCKED |
 | T6 | Today: prayer, intention and Wird first | IMPLEMENTED, CI VERIFIED (#123). DEVICE NOT VERIFIED |
+
+### Release 1.0.0 (2026-12-23)
+Owner package `WaZaker-1.0.0-for-VPS-Claude.zip`. Full record: `progress/TASK-release-1.0.0.md`.
+
+| ID | Task | Status |
+|---|---|---|
+| G1 | Package in `main` (`aaf9e18`) and the review fixes (`d232446`) | IMPLEMENTED, CI VERIFIED (run 51195636845: lint step, unit tests, debug APK, release bundle with R8, emulator tests) |
+| G2 | Setup wizard, long prayer notifications, sunrise and night alerts, per-prayer settings and corrections, 2,808 cities | IMPLEMENTED, CI VERIFIED — DEVICE NOT VERIFIED |
+| G3 | Backend release `20261222231752` with the public `/privacy` page | DEPLOYED — four owner values still open on the page |
+| G4 | 156 new worship items and texts, 52 updated pools and texts | DEPLOYED as drafts, none published — scholar review pending |
+| G5 | Signed AAB and APK | BLOCKED: needs the owner's four signing secrets, then a run of `Android Release` |
+| G6 | Play Store texts, graphics, Console answers, upload-key script | IMPLEMENTED, limits and script checked — nothing uploaded |
+
