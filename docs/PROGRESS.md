@@ -404,3 +404,10 @@ Owner package `WaZaker-1.0.0-for-VPS-Claude.zip`. Full record: `progress/TASK-re
 | G5 | Signed AAB and APK | BLOCKED: needs the owner's four signing secrets, then a run of `Android Release` |
 | G6 | Play Store texts, graphics, Console answers, upload-key script | IMPLEMENTED, limits and script checked — nothing uploaded |
 
+
+### Fix 1.0.1 (2026-12-23)
+On Android 13 and older the app crashed on every start after the setup (`LocalDate.ofInstant` needs API 34). Fixed in
+`e8de56b`, with more reliable automatic location. Full record: `progress/TASK-fix-1.0.1.md`.
+- CI VERIFIED: Android CI run 51371414775, build, API 34 emulator and the new API 29 reopen job. With the bug put back
+  on a temporary branch, the API 29 job failed with the same error.
+- NOT VERIFIED: the owner's phone, automatic location on a real device, and the signed R8 build.

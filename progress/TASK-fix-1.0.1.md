@@ -23,3 +23,17 @@ Changed files: `git show --stat` of the fix commit.
 
 - The patch applied cleanly on `c961067`; `origin/main` had not moved. The diff was read before the commit.
 - No Gradle run on the VPS: it is the production server.
+- Pushed as `e8de56b`. Android CI run 51371414775 passed on the first run: build (lint, the new `NewApi` check, unit
+  tests, debug APK, unsigned R8 bundle), emulator on API 34, and `older-android` on API 29.
+- Proof of the new test: on a temporary branch the old call was put back and `LinkageError` taken out of `keepRunning`.
+  Run 51371522907 failed on API 29 in both `ReopenAfterSetupTest` tests with `NoSuchMethodError: LocalDate.ofInstant` at
+  `WorshipReminders.next`. The branch was deleted; `main` never had this change.
+- `Android Release` was not run: starting it needs a GitHub login, which the VPS does not have. It has never been run,
+  and whether the four `WAZ_*` secrets exist cannot be seen from here.
+- Debug APKs from CI are signed with a key that each runner creates anew, so one does not install over another.
+
+## Open
+
+- Owner: the four signing secrets if missing, then `Android Release` on `main`.
+- Owner's phone (model and Android version not known yet): setup then reopen three times, the three automatic
+  location cases, and the sunrise and night alerts on time. The R8 build has not been opened on any device.
