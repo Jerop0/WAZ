@@ -2,6 +2,15 @@
 
 All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
+## 1.0.1 (versionCode 4)
+- Fixed: on Android 13 and older the app closed when the setup was finished with the sunrise or night alert on, and
+  then on every start. A date call that exists only from Android 14 was used in the worship alerts.
+- A failure while alarms are armed is logged and no longer closes the app.
+- Automatic location asks every source of the phone at once, waits up to 35 seconds, and falls back to a position from
+  the last day. It says what is missing (permission, location switch, no signal) and opens that settings page.
+- A position far from every listed city still gets its country's calculation method.
+- CI fails on calls that older supported Android versions do not have, and runs setup-then-reopen on Android 10.
+
 ## 1.0.0 (versionCode 3)
 - First-launch setup with a how-to video: location, calculation, Adhan, permissions, sound, reminders, look.
 - Long prayer notifications: intention, preparation, a Name of Allah with its meaning, an ayah, dhikr and its benefit.

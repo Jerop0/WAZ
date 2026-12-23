@@ -4,6 +4,7 @@ import android.app.Application
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.feature.quran.data.QuranSeeder
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,7 +24,11 @@ class WaDhakkirApp : Application() {
     lateinit var container: AppContainer
         private set
 
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Background preparation only: a failure here is logged and must never keep the app from opening.
+    private val applicationScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO +
+            CoroutineExceptionHandler { _, e -> android.util.Log.e("WaApp", "startup work failed", e) },
+    )
 
     private companion object {
         const val TEXT_CLEANUP_KEY = "stored_text_cleanup_v1"

@@ -26,6 +26,7 @@ object Cities {
     private const val EARTH_KM = 6371.0
     /** A device fix farther than this from every listed city keeps a neutral label. */
     const val NEAR_KM = 40.0
+    private const val SAME_COUNTRY_KM = 300.0
 
     fun parse(json: String): List<City> {
         val arr = JSONArray(json)
@@ -61,6 +62,14 @@ object Cities {
         val near = all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) }
             ?.takeIf { distanceKm(lat, lon, it.lat, it.lon) <= NEAR_KM }
         return City(near?.nameAr ?: "موقعي التقريبي", near?.countryAr ?: "حسب موقع الجهاز", lat, lon)
+    }
+
+    /** The first calculation method for [city]. A device fix far from every listed city uses the nearest country. */
+    fun methodFor(all: List<City>, city: City): CalculationMethod {
+        if (all.any { it.countryAr == city.countryAr }) return suggestedMethod(city.countryAr)
+        val near = all.minByOrNull { distanceKm(city.lat, city.lon, it.lat, it.lon) }
+            ?.takeIf { distanceKm(city.lat, city.lon, it.lat, it.lon) <= SAME_COUNTRY_KM }
+        return suggestedMethod(near?.countryAr)
     }
 
     /**

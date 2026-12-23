@@ -57,7 +57,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import com.wadhakkir.core.notifications.keepRunning
 import java.time.ZoneId
+
+private const val TAG = "WaPrayer"
 
 private fun formatMinute(minute: Int?): String =
     if (minute == null) "—" else String.format(java.util.Locale("ar"), "%02d:%02d", minute / 60, minute % 60)
@@ -110,11 +113,12 @@ class PrayerTrackerViewModel(
     }
 
     private suspend fun refreshAlarms() = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        reminderScheduler.scheduleNext()
-        com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext()
-        adhanScheduler.scheduleNext()
-        fastingScheduler.scheduleNext()
-        worshipScheduler.scheduleNext()
+        // Each family on its own: one that fails leaves the others armed and the screen open.
+        keepRunning(TAG, "prayer alarms") { reminderScheduler.scheduleNext() }
+        keepRunning(TAG, "adhkar alarms") { com.wadhakkir.feature.azkar.data.AdhkarDependencies.scheduler?.scheduleNext() }
+        keepRunning(TAG, "adhan alarms") { adhanScheduler.scheduleNext() }
+        keepRunning(TAG, "fasting alarms") { fastingScheduler.scheduleNext() }
+        keepRunning(TAG, "worship alarms") { worshipScheduler.scheduleNext() }
     }
 
     fun selectCity(city: City) = saveCity(city, false)
@@ -123,7 +127,7 @@ class PrayerTrackerViewModel(
 
     private fun saveCity(city: City, fromDevice: Boolean) = save {
         // The first place also picks the calculation authority of its country; later changes keep the user's choice.
-        if (!locationPrefs.location.first().isConfigured) locationPrefs.setMethod(Cities.suggestedMethod(city.countryAr))
+        if (!locationPrefs.location.first().isConfigured) locationPrefs.setMethod(Cities.methodFor(cityRepository.all(), city))
         locationPrefs.setCity(city, fromDevice)
     }
 

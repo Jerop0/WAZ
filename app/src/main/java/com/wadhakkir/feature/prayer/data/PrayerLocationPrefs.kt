@@ -113,6 +113,10 @@ class PrayerLocationPrefs(context: Context) {
         }
     }
 
+    /** Back to "no place chosen", as after an install. Used by the device tests. */
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun clear() { store.edit { it.clear() } }
+
     suspend fun setMethod(method: CalculationMethod) { store.edit { it[Keys.METHOD] = method.name } }
     suspend fun setAsrHanafi(hanafi: Boolean) { store.edit { it[Keys.ASR_HANAFI] = hanafi } }
     suspend fun setRemindersEnabled(enabled: Boolean) { store.edit { it[Keys.REMINDERS] = enabled } }

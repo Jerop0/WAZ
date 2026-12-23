@@ -1,12 +1,12 @@
 package com.wadhakkir.feature.setup
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.notifications.NotificationCoordinator
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderSettings
 import com.wadhakkir.feature.prayer.data.AdhanPrefs
@@ -23,7 +23,6 @@ import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.worship.data.WorshipReminderPrefs
 import com.wadhakkir.feature.worship.domain.NightAt
 import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
@@ -86,10 +85,12 @@ class SetupViewModel(
         .combine(reminders.settings.map { it.enabled }) { s, general -> s.copy(generalOn = general) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupState())
 
-    private fun save(block: suspend () -> Unit) { viewModelScope.launch { block() } }
+    private fun save(block: suspend () -> Unit) {
+        viewModelScope.launch { keepRunning(TAG, "saving a setup choice") { block() } }
+    }
 
     fun pickCity(city: City, fromDevice: Boolean) = save {
-        if (!locationPrefs.location.first().isConfigured) locationPrefs.setMethod(Cities.suggestedMethod(city.countryAr))
+        if (!locationPrefs.location.first().isConfigured) locationPrefs.setMethod(Cities.methodFor(cityRepository.all(), city))
         locationPrefs.setCity(city, fromDevice)
     }
 
@@ -139,24 +140,27 @@ class SetupViewModel(
      */
     fun armAlarms() {
         viewModelScope.launch {
-            try {
-                withContext(NonCancellable) { coordinator.reconcile() }
-            } catch (e: IOException) {
-                Log.e("WaSetup", "could not arm the alarms", e) // the next app start tries again
-            }
+            // The next app start tries again.
+            keepRunning(TAG, "arming the alarms") { withContext(NonCancellable) { coordinator.reconcile() } }
         }
     }
 
     /** Closes the setup for good and opens the app. */
-    fun finish(onDone: () -> Unit) = save {
+    fun finish(onDone: () -> Unit) = leave(onDone) {
         appPrefs.setNotificationWelcomeSeen(true)
         appPrefs.setOnboardingCompleted(true)
-        onDone()
     }
 
     /** Skipping the whole setup changes nothing except that it is not shown again. */
-    fun skipAll(onDone: () -> Unit) = save {
-        appPrefs.setOnboardingCompleted(true)
-        onDone()
+    fun skipAll(onDone: () -> Unit) = leave(onDone) { appPrefs.setOnboardingCompleted(true) }
+
+    /** Opens the app even when the choice could not be saved; the setup is then offered again next time. */
+    private fun leave(onDone: () -> Unit, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            keepRunning(TAG, "closing the setup") { block() }
+            onDone()
+        }
     }
+
+    private companion object { const val TAG = "WaSetup" }
 }

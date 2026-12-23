@@ -16,7 +16,7 @@ manifest and this table stop matching.
 |---|---|---|---|---|---|---|
 | `POST_NOTIFICATIONS` | every notifier | showing notifications | yes (declinable) | runtime, on a tap under the explanation in «لا يفوتك التذكير» or the notifications screen | yes, before the prompt | keep |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | `HttpContentApi`, `HttpMediaFetcher`, `RamadanRepository`, WorkManager constraints | content download, HTTPS GET only | yes | install time | settings › الخصوصية والبيانات | keep |
-| `ACCESS_COARSE_LOCATION` | `PrayerTrackerScreen` (`getCurrentLocation`, once per tap) | approximate position, kept on the device | no, a city can be picked | runtime, on tap | under the button, before the prompt | keep |
+| `ACCESS_COARSE_LOCATION` | `DeviceLocation` (setup and prayer screen; `getCurrentLocation` and the last known position, once per tap) | approximate position, kept on the device | no, a city can be picked | runtime, on tap | under the button, before the prompt | keep |
 | `SCHEDULE_EXACT_ALARM` | the general, prayer and adhkar schedulers | exact alarm time | no, inexact fallback | special access | notifications screen | keep |
 | `RECEIVE_BOOT_COMPLETED` | boot receivers | re-arming alarms | yes | install time | not needed | keep |
 | `WAKE_LOCK` | WorkManager, media playback | CPU while a job or playback runs | yes | install time | not needed | keep |

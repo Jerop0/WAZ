@@ -2,6 +2,8 @@ package com.wadhakkir.prayer
 
 import com.wadhakkir.feature.prayer.data.CalculationMethod
 import com.wadhakkir.feature.prayer.data.Cities
+import com.wadhakkir.feature.prayer.data.DeviceLocation
+import com.wadhakkir.feature.prayer.data.KnownFix
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import java.io.File
@@ -40,6 +42,26 @@ class CitiesTest {
         assertEquals(CalculationMethod.EGYPT, Cities.suggestedMethod("مصر"))
         assertEquals(CalculationMethod.MAKKAH, Cities.suggestedMethod("السعودية"))
         assertEquals(CalculationMethod.MWL, Cities.suggestedMethod(null))
+    }
+
+    @Test fun aFixFarFromEveryCityStillTakesItsCountrysMethod() {
+        val farm = Cities.fromFix(all, 25.4, 28.9) // the desert west of the Nile, over 40 km from a listed city
+        assertEquals("موقعي التقريبي", farm.nameAr)
+        assertEquals(CalculationMethod.EGYPT, Cities.methodFor(all, farm))
+        assertEquals(CalculationMethod.MAKKAH, Cities.methodFor(all, all.first { it.nameAr == "مكة المكرمة" }))
+        assertEquals(CalculationMethod.MWL, Cities.methodFor(all, Cities.fromFix(all, 0.0, -30.0)))
+    }
+
+    @Test fun theNewestUsableFixWinsAndAnOldOneIsNeverUsed() {
+        val hour = 60 * 60_000L
+        val old = KnownFix(1.0, 1.0, 30 * hour, 5f)
+        val morning = KnownFix(2.0, 2.0, 5 * hour, 5f)
+        val now = KnownFix(3.0, 3.0, 20_000L, 2_000f)
+        val nowPrecise = KnownFix(4.0, 4.0, 40_000L, 30f)
+        assertEquals(nowPrecise, DeviceLocation.best(listOf(old, morning, now, nowPrecise), DeviceLocation.FRESH_MS))
+        assertNull(DeviceLocation.best(listOf(old, morning), DeviceLocation.FRESH_MS))
+        assertEquals(morning, DeviceLocation.best(listOf(old, morning), DeviceLocation.USABLE_MS))
+        assertNull(DeviceLocation.best(listOf(old, KnownFix(0.0, 0.0, -hour, 1f)), DeviceLocation.USABLE_MS))
     }
 
     @Test fun manualCorrectionStaysInsideTheDay() {

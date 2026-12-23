@@ -3,6 +3,7 @@ package com.wadhakkir.feature.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
@@ -93,7 +94,7 @@ class TodayWorshipViewModel(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             combine(day, location.distinctUntilChanged()) { d, l -> d to l }.collect { (d, l) ->
-                if (l.isConfigured) listOf(d, d + 1).forEach { prayers.autofillTimes(it, l, offsetHours(it)) }
+                if (l.isConfigured) keepRunning("WaToday", "prayer times") { listOf(d, d + 1).forEach { prayers.autofillTimes(it, l, offsetHours(it)) } }
             }
         }
     }

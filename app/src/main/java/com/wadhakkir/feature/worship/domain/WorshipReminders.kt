@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.worship.domain
 
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -68,7 +69,7 @@ object WorshipReminders {
         quiet: (epochMs: Long) -> Boolean = { false },
     ): WorshipDue? {
         if (!settings.anyEnabled) return null
-        val today = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(nowMs), zone).toEpochDay()
+        val today = WaDates.epochDayOf(nowMs, zone) // LocalDate.ofInstant exists only from Android 14
         val out = mutableListOf<WorshipDue>()
         for (day in today - 1..today + 2) out += candidates(settings, day, zone, times)
         return out.filter { it.atMs > nowMs + 1_000L && !quiet(it.atMs) }.minByOrNull { it.atMs }

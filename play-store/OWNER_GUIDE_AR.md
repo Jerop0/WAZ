@@ -6,9 +6,9 @@
 
 | الملف | مكانه |
 |---|---|
-| `wadhakkir-1.0.0.aab` | Play Console ← الاختبار الداخلي، ثم الإنتاج. هذا وحده هو ما يُرفع |
-| `wadhakkir-1.0.0.apk` | لهاتفك أنت للتجربة. لا يُرفع إلى Google |
-| `mapping-1.0.0.txt` | Play Console ← مستكشف الحِزم ← التنزيلات، ليصبح تقرير الأعطال مقروءًا |
+| `wadhakkir-1.0.1.aab` | Play Console ← الاختبار الداخلي، ثم الإنتاج. هذا وحده هو ما يُرفع |
+| `wadhakkir-1.0.1.apk` | لهاتفك أنت للتجربة. لا يُرفع إلى Google |
+| `mapping-1.0.1.txt` | Play Console ← مستكشف الحِزم ← التنزيلات، ليصبح تقرير الأعطال مقروءًا |
 | `graphics/icon-512.png` | بطاقة بيانات المتجر ← رمز التطبيق |
 | `graphics/feature-graphic-1024x500.png` | بطاقة بيانات المتجر ← الرسم المميّز |
 | `LISTING.md` | تنسخ منه الاسم والوصف |
@@ -37,7 +37,7 @@ GitHub ← Actions ← Android Release ← Run workflow على `main`. بعد ا
 4. **Internal testing** ← Create release: وافق على Play App Signing وارفع ملف AAB وأضف بريدك مختبِرًا، ثم ثبّت التطبيق من رابط الاختبار وجرّبه.
 5. **Production** ← Create release: اختر النسخة نفسها والدول، ثم Send for review.
 
-كل تحديث لاحق يحتاج رقم `versionCode` أكبر من السابق. الرقم الحالي ٣.
+كل تحديث لاحق يحتاج رقم `versionCode` أكبر من السابق. الرقم الحالي ٤.
 
 ## قبل الإرسال، أمور تخصك
 

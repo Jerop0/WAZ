@@ -40,6 +40,7 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaTimePickerDialog
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.feature.prayer.data.AdhanPlayer
 import com.wadhakkir.feature.prayer.data.AdhanPrefs
@@ -69,7 +70,7 @@ class AdhanSettingsViewModel(
 
     fun updateWorship(change: (WorshipReminderSettings) -> WorshipReminderSettings) {
         worshipPrefs.update(change)
-        viewModelScope.launch(Dispatchers.IO) { worshipScheduler.scheduleNext() }
+        viewModelScope.launch(Dispatchers.IO) { keepRunning("WaAdhan", "worship alarms") { worshipScheduler.scheduleNext() } }
     }
 
     val settings: StateFlow<AdhanSettings> =

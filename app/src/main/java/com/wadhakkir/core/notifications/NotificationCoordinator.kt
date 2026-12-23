@@ -1,7 +1,6 @@
 package com.wadhakkir.core.notifications
 
 import android.content.Context
-import android.util.Log
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
@@ -13,7 +12,6 @@ import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.reminder.platform.OverlayPresenter
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -73,13 +71,7 @@ class NotificationCoordinator(
     }
 
     private inline fun isolate(family: String, block: () -> Unit) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "$family reminder scheduling failed", e)
-        }
+        keepRunning(TAG, "$family reminder scheduling", block)
     }
 
     private companion object {

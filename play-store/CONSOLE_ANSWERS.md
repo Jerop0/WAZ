@@ -1,6 +1,6 @@
 # Play Console answers
 
-These come from the code of version 1.0.0. The owner confirms each one before sending.
+These come from the code of version 1.0.1. The owner confirms each one before sending.
 
 | Page | Answer |
 |---|---|

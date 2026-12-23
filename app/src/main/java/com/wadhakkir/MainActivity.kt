@@ -24,6 +24,7 @@ import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.navigation.AppRoot
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -103,15 +104,13 @@ class MainActivity : ComponentActivity() {
         notificationReconcileJob = lifecycleScope.launch {
             // Returning from notification, exact-alarm or battery settings re-reads the real state
             // and immediately restores every enabled schedule. No grant is inferred from navigation.
-            try {
+            // Whatever fails here, the app itself must open: this runs on every start.
+            keepRunning("WaMain", "resume reconcile") {
                 appContainer.notificationCoordinator.reconcile()
                 // App-open content check, throttled so repeatedly resuming never hammers the server.
                 if (appContainer.contentSyncPrefs.shouldCheckOnOpen(System.currentTimeMillis(), 5 * 60 * 1000L)) {
                     com.wadhakkir.feature.content.sync.ContentSyncScheduler.syncNow(applicationContext)
                 }
-            } catch (e: java.io.IOException) {
-                // A damaged preferences file must not take the whole app down on every resume.
-                android.util.Log.e("WaMain", "resume reconcile failed", e)
             }
         }
     }
