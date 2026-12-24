@@ -334,7 +334,7 @@ final class Editorial
         $data = EditorialSchema::validate($kind, $in);
         $id = $forcedId ?? ($kind . '_' . bin2hex(random_bytes(6)));
         if (!preg_match('/^[a-z0-9_]{3,64}$/', $id)) {
-            throw new ValidationError('معرّف غير صالح.');
+            throw new ValidationError('تعذّر حفظ العنصر. أعد فتح الصفحة وحاول مرة أخرى.');
         }
         $this->content->transaction(function () use ($kind, $data, $uid, $origin, $id): void {
             $now = $this->now();
@@ -364,7 +364,7 @@ final class Editorial
                 throw new ValidationError('العنصر مؤرشف. استعده أولًا ثم عدّله.');
             }
             if ((int) $r['version'] !== $expectedVersion) {
-                throw new ValidationError('عدّل شخص آخر هذا العنصر بعد أن فتحته (الإصدار ' . $r['version'] . '). افتحه من جديد لترى آخر نسخة، ثم أعد تعديلك.');
+                throw new ValidationError('عدّل شخص آخر هذا العنصر بعد أن فتحته. افتحه من جديد لترى آخر نسخة، ثم أعد تعديلك.');
             }
             $data = EditorialSchema::validate($r['kind'], $in);
             if ($data === $r['data']) {
@@ -753,7 +753,7 @@ final class Editorial
                 $data = EditorialSchema::validate($kind, $in);
                 $existing = $this->row($id);
                 if ($existing !== null && $existing['kind'] !== $kind) {
-                    throw new ValidationError('المعرّف مستعمل لنوع آخر.');
+                    throw new ValidationError('يوجد عنصر من نوع آخر بالاسم الداخلي نفسه.');
                 }
                 if ($existing === null) {
                     $res['create'][] = $id;

@@ -42,6 +42,11 @@ function reset_db(PDO $pdo): void
 function test(string $name, callable $fn): void
 {
     global $pdo;
+    // WADHAKKIR_TEST_ONLY=word runs the tests whose name contains it, while working on one area. Unset = all.
+    $only = (string) getenv('WADHAKKIR_TEST_ONLY');
+    if ($only !== '' && strpos($name, $only) === false) {
+        return;
+    }
     reset_db($pdo);
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_write_close();
@@ -1697,7 +1702,7 @@ test('dashboard template editor shows allowed slots and a live preview with the 
     $page = dash($app, 'GET', substr($loc, 0, (int) strpos($loc, '?')), [], ['prayer' => 'dhuhr', 'minutes' => '10'])->body;
     check(strpos($page, 'اقترب موعد صلاة الظهر') !== false, 'title rendered');
     check(strpos($page, 'السميع: يسمع دعاءك وإن خفي صوتك.') !== false, 'name rendered');
-    check(strpos($page, '{minutes_phrase}') !== false, 'slot list shown');
+    check(strpos($page, '[المدة المتبقية]') !== false && strpos($page, '{minutes_phrase}') === false, 'placeholders shown in Arabic');
     check(strpos($page, '<span>اقرأ المنشور</span>') !== false, 'action shown for a published post');
     $bad = dash($app, 'POST', '/admin/e/template', ['label' => 'x', 'occasion' => 'prayer_after', 'body' => 'بعد {minutes}', 'action' => 'draft']);
     same(422, $bad->status, 'slot not allowed for the occasion');
@@ -1841,6 +1846,243 @@ test('dashboard shows the new worship sections and all ninety-nine names', funct
         same(200, $page->status);
         check(strpos($page->body, ">{$count} عنصر<") !== false, "{$category} lists {$count} items");
     }
+});
+
+// ---- the simple dashboard ------------------------------------------------------------------------
+
+/** What a browser would send for the main form of an editorial page, without the owner touching anything. */
+function untouchedForm(string $html): array
+{
+    $doc = new DOMDocument();
+    @$doc->loadHTML('<?xml encoding="UTF-8">' . $html);
+    $x = new DOMXPath($doc);
+    $pairs = [];
+    foreach ($x->query('//form[contains(@class, " ed")]//*[self::input or self::textarea or self::select]') as $el) {
+        $name = $el->getAttribute('name');
+        $type = $el->getAttribute('type');
+        if ($name === '' || ($type === 'checkbox' && !$el->hasAttribute('checked'))) {
+            continue;
+        }
+        if ($el->nodeName === 'select') {
+            $opt = $x->query('.//option[@selected]', $el)->item(0) ?? $x->query('.//option', $el)->item(0);
+            $value = $opt->getAttribute('value');
+        } elseif ($el->nodeName === 'textarea') {
+            // The HTML rules drop one leading line break and send every break as CRLF.
+            $value = str_replace("\n", "\r\n", (string) preg_replace('/^\n/', '', $el->textContent));
+        } else {
+            $value = $el->getAttribute('value');
+        }
+        $pairs[] = rawurlencode($name) . '=' . rawurlencode($value);
+    }
+    check(count($pairs) < 1000, 'the form fits the 1000 inputs PHP accepts');
+    parse_str(implode('&', $pairs), $post);
+    return $post;
+}
+
+/** Everything a person can read on a page, tooltips and field hints included. */
+function visibleText(string $html): string
+{
+    $html = (string) preg_replace('#<(script|style)\b.*?</\1>#su', ' ', $html);
+    preg_match_all('/\b(?:title|placeholder|aria-label|alt)="([^"]*)"/u', $html, $m);
+    return html_entity_decode(strip_tags((string) preg_replace('/</', ' <', $html)) . ' ' . implode(' ', $m[1]), ENT_QUOTES, 'UTF-8');
+}
+
+test('saving an editorial item without a change keeps its data identical, hidden keys and types included', function () use ($app) {
+    $e = $app->editorial;
+    $e->importWorship(worshipPackage(), false, null);
+    signIn($app);
+    // One item of every distinct shape (keys of extra and of the sources), and every pool and combination.
+    $ids = [];
+    foreach ($app->pdo->query("SELECT item_id, kind, data FROM editorial_items ORDER BY item_id")->fetchAll() as $r) {
+        $d = json_decode($r['data'], true);
+        $shape = $r['kind'] === 'worship' ? json_encode([array_keys($d['extra']), array_map(function ($s) { return array_map('gettype', $s); }, $d['sources'])]) : $r['item_id'];
+        $ids[$shape] = $ids[$shape] ?? [$r['kind'], $r['item_id']];
+    }
+    check(count($ids) > 60, 'enough shapes covered');
+    foreach ($ids as [$kind, $id]) {
+        $before = $app->pdo->query("SELECT data, version FROM editorial_items WHERE item_id = '$id'")->fetch();
+        $post = untouchedForm(dash($app, 'GET', "/admin/e/$kind/$id")->body);
+        same(303, dash($app, 'POST', "/admin/e/$kind/$id", ['action' => 'save'] + $post)->status, "$id saves");
+        same($before, $app->pdo->query("SELECT data, version FROM editorial_items WHERE item_id = '$id'")->fetch(), "$id unchanged");
+    }
+});
+
+test('editing one source, name field, slot or link changes only that and keeps the keys the form does not show', function () use ($app) {
+    $e = $app->editorial;
+    $e->importWorship(worshipPackage(), false, null);
+    signIn($app);
+    $id = 'pm_021_sujud_near';
+    $old = $e->row($id)['data'];
+    $page = dash($app, 'GET', "/admin/e/worship/$id")->body;
+    check(strpos($page, 'number_confirmed') === false && strpos($page, '"citation"') === false, 'no raw structure on the page');
+    $post = untouchedForm($page);
+    $post['sources'][0]['grade'] = 'درجة معدلة';
+    dash($app, 'POST', "/admin/e/worship/$id", ['action' => 'save'] + $post);
+    $want = $old;
+    $want['sources'][0]['grade'] = 'درجة معدلة';
+    same($want, $e->row($id)['data'], 'only the grade moved');
+
+    $post = untouchedForm(dash($app, 'GET', "/admin/e/worship/$id")->body);
+    $post['sources']['new'] = ['type' => 'hadith', 'citation' => 'صحيح مسلم (482)', 'text' => '', 'grade' => '', 'url' => ''];
+    dash($app, 'POST', "/admin/e/worship/$id", ['action' => 'save'] + $post);
+    $added = $e->row($id)['data']['sources'];
+    same(['type' => 'hadith', 'citation' => 'صحيح مسلم (482)', 'collection' => 'صحيح مسلم', 'number' => 482], end($added), 'new source');
+    $post = untouchedForm(dash($app, 'GET', "/admin/e/worship/$id")->body);
+    $post['sources'][count($added) - 1]['remove'] = '1';
+    dash($app, 'POST', "/admin/e/worship/$id", ['action' => 'save'] + $post);
+    same($want, $e->row($id)['data'], 'and removed again');
+
+    $name = $e->row('name_razzaq')['data'];
+    $post = untouchedForm(dash($app, 'GET', '/admin/e/worship/name_razzaq')->body);
+    $post['extra']['meaning_short'] = 'معنى معدل';
+    dash($app, 'POST', '/admin/e/worship/name_razzaq', ['action' => 'save'] + $post);
+    $name['extra']['meaning_short'] = 'معنى معدل';
+    same($name, $e->row('name_razzaq')['data'], 'only the meaning moved');
+
+    // A request that does not carry the structured fields never empties them.
+    $row = $e->row('name_razzaq');
+    dash($app, 'POST', '/admin/e/worship/name_razzaq', ['action' => 'save', '_version' => (string) $row['version'], 'title' => 'عنوان آخر'] + array_diff_key($row['data'], ['sources' => 1, 'extra' => 1, 'related_items' => 1]));
+    same($row['data']['sources'], $e->row('name_razzaq')['data']['sources'], 'sources kept');
+
+    $combo = $e->row('tpl_fajr_editorial')['data'];
+    $page = dash($app, 'GET', '/admin/e/combo/tpl_fajr_editorial')->body;
+    check(strpos($page, '[اسم الصلاة]') !== false && strpos($page, '{prayer}') === false, 'placeholders in Arabic');
+    $post = untouchedForm($page);
+    $post['title'] = 'حان الآن وقت [اسم الصلاة]';
+    dash($app, 'POST', '/admin/e/combo/tpl_fajr_editorial', ['action' => 'save'] + $post);
+    $combo['title'] = 'حان الآن وقت {prayer}';
+    same($combo, $e->row('tpl_fajr_editorial')['data'], 'placeholder converted back');
+
+    $pool = $e->row('pool_prayer_meanings')['data']['members'];
+    $post = untouchedForm(dash($app, 'GET', '/admin/e/pool/pool_prayer_meanings')->body);
+    $post['members'] = array_merge(['name_razzaq'], array_reverse(array_slice($pool, 1)));
+    dash($app, 'POST', '/admin/e/pool/pool_prayer_meanings', ['action' => 'save'] + $post);
+    same(array_merge(array_slice($pool, 1), ['name_razzaq']), $e->row('pool_prayer_meanings')['data']['members'], 'rotation order kept, new member last');
+});
+
+test('the schedule field is Cairo time in winter and in summer; the API still reads a bare time as UTC', function () use ($app) {
+    makeEditor($app);
+    seedTopic($app->content);
+    signIn($app, 'editor', 'editor@example.org');
+    $id = $app->content->createPost(postInput(), null);
+    $year = (int) gmdate('Y') + 1;
+    $pending = function () use ($app) { return $app->pdo->query("SELECT publish_at FROM scheduled_publications WHERE status = 'pending'")->fetchAll(PDO::FETCH_COLUMN); };
+    foreach (["$year-01-15" => '19:00:00', "$year-07-15" => '18:00:00'] as $day => $utc) {
+        same(303, dash($app, 'POST', "/admin/posts/$id/schedule", ['publish_at' => $day . 'T21:00'])->status);
+        same(["$day $utc"], $pending(), '9 PM in Cairo, and the new time replaces the old one');
+        check(strpos(dash($app, 'GET', "/admin/posts/$id")->body, '٩:٠٠ م') !== false, 'shown as 9 PM');
+    }
+    same("$year-01-15 21:00:00", Wadhakkir\Validation::optionalDate("$year-01-15T21:00", 'x'), 'API unchanged');
+    same(422, dash($app, 'POST', "/admin/posts/$id/schedule", ['publish_at' => ''])->status);
+    same(422, dash($app, 'POST', "/admin/posts/$id/schedule", ['publish_at' => 'tomorrow'])->status);
+    same(303, dash($app, 'POST', "/admin/posts/$id/unschedule")->status);
+    same([], $pending(), 'cancelled');
+    // When the time comes, the next request of any phone publishes it, exactly once.
+    dash($app, 'POST', "/admin/posts/$id/schedule", ['publish_at' => "$year-01-15T21:00"]);
+    same(0, $app->content->runScheduledOnce(), 'not due');
+    $app->pdo->exec("UPDATE scheduled_publications SET publish_at = '2026-01-01 00:00:00' WHERE status = 'pending'");
+    same(1, $app->content->runScheduledOnce());
+    same(0, $app->content->runScheduledOnce());
+    same('PUBLISHED', $app->content->postRow($id)['status']);
+});
+
+test('times read as Cairo time in plain Arabic', function () {
+    $now = strtotime('2026-12-24 20:00:00 UTC');
+    same('اليوم ٩:٤٥ م', Wadhakkir\CairoTime::show('2026-12-24 19:45:00', $now));
+    same('أمس ٩:٤٥ م', Wadhakkir\CairoTime::show('2026-12-23T19:45:00Z', $now));
+    same('غدًا ١٢:٠٥ ص', Wadhakkir\CairoTime::show('2026-12-24 22:05:00', $now), 'the day changes at midnight in Cairo');
+    same('الأحد ٢٠ ديسمبر، ٧:٠٠ ص', Wadhakkir\CairoTime::show('2026-12-20 05:00:00', $now));
+    same('الأربعاء ١٥ يوليو، ٧:٠٠ ص', Wadhakkir\CairoTime::show('2026-07-15 04:00:00', $now), 'summer time');
+    same('السبت ٢٠ ديسمبر ٢٠٢٥، ٧:٠٠ ص', Wadhakkir\CairoTime::show('2025-12-20 05:00:00', $now), 'another year');
+    same('—', Wadhakkir\CairoTime::show(null));
+});
+
+test('the menu has five entries, the pages the app never reads are off it, and an editor still cannot publish', function () use ($app) {
+    $app->editorial->importWorship(worshipPackage(), false, null);
+    signIn($app);
+    $home = dash($app, 'GET', '/admin/home')->body;
+    $menu = function (string $body): array {
+        preg_match('#<nav aria-label="القائمة">(.*?)</nav>#su', $body, $m);
+        preg_match_all('#<a href="([^"]+)">([^<]+)</a>#u', $m[1], $a);
+        return array_combine($a[1], $a[2]);
+    };
+    same(['/admin/home' => 'الرئيسية', '/admin' => 'المنشورات', '/admin/slots' => 'منشور الصباح والمساء', '/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'], $menu($home));
+    $more = dash($app, 'GET', '/admin/more')->body;
+    foreach (['template', 'intention', 'name', 'benefit'] as $kind) {
+        check(strpos($home . $more, "/admin/e/$kind") === false, "$kind is not linked");
+        same(200, dash($app, 'GET', "/admin/e/$kind")->status, "$kind still opens");
+    }
+    foreach (['topics', 'media', 'archived', 'names', 'intentions', 'e/worship', 'users', 'audit'] as $p) {
+        check(strpos($more, "href=\"/admin/$p\"") !== false, "$p on the More page");
+    }
+    check(strpos($home, 'اكتب منشورًا جديدًا') !== false && strpos($home, 'ماذا يصل للناس اليوم؟') !== false, 'home');
+    signIn($app, 'editor', 'editor@example.org');
+    check(!isset($menu(dash($app, 'GET', '/admin/more')->body)['/admin/slots']), 'an editor is not sent to a page that refuses him');
+    same(403, dash($app, 'POST', '/admin/slots', ['context' => '07:00'])->status);
+    same(403, dash($app, 'POST', '/admin/e/worship/pm_021_sujud_near/publish')->status, 'editor cannot publish');
+    same('DRAFT', $app->editorial->row('pm_021_sujud_near')['status']);
+});
+
+test('morning and evening cards: ticking, unticking, a stale page and an ineligible post', function () use ($app) {
+    $c = $app->content;
+    seedTopic($c);
+    signIn($app);
+    $a = newPublished($c, ['title' => 'الأول']);
+    $b = newPublished($c, ['title' => 'الثاني']);
+    $slots = function () use ($c) { return array_map(function ($s) { return [$s['context'], $s['posts']]; }, $c->worship()->snapshot()['slots']); };
+    $page = dash($app, 'GET', '/admin/slots')->body;
+    check(strpos($page, '٧ صباحًا') !== false && strpos($page, '٩ مساءً') !== false && substr_count($page, 'فيختار التطبيق منشورًا بنفسه') === 2, 'two cards that explain the empty choice');
+    $seen = $c->worship()->slotStamp('07:00');
+    same(303, dash($app, 'POST', '/admin/slots', ['context' => '07:00', 'posts' => [$a, $b], 'seen' => $seen])->status);
+    same([['07:00', [$a, $b]]], $slots());
+    same(422, dash($app, 'POST', '/admin/slots', ['context' => '07:00', 'posts' => [$a], 'seen' => $seen])->status, 'stale page refused');
+    // A second row of the same time, as the old page could create, is folded into the card.
+    $c->worship()->save('slots', ['context' => '07:00', 'posts' => [$b], 'enabled' => '1'], null);
+    same(303, dash($app, 'POST', '/admin/slots', ['context' => '07:00', 'posts' => [$a], 'seen' => $c->worship()->slotStamp('07:00')])->status);
+    same([['07:00', [$a]]], $slots());
+    check(strpos(dash($app, 'GET', '/admin/home')->body, 'منشور «الأول»') !== false, 'home names the chosen post');
+    same(303, dash($app, 'POST', '/admin/slots', ['context' => '07:00', 'seen' => $c->worship()->slotStamp('07:00')])->status);
+    same([], $slots(), 'nothing ticked: the app chooses');
+    same(422, dash($app, 'POST', '/admin/slots', ['context' => '21:00', 'posts' => ['nope'], 'seen' => $c->worship()->slotStamp('21:00')])->status);
+    same(422, dash($app, 'POST', '/admin/slots', ['context' => '10:00', 'posts' => [$a], 'seen' => $c->worship()->slotStamp('10:00')])->status);
+});
+
+test('no dashboard page shows technical words, codes or raw times', function () use ($app) {
+    $c = $app->content;
+    $e = $app->editorial;
+    seedTopic($c);
+    $app->editorial->importBundled(bundled());
+    $e->importWorship(worshipPackage(), false, null);
+    $uid = signIn($app);
+    $pid = newPublished($c, ['title' => 'منشور']);
+    $c->repost($pid, $uid);
+    $c->schedule($pid, gmdate('Y-m-d H:i:s', time() + 3600), false, $uid);
+    $gone = newPublished($c, ['title' => 'محذوف']);
+    $app->lifecycle->deletePost($gone, $uid);
+    $hid = $c->saveHadith(null, ['collection' => 'صحيح مسلم', 'number_text' => '482', 'text' => 'نص للاختبار'], $uid);
+    $row = $e->row('tpl_fajr_editorial');
+    $e->save('tpl_fajr_editorial', ['weight' => 2, 'slots' => array_reverse(array_slice($row['data']['slots'], 0, 1, true), true) + $row['data']['slots']] + $row['data'], $uid, (int) $row['version']);
+    $paths = ['/admin/home', '/admin', '/admin/more', '/admin/slots', '/admin/hadith', '/admin/hadith/new', "/admin/hadith/$hid", '/admin/topics', '/admin/topics/new', '/admin/topics/death_hereafter',
+        '/admin/topics/death_hereafter/edit', '/admin/topics/death_hereafter/delete', '/admin/posts/new', "/admin/posts/$pid", "/admin/posts/$pid/history", "/admin/posts/$pid/delete", "/admin/posts/$pid/preview",
+        '/admin/media', '/admin/archived', '/admin/deleted', '/admin/names', '/admin/intentions', '/admin/bulk', '/admin/tasks', '/admin/users', '/admin/audit', '/admin/worship-import',
+        '/admin/e/worship', '/admin/e/worship/pm_021_sujud_near', '/admin/e/worship/name_razzaq', '/admin/e/worship/new', '/admin/e/combo', '/admin/e/combo/new', '/admin/e/combo/tpl_fajr_editorial',
+        '/admin/e/combo/tpl_fajr_editorial/history', '/admin/e/pool', '/admin/e/pool/pool_prayer_meanings', '/admin/e/template', '/admin/e/template/new', '/admin/e/intention/new', '/admin/e/name/new', '/admin/e/benefit/new', '/admin/nothing-here'];
+    $found = [];
+    foreach ($paths as $path) {
+        $r = dash($app, 'GET', $path);
+        same($path === '/admin/nothing-here' ? 404 : 200, $r->status, $path);
+        $text = visibleText($r->body);
+        foreach (['/\b(JSON|UTC|FCM|PHP|API)\b/i', '/(?<!\p{L})(ال)?(معر[ّ]?ف|حدث|كيان)(?!\p{L})/u', '/مراجعة رقم|رقم المراجعة|قاعدة البيانات/u',
+            '/\{[a-z_]+\}/', '/\b[0-9a-f]{8}-[0-9a-f]{4}-/', '/\b(tpl|pool|name|int|pm)_[a-z]/', '/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', '/\b(PUBLISHED|DRAFT|ARCHIVED)\b/'] as $bad) {
+            if (preg_match($bad, $text, $m)) {
+                $found[] = "$path shows «{$m[0]}»";
+            }
+        }
+        if ($r->status === 200) {
+            check(strpos($r->body, '<script nonce="') !== false && substr_count($r->body, '<script') === 1, "$path runs only the script with the nonce");
+        }
+    }
+    same([], $found, 'technical words');
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");

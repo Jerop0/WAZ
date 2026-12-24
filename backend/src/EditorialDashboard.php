@@ -23,10 +23,16 @@ final class EditorialDashboard
     private $csrf;
     /** @var \PDO */
     private $pdo;
+    /** @var EditorialForms */
+    private $forms;
+
+    /** Kinds the app never downloads: it reads /worship and /catalog/worship, not /catalog. */
+    private const UNREAD_KINDS = ['template', 'intention', 'name', 'benefit'];
 
     public function __construct(Editorial $ed, ContentService $content, Auth $auth, \PDO $pdo, callable $page, callable $csrf)
     {
         $this->ed = $ed;
+        $this->forms = new EditorialForms($ed);
         $this->content = $content;
         $this->auth = $auth;
         $this->pdo = $pdo;
@@ -51,7 +57,7 @@ final class EditorialDashboard
 
     private function forbidden(): Response
     {
-        return $this->page('غير مسموح', '<p class="err">هذا الإجراء يحتاج صلاحية المراجع (مدير). اطلب من مدير اللوحة نشره.</p>', 403);
+        return $this->page('غير مسموح', '<p class="err">النشر متاح للمدير فقط. احفظ العنصر ثم اطلب من المدير نشره.</p>', 403);
     }
 
     /** @return Response|null null when the path is not one of these pages */
@@ -60,6 +66,9 @@ final class EditorialDashboard
         $m = [];
         if ($path === '/admin/home' && $req->method === 'GET') {
             return $this->home();
+        }
+        if ($path === '/admin/more' && $req->method === 'GET') {
+            return $this->more();
         }
         if ($path === '/admin/users') {
             return $this->auth->can('admin') ? $this->users($req, $uid) : $this->forbidden();
@@ -90,7 +99,7 @@ final class EditorialDashboard
             if ($want === 'publish' && !$this->auth->can('admin')) {
                 return $this->forbidden();
             }
-            $newId = $this->ed->create($kind, $req->post, $uid);
+            $newId = $this->ed->create($kind, $this->forms->fromForm($kind, $req->post, null), $uid);
             $saved = 'draft';
             if ($want === 'review') {
                 $this->ed->submitForReview($newId, $uid);
@@ -122,7 +131,7 @@ final class EditorialDashboard
                 if ($want === 'publish' && !$admin) {
                     return $this->forbidden();
                 }
-                $this->ed->save($id, $req->post, $uid, (int) ($req->post['_version'] ?? 0));
+                $this->ed->save($id, $this->forms->fromForm($kind, $req->post, $row['data']), $uid, (int) ($req->post['_version'] ?? 0));
                 if ($want === 'review' && $this->ed->row($id)['status'] === 'DRAFT') {
                     $this->ed->submitForReview($id, $uid);
                     return Response::redirect($base . '?saved=review');
@@ -170,51 +179,78 @@ final class EditorialDashboard
 
     private function home(): Response
     {
-        $posts = ['PUBLISHED' => 0, 'DRAFT' => 0, 'ARCHIVED' => 0];
-        foreach ($this->pdo->query('SELECT status, COUNT(*) n FROM posts GROUP BY status')->fetchAll() as $r) {
-            $posts[$r['status']] = (int) $r['n'];
-        }
-        $scheduled = (int) $this->pdo->query("SELECT COUNT(*) FROM scheduled_publications WHERE status = 'pending'")->fetchColumn();
-        $failedUploads = (int) $this->pdo->query("SELECT COUNT(*) FROM upload_sessions WHERE status = 'failed'")->fetchColumn();
-        $manifest = $this->content->manifest();
-        $catalogRow = $this->pdo->query('SELECT revision, updated_at FROM catalog_state WHERE id = 1')->fetch();
-        $counts = $this->ed->counts();
-        $broken = $this->ed->brokenPublished();
-
-        $card = function (string $label, $value, string $href = '', string $sub = ''): string {
-            $inner = '<span class="klabel">' . self::h($label) . '</span><b class="kval">' . self::h($value) . '</b>' . ($sub !== '' ? '<span class="ksub">' . self::h($sub) . '</span>' : '');
+        $n = function (string $sql): int { return (int) $this->pdo->query($sql)->fetchColumn(); };
+        $admin = $this->auth->can('admin');
+        $published = $n("SELECT COUNT(*) FROM posts WHERE status = 'PUBLISHED'");
+        $failedUploads = $n("SELECT COUNT(*) FROM upload_sessions WHERE status = 'failed'");
+        $card = function (string $label, int $value, string $href = ''): string {
+            $inner = '<span class="klabel">' . self::h($label) . '</span><b class="kval">' . TemplateRenderer::digits($value) . '</b>';
             return $href !== '' ? '<a class="kpi" href="' . self::h($href) . '">' . $inner . '</a>' : '<div class="kpi">' . $inner . '</div>';
         };
-        $out = '<div class="pagehead"><div><h2>الرئيسية</h2><p class="sub">أرقام فعلية من قاعدة بيانات المحتوى.</p></div>'
-            . '<div class="actbar"><a class="btn" href="/admin/e/template/new">قالب إشعار جديد</a><a class="btn ghost" href="/admin/posts/new">منشور جديد</a></div></div>';
-        $out .= '<h3>المنشورات</h3><div class="kpis">'
-            . $card('منشورة', $posts['PUBLISHED'], '/admin?status=PUBLISHED')
-            . $card('مسودات', $posts['DRAFT'], '/admin?status=DRAFT')
-            . $card('مؤرشفة', $posts['ARCHIVED'], '/admin/archived')
-            . $card('مجدولة للنشر', $scheduled)
-            . $card('رفع فشل', $failedUploads, '', $failedUploads ? 'أعد رفع الملف من المنشور' : '')
-            . '</div>';
-        $out .= '<h3>المحتوى التحريري</h3><div class="table-wrap"><table><tr><th>القسم</th><th>منشور</th><th>تعديلات لم تُنشر</th><th>بانتظار المراجعة</th><th>مسودة</th><th>مؤرشف</th></tr>';
-        foreach (EditorialSchema::KINDS as $k => $meta) {
-            $c = $counts[$k];
-            $u = '/admin/e/' . $k;
-            $out .= '<tr><td><a href="' . $u . '">' . self::h($meta['plural']) . '</a></td><td>' . $c['PUBLISHED'] . '</td><td>' . $c['pending']
-                . '</td><td><a href="' . $u . '?status=REVIEW">' . $c['REVIEW'] . '</a></td><td><a href="' . $u . '?status=DRAFT">' . $c['DRAFT']
-                . '</a></td><td><a href="' . $u . '?status=ARCHIVED">' . $c['ARCHIVED'] . '</a></td></tr>';
+        $out = '<div class="bigactions"><a class="btn" href="/admin/posts/new">اكتب منشورًا جديدًا</a>'
+            . ($admin ? '<a class="btn ghost" href="/admin/slots">اختر منشور الصباح والمساء</a>' : '') . '</div>';
+        $out .= '<h3>ماذا يصل للناس اليوم؟</h3><ul class="card today">'
+            . '<li><b>قبل كل صلاة</b><span>تذكير بقرب الصلاة. نصه من داخل التطبيق.</span></li>'
+            . '<li><b>عند كل صلاة</b><span>تنبيه بدخول الوقت. نصه من داخل التطبيق.</span></li>'
+            . '<li><b>بعد كل صلاة</b><span>تذكير بأذكار ما بعد الصلاة. نصه من داخل التطبيق.</span></li>'
+            . '<li><b>٧ صباحًا</b><span>' . $this->slotToday('07:00', $published) . '</span></li>'
+            . '<li><b>٩ مساءً</b><span>' . $this->slotToday('21:00', $published) . '</span></li></ul>'
+            . '<p class="hint">يصل كل تنبيه لمن فعّله في هاتفه.</p>';
+        $out .= '<h3>المحتوى الآن</h3><div class="kpis">'
+            . $card('منشورات ظاهرة', $published, '/admin?status=PUBLISHED')
+            . $card('مسودات', $n("SELECT COUNT(*) FROM posts WHERE status = 'DRAFT'"), '/admin?status=DRAFT')
+            . $card('تنتظر موعدها', $n("SELECT COUNT(DISTINCT post_id) FROM scheduled_publications WHERE status = 'pending'"))
+            . $card('أحاديث ظاهرة', $n("SELECT COUNT(*) FROM hadith WHERE status = 'PUBLISHED'"), '/admin/hadith')
+            . '</div><p class="sub">آخر تحديث: ' . self::h(CairoTime::show($this->content->manifest()['updatedAt'])) . '</p>';
+        if ($failedUploads) {
+            $out .= '<p class="note">لم يكتمل رفع ' . TemplateRenderer::digits($failedUploads) . ' من ملفات الفيديو. افتح المنشور وارفع الفيديو مرة أخرى.</p>';
         }
-        $out .= '</table></div>';
-        $out .= '<h3>المزامنة</h3><div class="kpis">'
-            . $card('إصدار المنشورات', $manifest['revision'], '', 'آخر تغيير ' . substr((string) $manifest['updatedAt'], 0, 16))
-            . $card('إصدار المحتوى التحريري', (int) $catalogRow['revision'], '', 'آخر نشر ' . substr((string) $catalogRow['updated_at'], 0, 16) . ' UTC')
-            . '</div><p class="hint">يصل كل ما يُنشر إلى التطبيق في أول مزامنة ناجحة (كل ١٥ دقيقة تقريبًا مع اتصال). لا يرى الخادم أجهزة المستخدمين، لذلك لا تُعرض أرقام عنها.</p>';
+        $broken = $this->ed->brokenPublished();
         if ($broken) {
-            $out .= '<h3>روابط تحتاج انتباهًا</h3><div class="card danger-card"><p class="sub">عناصر منشورة ترتبط بمحتوى لم يعد منشورًا. التطبيق يتجاهل الرابط المكسور ويعرض التذكير دونه.</p><ul>';
+            $out .= '<h3>روابط تحتاج إصلاحًا</h3><div class="card danger-card"><p class="sub">هذه العناصر مرتبطة بمحتوى لم يعد منشورًا. افتح كل عنصر واختر محتوى آخر.</p><ul>';
             foreach ($broken as $b) {
-                $out .= '<li><a href="/admin/e/' . self::h($b['kind']) . '/' . self::h($b['item_id']) . '">' . self::h($b['title']) . '</a>: ' . self::h(implode(' ', $b['problems'])) . '</li>';
+                $out .= '<li><a href="/admin/e/' . self::h($b['kind']) . '/' . self::h($b['item_id']) . '">' . self::h($this->forms->title($b)) . '</a>: ' . self::h(implode(' ', $b['problems'])) . '</li>';
             }
             $out .= '</ul></div>';
         }
         return $this->page('الرئيسية', $out);
+    }
+
+    /** What the app shows at one of the two daily post times. */
+    private function slotToday(string $time, int $published): string
+    {
+        $titles = $this->content->worship()->slotTitles($time);
+        if ($titles) {
+            return count($titles) === 1 ? 'منشور «' . self::h(reset($titles)) . '».' : 'منشور من ' . TemplateRenderer::digits(count($titles)) . ' منشورات اخترتها، تتبدّل بينها الأيام.';
+        }
+        return $published ? 'لم تختر شيئًا، فيختار التطبيق منشورًا بنفسه.' : 'لا توجد منشورات ظاهرة الآن. اكتب منشورًا وانشره ليصل في هذا الوقت.';
+    }
+
+    /** Everything that is not daily work: one card per page, each with a line that says what it is for. */
+    private function more(): Response
+    {
+        $card = function (string $title, string $text, array $links): string {
+            $o = '<div class="card morecard"><h3>' . $title . '</h3><p class="sub">' . $text . '</p><div class="actbar">';
+            foreach ($links as $href => $label) {
+                $o .= '<a class="btn ghost" href="' . $href . '">' . $label . '</a>';
+            }
+            return $o . '</div></div>';
+        };
+        $admin = $this->auth->can('admin');
+        $out = '<div class="topics">'
+            . $card('المواضيع', 'أقسام المنشورات، مثل «التوبة». كل منشور يتبع موضوعًا.', ['/admin/topics' => 'فتح المواضيع'])
+            . $card('الصور والفيديو', 'كل ما رفعته من صور وفيديو، وأين يُستخدم.', ['/admin/media' => 'فتح الملفات'])
+            . $card('المؤرشف', 'ما أخفيته عن الناس. يمكنك إعادته في أي وقت.', ['/admin/archived' => 'فتح المؤرشف'])
+            . ($admin ? $card('أسماء الله والنوايا', 'أسماء ونوايا إضافية تكتبها أنت وتظهر داخل التطبيق.', ['/admin/names' => 'الأسماء', '/admin/intentions' => 'النوايا']) : '')
+            . $card('مكتبة العبادة (للمراجع الشرعي)', 'نصوص تنتظر المراجعة الشرعية قبل نشرها.', ['/admin/e/worship' => 'فتح المكتبة'])
+            . ($admin ? $card('المستخدمون', 'من يدخل هذه اللوحة، وماذا يستطيع أن يفعل.', ['/admin/users' => 'فتح المستخدمين'])
+                . $card('سجل التعديلات', 'من عدّل، وماذا عدّل، ومتى.', ['/admin/audit' => 'فتح السجل']) : '')
+            . '</div>';
+        if ($admin) {
+            $out .= '<details class="card"><summary>خيارات أخرى</summary><div class="actbar"><a class="btn ghost" href="/admin/bulk">أرشفة عدة عناصر معًا</a>'
+                . '<a class="btn ghost" href="/admin/deleted">ما حُذف نهائيًا</a><a class="btn ghost" href="/admin/tasks">قائمة ما قبل إصدار التطبيق</a></div></details>';
+        }
+        return $this->page('المزيد', $out);
     }
 
     // ---- list -----------------------------------------------------------------------------------
@@ -237,6 +273,12 @@ final class EditorialDashboard
         };
         $out = '<div class="pagehead"><div><h2>' . self::h($meta['plural']) . '</h2><p class="sub">' . $res['total'] . ' عنصر</p></div>'
             . '<a class="btn" href="/admin/e/' . $kind . '/new">إضافة ' . self::h($meta['label']) . '</a></div>';
+        $out .= $this->kindNote($kind);
+        if ($kind === 'worship') {
+            $out .= '<details class="card"><summary>خيارات أخرى</summary><p class="sub">هذه الصفحات تغيّر نصوص الإشعارات نفسها. لا تنشر منها شيئًا قبل المراجعة.</p><div class="actbar">'
+                . '<a class="btn ghost" href="/admin/e/combo">تركيبات الإشعارات</a><a class="btn ghost" href="/admin/e/pool">مجموعات التدوير</a>'
+                . ($this->auth->can('admin') ? '<a class="btn ghost" href="/admin/worship-import">إضافة محتوى من ملف</a>' : '') . '</div></details>';
+        }
         $out .= '<div class="toolbar"><div class="tabs">';
         foreach (['' => 'الكل', 'PUBLISHED' => 'منشور', 'REVIEW' => 'بانتظار المراجعة', 'DRAFT' => 'مسودة', 'ARCHIVED' => 'مؤرشف'] as $s => $label) {
             $out .= '<a class="tab' . ($status === $s ? ' on' : '') . '" href="' . self::h($qs(['status' => $s, 'page' => 1])) . '">' . $label . '</a>';
@@ -269,25 +311,25 @@ final class EditorialDashboard
             } elseif ($kind === 'pool') {
                 $sub = count((array) $d['members']) . ' عنصر';
             } elseif ($kind === 'combo') {
-                $sub = (EditorialSchema::COMBO_OCCASIONS[$d['occasion']] ?? '') . ' · ' . ($d['prayers'] ? implode('، ', array_map(function ($p) { return EditorialSchema::PRAYERS[$p]; }, $d['prayers'])) : 'الكل') . ' — ' . $d['body'];
+                $sub = (EditorialSchema::COMBO_OCCASIONS[$d['occasion']] ?? '') . ' · ' . ($d['prayers'] ? implode('، ', array_map(function ($p) { return EditorialSchema::PRAYERS[$p]; }, $d['prayers'])) : 'الكل') . ' — ' . EditorialForms::show($kind, $d, $d['body']);
             } else {
             $sub = $kind === 'template'
-                ? (EditorialSchema::OCCASIONS[$d['occasion']] ?? '') . ' · ' . ($d['prayers'] ? implode('، ', array_map(function ($p) { return EditorialSchema::PRAYERS[$p]; }, $d['prayers'])) : 'كل الصلوات') . ' — ' . $d['body']
+                ? (EditorialSchema::OCCASIONS[$d['occasion']] ?? '') . ' · ' . ($d['prayers'] ? implode('، ', array_map(function ($p) { return EditorialSchema::PRAYERS[$p]; }, $d['prayers'])) : 'كل الصلوات') . ' — ' . EditorialForms::show($kind, $d, $d['body'])
                 : ($kind === 'name' ? $d['meaning'] : implode('، ', array_map(function ($c) { return EditorialSchema::CONTEXTS[$c] ?? $c; }, (array) ($d['contexts'] ?? []))));
             }
             $out .= '<li><label class="check"><input type="checkbox" name="ids[]" value="' . self::h($r['item_id']) . '" aria-label="تحديد"></label>'
-                . '<a href="/admin/e/' . $kind . '/' . self::h($r['item_id']) . '"><div class="ptitle">' . self::h($r['title']) . '</div><div class="psnip">' . self::h($sub) . '</div></a>'
-                . '<div class="pmeta">' . $this->statusPill($r) . '<span>' . self::h(substr((string) $r['updated_at'], 0, 10)) . '</span></div></li>';
+                . '<a href="/admin/e/' . $kind . '/' . self::h($r['item_id']) . '"><div class="ptitle">' . self::h($this->forms->title($r)) . '</div><div class="psnip">' . self::h($sub) . '</div></a>'
+                . '<div class="pmeta">' . $this->statusPill($r) . '<span>' . self::h(CairoTime::show($r['updated_at'])) . '</span></div></li>';
         }
         $scope = '';
         foreach ($filters as $k => $v) {
             $scope .= '<input type="hidden" name="f_' . $k . '" value="' . self::h($v) . '">';
         }
-        $out .= '</ul><div class="actbar bulkbar"><span class="sub">على المحدد:</span>'
+        $out .= '</ul><details class="card bulkbar"><summary>خيارات أخرى للعناصر المحددة</summary><div class="actbar">'
             . '<label class="check"><input type="checkbox" name="scope" value="all"> كل النتائج المطابقة (' . (int) $res['total'] . ')</label>' . $scope
             . '<button class="secondary" name="bulk" value="review">إرسال للمراجعة</button>'
-            . ($this->auth->can('admin') ? '<button class="secondary" name="bulk" value="publish">نشر (تفعيل)</button><button class="secondary" name="bulk" value="unpublish">إلغاء النشر (تعطيل)</button>' : '')
-            . '<button class="danger" name="bulk" value="archive">أرشفة</button></div></form>';
+            . ($this->auth->can('admin') ? '<button class="secondary" name="bulk" value="publish">نشر</button><button class="secondary" name="bulk" value="unpublish">إلغاء النشر</button>' : '')
+            . '<button class="danger" name="bulk" value="archive">أرشفة</button></div></details></form>';
         $pages = (int) ceil($res['total'] / 25);
         if ($pages > 1) {
             $out .= '<div class="pager">' . ($page > 1 ? '<a class="btn small ghost" href="' . self::h($qs(['page' => $page - 1])) . '">السابق</a>' : '')
@@ -332,11 +374,11 @@ final class EditorialDashboard
                 if ($r === null || $r['kind'] !== $kind) {
                     continue;
                 }
-                $list .= '<li>' . self::h($r['title']) . ' — ' . $this->statusPill($r) . '</li>';
+                $list .= '<li>' . self::h($this->forms->title($r)) . ' — ' . $this->statusPill($r) . '</li>';
                 $hidden .= '<input type="hidden" name="ids[]" value="' . self::h($id) . '">';
             }
             $body = '<div class="card"><p>سيتم ' . $labels[$action] . ' هذه العناصر (' . count($ids) . '):</p><ul>' . $list . '</ul>'
-                . ($action === 'archive' ? '<p class="note">الأرشفة تُخفي العنصر من التطبيق في المزامنة التالية. يمكن استعادته لاحقًا.</p>' : '')
+                . ($action === 'archive' ? '<p class="note">تختفي العناصر من التطبيق خلال ربع ساعة تقريبًا، ويمكنك استعادتها في أي وقت.</p>' : '')
                 . '<form method="post" action="/admin/e/' . $kind . '/bulk" class="actbar">' . $this->csrf() . $hidden
                 . '<input type="hidden" name="bulk" value="' . self::h($action) . '"><input type="hidden" name="confirmed" value="1">'
                 . '<button class="' . ($action === 'archive' ? 'dangerfill' : '') . '">تأكيد ' . $labels[$action] . '</button><a class="btn ghost" href="/admin/e/' . $kind . '">إلغاء</a></form></div>';
@@ -348,7 +390,7 @@ final class EditorialDashboard
             $body .= '<div class="err"><p>تعذّر تنفيذ الإجراء على:</p><ul>';
             foreach ($r['failed'] as $id => $msg) {
                 $row = $this->ed->row($id);
-                $body .= '<li>' . self::h($row['title'] ?? $id) . ': ' . self::h($msg) . '</li>';
+                $body .= '<li>' . self::h($row !== null ? $this->forms->title($row) : 'عنصر لم يعد موجودًا') . ': ' . self::h($msg) . '</li>';
             }
             $body .= '</ul></div>';
         }
@@ -367,22 +409,23 @@ final class EditorialDashboard
         $action = $row === null ? '/admin/e/' . $kind : '/admin/e/' . $kind . '/' . $id;
         $savedMsgs = [
             'draft' => 'حُفظت المسودة. لن يراها المستخدمون حتى تُنشر.', 'review' => 'أُرسل العنصر إلى المراجعة.',
-            'published' => 'نُشر. يصل إلى التطبيق في المزامنة التالية.', 'unpublished' => 'أُلغي النشر. يختفي من التطبيق في المزامنة التالية.',
+            'published' => in_array($kind, self::UNREAD_KINDS, true) ? 'نُشر هنا، لكن التطبيق لا يقرأ هذه الصفحة.' : 'نُشر. سيظهر في التطبيق خلال ربع ساعة تقريبًا.', 'unpublished' => 'أُلغي النشر. سيختفي من التطبيق خلال ربع ساعة تقريبًا.',
             'archived' => 'أُرشف العنصر.', 'restored' => 'استُعيد العنصر كمسودة.', 'duplicated' => 'هذه نسخة جديدة (مسودة) من العنصر.',
-            'rolledback' => 'استُعيد إصدار سابق كإصدار جديد. انشره ليصل إلى التطبيق.',
+            'rolledback' => 'استُعيدت النسخة السابقة. انشرها لتصل إلى التطبيق.',
         ];
         $saved = (string) ($req->query['saved'] ?? '');
         $out = '<p class="crumbs"><a href="/admin/e/' . $kind . '">' . self::h($meta['plural']) . '</a> ›</p>';
         $out .= isset($savedMsgs[$saved]) ? '<p class="ok">' . $savedMsgs[$saved] . '</p>' : '';
-        $out .= '<div class="pagehead"><div><h2>' . self::h($row === null ? 'إضافة ' . $meta['label'] : $row['title']) . '</h2>'
-            . ($row !== null ? '<p class="sub">' . $this->statusPill($row) . ' · الإصدار ' . (int) $row['version'] . ($row['published_version'] ? ' · المنشور: ' . (int) $row['published_version'] : '') . '</p>' : '') . '</div>'
-            . ($row !== null ? '<div class="actbar"><a class="btn small ghost" href="/admin/e/' . $kind . '/' . self::h($id) . '/history">السجل والإصدارات</a>'
+        $out .= '<div class="pagehead"><div><h2>' . self::h($row === null ? 'إضافة ' . $meta['label'] : $this->forms->title($row)) . '</h2>'
+            . ($row !== null ? '<p class="sub">' . $this->statusPill($row) . ' · آخر تعديل: ' . self::h(CairoTime::show($row['updated_at'])) . '</p>' : '') . '</div>'
+            . ($row !== null ? '<div class="actbar"><a class="btn small ghost" href="/admin/e/' . $kind . '/' . self::h($id) . '/history">التعديلات السابقة</a>'
                 . '<form method="post" action="/admin/e/' . $kind . '/' . self::h($id) . '/duplicate">' . $this->csrf() . '<button class="secondary btn small">نسخ</button></form></div>' : '')
             . '</div>';
+        $out .= $this->kindNote($kind);
         if ($row !== null) {
             $warn = [];
             foreach ($this->ed->duplicates($kind, $data, $id) as $d) {
-                $warn[] = 'نص مطابق في «<a href="/admin/e/' . $kind . '/' . self::h($d['item_id']) . '">' . self::h($d['title']) . '</a>».';
+                $warn[] = 'نص مطابق في «<a href="/admin/e/' . $kind . '/' . self::h($d['item_id']) . '">' . self::h($this->forms->title($d)) . '</a>».';
             }
             foreach ($this->ed->missingReferences($kind, $data) as $msg) {
                 $warn[] = self::h($msg);
@@ -391,12 +434,12 @@ final class EditorialDashboard
                 $out .= '<div class="note"><b>تنبيهات</b><ul><li>' . implode('</li><li>', $warn) . '</li></ul></div>';
             }
             if ($row['pending']) {
-                $out .= '<p class="note">في هذا العنصر تعديلات محفوظة لم تُنشر بعد. التطبيق ما زال يعرض الإصدار ' . (int) $row['published_version'] . '.</p>';
+                $out .= '<p class="note">في هذا العنصر تعديلات محفوظة لم تُنشر بعد. التطبيق ما زال يعرض النص القديم حتى تنشرها.</p>';
             }
         }
         $fields = '';
         foreach (EditorialSchema::fields($kind) as $key => $f) {
-            $fields .= $this->field($kind, $key, $f, $data[$key] ?? ($f['default'] ?? ($f['type'] === 'multi' ? [] : '')));
+            $fields .= $this->field($kind, $key, $f, $data[$key] ?? ($f['default'] ?? ($f['type'] === 'multi' ? [] : '')), $data);
         }
         $buttons = '';
         if ($row === null || $row['status'] !== 'ARCHIVED') {
@@ -428,22 +471,31 @@ final class EditorialDashboard
                     . '<p class="psnip">' . self::h(mb_substr((string) $p['body'], 0, 160, 'UTF-8')) . '</p><a class="quiet" href="/admin/posts/' . self::h($post) . '">فتح المنشور</a></div>';
             }
         }
-        return $this->page($row === null ? 'إضافة ' . $meta['label'] : (string) $row['title'], $out . '<div class="editor"><div>' . $form . '</div><aside>' . $side . '</aside></div>');
+        return $this->page($row === null ? 'إضافة ' . $meta['label'] : $this->forms->title($row), $out . '<div class="editor"><div>' . $form . '</div><aside>' . $side . '</aside></div>');
     }
 
     /** @param mixed $value */
-    private function field(string $kind, string $key, array $f, $value): string
+    private function field(string $kind, string $key, array $f, $value, array $data): string
     {
         $label = self::h($f['label']) . (!empty($f['required']) ? ' <span class="req">*</span>' : '');
         $hint = isset($f['hint']) ? '<span class="hint">' . self::h($f['hint']) . '</span>' : '';
         $name = self::h($key);
         switch ($f['type']) {
             case 'textarea':
-                $slots = !empty($f['slots']) ? $this->slotHint() : '';
-                return '<label>' . $label . '<textarea name="' . $name . '" rows="' . (int) ($f['rows'] ?? 4) . '" maxlength="' . (int) $f['max'] . '"' . (!empty($f['required']) ? ' required' : '') . '>' . self::h($value) . '</textarea>' . $hint . $slots . '</label>';
+                $slots = !empty($f['slots']);
+                $text = $slots ? EditorialForms::show($kind, $data, (string) $value) : (string) $value;
+                // No maxlength with placeholders: their Arabic names are longer than what is stored. The server checks the length.
+                return '<label>' . $label . '<textarea name="' . $name . '" rows="' . (int) ($f['rows'] ?? 4) . '"' . ($slots ? '' : ' maxlength="' . (int) $f['max'] . '"') . (!empty($f['required']) ? ' required' : '') . '>' . "\n" . self::h($text) . '</textarea>' . $hint . '</label>'
+                    . ($slots ? EditorialForms::insertButtons($kind, $data) : '');
             case 'text':
             case 'url':
-                return '<label>' . $label . '<input type="' . ($f['type'] === 'url' ? 'url' : 'text') . '" name="' . $name . '" value="' . self::h($value) . '" maxlength="' . (int) $f['max'] . '"' . (!empty($f['required']) ? ' required' : '') . '>' . $hint . (!empty($f['slots']) ? $this->slotHint() : '') . '</label>';
+                if ($kind === 'combo' && $key === 'label' && EditorialForms::isCode((string) $value)) {
+                    return '<label>اسم تعرفه أنت (اختياري)<input type="text" name="label" value="" maxlength="' . (int) $f['max'] . '"></label>';
+                }
+                $slots = !empty($f['slots']);
+                $text = $slots ? EditorialForms::show($kind, $data, (string) $value) : (string) $value;
+                return '<label>' . $label . '<input type="' . ($f['type'] === 'url' ? 'url' : 'text') . '" name="' . $name . '" value="' . self::h($text) . '"' . ($slots ? '' : ' maxlength="' . (int) $f['max'] . '"') . (!empty($f['required']) ? ' required' : '') . '>' . $hint . '</label>'
+                    . ($slots ? EditorialForms::insertButtons($kind, $data) : '');
             case 'int':
                 return '<label>' . $label . '<input type="number" name="' . $name . '" value="' . (int) $value . '" min="' . (int) $f['min'] . '" max="' . (int) $f['max'] . '"></label>';
             case 'date':
@@ -463,16 +515,8 @@ final class EditorialDashboard
                 }
                 return '<label>' . $label . $this->selectHtml($key, $opts, (string) $value) . '<span class="hint"><a href="/admin/e/' . self::h($f['ref']) . '/new">إضافة جديد</a></span></label>';
             case 'items':
-                $titles = [];
-                foreach ((array) $value as $rid) {
-                    $t = $this->ed->row((string) $rid);
-                    $titles[] = self::h((string) $rid) . ($t !== null ? ' — ' . self::h($t['title']) . ($t['status'] !== 'PUBLISHED' ? ' (' . self::h(Editorial::STATUSES[$t['status']]) . ')' : '') : ' — <span class="err">غير موجود</span>');
-                }
-                return '<label>' . $label . '<textarea name="' . $name . '" rows="3" dir="ltr">' . self::h(implode("\n", (array) $value)) . '</textarea>'
-                    . '<span class="hint">معرّف واحد في كل سطر. ' . ($titles ? '</span><details><summary>' . count($titles) . ' عنصر مرتبط</summary><ul><li>' . implode('</li><li>', $titles) . '</li></ul></details>' : '</span>') . '</label>';
             case 'json':
-                $txt = $value === [] || $value === '' ? '' : (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-                return '<label>' . $label . '<textarea name="' . $name . '" rows="' . (int) ($f['rows'] ?? 6) . '" dir="ltr" class="mono"' . (!empty($f['required']) ? ' required' : '') . '>' . self::h($txt) . '</textarea>' . $hint . '</label>';
+                return $this->forms->field($kind, $key, $f, $value, $data);
             case 'post':
                 $opts = ['' => '— بدون —'];
                 foreach ($this->content->posts(null, null) as $p) {
@@ -542,43 +586,46 @@ final class EditorialDashboard
             . '<div class="notif"><div class="nhead"><span class="napp">وَذَكِّر</span><span>· الآن</span></div><b>' . self::h($p['title']) . '</b>'
             . '<p class="nbody">' . self::h($p['body']) . '</p>' . ($p['expanded'] !== '' ? '<p class="nexp">' . nl2br(self::h($p['expanded'])) . '</p>' : '') . '</div>'
             . '<p class="hint">تعرض المعاينة النسخ الحالية (ومنها المسودات) وأول عنصر من كل مجموعة. التطبيق يعرض المنشور فقط ويدوّر العناصر.</p>'
-            . ($p['opens'] ? '<p class="sub">عند النقر يفتح: ' . self::h(implode('، ', $p['opens'])) . '</p>' : '') . '</div>';
+            . ($p['opens'] ? '<p class="sub">عند النقر يفتح: ' . self::h(implode('، ', array_map([$this, 'titleOf'], $p['opens']))) . '</p>' : '') . '</div>';
     }
 
     /** Upload content/ar/import_package.json; a dry run lists what would change before anything is written. */
     private function worshipImport(Request $req, int $uid): Response
     {
-        $form = '<div class="card"><h3>استيراد حزمة محتوى العبادة</h3><p class="sub">الملف: <code>content/ar/import_package.json</code>. كل ما يُستورد يدخل مسودة غير منشورة؛ لا يُنشر شيء تلقائيًا، ولا تُستبدل قرارات المراجع.</p>'
+        $form = '<div class="card"><h3>إضافة محتوى من ملف</h3><p class="sub">اختر ملف المحتوى الذي وصلك من المطوّر. كل ما يُضاف يدخل كمسودة، ولا يُنشر شيء وحده، ولا تتغيّر قرارات المراجع.</p>'
             . '<form method="post" action="/admin/worship-import" enctype="multipart/form-data">' . $this->csrf()
             . '<input type="file" name="package" accept="application/json" required>'
-            . '<div class="actions"><button name="mode" value="dry" class="secondary">تجربة دون حفظ</button><button name="mode" value="apply">استيراد كمسودات</button></div></form></div>';
+            . '<div class="actions"><button name="mode" value="dry" class="secondary">تجربة دون حفظ</button><button name="mode" value="apply">إضافة كمسودات</button></div></form></div>';
         if ($req->method !== 'POST') {
-            return $this->page('استيراد محتوى العبادة', $form);
+            return $this->page('إضافة محتوى من ملف', $form);
         }
         $file = $req->files['package'] ?? null;
         $raw = is_array($file) && ($file['error'] ?? 1) === 0 && ($file['size'] ?? 0) <= 8 * 1024 * 1024 ? (string) file_get_contents((string) $file['tmp_name']) : '';
         $package = json_decode($raw, true);
         if (!is_array($package)) {
-            throw new ValidationError('ملف JSON غير صالح أو أكبر من 8 ميغابايت.');
+            throw new ValidationError('تعذّرت قراءة الملف. اختر ملف المحتوى نفسه كما وصلك، بحجم أقل من ٨ ميغابايت.');
         }
         $dry = ($req->post['mode'] ?? 'dry') !== 'apply';
         $r = $this->ed->importWorship($package, $dry, $uid);
-        $body = '<div class="card"><h3>' . ($dry ? 'نتيجة التجربة (لم يُحفظ شيء)' : 'تم الاستيراد كمسودات') . '</h3><ul>'
+        $body = '<div class="card"><h3>' . ($dry ? 'نتيجة التجربة (لم يُحفظ شيء)' : 'تمت الإضافة كمسودات') . '</h3><ul>'
             . '<li>جديد: ' . count($r['create']) . '</li><li>سيُحدَّث: ' . count($r['update']) . '</li><li>دون تغيير: ' . count($r['unchanged']) . '</li><li>أخطاء: ' . count($r['errors']) . '</li></ul>';
         if ($r['errors']) {
             $body .= '<div class="err"><ul><li>' . implode('</li><li>', array_map([self::class, 'h'], $r['errors'])) . '</li></ul></div>';
         }
         $body .= '<p><a href="/admin/e/worship">مكتبة العبادة</a> · <a href="/admin/e/combo">تركيبات الإشعارات</a> · <a href="/admin/e/pool">مجموعات التدوير</a></p></div>';
-        return $this->page('استيراد محتوى العبادة', $body . $form);
+        return $this->page('إضافة محتوى من ملف', $body . $form);
     }
 
-    private function slotHint(): string
+    /** Says plainly what publishing on this page does, or does not do. */
+    private function kindNote(string $kind): string
     {
-        $o = '<details class="slots"><summary>المتغيرات المتاحة</summary><ul>';
-        foreach (EditorialSchema::SLOT_LABELS as $k => $l) {
-            $o .= '<li><code>{' . self::h($k) . '}</code> ' . self::h($l) . '</li>';
+        if (in_array($kind, self::UNREAD_KINDS, true)) {
+            return '<p class="note">التطبيق لا يقرأ هذه الصفحة. ما تعدّله هنا يُحفظ، لكنه لا يغيّر شيئًا على الهواتف.</p>';
         }
-        return $o . '</ul><span class="hint">تتحقق اللوحة عند الحفظ من أن كل متغير متاح للمناسبة المختارة. المتغير الذي لا قيمة له يُحذف من النص.</span></details>';
+        if ($kind === 'combo' || $kind === 'pool') {
+            return '<p class="note">انتبه: ما يُنشر من هنا يحلّ محل نص الإشعار الموجود داخل التطبيق.</p>';
+        }
+        return '';
     }
 
     /** @param array<string,mixed>|null $data */
@@ -648,9 +695,16 @@ final class EditorialDashboard
         }
         $o = '<div class="card"><h3>مستخدم في</h3><ul>';
         foreach ($u as $r) {
-            $o .= '<li><a href="/admin/e/' . self::h($r['kind']) . '/' . self::h($r['item_id']) . '">' . self::h($r['title']) . '</a> ' . $this->statusPill($r) . '</li>';
+            $o .= '<li><a href="/admin/e/' . self::h($r['kind']) . '/' . self::h($r['item_id']) . '">' . self::h($this->forms->title($r)) . '</a> ' . $this->statusPill($r) . '</li>';
         }
         return $o . '</ul></div>';
+    }
+
+    /** Screen name of an item, '' when it no longer exists. */
+    public function titleOf(string $id): string
+    {
+        $row = $this->ed->row($id);
+        return $row === null ? '' : $this->forms->title($row);
     }
 
     /** "Used in" box for the post editor. */
@@ -662,7 +716,7 @@ final class EditorialDashboard
         }
         $o = '<div class="card"><h3>مرتبط بالمحتوى التحريري</h3><ul>';
         foreach ($u as $r) {
-            $o .= '<li><a href="/admin/e/' . self::h($r['kind']) . '/' . self::h($r['item_id']) . '">' . self::h($r['title']) . '</a> ' . $this->statusPill($r) . '</li>';
+            $o .= '<li><a href="/admin/e/' . self::h($r['kind']) . '/' . self::h($r['item_id']) . '">' . self::h($this->forms->title($r)) . '</a> ' . $this->statusPill($r) . '</li>';
         }
         return $o . '</ul><p class="hint">إذا أُرشف المنشور تبقى هذه العناصر تعمل في التطبيق دون زر المنشور.</p></div>';
     }
@@ -672,10 +726,10 @@ final class EditorialDashboard
         $kind = $row['kind'];
         $id = self::h($row['item_id']);
         $fields = EditorialSchema::fields($kind);
-        $o = '<p class="crumbs"><a href="/admin/e/' . $kind . '">' . self::h(EditorialSchema::KINDS[$kind]['plural']) . '</a> › <a href="/admin/e/' . $kind . '/' . $id . '">' . self::h($row['title']) . '</a> ›</p>';
-        $o .= '<div class="table-wrap"><table><tr><th>الوقت (UTC)</th><th>الإصدار</th><th>الإجراء</th><th>المحرّر</th><th>التغييرات عن الإصدار الأقدم</th><th></th></tr>';
+        $o = '<p class="crumbs"><a href="/admin/e/' . $kind . '">' . self::h(EditorialSchema::KINDS[$kind]['plural']) . '</a> › <a href="/admin/e/' . $kind . '/' . $id . '">' . self::h($this->forms->title($row)) . '</a> ›</p>';
+        $o .= '<div class="table-wrap"><table><tr><th>الوقت</th><th>ماذا تم؟</th><th>من؟</th><th>ما الذي تغيّر؟</th><th></th></tr>';
         $history = $this->ed->history($row['item_id']);
-        $actions = ['create' => 'إنشاء', 'import' => 'استيراد من التطبيق', 'save' => 'حفظ', 'review' => 'إرسال للمراجعة', 'publish' => 'نشر', 'unpublish' => 'إلغاء النشر', 'archive' => 'أرشفة', 'restore' => 'استعادة', 'rollback' => 'استعادة إصدار'];
+        $actions = ['create' => 'إنشاء', 'import' => 'إضافة من ملف', 'save' => 'حفظ', 'review' => 'إرسال للمراجعة', 'publish' => 'نشر', 'unpublish' => 'إلغاء النشر', 'archive' => 'أرشفة', 'restore' => 'استعادة', 'rollback' => 'استعادة نسخة سابقة'];
         foreach ($history as $i => $v) {
             $older = $history[$i + 1]['data'] ?? [];
             $diff = [];
@@ -683,16 +737,16 @@ final class EditorialDashboard
                 $a = $older[$k] ?? null;
                 $b = $v['data'][$k] ?? null;
                 if ($a !== $b && isset($history[$i + 1])) {
-                    $diff[] = '<b>' . self::h($f['label']) . ':</b> ' . self::h(is_array($b) ? implode('، ', $b) : (string) $b);
+                    $diff[] = '<b>' . self::h($f['label']) . ':</b> ' . self::h($this->forms->describe($kind, $k, $f, $b, $v['data']));
                 }
             }
             $canRollback = in_array($v['action'], ['save', 'create', 'import', 'rollback', 'publish'], true) && $row['status'] !== 'ARCHIVED' && $v['data'] !== $row['data'];
-            $o .= '<tr><td>' . self::h($v['created_at']) . '</td><td>' . (int) $v['version'] . '</td><td>' . self::h($actions[$v['action']] ?? $v['action']) . ($v['note'] ? ' (' . self::h($v['note']) . ')' : '')
+            $o .= '<tr><td>' . self::h(CairoTime::show($v['created_at'])) . '</td><td>' . self::h($actions[$v['action']] ?? 'تعديل')
                 . '</td><td>' . self::h($v['editor'] ?? 'النظام') . '</td><td>' . ($diff ? implode('<br>', $diff) : '—') . '</td><td>'
-                . ($canRollback ? '<form method="post" action="/admin/e/' . $kind . '/' . $id . '/rollback">' . $this->csrf() . '<input type="hidden" name="version_id" value="' . (int) $v['id'] . '"><button class="mini">استعادة هذا الإصدار</button></form>' : '')
+                . ($canRollback ? '<form method="post" action="/admin/e/' . $kind . '/' . $id . '/rollback">' . $this->csrf() . '<input type="hidden" name="version_id" value="' . (int) $v['id'] . '"><button class="mini">استعادة هذه النسخة</button></form>' : '')
                 . '</td></tr>';
         }
-        return $this->page('سجل: ' . $row['title'], $o . '</table></div><p class="hint">الاستعادة تكتب الإصدار القديم كإصدار جديد ولا تحذف شيئًا من السجل. انشره بعد ذلك ليصل إلى التطبيق.</p>');
+        return $this->page('التعديلات السابقة: ' . $this->forms->title($row), $o . '</table></div><p class="hint">الاستعادة لا تحذف شيئًا. بعدها انشر العنصر ليصل إلى التطبيق.</p>');
     }
 
     // ---- accounts -------------------------------------------------------------------------------
@@ -706,13 +760,13 @@ final class EditorialDashboard
             $msg = '<p class="ok">أُنشئ الحساب.</p>';
         }
         $rows = $this->pdo->query('SELECT id, email, display_name, role, active, last_login_at FROM editor_accounts ORDER BY id')->fetchAll();
-        $o = $msg . '<div class="table-wrap"><table><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>آخر دخول (UTC)</th><th></th></tr>';
+        $o = $msg . '<div class="table-wrap"><table><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>';
         foreach ($rows as $r) {
             $self = (int) $r['id'] === $uid;
             $o .= '<tr><td>' . self::h($r['display_name']) . '</td><td>' . self::h($r['email']) . '</td><td>'
                 . ($self ? self::h($r['role'] === 'admin' ? 'مدير ومراجع' : 'محرر')
                     : '<form method="post" action="/admin/users/' . (int) $r['id'] . '/role" class="rowform">' . $this->csrf() . $this->selectHtml('role', ['editor' => 'محرر', 'admin' => 'مدير ومراجع'], (string) $r['role']) . '<button class="mini">تغيير</button></form>')
-                . '</td><td>' . ((int) $r['active'] ? 'فعّال' : 'موقوف') . '</td><td>' . self::h((string) $r['last_login_at']) . '</td><td>'
+                . '</td><td>' . ((int) $r['active'] ? 'فعّال' : 'موقوف') . '</td><td>' . self::h(CairoTime::show($r['last_login_at'])) . '</td><td>'
                 . ($self ? '' : '<form method="post" action="/admin/users/' . (int) $r['id'] . '/toggle">' . $this->csrf() . '<button class="mini' . ((int) $r['active'] ? ' danger' : '') . '">' . ((int) $r['active'] ? 'إيقاف' : 'تفعيل') . '</button></form>')
                 . '</td></tr>';
         }

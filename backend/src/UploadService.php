@@ -54,7 +54,7 @@ final class UploadService
     private function path(string $id): string
     {
         if (!Uuid::isValid($id)) {
-            throw new ValidationError('معرّف رفع غير صالح.');
+            throw new ValidationError('لم نجد الملف المرفوع. ارفعه مرة أخرى.');
         }
         return $this->dir . '/' . $id . '.part';
     }

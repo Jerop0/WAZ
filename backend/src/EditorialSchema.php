@@ -47,10 +47,19 @@ final class EditorialSchema
         'fasting_midday' => ['occasion', 'intention', 'name', 'meaning', 'reference', 'benefit', 'hadith', 'post_title'],
     ];
 
+    /** Arabic names of the placeholders. The dashboard shows `{prayer}` as `[اسم الصلاة]`, so each must be unique. */
     public const SLOT_LABELS = [
-        'prayer' => 'اسم الصلاة', 'minutes' => 'عدد الدقائق', 'minutes_phrase' => 'المدة بصيغة عربية (بعد ١٠ دقائق)',
-        'intention' => 'النية المرتبطة', 'name' => 'اسم الله المرتبط', 'meaning' => 'معنى الاسم', 'reference' => 'مرجع المعنى',
-        'benefit' => 'الفائدة المرتبطة', 'hadith' => 'نص الحديث المرتبط', 'post_title' => 'عنوان المنشور المرتبط', 'occasion' => 'مناسبة الصيام',
+        'prayer' => 'اسم الصلاة', 'minutes' => 'عدد الدقائق', 'minutes_phrase' => 'المدة المتبقية',
+        'intention' => 'النية', 'name' => 'اسم الله', 'meaning' => 'معنى الاسم', 'reference' => 'مرجع المعنى',
+        'benefit' => 'الفائدة', 'hadith' => 'نص الحديث', 'post_title' => 'عنوان المنشور', 'occasion' => 'مناسبة الصيام',
+    ];
+
+    /** Arabic names of the slots a notification combination may define. */
+    public const COMBO_SLOT_LABELS = [
+        'intention' => 'النية', 'dhikr' => 'الذكر', 'name' => 'اسم الله ومعناه', 'verse' => 'الآية', 'quote' => 'القول المنقول',
+        'benefit' => 'الفائدة', 'preparation' => 'التهيئة للصلاة', 'in_prayer' => 'الاسم في الصلاة', 'life' => 'الاسم في الحياة',
+        'meaning' => 'المعنى', 'special' => 'خاص بهذه الصلاة', 'action' => 'التطبيق العملي', 'duha' => 'الضحى', 'line' => 'سطر التذكير',
+        'night' => 'قيام الليل', 'sunnah' => 'السنة الراتبة', 'sitting' => 'الجلوس بعد الصلاة', 'witr' => 'الوتر',
     ];
 
     public const CONTEXTS = [
@@ -198,8 +207,8 @@ final class EditorialSchema
                     'events' => ['type' => 'multi', 'label' => 'أوقات العرض', 'options' => self::EVENTS],
                     'prayers' => ['type' => 'multi', 'label' => 'صلوات بعينها', 'options' => self::PRAYERS],
                     'related_items' => ['type' => 'items', 'ref' => 'worship', 'label' => 'محتوى مرتبط (نوايا، أسماء، منشورات)', 'max' => 40],
-                    'sources' => ['type' => 'json', 'label' => 'المصادر والدرجات (JSON)', 'max' => 30000, 'rows' => 8],
-                    'extra' => ['type' => 'json', 'label' => 'حقول إضافية خاصة بالقسم (JSON)', 'max' => 20000, 'rows' => 6],
+                    'sources' => ['type' => 'json', 'label' => 'المصادر والدرجات', 'max' => 30000, 'rows' => 8],
+                    'extra' => ['type' => 'json', 'label' => 'حقول خاصة بالقسم', 'max' => 20000, 'rows' => 6],
                     'review_state' => ['type' => 'enum', 'label' => 'حالة المراجعة', 'options' => self::REVIEW_STATES, 'required' => true, 'default' => 'unreviewed'],
                     'reviewer' => ['type' => 'text', 'label' => 'اسم المراجع الشرعي', 'max' => 120, 'hint' => 'مطلوب للنشر.'],
                     'reviewed_at' => ['type' => 'date', 'label' => 'تاريخ المراجعة'],
@@ -219,10 +228,10 @@ final class EditorialSchema
                     'occasion' => ['type' => 'enum', 'label' => 'المناسبة', 'options' => self::COMBO_OCCASIONS, 'required' => true],
                     'prayers' => ['type' => 'multi', 'label' => 'الصلوات (فارغ = كل الصلوات)', 'options' => self::PRAYERS],
                     'mode' => ['type' => 'enum', 'label' => 'النوع', 'options' => ['editorial' => 'تركيبة تحريرية ثابتة', 'rotating' => 'تدوير من المجموعات'], 'required' => true, 'default' => 'rotating'],
-                    'title' => ['type' => 'text', 'label' => 'عنوان الإشعار', 'max' => 120, 'required' => true],
-                    'body' => ['type' => 'textarea', 'label' => 'النص المختصر', 'max' => 300, 'required' => true, 'rows' => 2],
-                    'expanded' => ['type' => 'textarea', 'label' => 'النص الموسّع', 'max' => 1200, 'rows' => 4],
-                    'slots' => ['type' => 'json', 'label' => 'الخانات: ثابت أو مجموعة أو مرتبط (JSON)', 'max' => 4000, 'required' => true, 'rows' => 6],
+                    'title' => ['type' => 'text', 'label' => 'عنوان الإشعار', 'max' => 120, 'required' => true, 'slots' => true],
+                    'body' => ['type' => 'textarea', 'label' => 'النص المختصر', 'max' => 300, 'required' => true, 'slots' => true, 'rows' => 2],
+                    'expanded' => ['type' => 'textarea', 'label' => 'النص الموسّع', 'max' => 1200, 'slots' => true, 'rows' => 4],
+                    'slots' => ['type' => 'json', 'label' => 'الخانات', 'max' => 4000, 'required' => true, 'rows' => 6],
                     'weight' => ['type' => 'int', 'label' => 'الوزن (١ إلى ١٠)', 'min' => 1, 'max' => 10, 'default' => 1],
                     'notes' => ['type' => 'textarea', 'label' => 'ملاحظات داخلية', 'max' => 1000, 'public' => false, 'rows' => 2],
                 ];
@@ -305,7 +314,7 @@ final class EditorialSchema
                 case 'item':
                     $v = trim((string) ($raw ?? ''));
                     if ($v !== '' && !preg_match('/^[a-z0-9_]{3,64}$/', $v)) {
-                        throw new ValidationError("الرابط في «{$label}» غير صالح.");
+                        throw new ValidationError("الاختيار في «{$label}» لم يعد موجودًا. اختر من القائمة مرة أخرى.");
                     }
                     $out[$key] = $v;
                     break;
@@ -313,7 +322,7 @@ final class EditorialSchema
                 case 'hadith':
                     $v = strtolower(trim((string) ($raw ?? '')));
                     if ($v !== '' && !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $v)) {
-                        throw new ValidationError("المعرّف في «{$label}» غير صالح.");
+                        throw new ValidationError("الاختيار في «{$label}» لم يعد موجودًا. اختر من القائمة مرة أخرى.");
                     }
                     $out[$key] = $v;
                     break;
@@ -337,12 +346,12 @@ final class EditorialSchema
                             continue;
                         }
                         if (!preg_match('/^[a-z0-9_]{3,64}$/', $v)) {
-                            throw new ValidationError("رابط غير صالح في «{$label}»: {$v}");
+                            throw new ValidationError("أحد الاختيارات في «{$label}» لم يعد موجودًا. اختر من القائمة مرة أخرى.");
                         }
                         $clean[$v] = true;
                     }
                     if (count($clean) > (int) $f['max']) {
-                        throw new ValidationError("عدد الروابط في «{$label}» أكثر من {$f['max']}.");
+                        throw new ValidationError("اخترت في «{$label}» أكثر من {$f['max']} عنصرًا. احذف بعضها.");
                     }
                     $out[$key] = array_keys($clean);
                     break;
@@ -352,12 +361,12 @@ final class EditorialSchema
                         $v = trim($v);
                         $v = $v === '' ? [] : json_decode($v, true);
                         if (!is_array($v)) {
-                            throw new ValidationError("الحقل «{$label}» ليس JSON صالحًا.");
+                            throw new ValidationError("تعذّرت قراءة «{$label}». أعد فتح الصفحة ثم عدّل الحقل.");
                         }
                     } elseif ($v === null) {
                         $v = [];
                     } elseif (!is_array($v)) {
-                        throw new ValidationError("الحقل «{$label}» ليس JSON صالحًا.");
+                        throw new ValidationError("تعذّرت قراءة «{$label}». أعد فتح الصفحة ثم عدّل الحقل.");
                     }
                     if (!$v && !empty($f['required'])) {
                         throw new ValidationError("الحقل «{$label}» مطلوب.");
@@ -382,11 +391,11 @@ final class EditorialSchema
             foreach (['title', 'body', 'expanded'] as $k) {
                 foreach (TemplateRenderer::slotsIn((string) $out[$k]) as $slot) {
                     if (!in_array($slot, $allowed, true)) {
-                        throw new ValidationError("المتغير {" . $slot . "} غير متاح لمناسبة «" . self::OCCASIONS[$out['occasion']] . "».");
+                        throw new ValidationError("[" . (self::SLOT_LABELS[$slot] ?? $slot) . "] لا يصلح لمناسبة «" . self::OCCASIONS[$out['occasion']] . "». احذفه من النص أو اختر مناسبة أخرى.");
                     }
                 }
                 if (TemplateRenderer::hasMalformedBraces((string) $out[$k])) {
-                    throw new ValidationError('يوجد قوس { أو } غير مكتمل في النص. استخدم المتغيرات المتاحة فقط.');
+                    throw new ValidationError('في النص قوس { أو } زائد. احذفه، وأضف الكلمات المتغيّرة من الأزرار التي تحت الحقل.');
                 }
             }
             if ($out['active_from'] !== '' && $out['active_until'] !== '' && $out['active_until'] < $out['active_from']) {
@@ -413,35 +422,36 @@ final class EditorialSchema
     {
         $fields = ['short', 'action', 'name_prayer', 'name_life', 'name_line', 'verse', 'quote_line'];
         $names = [];
+        $label = static function ($name): string { return '«' . (self::COMBO_SLOT_LABELS[$name] ?? $name) . '»'; };
         foreach ($out['slots'] as $name => $spec) {
             if (!is_string($name) || !preg_match('/^[a-z_]{2,24}$/', $name) || !is_array($spec)) {
                 throw new ValidationError('اسم خانة غير صالح.');
             }
             if (!in_array($spec['field'] ?? '', $fields, true)) {
-                throw new ValidationError("الخانة {{$name}}: الحقل غير معروف.");
+                throw new ValidationError('الخانة ' . $label($name) . ': اختر ما الذي يظهر منها.');
             }
             $refs = array_intersect(array_keys($spec), ['fixed', 'pool', 'linked']);
             if (count($refs) !== 1) {
-                throw new ValidationError("الخانة {{$name}}: اختر مصدرًا واحدًا (ثابت أو مجموعة أو مرتبط).");
+                throw new ValidationError('الخانة ' . $label($name) . ': اختر من أين يأتي نصها.');
             }
             $ref = (string) $spec[reset($refs)];
             if (isset($spec['linked'])) {
                 if (!isset($names[$ref]) || !in_array($spec['via'] ?? '', ['related_items', 'self'], true)) {
-                    throw new ValidationError("الخانة {{$name}}: يجب أن ترتبط بخانة قبلها.");
+                    throw new ValidationError('الخانة ' . $label($name) . ': اربطها بخانة تسبقها في القائمة.');
                 }
             } elseif (!preg_match('/^[a-z0-9_]{3,64}$/', $ref)) {
-                throw new ValidationError("الخانة {{$name}}: معرّف غير صالح.");
+                throw new ValidationError('الخانة ' . $label($name) . ': اختر النص أو المجموعة من القائمة.');
             }
             $names[$name] = true;
         }
         foreach (['title', 'body', 'expanded'] as $k) {
             foreach (TemplateRenderer::slotsIn((string) $out[$k]) as $slot) {
                 if (!isset($names[$slot]) && !in_array($slot, ['prayer', 'minutes_phrase'], true)) {
-                    throw new ValidationError("المتغير {" . $slot . "} غير معرّف في الخانات.");
+                    throw new ValidationError('النص يستعمل ' . $label($slot) . ' ولا توجد خانة بهذا الاسم. أضف الخانة أو احذفها من النص.');
                 }
             }
             if (TemplateRenderer::hasMalformedBraces((string) $out[$k])) {
-                throw new ValidationError('يوجد قوس { أو } غير مكتمل في النص.');
+                throw new ValidationError('في النص قوس { أو } زائد. احذفه، وأضف الكلمات المتغيّرة من الأزرار التي تحت الحقل.');
             }
         }
     }

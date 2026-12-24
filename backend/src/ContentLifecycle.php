@@ -436,7 +436,8 @@ final class ContentLifecycle
         return array_values(array_unique($ids));
     }
 
-    private function cancelSchedules(string $postId): void
+    /** Drops the pending publication times of a post. */
+    public function cancelSchedules(string $postId): void
     {
         $this->pdo->prepare("UPDATE scheduled_publications SET status = 'cancelled' WHERE post_id = ? AND status = 'pending'")->execute([$postId]);
     }

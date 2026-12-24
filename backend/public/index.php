@@ -15,6 +15,10 @@ try {
     if ($req->path === '/' || $req->path === '') {
         $res = Response::json(200, ['service' => 'wadhakkir-content', 'api' => '/api/v1/manifest']);
     } elseif (strpos($req->path, '/api/') === 0) {
+        if ($req->path === '/api/v1/manifest') {
+            // Every phone asks this first, so a post whose time has come goes out with the next sync.
+            $app->content->runScheduledOnce();
+        }
         $res = $app->api()->handle($req);
     } elseif (strpos($req->path, '/admin') === 0) {
         $res = $app->dashboard()->handle($req);

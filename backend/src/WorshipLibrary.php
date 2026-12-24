@@ -9,8 +9,8 @@ use PDO;
 final class WorshipLibrary
 {
     public const PAGES = [
-        'names' => 'أسماء الله الحسنى', 'intentions' => 'النوايا', 'slots' => 'ربط التذكيرات',
-        'bulk' => 'إدارة جماعية', 'tasks' => 'مهام النشر',
+        'names' => 'أسماء الله الحسنى', 'intentions' => 'النوايا', 'slots' => 'منشور الصباح والمساء',
+        'bulk' => 'أرشفة عدة عناصر معًا', 'tasks' => 'قائمة ما قبل إصدار التطبيق',
     ];
     public const CONTEXTS = [
         'daily' => 'طوال اليوم', 'morning' => 'بداية اليوم', 'work' => 'العمل',
@@ -40,6 +40,57 @@ final class WorshipLibrary
         return $this->db->query("SELECT p.post_id, p.title, p.notification_eligible FROM posts p
             JOIN topics t ON t.topic_id = p.topic_id WHERE p.status = 'PUBLISHED' AND t.status = 'PUBLISHED'
             ORDER BY p.title, p.post_id")->fetchAll();
+    }
+
+    /** @return array<string,string> live posts chosen for one daily time, post id => title (what the app receives) */
+    public function slotTitles(string $time): array
+    {
+        $out = [];
+        $live = [];
+        foreach ($this->publishedPosts() as $p) {
+            if ((int) $p['notification_eligible']) {
+                $live[$p['post_id']] = (string) $p['title'];
+            }
+        }
+        foreach ($this->entries('slots') as $row) {
+            if ($row['context_key'] === $time && (int) $row['enabled']) {
+                $out += array_intersect_key($live, array_flip(json_decode($row['post_ids'], true) ?: []));
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Saves the posts ticked for one daily time. Nothing ticked switches the choice off, and the app picks
+     * by itself. The page shows one card per time, so older extra rows of that time are folded into it.
+     *
+     * @param array<int,string> $ids @param string $seen the [slotStamp] the form was opened with
+     */
+    public function saveSlot(string $time, array $ids, string $seen, ?int $uid): void
+    {
+        Validation::oneOf($time, array_map('strval', array_keys(self::SLOTS)), 'الوقت');
+        $this->content->transaction(function () use ($time, $ids, $seen, $uid) {
+            if ($this->slotStamp($time) !== $seen) {
+                throw new ValidationError('تغيّر الاختيار بعد أن فتحت الصفحة. افتحها من جديد ثم اختر.');
+            }
+            $rows = array_values(array_filter($this->entries('slots'), function ($r) use ($time) { return $r['context_key'] === $time; }));
+            if (!$rows && !$ids) {
+                return;
+            }
+            foreach ($rows ?: [['item_id' => '', 'version' => 0]] as $i => $r) {
+                $mine = $i === 0 ? $ids : [];
+                $this->save('slots', ['context' => $time, 'posts' => $mine, 'enabled' => $mine ? '1' : '', 'id' => $r['item_id'], 'version' => $r['version']], $uid);
+            }
+        });
+    }
+
+    public function slotStamp(string $time): string
+    {
+        $s = '';
+        foreach ($this->entries('slots') as $r) {
+            $s .= $r['context_key'] === $time ? $r['item_id'] . ':' . $r['version'] . ';' : '';
+        }
+        return hash('sha256', $s);
     }
 
     public function save(string $kind, array $form, ?int $uid): string

@@ -204,7 +204,7 @@ final class ContentService
             $existing = $this->topicRow($id);
             if ($create) {
                 if ($existing !== null) {
-                    throw new ValidationError('معرّف الموضوع مستخدم من قبل.');
+                    throw new ValidationError('يوجد موضوع بهذا الاسم من قبل. اختر اسمًا آخر.');
                 }
                 $stmt = $this->pdo->prepare(
                     'INSERT INTO topics (topic_id, section, title, description, current_version, status, sort_order, created_at, updated_at)
@@ -373,7 +373,7 @@ final class ContentService
             return null;
         }
         if (!Uuid::isValid($v)) {
-            throw new ValidationError("$label: معرّف ملف غير صالح.");
+            throw new ValidationError("$label: الملف لم يعد موجودًا. ارفعه مرة أخرى.");
         }
         $stmt = $this->pdo->prepare('SELECT kind FROM media_assets WHERE media_id = ?');
         $stmt->execute([$v]);
@@ -718,6 +718,27 @@ final class ContentService
         $id = (int) $this->pdo->lastInsertId();
         $this->audit($editorId, 'post.schedule', 'post', $postId, $publishAtUtc);
         return $id;
+    }
+
+    /** [runScheduled] for web requests: skipped while another request is doing it, and never breaks the request itself. */
+    public function runScheduledOnce(): int
+    {
+        try {
+            $due = $this->pdo->prepare("SELECT 1 FROM scheduled_publications WHERE status = 'pending' AND publish_at <= ? LIMIT 1");
+            $due->execute([$this->now()]);
+            $lock = "CONCAT(DATABASE(), '.schedule')";
+            if ($due->fetchColumn() === false || (int) $this->pdo->query("SELECT GET_LOCK($lock, 0)")->fetchColumn() !== 1) {
+                return 0;
+            }
+            try {
+                return $this->runScheduled();
+            } finally {
+                $this->pdo->query("SELECT RELEASE_LOCK($lock)")->fetchColumn();
+            }
+        } catch (\Throwable $e) {
+            error_log('scheduled run failed: ' . get_class($e));
+            return 0;
+        }
     }
 
     /** Publish everything that is due. Each post is its own transaction; one failure never blocks the rest. */

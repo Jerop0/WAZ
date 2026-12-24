@@ -75,6 +75,16 @@ Lifecycle (`src/ContentLifecycle.php`, migration `003_deletion.sql`):
     no post or draft references (a video takes its poster and stored original with it).
 - **Topic deletion** requires `archive` or `delete` for its posts.
 
+## Dashboard
+
+Written for an owner who is not a programmer: no JSON, codes, UTC times or revision numbers on any page (a test checks
+every page). `src/EditorialForms.php` turns the JSON fields and `{placeholders}` into labelled inputs and back; a field
+the editor did not change is stored byte for byte as it was. `src/CairoTime.php` shows and reads Cairo time. The API is
+unchanged and stays in UTC.
+
+Scheduled posts: the first `/api/v1/manifest` request after the chosen time publishes them. The cron entry in
+`deploy/cron.example` is optional.
+
 ## Production status
 
 Deployed 2026-12-17: release `20261217105525`, migration 005 applied, `/api/v1/ramadan` live. Evidence, backups and rollback:

@@ -411,3 +411,8 @@ On Android 13 and older the app crashed on every start after the setup (`LocalDa
 - CI VERIFIED: Android CI run 51371414775, build, API 34 emulator and the new API 29 reopen job. With the bug put back
   on a temporary branch, the API 29 job failed with the same error.
 - NOT VERIFIED: the owner's phone, automatic location on a real device, and the signed R8 build.
+
+### Simple dashboard (2026-12-24)
+Owner request `CLAUDE_VPS_DASHBOARD_PROMPT.md`. Full record: `progress/TASK-dashboard-simple.md`.
+- Five menu entries, a home page, morning and evening cards, no JSON, codes or UTC times, and a schedule field in Cairo time.
+- Scheduled posts now go out: before this, nothing on the server ever published them.

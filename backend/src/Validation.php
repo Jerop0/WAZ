@@ -21,7 +21,7 @@ final class Validation
     {
         $v = trim($v);
         if (!preg_match('/^[a-z0-9][a-z0-9_]{1,62}$/', $v)) {
-            throw new ValidationError('معرّف الموضوع: أحرف إنجليزية صغيرة وأرقام وشرطة سفلية فقط.');
+            throw new ValidationError('اسم الموضوع الداخلي غير صالح. أعد فتح الصفحة وحاول مرة أخرى.');
         }
         return $v;
     }
