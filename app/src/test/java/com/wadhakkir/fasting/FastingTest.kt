@@ -1,5 +1,6 @@
 package com.wadhakkir.fasting
 
+import com.wadhakkir.feature.fasting.data.FastingGuide
 import com.wadhakkir.feature.fasting.data.fastingTimes
 import com.wadhakkir.feature.fasting.domain.DayTimes
 import com.wadhakkir.feature.fasting.domain.FastingAlertKind
@@ -14,7 +15,6 @@ import com.wadhakkir.feature.fasting.domain.HijriDay
 import com.wadhakkir.feature.fasting.domain.NoFastReason
 import com.wadhakkir.feature.fasting.domain.OccasionGroup
 import com.wadhakkir.feature.fasting.ui.FastingCardRule
-import com.wadhakkir.feature.prayer.data.CalculationMethod
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.ramadan.domain.RamadanSeason
@@ -51,12 +51,27 @@ class FastingTest {
     }
 
     @Test
-    fun fastingAlertsFollowTheMaghribAndFajrTheUserCorrected() {
-        val cairo = PrayerLocation(lat = 30.0444, lon = 31.2357, method = CalculationMethod.EGYPT.name)
-        val plain = cairo.fastingTimes(monday, zone)!!
-        val moved = cairo.copy(corrections = mapOf(PrayerName.FAJR to -2, PrayerName.MAGHRIB to 3)).fastingTimes(monday, zone)!!
-        assertEquals(DayTimes(plain.fajr!! - 2, plain.dhuhr, plain.maghrib!! + 3, plain.isha), moved)
+    fun fastingAlertsFollowTheSamePrayerTimesAsTheScreen() {
+        val cairo = PrayerLocation(lat = 30.0444, lon = 31.2357)
+        val row = cairo.timesOn(monday, monday.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0)
+        assertEquals(
+            DayTimes(row[PrayerName.FAJR], row[PrayerName.DHUHR], row[PrayerName.MAGHRIB], row[PrayerName.ISHA]),
+            cairo.fastingTimes(monday, zone),
+        )
         assertNull(PrayerLocation().fastingTimes(monday, zone))
+    }
+
+    /** Every meaning and rule on the page has its evidence, and the sources are only the Quran, Bukhari and Muslim. */
+    @Test
+    fun theGuideHasEvidenceForEveryLesson() {
+        val file = listOf("src/main/assets/fasting/guide.json", "app/src/main/assets/fasting/guide.json").map(::File).first { it.isFile }
+        val guide = FastingGuide.parse(file.readText())
+        assertEquals(8 to 9, guide.secrets.size to guide.rules.size)
+        for (lesson in guide.secrets + guide.rules) {
+            assertTrue(lesson.titleAr, lesson.textAr.isNotBlank() && lesson.evidenceAr.isNotBlank())
+            assertTrue(lesson.citationAr, lesson.quran || lesson.citationAr.startsWith("صحيح البخاري") || lesson.citationAr.startsWith("صحيح مسلم"))
+        }
+        assertTrue(guide.noteAr.contains("أهل العلم"))
     }
 
     @Test

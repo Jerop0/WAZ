@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.wadhakkir.feature.prayer.data.City
 import com.wadhakkir.feature.setup.SetupStep
 import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertNotNull
@@ -66,7 +67,7 @@ class ReopenAfterSetupTest {
             SetupStep.entries.forEach { step ->
                 waitForText(step.titleAr)
                 // The alerts page switches the usual alerts on by itself once a city is known.
-                if (step == SetupStep.PRAYERS) rule.waitUntil(10_000) { container.worshipReminderPrefs.current().sunrise }
+                if (step == SetupStep.PRAYERS) rule.waitUntil(10_000) { runBlocking { container.prayerLocationPrefs.location.first().remindersEnabled } }
                 rule.onNodeWithTag("setup_next").performClick()
             }
             waitForText("المواقيت والتنبيهات") // Today, with this city's prayer times

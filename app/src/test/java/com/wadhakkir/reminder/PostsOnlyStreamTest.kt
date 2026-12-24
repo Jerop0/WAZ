@@ -107,8 +107,7 @@ class PostsOnlyStreamTest {
             "feature/reminder/data/GeneralStream.kt",
             "feature/reminder/data/ReminderAlarmReceiver.kt",
             "feature/reminder/data/ReminderNotifier.kt",
-            "feature/reminder/data/ReminderPresenter.kt",
-            "feature/reminder/platform/OverlayPresenter.kt",
+            "feature/reminder/domain/DailyPosts.kt",
         )
         val forbidden = listOf("SentenceCatalog", "eligiblePool", "nextSentence", "sentenceCandidates", "QuranNotifyPrefs", "quranCandidates", "showReminder(")
         for (path in delivery) {

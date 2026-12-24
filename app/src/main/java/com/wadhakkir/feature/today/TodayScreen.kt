@@ -54,12 +54,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaLoading
-import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.NotificationAccess
-import com.wadhakkir.core.notifications.OverlayAccess
 import com.wadhakkir.feature.reminder.ui.PermissionRow
 import com.wadhakkir.feature.reminder.ui.PermissionRowState
 import com.wadhakkir.core.time.HijriDates
@@ -179,12 +177,11 @@ fun TodayScreen(
 }
 
 /**
- * First-launch setup for the three SEPARATE capabilities reminders rely on:
+ * First-launch setup for the two SEPARATE capabilities reminders rely on:
  *  A. notification permission (essential) - requested only when the user taps the button under this
  *     explanation, verified afterwards, never requested automatically;
- *  B. floating reminder card (optional special access, granted only in system settings);
- *  C. background operation / battery (optional reliability, user-controlled system setting).
- * Every row shows the real state, re-read on resume. Declining optional rows never blocks the app.
+ *  B. background operation / battery (optional reliability, user-controlled system setting).
+ * Every row shows the real state, re-read on resume. Declining the optional row never blocks the app.
  */
 @Composable
 private fun NotificationWelcomeCard(
@@ -195,10 +192,8 @@ private fun NotificationWelcomeCard(
     val scope = rememberCoroutineScope()
     var promptLaunched by rememberSaveable { mutableStateOf(false) }
     var pursuingSettings by rememberSaveable { mutableStateOf(false) }
-    var pursuingOverlay by rememberSaveable { mutableStateOf(false) }
     var optionalOpen by rememberSaveable { mutableStateOf(false) }
     var notificationsOn by remember { mutableStateOf(NotificationAccess.areNotificationsEnabled(context)) }
-    var overlayGranted by remember { mutableStateOf(OverlayAccess.canDrawOverlays(context)) }
     var batteryUnrestricted by remember {
         mutableStateOf(BackgroundRestrictions.isIgnoringBatteryOptimizations(context))
     }
@@ -214,16 +209,10 @@ private fun NotificationWelcomeCard(
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
                 notificationsOn = NotificationAccess.areNotificationsEnabled(context)
-                overlayGranted = OverlayAccess.canDrawOverlays(context)
                 batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(context)
                 if (pursuingSettings && notificationsOn) {
                     pursuingSettings = false
                     viewModel.enableRemindersFromWelcome()
-                }
-                if (pursuingOverlay) {
-                    pursuingOverlay = false
-                    // Respect the decision: only switch to floating cards if the user really granted it.
-                    if (overlayGranted) viewModel.useFloatingReminders()
                 }
             }
         }
@@ -235,8 +224,7 @@ private fun NotificationWelcomeCard(
         Text("لا يفوتك التذكير", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            "وَذَكِّر مصمَّم ليذكّرك على مدار يومك — لتذكر الله، وتجدّد نيتك، وتتذكّر غايتك، وتستعدّ للآخرة. " +
-                "ويُفترض أن تستمر هذه التذكيرات حتى بعد أن تغادر التطبيق.",
+            "يذكّرك التطبيق قبل كل صلاة وبعدها، وبمنشور في الصباح ومنشور في المساء، حتى وهو مغلق.",
             style = MaterialTheme.typography.bodyMedium,
             color = WaTheme.colors.textSecondary,
         )
@@ -277,31 +265,15 @@ private fun NotificationWelcomeCard(
             },
         )
 
-        // Once notifications are on, the two optional capabilities stay one tap away instead of
+        // Once notifications are on, the optional capability stays one tap away instead of
         // filling the first screen; until then the whole setup is shown.
         val showOptional = optionalOpen || !notificationsOn
         if (notificationsOn) {
             TextButton(onClick = { optionalOpen = !optionalOpen }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (optionalOpen) "إخفاء الخيارات الإضافية" else "خيارات إضافية: التذكيرات العائمة والعمل في الخلفية")
+                Text(if (optionalOpen) "إخفاء" else "لو تأخرت التذكيرات: العمل في الخلفية")
             }
         }
         if (showOptional) {
-            ThinSetupDivider()
-            PermissionRow(
-                title = "التذكيرات العائمة",
-                essential = false,
-                state = if (overlayGranted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
-                stateText = if (overlayGranted) "مسموح" else "غير مفعّل",
-                description = "بطاقة صغيرة هادئة تنزلق من يمين الشاشة فوق التطبيقات الأخرى بدل إشعار الأعلى المزعج. " +
-                    "هذا إذن خاص يُمنح من إعدادات النظام، وهو اختياري، ويمكنك إيقافه متى شئت.",
-                actionLabel = if (overlayGranted) null else "تفعيل التذكيرات العائمة",
-                onAction = {
-                    pursuingOverlay = true
-                    viewModel.markOverlayOffered()
-                    OverlayAccess.openOverlaySettings(context)
-                },
-            )
-
             ThinSetupDivider()
             PermissionRow(
                 title = "العمل في الخلفية",

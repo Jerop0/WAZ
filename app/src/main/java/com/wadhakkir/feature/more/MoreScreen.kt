@@ -48,7 +48,7 @@ fun MoreScreen(
             MoreItem(Icons.Outlined.MenuBook, "القرآن", "المصحف كاملًا والقراءة في السياق", onOpenQuran)
             MoreItem(Icons.Outlined.Article, "الأحاديث", "تصفّح الأحاديث والبحث فيها", onOpenHadith)
             MoreItem(Icons.Outlined.CenterFocusStrong, "التركيز", "جلسات التركيز", onOpenFocus)
-            MoreItem(Icons.Outlined.Settings, "الإعدادات", "الموقع والمواقيت، الأذان، التذكيرات، المظهر", onOpenSettings)
+            MoreItem(Icons.Outlined.Settings, "الإعدادات", "مدينتك، تنبيهات الصلاة، الصيام، المظهر", onOpenSettings)
         }
     }
 }

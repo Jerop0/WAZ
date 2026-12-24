@@ -116,6 +116,34 @@ object FastingSources {
     }
 }
 
+/** One meaning or one rule of fasting: a short explanation written for the app, and its evidence. */
+data class FastingLesson(val titleAr: String, val textAr: String, val evidenceAr: String, val citationAr: String, val quran: Boolean)
+
+/** assets/fasting/guide.json, built by tools/build_fasting_guide.py from the bundled Quran text, Bukhari and Muslim. */
+data class FastingGuide(val secrets: List<FastingLesson>, val rules: List<FastingLesson>, val noteAr: String) {
+    companion object {
+        const val ASSET = "fasting/guide.json"
+        val EMPTY = FastingGuide(emptyList(), emptyList(), "")
+
+        fun parse(json: String): FastingGuide {
+            val root = JSONObject(json)
+            require(root.getInt("schemaVersion") == 1)
+            fun lessons(key: String): List<FastingLesson> {
+                val rows = root.getJSONArray(key)
+                return List(rows.length()) { i ->
+                    val row = rows.getJSONObject(i)
+                    val evidence = row.getJSONObject("evidence")
+                    FastingLesson(
+                        row.getString("titleAr"), row.getString("textAr"), evidence.getString("textAr"),
+                        evidence.getString("citationAr"), quran = evidence.getString("type") == "quran",
+                    )
+                }
+            }
+            return FastingGuide(lessons("secrets"), lessons("rules"), root.getString("noteAr"))
+        }
+    }
+}
+
 /** Joins the user's Hijri adjustment and the region's Ramadan dates to the pure calendar. */
 class FastingRepository(
     context: Context,
@@ -128,6 +156,11 @@ class FastingRepository(
     val sources: List<FastingSource> by lazy {
         runCatching { FastingSources.parse(appContext.assets.open(FastingSources.ASSET).bufferedReader().use { it.readText() }) }
             .getOrDefault(emptyList())
+    }
+
+    val guide: FastingGuide by lazy {
+        runCatching { FastingGuide.parse(appContext.assets.open(FastingGuide.ASSET).bufferedReader().use { it.readText() }) }
+            .getOrDefault(FastingGuide.EMPTY)
     }
 
     fun source(id: String): FastingSource? = sources.firstOrNull { it.id == id }

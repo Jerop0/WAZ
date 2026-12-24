@@ -7,15 +7,14 @@ import com.wadhakkir.feature.worship.data.WorshipLibraryStore
  * Seeds the owner-approved المنشورات (Posts) content into Room once on first launch, then is a
  * no-op on every subsequent launch (idempotent + stable ids + guard). Mirrors [HadithSeeder].
  *
- * Content is OWNER-SUPPLIED verbatim (three categories, six articles, five videos). The app
+ * Content is OWNER-SUPPLIED verbatim (three categories: articles and bundled videos). The app
  * never fabricates Quran, hadith, grades or attribution. See docs/CONTENT_ACCURACY.md.
  *
  * The worship library is added beside them as posts (see [LibraryPosts]).
  *
- * Videos are of two honest kinds:
- *  - BUNDLED: `videoAssetPath` -> an .mp4 under assets/videos/… played offline by VideoPlayer.
- *  - EXTERNAL: `videoUrl` -> a YouTube link opened in the browser/YouTube. NEVER presented as
- *    bundled/offline, never re-hosted. See ContentDetailScreen for the honest affordance.
+ * Videos are bundled: `videoAssetPath` -> an .mp4 under assets/videos/… played offline by VideoPlayer. The
+ * three posts that only opened an outside site were removed on 2026-12-24 (the owner's decision); rows that
+ * older versions stored are hidden by [ContentItemEntity.onlyOutsideLink].
  *
  * Why the seeder also upserts the topic rows: starter topics were inserted inside
  * MIGRATION_10_11, which only runs for users UPGRADING through v11. A FRESH install creates the
@@ -141,19 +140,6 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                 notifyEligible = true, // a bundled video post is a complete post like any other
             )
 
-        private fun externalVideo(id: Long, topicId: String, titleAr: String, authorAr: String, url: String, sortOrder: Int) =
-            ContentItemEntity(
-                id = id,
-                section = ContentSection.POSTS.name,
-                topicId = topicId,
-                type = ContentType.VIDEO.name,
-                titleAr = titleAr,
-                authorAr = authorAr,
-                videoUrl = url,
-                sourceAr = "يوتيوب — فيديو خارجي يُفتح خارج التطبيق (يتطلب اتصالاً بالإنترنت)",
-                sortOrder = sortOrder,
-            )
-
         private val ITEMS: List<ContentItemEntity> = listOf(
             // ===================== الموت والآخرة =====================
             article(
@@ -198,12 +184,6 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                 titleAr = "الاستعداد للموت",
                 assetPath = "videos/death_hereafter/ready_for_death.mp4",
             ),
-            externalVideo(
-                id = 1005L, topicId = TOPIC_DEATH, sortOrder = 5,
-                titleAr = "الموت — الشيخ خالد الراشد",
-                authorAr = "الشيخ خالد الراشد",
-                url = "https://www.youtube.com/watch?v=sc6mWlEgLUU",
-            ),
 
             // ===================== التوبة والاستغفار =====================
             article(
@@ -244,12 +224,6 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                     لا تجعل آخر فرصة للتوبة هي آخر لحظة في حياتك.
                 """.trimIndent(),
             ),
-            externalVideo(
-                id = 1008L, topicId = TOPIC_REPENTANCE, sortOrder = 8,
-                titleAr = "احذر من تأخير التوبة — الشيخ أحمد جلال",
-                authorAr = "الشيخ أحمد جلال",
-                url = "https://www.youtube.com/watch?v=nVU5VVYZ8bY",
-            ),
 
             // ===================== الرزق والتوكل =====================
             article(
@@ -289,12 +263,6 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
 
                     رزقك عند الله، وسعيك عبادة إذا صلحت نيتك وكان عملك حلالًا.
                 """.trimIndent(),
-            ),
-            externalVideo(
-                id = SENTINEL_ID, topicId = TOPIC_PROVISION, sortOrder = 11,
-                titleAr = "لو توكلتم على الله حق توكله لرزقكم كما يرزق الطير — د. فريد الأنصاري",
-                authorAr = "د. فريد الأنصاري",
-                url = "https://www.youtube.com/watch?v=RQ4K64zlgYE",
             ),
 
             // ===================== النية (كل نيّة منشور مستقل) =====================

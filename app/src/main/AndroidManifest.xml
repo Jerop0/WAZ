@@ -25,10 +25,8 @@
     <!-- Only while a full Adhan recording the user chose is playing, with a visible stop action. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-    <!-- Optional floating reminder card (user-approved) and the Protected Day blocking overlay. This is
-         special app access: the user grants it in system settings and can revoke it at any time; without
-         it every reminder is delivered as an ordinary notification. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Two short pulses before the Adhan while the phone is silent, only for whoever chooses it. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".WaDhakkirApp"

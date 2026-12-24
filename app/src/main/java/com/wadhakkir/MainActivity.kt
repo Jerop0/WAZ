@@ -112,6 +112,10 @@ class MainActivity : ComponentActivity() {
                     com.wadhakkir.feature.content.sync.ContentSyncScheduler.syncNow(applicationContext)
                 }
             }
+            // Last, because the phone may need half a minute to answer: the alarms above are already armed.
+            keepRunning("WaMain", "automatic place") {
+                if (appContainer.autoPlace.refreshIfDue(System.currentTimeMillis())) appContainer.notificationCoordinator.reconcile()
+            }
         }
     }
 }

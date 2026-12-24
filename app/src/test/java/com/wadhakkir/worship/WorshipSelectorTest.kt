@@ -1,5 +1,6 @@
 package com.wadhakkir.worship
 
+import com.wadhakkir.core.notifications.AlertText
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.content.data.LibraryPosts
 import com.wadhakkir.feature.worship.domain.PostSubject
@@ -35,7 +36,9 @@ class WorshipSelectorTest {
         assertTrue(names.all { it.nameLine.contains(" — ") })
         // One name (الحيي) has its evidence in the Sunnah only, so no ayah is shown for it.
         assertEquals(listOf("الحيي"), names.filter { it.verse.isBlank() }.map { it.title })
-        assertTrue(library.byCategory("dhikr_benefits").all { it.quoteLine.startsWith("قال ") })
+        val quotes = library.byCategory("dhikr_benefits").map { it.quoteLine }.filter { it.isNotBlank() }
+        assertEquals(65, quotes.size)
+        assertTrue("the reader sees whose words and what about", quotes.all { q -> q.startsWith("قال ") && listOf("ذكر", "الله", "الصلاة", "الكرسي").any { it in q.substringBefore("«") } })
     }
 
     @Test fun everyPrayerNotificationIsLongAndComplete() {
@@ -46,10 +49,13 @@ class WorshipSelectorTest {
                 history = WorshipSelector.record(history, r, day)
                 val text = r.expanded
                 assertTrue(text, text.contains("من أسماء الله: "))
-                assertTrue(text, text.lines().size >= 4)
-                assertTrue(text, text.contains("النيّة: ") || r.comboId.endsWith("_specific"))
+                assertTrue(text, text.lines().size >= 3)
+                assertTrue("a phone shows all of it: $text", AlertText.linesOf(text) <= AlertText.MAX_LINES)
+                assertFalse("no sentence is cut: $text", text.contains("…"))
                 if (occasion == "prayer_before") assertTrue(text, text.startsWith("تهيّأ للوقوف بين يدي الله"))
-                if (occasion == "prayer_after") assertTrue(text, text.contains("قال "))
+                // A scholar's words appear only beside dhikr, after the prayer, and say what they are about.
+                if (occasion == "prayer_after") assertTrue(text, text.lines().any { it.startsWith("قال ") && "«" in it })
+                else assertFalse(text, text.contains("قال ابن") || text.contains("قال شيخ"))
                 assertFalse("no label without its text: $text", text.lines().any { it.trim().endsWith(":") })
             }
         }
@@ -92,6 +98,19 @@ class WorshipSelectorTest {
         val onName = WorshipSelector.companion(library, 5, emptyList(), PostSubject.NAME)!!.expanded
         assertTrue(onName, onName.contains("النيّة: ") && !onName.contains("من أسماء الله: "))
         assertFalse(WorshipSelector.companion(library, 5, emptyList(), PostSubject.INTENTION)!!.expanded.contains("النيّة: "))
+        for (subject in PostSubject.entries) for (day in 0L until 40L) {
+            assertFalse(WorshipSelector.companion(library, day, emptyList(), subject)!!.expanded.contains("قال "))
+        }
+    }
+
+    /** The owner's screenshot: a line about dhikr after the prayers under an intention about mercy. */
+    @Test fun theDailyTextNeverCarriesAScholarsQuote() {
+        var history = emptyList<UseRecord>()
+        for (day in 0L until 60L) {
+            val r = pick("daily", null, day, history)!!
+            history = WorshipSelector.record(history, r, day)
+            assertFalse(r.expanded, r.expanded.contains("قال "))
+        }
     }
 
     @Test fun libraryPostsHaveUniqueStableIds() {
@@ -106,8 +125,8 @@ class WorshipSelectorTest {
         assertEquals("tpl_fajr_editorial", first.comboId)
         assertEquals("حان وقت صلاة الفجر", first.title)
         assertTrue(first.body.startsWith("انوِ أن تبدأ يومك بطاعة الله"))
-        assertTrue(first.expanded.contains("الرزاق") && first.expanded.contains("الله أكبر"))
-assertEquals(listOf("int_prayer_fajr", "pp_002_leave_busy", "name_razzaq", "pm_009_takbir"), first.opens)
+        assertTrue(first.expanded.contains("الرزاق") && first.expanded.contains("تهيّأ للوقوف بين يدي الله"))
+        assertEquals(listOf("int_prayer_fajr", "pp_002_leave_busy", "name_razzaq", "pm_009_takbir"), first.opens)
         val history = WorshipSelector.record(emptyList(), first, 100)
         val next = pick("prayer_at", "fajr", 101, history)!!
         assertNotEquals("editorial waits for its cooldown", first.comboId, next.comboId)

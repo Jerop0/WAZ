@@ -57,8 +57,6 @@ object Routes {
     const val WORSHIP = "worship"
     const val AVAILABILITY = "availability"
     const val NOTIFICATIONS = "notifications"
-    const val REMINDER = "reminder"
-    const val CONTENT_NOTIF_SETTINGS = "content_notif_settings"
     const val PRAYER_TRACKER = "prayer_tracker"
     const val ADHAN_SETTINGS = "adhan_settings"
     const val FASTING = "fasting"

@@ -53,7 +53,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 
-/** What the app is built with, as its licences ask. */
+/** What the app is built with, as its licences ask. Tanzil's terms require its address beside its name. */
 private val LICENCES = listOf(
     "نص القرآن الكريم: مشروع تنزيل (tanzil.net)، رخصة Creative Commons Attribution 3.0، دون تغيير في النص.",
     "أسماء المدن وإحداثياتها: GeoNames، رخصة Creative Commons Attribution 4.0.",
@@ -107,7 +107,7 @@ private fun SettingsLink(title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
-/** الإعدادات: the prayer and reminder settings first, then the look, the calendar, privacy and licences. */
+/** الإعدادات: a few rows, each one says what it is for; then the look, the calendar, privacy and licences. */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -116,8 +116,7 @@ fun SettingsScreen(
     onOpenNotifications: () -> Unit = {},
     onOpenPrayer: () -> Unit = {},
     onOpenAdhan: () -> Unit = {},
-    onOpenWorshipReminders: () -> Unit = {},
-    onOpenAdhkar: () -> Unit = {},
+    onOpenFasting: () -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -132,17 +131,15 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             WaCard {
-                SettingsLink("الموقع ومواقيت الصلاة", "تلقائي أو يدوي، طريقة الحساب، تصحيح الوقت، وإعدادات كل صلاة", onOpenPrayer)
+                SettingsLink("مدينتي", "منها تُحسب مواقيت الصلاة تلقائيًا. غيّرها إذا سافرت.", onOpenPrayer)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("الأذان والشروق والقيام", "الصلوات والصوت وتنبيه الشروق وقيام الليل", onOpenAdhan)
+                SettingsLink("تنبيهات الصلاة", "التذكير قبل الصلاة وبعدها، وصوت الأذان، والتنبيه والهاتف صامت.", onOpenAdhan)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("الإشعارات والتذكيرات", "المفتاح الرئيسي، النوايا ومنشور المساء، ساعات الهدوء، والأذونات", onOpenNotifications)
+                SettingsLink("الصيام", "أسراره وقواعده، والتذكير بأيامه المستحبة.", onOpenFasting)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("تذكيرات العبادات", "الضحى والوتر والثلث الأخير ونية العمل", onOpenWorshipReminders)
+                SettingsLink("الإشعارات", "ماذا يصلك ومتى، وماذا تفعل إن تأخر إشعار.", onOpenNotifications)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("تذكيرات الأذكار", "الصباح والمساء والنوم", onOpenAdhkar)
-                HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("إعادة الإعداد", "الشرح والإعداد خطوة بخطوة من البداية", onReplayIntro)
+                SettingsLink("إعادة الإعداد", "نمرّ معك على كل خطوة من البداية.", onReplayIntro)
             }
 
             WaCard {
@@ -177,13 +174,13 @@ fun SettingsScreen(
                 }
                 Text("التاريخ المعروض: $preview", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
                 Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text("تعديل اليوم (لاختلاف رؤية الهلال محليًّا)", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
-                RadioLine("−١ يوم", settings.hijriAdjustment == -1) { viewModel.setHijriAdjustment(-1) }
-                RadioLine("بدون تعديل (أم القرى)", settings.hijriAdjustment == 0) { viewModel.setHijriAdjustment(0) }
-                RadioLine("+١ يوم", settings.hijriAdjustment == 1) { viewModel.setHijriAdjustment(1) }
+                Text("إن كان التاريخ الهجري في بلدك مختلفًا بيوم، فصحّحه من هنا.", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                RadioLine("أنقص يومًا", settings.hijriAdjustment == -1) { viewModel.setHijriAdjustment(-1) }
+                RadioLine("كما هو", settings.hijriAdjustment == 0) { viewModel.setHijriAdjustment(0) }
+                RadioLine("زد يومًا", settings.hijriAdjustment == 1) { viewModel.setHijriAdjustment(1) }
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "لا يغيّر هذا التاريخ الميلادي للنظام ولا حسابات مواقيت الصلاة.",
+                    "لا يغيّر هذا مواقيت الصلاة.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
                 )
             }
@@ -193,7 +190,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
                     "تُحفظ أهدافك وإجاباتك وسجل صلاتك وأذكارك على جهازك، ولا يرسلها التطبيق إلى خادمنا. " +
-                        "موقع الصلاة يبقى على الجهاز ولا يدخل في النسخ الاحتياطي. " +
+                        "موقعك التقريبي يبقى على الجهاز ولا يدخل في النسخ الاحتياطي. " +
                         "يستخدم التطبيق الإنترنت لتحديث المحتوى وتنزيل الوسائط وتواريخ رمضان فقط، ولا يحتوي على إعلانات أو أدوات تتبّع. " +
                         "قد ينسخ Android بقية بيانات التطبيق احتياطيًا إلى حسابك إن كان النسخ الاحتياطي مفعّلًا في جهازك.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
@@ -220,7 +217,6 @@ fun SettingsScreen(
                     contentDescription = "AS",
                     modifier = Modifier.fillMaxWidth().height(72.dp),
                 )
-                Text("AS · ancientssecrets.com", style = MaterialTheme.typography.bodyMedium)
                 LICENCES.forEach {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }

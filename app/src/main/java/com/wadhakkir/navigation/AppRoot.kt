@@ -11,10 +11,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,7 +32,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
-import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.adhkar.domain.DhikrTapMode
 import com.wadhakkir.feature.adhkar.ui.MyWirdScreen
 import com.wadhakkir.feature.adhkar.ui.MyWirdViewModel
@@ -48,14 +45,12 @@ import com.wadhakkir.feature.focus.ui.FocusScreen
 import com.wadhakkir.feature.focus.ui.FocusViewModel
 import com.wadhakkir.feature.hijri.ui.HijriCalendarScreen
 import com.wadhakkir.feature.hijri.ui.HijriCalendarViewModel
-import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.content.data.UnifiedFeed
 import com.wadhakkir.feature.library.ui.ContentDetailScreen
 import com.wadhakkir.feature.library.ui.ContentDetailViewModel
 import com.wadhakkir.feature.library.ui.ContentSectionScreen
 import com.wadhakkir.feature.library.ui.ContentSectionViewModel
 import com.wadhakkir.feature.azkar.ui.AzkarListScreen
-import com.wadhakkir.feature.azkar.ui.AzkarRemindersViewModel
 import com.wadhakkir.feature.azkar.ui.AzkarSectionScreen
 import com.wadhakkir.feature.azkar.ui.AzkarSectionViewModel
 import com.wadhakkir.feature.hadith.ui.HadithListScreen
@@ -91,8 +86,6 @@ import com.wadhakkir.feature.purpose.ui.ReflectionScreen
 import com.wadhakkir.feature.purpose.ui.ReflectionViewModel
 import com.wadhakkir.feature.quran.ui.DailyQuranScreen
 import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
-import com.wadhakkir.feature.reminder.ui.ReminderScreen
-import com.wadhakkir.feature.reminder.ui.ReminderViewModel
 import com.wadhakkir.feature.settings.SettingsScreen
 import com.wadhakkir.feature.setup.SetupScreen
 import com.wadhakkir.feature.setup.SetupViewModel
@@ -148,8 +141,6 @@ fun AppRoot(
     val dailyQuran = container.dailyQuranRepository
     val dhikr = container.dhikrRepository
     val learning = container.learningResourceRepository
-    val reminder = container.reminderRepository
-    val reminderScheduler = container.reminderAlarmScheduler
     val reminderNotifier = container.reminderNotifier
     val settingsFlow = container.appPrefs.settings
     val scope = rememberCoroutineScope()
@@ -194,8 +185,8 @@ fun AppRoot(
                 ) {
                     val vm = rememberVm {
                         SetupViewModel(
-                            container.appPrefs, container.prayerLocationPrefs, container.adhanPrefs, container.worshipReminderPrefs,
-                            container.adhkarReminderPrefs, reminder, container.cityRepository, container.notificationCoordinator,
+                            container.appPrefs, container.prayerLocationPrefs, container.adhanPrefs,
+                            container.cityRepository, container.notificationCoordinator,
                         )
                     }
                     SetupScreen(vm, onDone = {
@@ -263,20 +254,6 @@ fun AppRoot(
                         onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
                         onOpenMore = { navController.navigate(Routes.MORE) },
                         onOpenWorshipGroup = { navController.navigate("worship/group/$it") },
-                        onOpenWorshipReminders = { navController.navigate("worship/reminders") },
-                    )
-                }
-
-                composable("worship/reminders") {
-                    val scope = androidx.compose.runtime.rememberCoroutineScope()
-                    val location by container.prayerLocationPrefs.location.collectAsState(initial = null)
-                    com.wadhakkir.feature.worship.ui.WorshipRemindersScreen(
-                        prefs = container.worshipReminderPrefs,
-                        cityConfigured = location?.isConfigured == true,
-                        onChanged = {
-                            scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { container.worshipReminderScheduler.scheduleNext() } }
-                        },
-                        onBack = { navController.popBackStack() },
                     )
                 }
 
@@ -367,10 +344,8 @@ fun AppRoot(
                 }
 
                 composable(Routes.ADHKAR) {
-                    val rvm = rememberVm { AzkarRemindersViewModel(container.adhkarReminderPrefs, container.adhkarReminderScheduler) }
                     AzkarListScreen(
                         repository = container.azkarRepository,
-                        remindersViewModel = rvm,
                         onBack = { navController.popBackStack() },
                         onOpenSection = { navController.navigate(Routes.adhkarSection(it)) },
                         favorites = container.adhkarFavorites,
@@ -437,8 +412,7 @@ fun AppRoot(
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                         onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
                         onOpenAdhan = { navController.navigate(Routes.ADHAN_SETTINGS) },
-                        onOpenWorshipReminders = { navController.navigate("worship/reminders") },
-                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
+                        onOpenFasting = { navController.navigate(Routes.FASTING) },
                     )
                 }
 
@@ -446,31 +420,13 @@ fun AppRoot(
                     val application = navController.context.applicationContext as android.app.Application
                     val vm = rememberVm {
                         com.wadhakkir.feature.reminder.ui.NotificationsViewModel(
-                            application = application,
-                            appPrefs = container.appPrefs,
-                            reminderRepository = reminder,
-                            reminderScheduler = reminderScheduler,
-                            prayerPrefs = container.prayerLocationPrefs,
-                            prayerScheduler = container.prayerReminderScheduler,
-                            adhkarPrefs = container.adhkarReminderPrefs,
-                            adhkarScheduler = container.adhkarReminderScheduler,
-                            notificationCoordinator = container.notificationCoordinator,
-                            reminderPrefs = container.reminderPrefs,
-                            historyStore = container.notificationHistoryStore,
-                            generalStream = container.generalStream,
-                            contentRepository = container.contentLibraryRepository,
-                            syncPrefs = container.contentSyncPrefs,
-                            mediaCache = container.mediaCache,
-                            adhanScheduler = container.adhanScheduler,
+                            application, container.appPrefs, container.notificationCoordinator, container.contentSyncPrefs, container.contentLibraryRepository,
                         )
                     }
                     com.wadhakkir.feature.reminder.ui.NotificationsScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
-                        onOpenReminderTiming = { navController.navigate(Routes.REMINDER) },
-                        onOpenContentSettings = { navController.navigate(Routes.CONTENT_NOTIF_SETTINGS) },
-                        onOpenAdhkar = { navController.navigate(Routes.ADHKAR) },
-                        onOpenPrayer = { navController.navigate(Routes.PRAYER_TRACKER) },
+                        onOpenPrayerAlerts = { navController.navigate(Routes.ADHAN_SETTINGS) },
                         onOpenFasting = { navController.navigate(Routes.FASTING) },
                     )
                 }
@@ -545,44 +501,11 @@ fun AppRoot(
                     ArchivedGoalsScreen(viewModel = vm, onBack = { navController.popBackStack() })
                 }
 
-                composable(Routes.REMINDER) {
-                    val application = navController.context.applicationContext as android.app.Application
-                    val vm = rememberVm {
-                        ReminderViewModel(
-                            application = application,
-                            repository = reminder,
-                            scheduler = reminderScheduler,
-                            notifier = reminderNotifier,
-                            stream = container.generalStream,
-                            presenter = container.reminderPresenter,
-                        )
-                    }
-                    ReminderScreen(
-                        viewModel = vm,
-                        onBack = { navController.popBackStack() },
-                        onOpenContentSettings = { navController.navigate(Routes.CONTENT_NOTIF_SETTINGS) },
-                    )
-                }
-
-                composable(Routes.CONTENT_NOTIF_SETTINGS) {
-                    val application = navController.context.applicationContext as android.app.Application
-                    val vm = rememberVm {
-                        com.wadhakkir.feature.reminder.ui.NotificationContentSettingsViewModel(
-                            prefs = com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository(application),
-                            content = container.contentLibraryRepository,
-                        )
-                    }
-                    com.wadhakkir.feature.reminder.ui.NotificationContentSettingsScreen(
-                        viewModel = vm,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-
                 composable(Routes.PRAYER_TRACKER) {
                     val vm = rememberVm {
                         PrayerTrackerViewModel(
                             prayer, container.cityRepository, container.prayerLocationPrefs, container.prayerReminderScheduler,
-                            container.adhanScheduler, container.fastingScheduler, container.adhanPrefs, container.worshipReminderScheduler,
+                            container.adhanScheduler, container.fastingScheduler, container.worshipReminderScheduler,
                         )
                     }
                     PrayerTrackerScreen(
@@ -607,7 +530,7 @@ fun AppRoot(
                 composable(Routes.ADHAN_SETTINGS) {
                     val vm = rememberVm {
                         com.wadhakkir.feature.prayer.ui.AdhanSettingsViewModel(
-                            container.adhanPrefs, container.adhanScheduler, container.worshipReminderPrefs, container.worshipReminderScheduler,
+                            container.adhanPrefs, container.adhanScheduler, container.prayerLocationPrefs, container.prayerReminderScheduler,
                         )
                     }
                     com.wadhakkir.feature.prayer.ui.AdhanSettingsScreen(viewModel = vm, onBack = { navController.popBackStack() })

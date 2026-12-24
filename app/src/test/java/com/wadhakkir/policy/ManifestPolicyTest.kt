@@ -38,7 +38,7 @@ class ManifestPolicyTest {
         val declared = manifest.all("uses-permission").map { it.a("name").removePrefix("android.permission.") }
         val forbidden = listOf(
             "USE_EXACT_ALARM", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "QUERY_ALL_PACKAGES",
-            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO",
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO", "SYSTEM_ALERT_WINDOW",
         )
         forbidden.forEach { assertFalse("$it must not be declared", it in declared) }
     }
@@ -99,7 +99,7 @@ class ManifestPolicyTest {
             "POST_NOTIFICATIONS", "INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_NETWORK_STATE",
             "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED",
             "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-            "SYSTEM_ALERT_WINDOW",
+            "VIBRATE",
         )
         val FOREGROUND_SERVICES = mapOf(
             "FocusForegroundService" to "specialUse",

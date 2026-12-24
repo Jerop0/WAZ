@@ -1,10 +1,7 @@
 package com.wadhakkir.feature.library.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -19,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -36,15 +32,8 @@ import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentStatus
 import com.wadhakkir.feature.content.data.MediaState
 import com.wadhakkir.feature.content.data.ContentType
-import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.reminder.data.GeneralStream
-import com.wadhakkir.feature.reminder.domain.PostDeliverySummary
-import com.wadhakkir.feature.reminder.domain.RepeatReason
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -144,15 +133,8 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
             if (uploaded != null) {
                 UploadedVideo(uploaded, onDownload = { viewModel.downloadVideo(uploaded.mediaId) })
             } else if (it.typeEnum == ContentType.VIDEO) {
-                val assetPath = it.videoAssetPath
-                val url = it.videoUrl
-                when {
-                    // Bundled clip: plays offline, in-app.
-                    assetPath != null -> VideoPlayer(assetPath = assetPath)
-                    // External reference (e.g. YouTube): opened outside the app, never embedded
-                    // or claimed as bundled/offline.
-                    !url.isNullOrBlank() -> ExternalVideoCard(url = url)
-                }
+                // Only the app's own videos: a link to an outside site is never shown.
+                it.videoAssetPath?.let { assetPath -> VideoPlayer(assetPath = assetPath) }
             }
 
             if (attachments.isNotEmpty()) {
@@ -215,36 +197,6 @@ private fun UploadedVideo(media: ContentMediaEntity, onDownload: () -> Unit) {
                 WaPrimaryButton(text = "تنزيل الآن (${(media.sizeBytes / 1_000_000).coerceAtLeast(1)} م.ب تقريبًا)", onClick = onDownload)
                 Text("يبدأ التنزيل عند وجود اتصال بالإنترنت.", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
             }
-        }
-    }
-}
-
-/**
- * Honest affordance for an EXTERNAL video reference (e.g. YouTube). We never embed it or claim
- * it is bundled/offline — we clearly say it opens outside the app and needs the internet, then
- * launch the viewer's browser/YouTube via an ACTION_VIEW intent.
- */
-@Composable
-private fun ExternalVideoCard(url: String) {
-    val context = LocalContext.current
-    WaCard {
-        Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-            Text(
-                "يتطلب اتصالًا بالإنترنت.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = WaTheme.colors.textSecondary,
-            )
-            WaPrimaryButton(
-                text = "فتح الفيديو على يوتيوب",
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                },
-            )
         }
     }
 }

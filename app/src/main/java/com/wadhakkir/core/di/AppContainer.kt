@@ -101,6 +101,10 @@ class AppContainer(context: Context) {
 
     val prayerLocationPrefs: PrayerLocationPrefs = PrayerLocationPrefs(context)
 
+    /** Reads the approximate position again when the app opens, for a place that was chosen automatically. */
+    val autoPlace: com.wadhakkir.feature.prayer.data.AutoPlace =
+        com.wadhakkir.feature.prayer.data.AutoPlace(context, prayerLocationPrefs, cityRepository)
+
     val adhanPrefs: com.wadhakkir.feature.prayer.data.AdhanPrefs = com.wadhakkir.feature.prayer.data.AdhanPrefs(context)
 
     val prayerReminderScheduler: PrayerReminderScheduler =

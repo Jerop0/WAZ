@@ -6,7 +6,6 @@ import android.os.Build
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,13 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -50,34 +47,16 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.AlertChannel
 import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.core.notifications.NotificationGate
-import com.wadhakkir.core.notifications.OverlayAccess
-import com.wadhakkir.core.notifications.PresentationMode
 import com.wadhakkir.core.notifications.SetupStatus
 import com.wadhakkir.core.notifications.SetupStatusReader
-import com.wadhakkir.feature.tasks.domain.TaskSchedule
-import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
-import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
-import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
-import com.wadhakkir.feature.content.sync.ContentApiConfig
 import com.wadhakkir.feature.content.sync.ContentSyncPrefs
-import com.wadhakkir.feature.content.sync.ContentSyncScheduler
-import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
-import com.wadhakkir.feature.prayer.data.PrayerNotifier
-import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
-import com.wadhakkir.feature.reminder.data.GeneralStream
-import com.wadhakkir.feature.reminder.data.NotificationHistoryStore
-import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
-import com.wadhakkir.feature.reminder.data.ReminderNotifier
-import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
-import com.wadhakkir.feature.reminder.data.ReminderRepository
-import com.wadhakkir.feature.reminder.data.RotationPrefs
-import com.wadhakkir.feature.reminder.domain.ReminderMode
-import com.wadhakkir.feature.reminder.domain.RotationCategory
+import com.wadhakkir.feature.content.sync.MediaDownloadScheduler
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,7 +64,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -96,36 +74,16 @@ enum class NotificationStatus { ENABLED, NEEDS_PERMISSION, NEEDS_EXACT_ALARM, OF
 
 data class NotificationsUiState(
     val masterEnabled: Boolean = true,
-    val generalEnabled: Boolean = false,
-    val prayerEnabled: Boolean = false,
-    val prayerConfigured: Boolean = false,
-    val adhkarEnabled: Boolean = false,
-    /** "General posts": whether opted-in posts, character and intention items join the stream. */
-    val contentEnabled: Boolean = true,
     val systemNotificationsEnabled: Boolean = true,
     val channelsEnabled: Boolean = true,
     val notificationPermissionAsked: Boolean = false,
     val exactAlarmEnabled: Boolean = true,
     val batteryUnrestricted: Boolean = true,
     val backgroundRestricted: Boolean = false,
-    val overlayGranted: Boolean = false,
-    val presentationMode: PresentationMode = PresentationMode.NOTIFICATION,
-    val overlayDurationSec: Int = 10,
-    val rotation: RotationPrefs = RotationPrefs(),
-    val intervalMode: Boolean = false,
-    val intervalMinutes: Int = 60,
-    val quietHoursStart: Int? = null,
-    val quietHoursEnd: Int? = null,
-    val distribution: Map<RotationCategory, Double> = emptyMap(),
     val wifiOnlyMedia: Boolean = true,
     val autoVideoDownloads: Boolean = true,
-    val downloadControl: com.wadhakkir.feature.content.sync.DownloadControl = com.wadhakkir.feature.content.sync.DownloadControl.ACTIVE,
     /** Uploaded videos on this device by state: offline / downloading / not downloaded / failed. */
     val videoCounts: VideoCounts = VideoCounts(),
-    val syncConfigured: Boolean = false,
-    val syncRevision: Long = 0,
-    val lastSyncSuccessMs: Long = 0,
-    val lastSyncError: String? = null,
     val errorMessage: String? = null,
 ) {
     val status: NotificationStatus
@@ -138,198 +96,65 @@ data class NotificationsUiState(
 }
 
 /**
- * The Notifications screen: an honest status line, one row per Android capability (each re-read from
- * the system on every resume), the presentation choice (floating card or notification), the
- * rotating-stream categories, frequency, and content-update controls. Detailed timing lives in the
- * existing screens, which this one only links to.
- *
- * Failures while saving a setting are logged with their stack trace and shown to the user; they are
- * neither swallowed nor allowed to crash the screen.
+ * الإشعارات: is it working, what arrives and when, and what to do when a reminder is late. There is nothing to
+ * tune here; the choices around the prayers and the fasting reminders live on their own pages. Every Android
+ * capability is read again whenever the screen resumes, so it never shows a stale "enabled".
  */
 class NotificationsViewModel(
     application: Application,
     private val appPrefs: AppPrefs,
-    private val reminderRepository: ReminderRepository,
-    private val reminderScheduler: ReminderAlarmScheduler,
-    private val prayerPrefs: PrayerLocationPrefs,
-    private val prayerScheduler: PrayerReminderScheduler,
-    private val adhkarPrefs: AdhkarReminderPrefs,
-    private val adhkarScheduler: AdhkarReminderScheduler,
     private val notificationCoordinator: NotificationCoordinator,
-    private val reminderPrefs: ReminderPreferencesRepository,
-    private val historyStore: NotificationHistoryStore,
-    private val generalStream: GeneralStream,
-    private val contentRepository: ContentLibraryRepository,
     private val syncPrefs: ContentSyncPrefs,
-    private val mediaCache: com.wadhakkir.feature.content.sync.MediaCache? = null,
-    private val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler? = null,
+    contentRepository: ContentLibraryRepository,
 ) : AndroidViewModel(application) {
 
     private val updateMutex = Mutex()
     private val errorMessage = MutableStateFlow<String?>(null)
-
     private val failureHandler = CoroutineExceptionHandler { _, error ->
         Log.e(TAG, "saving a notification setting failed", error)
         errorMessage.value = "تعذّر حفظ الإعداد. حاول مرة أخرى."
     }
 
-    private val channelIds = listOf(
-        ReminderNotifier.CHANNEL_SCHEDULED,
-        ReminderNotifier.CHANNEL_REPEATING,
-        PrayerNotifier.CHANNEL,
-        AdhkarReminderNotifier.CHANNEL,
-    )
-
-    // System-level status is not a Flow: it is re-read on open and every time the screen resumes
-    // (for example after returning from a system settings page). Opening a settings page never counts
-    // as a grant.
+    private val channelIds = listOf(AlertChannel.PRAYER.id, AlertChannel.ADHAN.id, AlertChannel.DAILY.id)
     private val systemStatus = MutableStateFlow(readSystemStatus())
 
-    private fun readSystemStatus(): SetupStatus =
-        SetupStatusReader.read(getApplication<Application>(), channelIds)
+    private fun readSystemStatus(): SetupStatus = SetupStatusReader.read(getApplication<Application>(), channelIds)
 
-    private data class Extras(
-        val distribution: Map<RotationCategory, Double> = emptyMap(),
-        val syncRevision: Long = 0,
-        val lastSuccessMs: Long = 0,
-        val lastError: String? = null,
-    )
-
-    private val extras = MutableStateFlow(Extras())
-
-    init {
-        refreshExtras()
-    }
-
-    fun refreshStatus() {
-        systemStatus.value = readSystemStatus()
-        refreshExtras()
-    }
-
-    private fun refreshExtras() {
-        viewModelScope.launch(Dispatchers.IO + failureHandler) {
-            val distribution = generalStream.distribution()
-            val state = contentRepository.syncState()
-            extras.update {
-                Extras(distribution, state.revision, state.lastSuccessAtMs, state.lastError)
-            }
-        }
-    }
+    fun refreshStatus() { systemStatus.value = readSystemStatus() }
 
     /** Manufacturer-specific background guidance for this device, or null if none is known. */
     val oemGuidance: BackgroundRestrictions.OemGuidance? = BackgroundRestrictions.oemGuidance()
 
     val uiState: StateFlow<NotificationsUiState> = combine(
-        appPrefs.settings,
-        reminderRepository.settings,
-        prayerPrefs.location,
-        adhkarPrefs.settings,
-        reminderPrefs.contentNotificationSettings,
-    ) { app, reminder, loc, adhkar, content ->
+        appPrefs.settings, syncPrefs.wifiOnlyMedia, syncPrefs.autoVideoDownloads, contentRepository.observeMedia(), systemStatus,
+    ) { app, wifi, auto, media, system ->
         NotificationsUiState(
             masterEnabled = app.notificationsEnabled,
-            generalEnabled = reminder.enabled,
-            prayerEnabled = loc.remindersEnabled,
-            prayerConfigured = loc.isConfigured,
-            adhkarEnabled = adhkar.anyEnabled,
-            contentEnabled = content.includeContent,
             notificationPermissionAsked = app.notificationPermissionAsked,
-            presentationMode = app.presentationMode,
-            overlayDurationSec = app.overlayDurationSec,
-            intervalMode = reminder.mode == ReminderMode.INTERVAL,
-            intervalMinutes = reminder.intervalMinutes,
-            quietHoursStart = reminder.quietHoursStart,
-            quietHoursEnd = reminder.quietHoursEnd,
-            syncConfigured = ContentApiConfig.BASE_URL.startsWith("https://"),
+            systemNotificationsEnabled = system.notificationsAllowed,
+            channelsEnabled = system.channelsEnabled,
+            exactAlarmEnabled = system.exactAlarmAllowed,
+            batteryUnrestricted = system.batteryUnrestricted,
+            backgroundRestricted = system.backgroundRestricted,
+            wifiOnlyMedia = wifi,
+            autoVideoDownloads = auto,
+            videoCounts = VideoCounts.of(media),
         )
-    }.combine(historyStore.prefs) { base, rotation ->
-        base.copy(rotation = rotation)
-    }.combine(syncPrefs.wifiOnlyMedia) { base, wifi ->
-        base.copy(wifiOnlyMedia = wifi)
-    }.combine(syncPrefs.autoVideoDownloads) { base, auto ->
-        base.copy(autoVideoDownloads = auto)
-    }.combine(syncPrefs.downloadControl) { base, control ->
-        base.copy(downloadControl = control)
-    }.combine(contentRepository.observeMedia()) { base, media ->
-        base.copy(videoCounts = VideoCounts.of(media))
-    }.combine(extras) { base, x ->
-        base.copy(
-            distribution = x.distribution,
-            syncRevision = x.syncRevision,
-            lastSyncSuccessMs = x.lastSuccessMs,
-            lastSyncError = x.lastError,
-        )
-    }.combine(systemStatus) { base, sys ->
-        base.copy(
-            systemNotificationsEnabled = sys.notificationsAllowed,
-            channelsEnabled = sys.channelsEnabled,
-            exactAlarmEnabled = sys.exactAlarmAllowed,
-            batteryUnrestricted = sys.batteryUnrestricted,
-            backgroundRestricted = sys.backgroundRestricted,
-            overlayGranted = sys.overlayGranted,
-        )
-    }.combine(errorMessage) { base, error ->
-        base.copy(errorMessage = error)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
+    }.combine(errorMessage) { state, error -> state.copy(errorMessage = error) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
 
     private fun launchUpdate(block: suspend () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO + failureHandler) {
-            updateMutex.withLock { block() }
-        }
+        viewModelScope.launch(Dispatchers.IO + failureHandler) { updateMutex.withLock { block() } }
     }
 
     fun consumeError() { errorMessage.value = null }
 
-    /** الإشعارات العامة — master switch over every scheduled notification. */
+    /** The one switch over everything the app sends. */
     fun setMaster(enabled: Boolean) = launchUpdate {
         appPrefs.setNotificationsEnabled(enabled)
         NotificationGate.masterEnabled = enabled
         notificationCoordinator.reconcile()
     }
-
-    /** The general rotating stream (adhkar, prayer, hereafter, work/rizq, posts, intentions). */
-    fun setGeneral(enabled: Boolean) = launchUpdate {
-        reminderRepository.updateSettings { it.copy(enabled = enabled) }
-        if (enabled) reminderScheduler.scheduleNext() else reminderScheduler.cancel()
-    }
-
-    fun setPrayer(enabled: Boolean) = launchUpdate {
-        prayerPrefs.setRemindersEnabled(enabled)
-        prayerScheduler.scheduleNext()
-    }
-
-    fun setAdhkar(enabled: Boolean) = launchUpdate {
-        adhkarPrefs.setAll(enabled)
-        adhkarScheduler.scheduleNext()
-    }
-
-    /** "General posts": blend opted-in posts, character and intention items into the stream. */
-    fun setContent(enabled: Boolean) = launchUpdate {
-        reminderPrefs.setIncludeContentInReminders(enabled)
-    }
-
-    fun setCategory(category: RotationCategory, enabled: Boolean) = launchUpdate {
-        historyStore.setCategory(category, enabled)
-    }
-
-    fun setIntervalMinutes(minutes: Int) = launchUpdate {
-        reminderRepository.updateSettings { it.copy(mode = ReminderMode.INTERVAL, intervalMinutes = minutes) }
-        reminderScheduler.scheduleNext()
-    }
-
-    /**
-     * Choosing the floating card without the special access sends the user to the system page instead;
-     * the choice is stored only when access is actually granted, so the setting never lies.
-     */
-    fun setPresentation(mode: PresentationMode) {
-        if (mode == PresentationMode.OVERLAY && !OverlayAccess.canDrawOverlays(getApplication<Application>())) {
-            OverlayAccess.openOverlaySettings(getApplication<Application>())
-            return
-        }
-        launchUpdate { appPrefs.setPresentationMode(mode) }
-    }
-
-    fun setOverlayDuration(seconds: Int) = launchUpdate { appPrefs.setOverlayDurationSec(seconds) }
 
     fun setWifiOnlyMedia(enabled: Boolean) = launchUpdate { syncPrefs.setWifiOnlyMedia(enabled) }
 
@@ -337,77 +162,37 @@ class NotificationsViewModel(
     fun setAutoVideoDownloads(enabled: Boolean) = launchUpdate {
         syncPrefs.setAutoVideoDownloads(enabled)
         val app = getApplication<Application>()
-        if (enabled) com.wadhakkir.feature.content.sync.MediaDownloadScheduler.enqueueAutoIfAllowed(app, syncPrefs)
-        else com.wadhakkir.feature.content.sync.MediaDownloadScheduler.cancelAll(app)
+        if (enabled) {
+            // A download that was paused or stopped with the controls of an older version starts again too.
+            MediaDownloadScheduler.resume(app, syncPrefs)
+            MediaDownloadScheduler.enqueueAutoIfAllowed(app, syncPrefs)
+        } else {
+            MediaDownloadScheduler.cancelAll(app)
+        }
     }
 
-    fun pauseDownloads() = launchUpdate {
-        mediaCache?.let { com.wadhakkir.feature.content.sync.MediaDownloadScheduler.pause(getApplication<Application>(), syncPrefs, it) }
-    }
-
-    fun stopDownloads() = launchUpdate {
-        mediaCache?.let { com.wadhakkir.feature.content.sync.MediaDownloadScheduler.stop(getApplication<Application>(), syncPrefs, it) }
-    }
-
-    fun resumeDownloads() = launchUpdate {
-        com.wadhakkir.feature.content.sync.MediaDownloadScheduler.resume(getApplication<Application>(), syncPrefs)
-    }
-
-    fun checkForUpdates() {
-        ContentSyncScheduler.syncNow(getApplication<Application>())
-    }
-
-    suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) {
-        appPrefs.setNotificationPermissionAsked(true)
-    }
+    suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) { appPrefs.setNotificationPermissionAsked(true) }
 
     fun onNotificationPermissionResult(granted: Boolean) {
         refreshStatus()
-        if (granted) reconcileNotifications()
+        if (granted) launchUpdate {
+            notificationCoordinator.reconcile()
+            refreshStatus()
+        }
     }
 
-    fun reconcileNotifications() = launchUpdate {
-        notificationCoordinator.reconcile()
-        refreshStatus()
-    }
+    fun openAppNotificationSettings() { NotificationAccess.openAppNotificationSettings(getApplication<Application>()) }
+    fun openExactAlarmSettings() { NotificationAccess.openExactAlarmSettings(getApplication<Application>()) }
+    /** The user-controlled battery settings page (never the request dialog). */
+    fun openBatterySettings() { BackgroundRestrictions.openBatteryOptimizationSettings(getApplication<Application>()) }
+    /** This app's system page, where manufacturers put their own battery and auto-start controls. */
+    fun openAppSettings() { BackgroundRestrictions.openAppDetailsSettings(getApplication<Application>()) }
 
-    fun openAppNotificationSettings() {
-        NotificationAccess.openAppNotificationSettings(getApplication<Application>())
-    }
-
-    fun openExactAlarmSettings() {
-        NotificationAccess.openExactAlarmSettings(getApplication<Application>())
-    }
-
-    fun openOverlaySettings() {
-        OverlayAccess.openOverlaySettings(getApplication<Application>())
-    }
-
-    /** Open the user-controlled battery-optimization settings (never the request dialog). */
-    fun openBatterySettings() {
-        BackgroundRestrictions.openBatteryOptimizationSettings(getApplication<Application>())
-    }
-
-    /** Open this app's system settings page (where OEM battery/auto-start controls live). */
-    fun openAppSettings() {
-        BackgroundRestrictions.openAppDetailsSettings(getApplication<Application>())
-    }
-
-    private companion object {
-        const val TAG = "WaNotificationsUi"
-    }
+    private companion object { const val TAG = "WaNotificationsUi" }
 }
 
 @Composable
-fun NotificationsScreen(
-    viewModel: NotificationsViewModel,
-    onBack: () -> Unit,
-    onOpenReminderTiming: () -> Unit,
-    onOpenContentSettings: () -> Unit,
-    onOpenAdhkar: () -> Unit,
-    onOpenPrayer: () -> Unit,
-    onOpenFasting: () -> Unit = {},
-) {
+fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit, onOpenPrayerAlerts: () -> Unit, onOpenFasting: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -415,8 +200,6 @@ fun NotificationsScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> viewModel.onNotificationPermissionResult(granted) }
 
-    // Re-check every capability whenever the screen resumes, so returning from a system settings
-    // page shows the real state immediately - never a stale "enabled".
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -455,292 +238,65 @@ fun NotificationsScreen(
                     }
                 }
             }
-
             item(key = "status") { StatusCard(state, viewModel, onRequestPermission = requestPermission) }
-
             item(key = "master") {
                 WaCard {
                     SwitchRow(
-                        title = "الإشعارات العامة",
-                        subtitle = "المفتاح الرئيسي لكل الإشعارات. عند إيقافه تتوقف جميع التذكيرات.",
+                        title = "كل الإشعارات",
+                        subtitle = "أوقفه ليتوقف كل ما يرسله التطبيق، حتى الأذان. تبقى اختياراتك محفوظة.",
                         checked = state.masterEnabled,
                         enabled = true,
                         onCheckedChange = viewModel::setMaster,
                     )
                 }
             }
-
-            item(key = "capabilities") { CapabilitiesCard(state, viewModel, requestPermission) }
-
-            item(key = "presentation") { PresentationCard(state, viewModel) }
-
-            item(key = "stream") { StreamCard(state, viewModel, onOpenContentSettings) }
-
-            item(key = "frequency") { FrequencyCard(state, viewModel, onOpenReminderTiming) }
-
-            item(key = "fixed") {
-                WaCard {
-                    SectionHeader("التنبيهات المستقلة")
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text(
-                        "تنبيهات الصلاة وأذكار الصباح والمساء والنوم مستقلة عن تدوير المحتوى، ولا يزاحمها شيء.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WaTheme.colors.textSecondary,
-                    )
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    SwitchRow(
-                        title = "تذكيرات الصلاة",
-                        subtitle = if (state.prayerConfigured) "النية والتهيؤ واسم من أسماء الله وآية قبل الصلاة، والأذكار وفوائدها بعدها." else "اختر المدينة أو حدّد موقعك لتفعيل المواقيت.",
-                        checked = state.prayerEnabled,
-                        enabled = state.masterEnabled,
-                        onCheckedChange = viewModel::setPrayer,
-                    )
-                    LinkRow("إعدادات الصلاة والمدينة", onOpenPrayer)
-                    ThinDivider()
-                    SwitchRow(
-                        title = "أذكار الصباح والمساء والنوم",
-                        subtitle = "تذكير بأذكار الصباح بعد الفجر، والمساء بعد العصر، والنوم.",
-                        checked = state.adhkarEnabled,
-                        enabled = state.masterEnabled,
-                        onCheckedChange = viewModel::setAdhkar,
-                    )
-                    LinkRow("أوقات الأذكار التفصيلية", onOpenAdhkar)
-                    ThinDivider()
-                    LinkRow("تذكيرات الصيام", onOpenFasting)
-                }
-            }
-
-            item(key = "updates") { UpdatesCard(state, viewModel) }
-
+            item(key = "what") { WhatArrivesCard(onOpenPrayerAlerts, onOpenFasting) }
             item(key = "background") { BackgroundReliabilityCard(state, viewModel) }
-
+            item(key = "videos") { VideosCard(state, viewModel) }
         }
     }
 }
 
+/** Everything the app sends, in the order of the day. The two daily posts have no settings on purpose. */
 @Composable
-private fun CapabilitiesCard(state: NotificationsUiState, viewModel: NotificationsViewModel, requestPermission: () -> Unit) {
+private fun WhatArrivesCard(onOpenPrayerAlerts: () -> Unit, onOpenFasting: () -> Unit) {
     WaCard {
-        SectionHeader("حالة الأذونات")
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        PermissionRow(
-            title = "إذن الإشعارات",
-            essential = true,
-            state = if (state.systemNotificationsEnabled) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
-            stateText = if (state.systemNotificationsEnabled) "مفعّل" else "غير مفعّل",
-            description = "ضروري لوصول التذكيرات بشكل طبيعي.",
-            actionLabel = if (state.systemNotificationsEnabled) "إعدادات الإشعارات" else "تفعيل الإشعارات",
-            onAction = if (state.systemNotificationsEnabled) viewModel::openAppNotificationSettings else requestPermission,
-        )
-        ThinDivider()
-        PermissionRow(
-            title = "التذكيرات العائمة (العرض فوق التطبيقات)",
-            essential = false,
-            state = if (state.overlayGranted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
-            stateText = if (state.overlayGranted) "مسموح" else "غير مسموح",
-            description = "اختياري. إذن خاص يُمنح من إعدادات النظام. بدونه تصلك التذكيرات كإشعارات عادية.",
-            actionLabel = "فتح إعدادات العرض فوق التطبيقات",
-            onAction = viewModel::openOverlaySettings,
-        )
-        ThinDivider()
-        PermissionRow(
-            title = "العمل في الخلفية (البطارية)",
-            essential = false,
-            state = if (state.batteryUnrestricted) PermissionRowState.GRANTED else PermissionRowState.NOT_GRANTED,
-            stateText = if (state.batteryUnrestricted) "غير مقيّد" else "مقيّد بتوفير البطارية",
-            description = "اختياري. يزيد ثبات وصول التذكيرات وأنت خارج التطبيق ولا يضمنها على كل جهاز.",
-            actionLabel = "فتح إعدادات البطارية",
-            onAction = viewModel::openBatterySettings,
-        )
-        ThinDivider()
-        PermissionRow(
-            title = "التنبيهات الدقيقة",
-            essential = false,
-            state = if (state.exactAlarmEnabled) PermissionRowState.GRANTED else PermissionRowState.UNAVAILABLE,
-            stateText = if (state.exactAlarmEnabled) "مسموح" else "غير مسموح — تعمل التذكيرات بتوقيت تقريبي",
-            description = "اختياري. بدونه قد تتأخر التذكيرات قليلًا؛ لا تتوقف.",
-            actionLabel = if (state.exactAlarmEnabled) null else "فتح إعدادات التنبيهات الدقيقة",
-            onAction = viewModel::openExactAlarmSettings,
-        )
-    }
-}
-
-@Composable
-private fun PresentationCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
-    WaCard {
-        SectionHeader("طريقة عرض التذكير")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        Text(
-            "بطاقة عائمة هادئة تنزلق من يمين الشاشة بدل إشعار الأعلى، أو إشعار عادي. يصلك التذكير بإحدى الطريقتين فقط، ويعود إلى الإشعار العادي إن لم تتوفر البطاقة.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-            FilterChip(
-                selected = state.presentationMode == PresentationMode.NOTIFICATION,
-                onClick = { viewModel.setPresentation(PresentationMode.NOTIFICATION) },
-                label = { Text("إشعار عادي") },
-            )
-            FilterChip(
-                selected = state.presentationMode == PresentationMode.OVERLAY && state.overlayGranted,
-                onClick = { viewModel.setPresentation(PresentationMode.OVERLAY) },
-                label = { Text("بطاقة عائمة") },
-            )
-        }
-        if (state.presentationMode == PresentationMode.OVERLAY && !state.overlayGranted) {
-            Spacer(Modifier.height(WaTheme.spacing.xs))
-            Text(
-                "إذن العرض فوق التطبيقات غير ممنوح حاليًا؛ تصلك التذكيرات كإشعارات عادية حتى تمنحه.",
-                style = MaterialTheme.typography.bodySmall,
-                color = WaTheme.colors.warning,
-            )
-        }
-        if (state.presentationMode == PresentationMode.OVERLAY && state.overlayGranted) {
-            Spacer(Modifier.height(WaTheme.spacing.sm))
-            Text("مدة بقاء البطاقة", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textPrimary)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-                listOf(6, 10, 15, 30).forEach { sec ->
-                    FilterChip(
-                        selected = state.overlayDurationSec == sec,
-                        onClick = { viewModel.setOverlayDuration(sec) },
-                        label = { Text("${arabicNumber(sec)} ث") },
-                    )
-                }
+        SectionHeader("ماذا يصلك؟")
+        listOf(
+            "قبل كل صلاة" to "النية والتهيؤ واسم من أسماء الله وآية.",
+            "عند دخول الوقت" to "الأذان أو نغمة قصيرة، كما تختار.",
+            "بعد كل صلاة" to "أذكار الصلاة وفائدة من فوائد الذكر.",
+            "٧ صباحًا" to "منشور الصباح.",
+            "٩ مساءً" to "منشور المساء.",
+        ).forEach { (time, what) ->
+            Column(Modifier.padding(vertical = WaTheme.spacing.xs)) {
+                Text(time, style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
+                Text(what, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
             }
         }
+        ThinDivider()
+        LinkRow("تغيير تنبيهات الصلاة", onOpenPrayerAlerts)
+        LinkRow("تغيير تذكيرات الصيام", onOpenFasting)
     }
 }
 
 @Composable
-private fun StreamCard(state: NotificationsUiState, viewModel: NotificationsViewModel, onOpenContentSettings: () -> Unit) {
+private fun VideosCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
     WaCard {
-        SectionHeader("محتوى التذكيرات")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
+        SectionHeader("فيديو المنشورات")
         SwitchRow(
-            title = "النوايا ومنشور المساء",
-            subtitle = "نية مع اسم من أسماء الله وآية وفائدة من فوائد الذكر.",
-            checked = state.generalEnabled,
-            enabled = state.masterEnabled,
-            onCheckedChange = viewModel::setGeneral,
-        )
-        val on = state.masterEnabled && state.generalEnabled
-        ThinDivider()
-        SwitchRow("المنشورات", "منشور واحد في موعد المساء، ولا يتكرر في الأسبوع نفسه.", state.rotation.posts && state.contentEnabled, on) {
-            viewModel.setContent(it)
-            viewModel.setCategory(RotationCategory.POST, it)
-        }
-        LinkRow("اختيار المنشورات", onOpenContentSettings)
-        Text(
-            "الموعد الافتراضي للنيّة ٧ صباحًا، وللمنشور ٩ مساءً.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-    }
-}
-
-@Composable
-private fun FrequencyCard(state: NotificationsUiState, viewModel: NotificationsViewModel, onOpenReminderTiming: () -> Unit) {
-    WaCard {
-        SectionHeader("التكرار")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-            com.wadhakkir.feature.reminder.domain.ReminderSchedule.intervals.forEach { (minutes, label) ->
-                FilterChip(
-                    selected = state.intervalMode && state.intervalMinutes == minutes,
-                    onClick = { viewModel.setIntervalMinutes(minutes) },
-                    enabled = state.masterEnabled && state.generalEnabled,
-                    label = { Text(label) },
-                )
-            }
-        }
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        Text(
-            "التكرار للنوايا فقط. مواعيد الصلاة والأذكار مستقلة.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-        val quiet = if (state.quietHoursStart != null && state.quietHoursEnd != null) {
-            "ساعات الهدوء: ${clock(state.quietHoursStart)} – ${clock(state.quietHoursEnd)}"
-        } else {
-            "ساعات الهدوء غير مضبوطة"
-        }
-        Text(quiet, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-        LinkRow("ضبط ساعات الهدوء والأوقات والحدّ اليومي", onOpenReminderTiming)
-    }
-}
-
-@Composable
-private fun UpdatesCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
-    WaCard {
-        SectionHeader("تحديث المحتوى")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        Text(
-            if (!state.syncConfigured) {
-                "خادم المحتوى غير مفعّل في هذا الإصدار؛ يعمل التطبيق بالمحتوى المضمّن دون إنترنت."
-            } else if (state.lastSyncSuccessMs > 0) {
-                "المحتوى محدَّث."
-            } else {
-                "لم يتم التحديث بعد. يعمل التطبيق بالمحتوى المضمّن."
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-        if (state.lastSyncError != null) {
-            Text(
-                "تعذّر آخر تحديث؛ المحتوى المحفوظ سليم ولم يتغيّر.",
-                style = MaterialTheme.typography.bodySmall,
-                color = WaTheme.colors.warning,
-            )
-        }
-        TextButton(onClick = viewModel::checkForUpdates, enabled = state.syncConfigured) { Text("التحقق من وجود تحديثات") }
-        ThinDivider()
-        Text(
-            "نصوص المنشورات تُحدَّث عند الاتصال بالإنترنت وتبقى محفوظة للقراءة دون اتصال.",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-        ThinDivider()
-        SectionHeader("تنزيل الفيديو")
-        SwitchRow(
-            title = "تنزيل فيديو المنشورات تلقائيًا",
-            subtitle = "يُنزَّل بعد التحديث عند وجود اتصال فقط. إيقافه لا يحذف ما نُزِّل.",
-            checked = state.autoVideoDownloads,
-            enabled = true,
-            onCheckedChange = viewModel::setAutoVideoDownloads,
+            title = "تنزيل الفيديو تلقائيًا",
+            subtitle = "لتشاهده لاحقًا بلا إنترنت. إيقافه لا يحذف ما نُزِّل.",
+            checked = state.autoVideoDownloads, enabled = true, onCheckedChange = viewModel::setAutoVideoDownloads,
         )
         SwitchRow(
             title = "عبر Wi-Fi فقط",
-            subtitle = "للتنزيل التلقائي. «تنزيل الآن» من صفحة المنشور يستخدم أي اتصال.",
-            checked = state.wifiOnlyMedia,
-            enabled = state.autoVideoDownloads,
-            onCheckedChange = viewModel::setWifiOnlyMedia,
+            subtitle = "حتى لا يستهلك باقة الهاتف.",
+            checked = state.wifiOnlyMedia, enabled = state.autoVideoDownloads, onCheckedChange = viewModel::setWifiOnlyMedia,
         )
-        val c = state.videoCounts
-        Text(
-            "متاح دون اتصال: ${arabicNumber(c.offline)} • قيد التنزيل: ${arabicNumber(c.downloading)} • " +
-                "غير منزَّل: ${arabicNumber(c.notDownloaded)} • تعذّر: ${arabicNumber(c.failed)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-        )
-        Text(
-            when (state.downloadControl) {
-                com.wadhakkir.feature.content.sync.DownloadControl.ACTIVE -> "حالة التنزيل: نشط."
-                com.wadhakkir.feature.content.sync.DownloadControl.PAUSED -> "حالة التنزيل: متوقف مؤقتًا. يُستأنف الملف الحالي من بدايته."
-                com.wadhakkir.feature.content.sync.DownloadControl.STOPPED -> "حالة التنزيل: متوقف. أُلغيت التنزيلات الجارية والمنتظرة وحُذفت الملفات الناقصة."
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textPrimary,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-            if (state.downloadControl == com.wadhakkir.feature.content.sync.DownloadControl.ACTIVE) {
-                TextButton(onClick = viewModel::pauseDownloads) { Text("إيقاف مؤقت") }
-            } else {
-                TextButton(onClick = viewModel::resumeDownloads) { Text("استئناف") }
-            }
-            if (state.downloadControl != com.wadhakkir.feature.content.sync.DownloadControl.STOPPED) {
-                TextButton(onClick = viewModel::stopDownloads) { Text("إيقاف وإلغاء كل التنزيلات") }
-            }
+        if (state.videoCounts.offline > 0) {
+            Text("على هاتفك الآن: ${arabicNumber(state.videoCounts.offline)} فيديو.",
+                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
         }
     }
 }
@@ -763,8 +319,6 @@ data class VideoCounts(val offline: Int = 0, val downloading: Int = 0, val notDo
 private fun arabicNumber(n: Int): String =
     n.toString().map { c -> if (c in '0'..'9') ('٠' + (c - '0')) else c }.joinToString("")
 
-private fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
-
 /**
  * Background reliability: battery-optimization status (+ a shortcut to the user-controlled system
  * setting) and, on manufacturers with extra limits, concise manual steps plus an app-settings
@@ -773,13 +327,13 @@ private fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minut
 @Composable
 private fun BackgroundReliabilityCard(state: NotificationsUiState, viewModel: NotificationsViewModel) {
     WaCard {
-        SectionHeader("موثوقية التذكيرات في الخلفية")
+        SectionHeader("تتأخر الإشعارات أو لا تصل؟")
         Spacer(Modifier.height(WaTheme.spacing.sm))
 
         val (icon, line, tint) = if (state.batteryUnrestricted) {
-            Triple(Icons.Outlined.CheckCircle, "استخدام البطارية: غير مقيّد", WaTheme.colors.success)
+            Triple(Icons.Outlined.CheckCircle, "البطارية: لا تمنع الإشعارات", WaTheme.colors.success)
         } else {
-            Triple(Icons.Outlined.Warning, "استخدام البطارية: مقيّد", WaTheme.colors.warning)
+            Triple(Icons.Outlined.Warning, "البطارية: قد تؤخّر الإشعارات", WaTheme.colors.warning)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
@@ -792,7 +346,7 @@ private fun BackgroundReliabilityCard(state: NotificationsUiState, viewModel: No
         }
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            "عندما يكون استخدام البطارية «غير مقيّد» تصل التذكيرات بثبات أكبر وأنت خارج التطبيق. هذا إعداد تتحكم فيه أنت من النظام، وفتحه لا يعني تفعيله تلقائيًا.",
+            "افتح إعدادات البطارية واختر «غير مقيّد» لتطبيق وَذَكِّر، فتصل الإشعارات في وقتها والتطبيق مغلق.",
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,
         )
@@ -859,7 +413,7 @@ private fun StatusCard(
                     if (!state.systemNotificationsEnabled) {
                         "لم يسمح النظام للتطبيق بإظهار الإشعارات. امنح الإذن أو فعّله من إعدادات النظام."
                     } else {
-                        "إحدى قنوات التذكير متوقفة في إعدادات النظام. فعّل القنوات لاستئناف الوصول."
+                        "أحد أنواع الإشعارات متوقف في إعدادات الهاتف. افتحها وفعّله."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = WaTheme.colors.textSecondary,
@@ -877,7 +431,7 @@ private fun StatusCard(
             NotificationStatus.NEEDS_EXACT_ALARM -> {
                 Spacer(Modifier.height(WaTheme.spacing.sm))
                 Text(
-                    "لتوصيل التذكيرات في وقتها بدقة على Android 12+ يلزم السماح بالتنبيهات الدقيقة. التذكيرات تعمل بدونها لكن قد تتأخر قليلًا.",
+                    "اسمح بالتنبيهات الدقيقة ليصلك الأذان في دقيقته. بدونها تصل الإشعارات وقد تتأخر قليلًا.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = WaTheme.colors.textSecondary,
                 )
@@ -891,7 +445,7 @@ private fun StatusCard(
             NotificationStatus.OFF -> {
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "أوقفت الإشعارات العامة. فعّل المفتاح الرئيسي أدناه لاستئنافها.",
+                    "أوقفتَ كل الإشعارات. شغّل المفتاح بالأسفل لتعود.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = WaTheme.colors.textSecondary,
                 )

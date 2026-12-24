@@ -1,6 +1,8 @@
 package com.wadhakkir.feature.fasting.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -19,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -28,8 +34,11 @@ import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.fasting.data.FastingLesson
 import com.wadhakkir.feature.fasting.data.FastingSource
 import com.wadhakkir.feature.fasting.domain.FastingMessages
 import com.wadhakkir.feature.fasting.domain.OccasionGroup
@@ -55,7 +64,7 @@ fun FastingTodayCard(
                 WaPrimaryButton("ناوي أصوم", onClick = { onIntend(day) })
                 if (!card.requested) OutlinedButton(onClick = onRemindMe) { Text("ذكّرني خلال نصف ساعة") }
             }
-            TextButton(onClick = onOpenGuide) { Text("فوائد الصيام") }
+            TextButton(onClick = onOpenGuide) { Text("أسرار الصيام وقواعده") }
             if (!card.fastingToday) TextButton(onClick = onNotNow) { Text("ليس الآن") }
         }
     }
@@ -74,16 +83,20 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
             contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, top = WaTheme.spacing.sm, bottom = WaTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
+            item(key = "secrets") { LessonsCard("أسرار الصيام", "لماذا نصوم؟ معانٍ تعيشها في يومك.", viewModel.guide.secrets) }
+            item(key = "rules") { LessonsCard("قواعد الصيام", "ما تحتاج أن تعرفه، مع الدليل. اضغط على القاعدة لترى دليلها.", viewModel.guide.rules, viewModel.guide.noteAr) }
             item(key = "settings") {
                 WaCard {
-                    ToggleRow("تذكيرات الصيام", settings.enabled, Modifier.testTag("fasting_enabled")) { viewModel.setEnabled(it) }
+                    SectionHeader("إعدادات تذكير الصيام")
+                    ToggleRow("ذكّرني بأيام الصيام المستحبة", settings.enabled, Modifier.testTag("fasting_enabled")) { viewModel.setEnabled(it) }
+                    Hint("نسألك مساءً: «تحب تصوم بكرة؟». إن أجبت بنعم، نذكّرك بعد الظهر وقبل المغرب. وإن أجبت بلا، نتركك.")
                     if (settings.enabled) {
-                        Text("مناسبات الصيام", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                        Text("بأي الأيام نذكّرك؟", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
                         OccasionGroup.entries.forEach { g ->
                             ToggleRow(g.labelAr, g in settings.groups) { viewModel.setGroup(g, it) }
                         }
-                        ToggleRow("التذكير قبل الفجر", settings.beforeFajr) { viewModel.setBeforeFajr(it) }
-                        Hint("نذكّرك مساء اليوم السابق. وفي اليوم الذي تنوي صيامه فقط: بعد الظهر وقبل المغرب.")
+                        ToggleRow("أيقظني للسحور", settings.beforeFajr) { viewModel.setBeforeFajr(it) }
+                        Hint("تنبيه قبل الفجر بـ٤٥ دقيقة، في اليوم الذي نويت صيامه فقط.")
                     }
                 }
             }
@@ -167,8 +180,38 @@ private fun SourcesCard(title: String, sources: List<FastingSource>) {
 @Composable
 private fun Quote(source: FastingSource) {
     Spacer(Modifier.height(WaTheme.spacing.sm))
-    Text("«${source.quoteAr}»", style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary)
+    Text("«${source.quoteAr}»", style = WaReadingStyle, color = WaTheme.colors.textPrimary)
     Text(source.citationAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+}
+
+/** Short lessons one under the other; a tap opens the evidence of one, so the page stays easy to read. */
+@Composable
+private fun LessonsCard(title: String, about: String, lessons: List<FastingLesson>, note: String = "") {
+    if (lessons.isEmpty()) return
+    var open by rememberSaveable(title) { mutableStateOf(-1) }
+    WaCard {
+        SectionHeader(title)
+        Hint(about)
+        lessons.forEachIndexed { i, lesson ->
+            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
+            Column(Modifier.fillMaxWidth().clickable { open = if (open == i) -1 else i }.padding(vertical = WaTheme.spacing.sm)) {
+                Text(lesson.titleAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+                Text(lesson.textAr, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                if (open == i) {
+                    Spacer(Modifier.height(WaTheme.spacing.xs))
+                    if (lesson.quran) {
+                        Text("﴿${lesson.evidenceAr}﴾", style = WaQuranReadingStyle.copy(color = WaTheme.colors.textPrimary))
+                    } else {
+                        Text("«${lesson.evidenceAr}»", style = WaReadingStyle, color = WaTheme.colors.textPrimary)
+                    }
+                    Text(lesson.citationAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                } else {
+                    Text("الدليل", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        if (note.isNotBlank()) Hint(note)
+    }
 }
 
 @Composable
