@@ -24,7 +24,7 @@ class TimeZoneChangeReceiver : BroadcastReceiver() {
         val prefs = ReminderPreferencesRepository(app)
         val fallbackRepo = ReminderRepository(prefs, InMemoryReminderSentenceDao())
         val repository = ReminderDependencies.repository ?: fallbackRepo
-        val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app, repository)
+        val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app)
 
         runBlocking {
             repository.reconcileDayCounters(System.currentTimeMillis())

@@ -1,19 +1,18 @@
 package com.wadhakkir.feature.fasting.data
 
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -42,15 +41,9 @@ import java.time.ZoneId
 
 /** Fasting notifications, in their own channel so the user can silence only them. */
 object FastingNotifier {
-    const val CHANNEL = "fasting_reminder"
+    val CHANNEL: String get() = AlertChannel.FASTING.id
 
-    fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
-            NotificationChannel(CHANNEL, "تذكيرات الصيام", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "تذكير بأيام الصيام المستحبة، وبصيامك إذا نويته" },
-        )
-    }
+    fun ensureChannel(context: Context) = AlertChannels.ensure(context)
 
     /** One id per day and kind: an evening question never replaces a fasting-day reminder. */
     fun idOf(alert: FastingAlert): Int = 0x61000 + Math.floorMod(alert.date.toEpochDay(), 1000L).toInt() * 4 + alert.kind.ordinal

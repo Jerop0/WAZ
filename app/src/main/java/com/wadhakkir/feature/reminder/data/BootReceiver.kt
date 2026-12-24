@@ -29,7 +29,7 @@ class BootReceiver : BroadcastReceiver() {
         val fallbackRepo = ReminderRepository(prefs, InMemoryReminderSentenceDao())
         val repository = ReminderDependencies.repository ?: fallbackRepo
         val notifier = ReminderDependencies.notifier ?: ReminderNotifier(app)
-        val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app, repository)
+        val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app)
 
         notifier.ensureChannels()
         runBlocking {

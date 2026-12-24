@@ -7,11 +7,11 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.AlertPlan
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -94,6 +94,7 @@ object WorshipReminderDependencies {
  * One alarm for the next sunrise / Duha / night / last-third / Witr / work reminder, the same way as the prayer
  * reminders: exact when the user allowed it, inexact otherwise; re-armed after each delivery, on boot and
  * on time or time-zone changes, and cancelled when the master switch is off or nothing is enabled.
+ * Not armed at all while [AlertPlan] keeps these alerts off.
  */
 class WorshipReminderScheduler(
     context: Context,
@@ -136,7 +137,7 @@ class WorshipReminderScheduler(
 
     @Synchronized
     fun scheduleNext() {
-        if (!NotificationGate.masterEnabled) { cancel(); return }
+        if (!NotificationGate.masterEnabled || !AlertPlan.SEPARATE_WORSHIP_ALERTS) { cancel(); return }
         val due = runBlocking { nextDue(System.currentTimeMillis()) }
         if (due == null) { cancel(); return }
         val pi = pendingIntent(due)
@@ -178,7 +179,7 @@ object WorshipReminderNotifier {
     const val CHANNEL = "worship_reminders"
 
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (!AlertPlan.SEPARATE_WORSHIP_ALERTS) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "تذكيرات العبادات", NotificationManager.IMPORTANCE_DEFAULT)
@@ -241,7 +242,7 @@ class WorshipReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                if (intent?.action == WorshipReminderScheduler.ACTION && NotificationGate.masterEnabled) {
+                if (intent?.action == WorshipReminderScheduler.ACTION && NotificationGate.masterEnabled && AlertPlan.SEPARATE_WORSHIP_ALERTS) {
                     val event = intent.getStringExtra(WorshipReminderScheduler.EXTRA_EVENT)
                         ?.let { runCatching { WorshipEvent.valueOf(it) }.getOrNull() }
                     if (event != null) {

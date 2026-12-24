@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.core.DataStore
@@ -18,6 +17,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.AlertPlan
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -100,7 +100,7 @@ object AdhkarReminderNotifier {
     const val NOTIFICATION_ID = 3001
 
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (!AlertPlan.SEPARATE_WORSHIP_ALERTS) return
         val m = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         m.createNotificationChannel(
             NotificationChannel(CHANNEL, "تذكير الأذكار", NotificationManager.IMPORTANCE_DEFAULT)
@@ -210,7 +210,8 @@ class AdhkarReminderScheduler(
     @Synchronized
     fun scheduleNext() {
         // Master switch (الإشعارات العامة): when off, cancel and schedule nothing.
-        if (!NotificationGate.masterEnabled) { cancel(); return }
+        // The separate adhkar alerts are off for everyone: see [AlertPlan].
+        if (!NotificationGate.masterEnabled || !AlertPlan.SEPARATE_WORSHIP_ALERTS) { cancel(); return }
         val due = runBlocking { nextDue(System.currentTimeMillis()) }
         if (due == null) { cancel(); return }
         val pi = pendingIntent(due.sectionId, due.title, due.atMs)
@@ -249,7 +250,7 @@ class AdhkarReminderReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         adhkarReceiverScope.launch {
             try {
-                if (intent?.action == AdhkarReminderScheduler.ACTION && NotificationGate.masterEnabled) {
+                if (intent?.action == AdhkarReminderScheduler.ACTION && NotificationGate.masterEnabled && AlertPlan.SEPARATE_WORSHIP_ALERTS) {
                     val section = intent.getStringExtra("section")
                     val title = intent.getStringExtra("title") ?: "الأذكار"
                     val prefs = AdhkarDependencies.adhkarPrefs

@@ -47,7 +47,6 @@ import com.wadhakkir.feature.reminder.data.GeneralStream
 import com.wadhakkir.feature.reminder.data.NotificationHistoryStore
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderDependencies
-import com.wadhakkir.feature.reminder.data.ReminderPresenter
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
 import com.wadhakkir.feature.reminder.data.ReminderRepository
@@ -155,7 +154,7 @@ class AppContainer(context: Context) {
         reminderSentenceDao,
     )
 
-    val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context, reminderRepository)
+    val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context)
 
     val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
 
@@ -165,10 +164,7 @@ class AppContainer(context: Context) {
     val generalStream: GeneralStream = GeneralStream(
         history = notificationHistoryStore,
         content = contentLibraryRepository,
-        prefs = reminderPrefs,
     )
-
-    val reminderPresenter: ReminderPresenter = ReminderPresenter(context, appPrefs, reminderNotifier)
 
     /** Starred adhkar (by Hisn number). */
     val adhkarFavorites: com.wadhakkir.feature.azkar.data.AdhkarFavorites = com.wadhakkir.feature.azkar.data.AdhkarFavorites(context)
@@ -176,10 +172,6 @@ class AppContainer(context: Context) {
     /** Ramadan dates (cached server copy, else bundled) and the user's private preparation plan. */
     val ramadanRepository: com.wadhakkir.feature.ramadan.data.RamadanRepository =
         com.wadhakkir.feature.ramadan.data.RamadanRepository(context, database.ramadanDao())
-
-    /** Explicit resend events are shown right after the sync that brings them, one notification each. */
-    val resendDelivery: com.wadhakkir.feature.reminder.data.ResendDelivery =
-        com.wadhakkir.feature.reminder.data.ResendDelivery(generalStream, reminderPresenter, reminderRepository)
 
     // --- versioned content platform (offline-first; the network is only touched by sync) ---------
     val contentSyncPrefs: ContentSyncPrefs = ContentSyncPrefs(context)
@@ -190,7 +182,7 @@ class AppContainer(context: Context) {
         etags = contentSyncPrefs,
         onFreshContent = { keys -> generalStream.enqueueFresh(keys, System.currentTimeMillis()) },
         onRemovedContent = { ids -> generalStream.forget(ids) },
-        // Fresh posts wait for the scheduled evening slot, including resends.
+        // Fresh posts wait for the next morning or evening post, resends included.
     )
 
     val mediaCache: MediaCache = MediaCache(

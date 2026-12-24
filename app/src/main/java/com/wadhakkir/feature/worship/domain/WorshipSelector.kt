@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.worship.domain
 
+import com.wadhakkir.core.notifications.AlertText
+
 /** One delivered use of a combo or an item, by local epoch day. Bounded by [WorshipSelector.HISTORY_LIMIT]. */
 data class UseRecord(val id: String, val epochDay: Long)
 
@@ -29,6 +31,7 @@ data class RenderedWorship(
  * linked slot takes the least recently used related item of the right kind (a name for name_* fields).
  * A text line whose slots are all empty is left out together with its label.
  * If no combo can fill its collapsed line, the result is null and the caller keeps its old behaviour.
+ * The expanded text is cut at whole lines to what a notification can show ([AlertText]).
  */
 object WorshipSelector {
     const val EDITORIAL_COOLDOWN_DAYS = 7
@@ -71,20 +74,19 @@ object WorshipSelector {
 
     /**
      * The lines added under a post: an intention, then a name of Allah with a short ayah. [subject] is what
-     * the post itself is about, so a post on a name is not followed by a second name.
+     * the post itself is about, so a post on a name is not followed by a second name. No scholar's quote is
+     * added here: one belongs beside dhikr, and a post may be about anything.
      */
     fun companion(library: WorshipLibrary, epochDay: Long, history: List<UseRecord>, subject: PostSubject): RenderedWorship? {
         val lines = listOfNotNull(
             "النيّة: {intention}".takeIf { subject != PostSubject.INTENTION },
             "من أسماء الله: {name}".takeIf { subject != PostSubject.NAME },
             "آية للتدبر: {verse}".takeIf { subject != PostSubject.NAME },
-            "{quote}".takeIf { subject == PostSubject.NAME },
         )
         val slots = linkedMapOf<String, Slot>(
             "intention" to Slot.FromPool("pool_daily_intentions", "short"),
             "name" to Slot.FromPool("pool_names", "name_line"),
             "verse" to Slot.Linked("name", viaSelf = true, field = "verse"),
-            "quote" to Slot.FromPool("pool_dhikr_benefits", "quote_line"),
         ).filterKeys { key -> lines.any { "{$key}" in it } }
         val combo = WorshipCombo("post_companion", "post", emptySet(), false, "", lines.first(), lines.joinToString("\n"), LinkedHashMap(slots), 1)
         return render(combo, library, LastUse(history, epochDay), "", "", null)
@@ -153,7 +155,7 @@ object WorshipSelector {
             comboId = combo.id,
             title = fill(combo.title, values),
             body = body,
-            expanded = fill(combo.expanded, values).ifBlank { body },
+            expanded = AlertText.fit(fill(combo.expanded, values).ifBlank { body }),
             opens = opens,
         )
     }

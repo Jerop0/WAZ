@@ -11,7 +11,6 @@ import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderRepository
-import com.wadhakkir.feature.reminder.platform.OverlayPresenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -56,9 +55,6 @@ class NotificationCoordinator(
             isolate("adhan") { adhanScheduler.scheduleNext() }
             isolate("fasting") { fastingScheduler.scheduleNext() }
             isolate("worship") { worshipScheduler.scheduleNext() }
-
-            // A revoked "display over other apps" access must not leave a floating card behind.
-            OverlayPresenter.dismissIfNotPermitted(appContext)
         }
     }
 

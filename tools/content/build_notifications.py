@@ -30,6 +30,10 @@ NOT_RECORDS = {"rejected.json", "held_for_review.json", "notification_templates.
 PRAYER_AR = {"fajr": "الفجر", "dhuhr": "الظهر", "asr": "العصر", "maghrib": "المغرب", "isha": "العشاء"}
 
 
+# These speak of the dhikr that follows a prayer, so they make sense only there.
+ONLY_AFTER_PRAYER = {"db_z_kursi", "db_rajab_aqib"}
+
+
 def load() -> dict[str, dict]:
     recs = {}
     for path in sorted(CONTENT.glob("*.json")):
@@ -66,6 +70,7 @@ def build_pools(recs: dict[str, dict]) -> list[dict]:
         by_cat.setdefault(r["category"], []).append(r["id"])
     names = sorted(by_cat["allah_names"])
     own_event = {"int_night_near", "int_duha_shukr", "int_witr_sunnah", "int_rawatib_near"}
+    quotes = [i for i in by_cat["dhikr_benefits"] if recs[i].get("quote_line")]
     prayer_int = [i for i in by_cat["prayer_intentions"]
                   if not recs[i].get("prayers") and i not in own_event]
     pools = [
@@ -76,10 +81,9 @@ def build_pools(recs: dict[str, dict]) -> list[dict]:
         pool("pool_names", "أسماء الله الحسنى", names, "يُستعمل منها متغيّر الصلاة أو متغيّر الحياة بحسب القالب"),
         pool("pool_after_prayer", "الأذكار بعد الصلاة", by_cat["prayer_adhkar"]),
         pool("pool_after_prayer_intentions", "نوايا ما بعد الصلاة", by_cat["after_prayer_intentions"]),
-        pool("pool_dhikr_benefits", "فوائد الذكر من كلام أهل العلم", by_cat["dhikr_benefits"]),
+        pool("pool_dhikr_benefits", "فوائد الذكر من كلام أهل العلم", [i for i in quotes if i not in ONLY_AFTER_PRAYER]),
         pool("pool_dhikr_after_prayer", "فوائد الذكر بعد الصلاة",
-             [i for i in by_cat["dhikr_benefits"] if "after_prayer" in recs[i]["eligible_notification_events"]]
-             + [i for i in by_cat["dhikr_benefits"] if "after_prayer" not in recs[i]["eligible_notification_events"]]),
+             sorted(quotes, key=lambda i: "after_prayer" not in recs[i]["eligible_notification_events"])),
         pool("pool_morning", "أذكار الصباح", by_cat["morning_adhkar"]),
         pool("pool_evening", "أذكار المساء", by_cat["evening_adhkar"]),
         pool("pool_sleep", "أذكار النوم", [i for i in by_cat["sleep_adhkar"] if "sleep" in recs[i]["eligible_notification_events"]]),
@@ -175,9 +179,8 @@ def build_templates() -> list[dict]:
     t += [
         tpl("tpl_before_prayer", "prayer_before", "بعد {minutes_phrase} صلاة {prayer}",
             "تهيّأ للوقوف بين يدي الله. {intention}",
-            lines("تهيّأ للوقوف بين يدي الله.", "النيّة: {intention}", NAME, VERSE, "وأنت تصلي: {in_prayer}",
-                  "{quote}"),
-            {"intention": P("pool_prayer_intentions"), **any_name(), "quote": P("pool_dhikr_benefits", "quote_line")},
+            lines("تهيّأ للوقوف بين يدي الله.", "النيّة: {intention}", NAME, VERSE, "وأنت تصلي: {in_prayer}"),
+            {"intention": P("pool_prayer_intentions"), **any_name()},
             note="{prayer} و{minutes_phrase} يملؤهما التطبيق"),
         tpl("tpl_before_prayer_minutes", "prayer_before", "بعد {minutes_phrase} صلاة {prayer}",
             "تهيّأ للوقوف بين يدي الله. {preparation}",
@@ -189,9 +192,8 @@ def build_templates() -> list[dict]:
             lines("النيّة: {intention}", "{dhikr}", "{quote}", NAME, REFLECT),
             {"intention": P("pool_after_prayer_intentions"), "dhikr": P("pool_after_prayer"), **after}, weight=3),
         tpl("tpl_after_prayer_benefit", "prayer_after", "أذكار ما بعد صلاة {prayer}", "{dhikr}",
-            lines("{dhikr}", "النيّة: {intention}", "{quote}", "{benefit}", NAME, REFLECT),
-            {"dhikr": P("pool_after_prayer"), "intention": P("pool_after_prayer_intentions"),
-             "benefit": P("pool_prayer_benefits"), **after}, weight=2),
+            lines("{dhikr}", "{quote}", "النيّة: {intention}", NAME, REFLECT),
+            {"dhikr": P("pool_after_prayer"), "intention": P("pool_after_prayer_intentions"), **after}, weight=2),
         tpl("tpl_rawatib", "prayer_after", "السنة الراتبة بعد {prayer}", "{sunnah}",
             lines("{sunnah}", "النيّة: {intention}", "{quote}", NAME, REFLECT),
             {"sunnah": P("pool_rawatib"), "intention": FX("int_rawatib_near"), **after}, ["dhuhr", "maghrib", "isha"]),
@@ -244,8 +246,8 @@ def build_templates() -> list[dict]:
             {"intention": FX("int_daily_study"), "name": FX("name_fattah", "name_line"),
              "verse": L("name", "self", "verse"), "life": L("name", "self", "name_life")}, kind="editorial"),
         tpl("tpl_daily", "daily", "حوّل عادتك إلى عبادة", "{intention}",
-            lines("النيّة: {intention}", "{quote}", NAME, REFLECT, "{action}"),
-            {"intention": P("pool_daily_intentions"), **dhikr, **linked_name("intention"),
+            lines("النيّة: {intention}", NAME, REFLECT, "{action}"),
+            {"intention": P("pool_daily_intentions"), **linked_name("intention"),
              "action": L("intention", "self", "action")}),
     ]
     return t

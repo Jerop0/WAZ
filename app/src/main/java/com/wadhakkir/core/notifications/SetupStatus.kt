@@ -11,8 +11,6 @@ data class SetupStatus(
     val notificationsAllowed: Boolean,
     /** Every reminder channel is enabled in system settings. */
     val channelsEnabled: Boolean,
-    /** "Display over other apps" special access. */
-    val overlayGranted: Boolean,
     /** Exempt from battery optimization. */
     val batteryUnrestricted: Boolean,
     /** The user put the app under Android's background restriction. */
@@ -26,7 +24,6 @@ object SetupStatusReader {
     fun read(context: Context, channelIds: List<String>): SetupStatus = SetupStatus(
         notificationsAllowed = NotificationAccess.areNotificationsEnabled(context),
         channelsEnabled = channelIds.all { NotificationAccess.isChannelEnabled(context, it) },
-        overlayGranted = OverlayAccess.canDrawOverlays(context),
         batteryUnrestricted = BackgroundRestrictions.isIgnoringBatteryOptimizations(context),
         backgroundRestricted = NotificationAccess.isBackgroundRestricted(context),
         exactAlarmAllowed = NotificationAccess.canScheduleExactAlarms(context),

@@ -79,7 +79,6 @@ class WaDhakkirApp : Application() {
             }
         }
         ReminderDependencies.generalStream = container.generalStream
-        ReminderDependencies.presenter = container.reminderPresenter
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.
         com.wadhakkir.feature.content.sync.ContentSyncScheduler.schedulePeriodic(this)
 

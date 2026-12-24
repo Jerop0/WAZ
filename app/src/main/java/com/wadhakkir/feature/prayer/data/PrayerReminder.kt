@@ -1,17 +1,24 @@
 package com.wadhakkir.feature.prayer.data
 
 import android.app.AlarmManager
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
+import com.wadhakkir.core.notifications.AlertTone
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -20,9 +27,13 @@ import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.notifications.ReminderDeliveryLog
 import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.BeforeAdhanAlert
 import com.wadhakkir.feature.prayer.domain.PrayerContextContent
+import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
+import com.wadhakkir.feature.prayer.domain.QuietAlert
+import com.wadhakkir.feature.prayer.domain.QuietAlertPolicy
+import com.wadhakkir.feature.prayer.domain.RingMode
 import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 import com.wadhakkir.feature.worship.domain.WorshipTimes
 import kotlinx.coroutines.CoroutineScope
@@ -43,24 +54,25 @@ import java.time.ZoneId
 class PrayerNotifier(context: Context) {
     private val appContext = context.applicationContext
 
-    fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "تنبيهات الصلاة", NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = "النية والتهيؤ قبل الصلاة، والأذكار وفوائدها بعدها" },
-        )
-    }
+    fun ensureChannel() = AlertChannels.ensure(appContext)
 
-    /** The reminder before ([minutesBefore] > 0) or after a prayer; the tap opens every item its text used. */
-    fun show(prayer: PrayerName, minutesBefore: Int, after: Boolean = false): Boolean {
+    /**
+     * The reminder before ([minutesBefore] > 0) or after a prayer; the tap opens every item its text used.
+     * [quiet] is what the user wants before the Adhan while the phone is silent.
+     */
+    fun show(prayer: PrayerName, minutesBefore: Int, after: Boolean = false, quiet: QuietAlert = QuietAlert.NONE): Boolean {
+        val alert = if (after) BeforeAdhanAlert.ORDINARY else QuietAlertPolicy.choose(quiet, ringMode(), doNotDisturb())
+        // The loud channel can be switched off on its own in the phone's settings: the ordinary one is used then.
+        val channel = AlertChannel.PRAYER_LOUD.id.takeIf {
+            alert == BeforeAdhanAlert.ALARM_TONE && NotificationAccess.isChannelEnabled(appContext, it)
+        } ?: AlertChannel.PRAYER.id
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
-            !NotificationAccess.isChannelEnabled(appContext, CHANNEL)
+            !NotificationAccess.isChannelEnabled(appContext, channel)
         ) return false
         val occasion = when { after -> "prayer_after"; minutesBefore == 0 -> "prayer_at"; else -> "prayer_before" }
         val message = PrayerMessage.of(appContext, prayer, occasion, minutesBefore)
         val deliveryId = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
-        val n = NotificationCompat.Builder(appContext, CHANNEL)
+        val n = NotificationCompat.Builder(appContext, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(message.title)
             .setContentText(message.body)
@@ -70,16 +82,51 @@ class PrayerNotifier(context: Context) {
             .setContentIntent(open(deliveryId, message.route))
             .apply {
                 if (after) addAction(R.drawable.ic_notification, "أذكار الصلاة", open(deliveryId, "adhkar/hisn_25", "com.wadhakkir.READ_ADHKAR"))
+                // The morning adhkar follow Fajr and the evening adhkar follow Asr: they open from here, without an alert of their own.
                 if (after && prayer == PrayerName.FAJR) {
+                    addAction(R.drawable.ic_notification, "أذكار الصباح", open(deliveryId, "adhkar/morning", "com.wadhakkir.READ_MORNING"))
                     addAction(R.drawable.ic_notification, "ورد القرآن", open(deliveryId, "quran_surahs", "com.wadhakkir.READ_QURAN"))
+                }
+                if (after && prayer == PrayerName.ASR) {
+                    addAction(R.drawable.ic_notification, "أذكار المساء", open(deliveryId, "adhkar/evening", "com.wadhakkir.READ_EVENING"))
                 }
             }
             .build()
         return try {
             NotificationManagerCompat.from(appContext).notify(deliveryId, n)
+            if (alert == BeforeAdhanAlert.ORDINARY_AND_VIBRATE) vibrate()
             true
         } catch (_: SecurityException) {
             false
+        }
+    }
+
+    private fun ringMode(): RingMode = when (appContext.getSystemService(AudioManager::class.java)?.ringerMode) {
+        AudioManager.RINGER_MODE_SILENT -> RingMode.SILENT
+        AudioManager.RINGER_MODE_VIBRATE -> RingMode.VIBRATE
+        else -> RingMode.NORMAL
+    }
+
+    private fun doNotDisturb(): Boolean =
+        when (appContext.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter) {
+            null, NotificationManager.INTERRUPTION_FILTER_ALL, NotificationManager.INTERRUPTION_FILTER_UNKNOWN -> false
+            else -> true
+        }
+
+    /** Two short pulses, sent as an alarm: Android drops a notification's own vibration while the phone is silent. */
+    private fun vibrate() {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            appContext.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            appContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        val pulses = VibrationEffect.createWaveform(longArrayOf(0, 300, 200, 300), -1)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(pulses, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(pulses, AlertChannels.attributes(AlertTone.CHIME_AS_ALARM))
         }
     }
 
@@ -92,11 +139,6 @@ class PrayerNotifier(context: Context) {
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-
-    companion object {
-        const val CHANNEL = "prayer_reminder"
-        const val NOTIFICATION_ID = 2001
-    }
 }
 
 /** The full text around one prayer: intention, preparation, a name of Allah with its ayah, dhikr and its benefit. */
@@ -271,7 +313,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                     val outcome = when {
                                         late >= (if (after) 60L else loc.advanceMinutes + 15L) * 60_000L -> DeliveryOutcome.SKIPPED_LATE
                                         DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.PRAYER, slot, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
-                                        PrayerNotifier(app).show(explicitPrayer, remaining, after) -> DeliveryOutcome.POSTED
+                                        PrayerNotifier(app).show(explicitPrayer, remaining, after, loc.quietAlert) -> DeliveryOutcome.POSTED
                                         else -> DeliveryOutcome.BLOCKED
                                     }
                                     log.record(
@@ -290,7 +332,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                         val m = row.minuteOf(name) ?: return@firstOrNull false
                                         m - loc.advanceMinutes <= nowMinute && nowMinute < m
                                     }
-                                    if (upcoming != null) PrayerNotifier(app).show(upcoming, loc.advanceMinutes)
+                                    if (upcoming != null) PrayerNotifier(app).show(upcoming, loc.advanceMinutes, quiet = loc.quietAlert)
                                 }
                             }
                         } finally {

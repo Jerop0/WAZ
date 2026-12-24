@@ -31,10 +31,6 @@ object ReminderDependencies {
     @Volatile
     var generalStream: GeneralStream? = null
 
-    /** Single delivery seam: floating card or ordinary notification. */
-    @Volatile
-    var presenter: ReminderPresenter? = null
-
     /**
      * Initialise once per process. Called by the integration layer; safe to call
      * multiple times because the first call wins.

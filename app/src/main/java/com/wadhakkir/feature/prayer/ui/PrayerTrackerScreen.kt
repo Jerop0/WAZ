@@ -35,8 +35,6 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.prayer.data.AdhanPrefs
-import com.wadhakkir.feature.prayer.data.CalculationMethod
 import com.wadhakkir.feature.prayer.data.Cities
 import com.wadhakkir.feature.prayer.data.City
 import com.wadhakkir.feature.prayer.data.CityRepository
@@ -45,7 +43,6 @@ import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
-import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.worship.data.WorshipReminderScheduler
@@ -69,7 +66,6 @@ data class PrayerTrackerState(
     val today: Long = WaDates.todayEpochDay(),
     val row: PrayerTimeEntity? = null,
     val location: PrayerLocation = PrayerLocation(),
-    val adhan: AdhanSettings = AdhanSettings(),
     /** False until the saved settings have been read, so the screen never shows a "choose your place" that is not needed. */
     val loaded: Boolean = false,
 )
@@ -81,7 +77,6 @@ class PrayerTrackerViewModel(
     private val reminderScheduler: PrayerReminderScheduler,
     private val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler,
     private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
-    private val adhanPrefs: AdhanPrefs,
     private val worshipScheduler: WorshipReminderScheduler,
 ) : ViewModel() {
 
@@ -91,8 +86,7 @@ class PrayerTrackerViewModel(
     val state: StateFlow<PrayerTrackerState> = combine(
         repository.observeToday(today),
         locationPrefs.location,
-        adhanPrefs.settings,
-    ) { row, loc, adhan -> PrayerTrackerState(today, row, loc, adhan, loaded = true) }
+    ) { row, loc -> PrayerTrackerState(today, row, loc, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerTrackerState())
 
     init {
@@ -126,9 +120,7 @@ class PrayerTrackerViewModel(
     fun selectDeviceFix(city: City) = saveCity(city, true)
 
     private fun saveCity(city: City, fromDevice: Boolean) = save {
-        // The first place also picks the calculation authority of its country; later changes keep the user's choice.
-        if (!locationPrefs.location.first().isConfigured) locationPrefs.setMethod(Cities.methodFor(cityRepository.all(), city))
-        locationPrefs.setCity(city, fromDevice)
+        locationPrefs.setCity(city, fromDevice, Cities.methodFor(cityRepository.all(), city))
     }
 
     /** Saves, recalculates today's times, then re-arms every alarm that depends on them. */
@@ -141,39 +133,6 @@ class PrayerTrackerViewModel(
         }
     }
 
-    fun setMethod(method: CalculationMethod) = save { locationPrefs.setMethod(method) }
-    fun setAsrHanafi(hanafi: Boolean) = save { locationPrefs.setAsrHanafi(hanafi) }
-    fun setRemindersEnabled(enabled: Boolean) = save { locationPrefs.setRemindersEnabled(enabled) }
-    fun setAdvanceMinutes(minutes: Int) = save { locationPrefs.setAdvanceMinutes(minutes) }
-    fun setAfterMinutes(minutes: Int) = save { locationPrefs.setAfterMinutes(minutes) }
-    fun setCorrection(prayer: PrayerName, minutes: Int) = save { locationPrefs.setCorrection(prayer, minutes) }
-
-    fun setAdhan(prayer: PrayerName, on: Boolean) = save {
-        val current = adhanPrefs.settings.first()
-        if (on && !current.enabled) {
-            // Turning one prayer on while the Adhan is off starts with that prayer only.
-            PrayerName.entries.forEach { adhanPrefs.setPrayer(it, it == prayer) }
-            adhanPrefs.setEnabled(true)
-        } else {
-            adhanPrefs.setPrayer(prayer, on)
-        }
-    }
-
-    fun setBefore(prayer: PrayerName, on: Boolean) = save { onlyThis(prayer, on) { p, v -> locationPrefs.setBefore(p, v) } }
-    fun setAfter(prayer: PrayerName, on: Boolean) = save { onlyThis(prayer, on) { p, v -> locationPrefs.setAfter(p, v) } }
-
-    /** One reminder switched on while all reminders are off: that one comes on alone. */
-    private suspend fun onlyThis(prayer: PrayerName, on: Boolean, set: suspend (PrayerName, Boolean) -> Unit) {
-        if (on && !locationPrefs.location.first().remindersEnabled) {
-            PrayerName.entries.forEach {
-                locationPrefs.setBefore(it, false)
-                locationPrefs.setAfter(it, false)
-            }
-            locationPrefs.setRemindersEnabled(true)
-        }
-        set(prayer, on)
-    }
-
     fun setDone(name: PrayerName, done: Boolean) {
         viewModelScope.launch { repository.setDone(today, name, done) }
     }
@@ -182,9 +141,6 @@ class PrayerTrackerViewModel(
 @Composable
 fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, onOpenLearning: () -> Unit = {}, onOpenAdhan: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel) {
-        PrayerActions(viewModel::setAdhan, viewModel::setBefore, viewModel::setAfter, viewModel::setCorrection)
-    }
 
     WaScreen(title = "الصلاة", onBack = onBack) { padding ->
         LazyColumn(
@@ -200,18 +156,13 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
                 item(key = "times") { TimesCard(state, viewModel) }
                 item(key = "adhan") {
                     WaCard(modifier = Modifier.clickable(onClick = onOpenAdhan)) {
-                        SectionHeader("الأذان والشروق والقيام")
+                        SectionHeader("تنبيهات الصلاة")
                         Spacer(Modifier.height(WaTheme.spacing.xs))
-                        Text("اختر الصلوات والصوت، وفعّل تنبيه الشروق وقيام الليل.",
+                        Text("التذكير قبل الصلاة وبعدها، وصوت الأذان، والتنبيه والهاتف صامت.",
                             style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
                     }
                 }
-                item(key = "reminders") {
-                    PrayerRemindersCard(state.location, viewModel::setRemindersEnabled, viewModel::setAdvanceMinutes, viewModel::setAfterMinutes)
-                }
-                item(key = "each") { EachPrayerCard(state.location, state.adhan, actions) }
                 item(key = "location") { LocationChooser(state.location, viewModel.cities, viewModel::selectCity, viewModel::selectDeviceFix) }
-                item(key = "method") { MethodChooser(state.location, viewModel::setMethod, viewModel::setAsrHanafi) }
             }
             item(key = "learning") {
                 WaCard(modifier = Modifier.clickable(onClick = onOpenLearning)) {
@@ -227,7 +178,7 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
     }
 }
 
-/** Today's sunrise and tonight's night, from the same place and method as the five prayers. */
+/** Today's sunrise and tonight's night, from the same place as the five prayers. */
 private data class DayExtras(val sunrise: Int?, val night: PrayerTimes.Night?)
 
 private fun extrasOf(state: PrayerTrackerState): DayExtras {

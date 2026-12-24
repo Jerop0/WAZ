@@ -27,6 +27,9 @@ object Cities {
     /** A device fix farther than this from every listed city keeps a neutral label. */
     const val NEAR_KM = 40.0
     private const val SAME_COUNTRY_KM = 300.0
+    /** Stands for the country of a position that is far from every listed city. */
+    const val DEVICE_COUNTRY = "حسب موقع الجهاز"
+    private val HANAFI_ASR = setOf("باكستان", "الهند", "بنغلاديش", "أفغانستان")
 
     fun parse(json: String): List<City> {
         val arr = JSONArray(json)
@@ -61,10 +64,10 @@ object Cities {
     fun fromFix(all: List<City>, lat: Double, lon: Double): City {
         val near = all.minByOrNull { distanceKm(lat, lon, it.lat, it.lon) }
             ?.takeIf { distanceKm(lat, lon, it.lat, it.lon) <= NEAR_KM }
-        return City(near?.nameAr ?: "موقعي التقريبي", near?.countryAr ?: "حسب موقع الجهاز", lat, lon)
+        return City(near?.nameAr ?: "موقعي التقريبي", near?.countryAr ?: DEVICE_COUNTRY, lat, lon)
     }
 
-    /** The first calculation method for [city]. A device fix far from every listed city uses the nearest country. */
+    /** The calculation method for [city]. A device fix far from every listed city uses the nearest country. */
     fun methodFor(all: List<City>, city: City): CalculationMethod {
         if (all.any { it.countryAr == city.countryAr }) return suggestedMethod(city.countryAr)
         val near = all.minByOrNull { distanceKm(city.lat, city.lon, it.lat, it.lon) }
@@ -73,16 +76,20 @@ object Cities {
     }
 
     /**
-     * The calculation authority commonly followed in the city's country; the user can always change it.
-     * The regions follow praytimes.org; countries without an entry keep the Muslim World League default.
+     * The calculation authority commonly followed in the city's country (the regions follow praytimes.org).
+     * The Egyptian authority is the app's default: it is used wherever the country is not known. A known
+     * country without an entry follows the Muslim World League.
      */
     fun suggestedMethod(countryAr: String?): CalculationMethod = when (countryAr) {
-        "مصر", "السودان", "ليبيا", "سوريا", "لبنان" -> CalculationMethod.EGYPT
+        null, DEVICE_COUNTRY, "مصر", "السودان", "ليبيا", "سوريا", "لبنان" -> CalculationMethod.EGYPT
         "السعودية", "اليمن", "البحرين", "قطر", "الكويت", "الإمارات", "عُمان" -> CalculationMethod.MAKKAH
         "باكستان", "الهند", "بنغلاديش", "أفغانستان" -> CalculationMethod.KARACHI
         "الولايات المتحدة", "كندا" -> CalculationMethod.ISNA
         else -> CalculationMethod.MWL
     }
+
+    /** Countries whose printed timetables use the later (Hanafi) Asr. */
+    fun usesHanafiAsr(countryAr: String?): Boolean = countryAr in HANAFI_ASR
 }
 
 /** Loads the bundled city list from assets once. */

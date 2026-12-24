@@ -1,173 +1,79 @@
 package com.wadhakkir.feature.reminder.data
 
-import com.wadhakkir.R
-
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
+import com.wadhakkir.R
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.feature.reminder.domain.DailyPost
 
-/**
- * Creates notification channels and displays reminder notifications.
- *
- * Behaviour:
- * - Three channels: scheduled fixed-time reminders, repeating interval reminders,
- *   and low-interruption unlock reminders.
- * - The repeating sentence stream uses a stable notification id so each new
- *   sentence replaces the previous one instead of accumulating.
- * - Lock-screen preview is generic by default unless the user opts in to showing
- *   the sentence text there.
- * - Actions: open app and pause reminders.
- */
-class ReminderNotifier(private val context: Context) {
+/** What the morning or the evening notification shows. The tap and the first button open [route]. */
+data class DailyPostNotification(
+    val post: DailyPost,
+    val title: String,
+    val body: String,
+    val expanded: String,
+    val route: String,
+    val actionLabel: String,
+)
 
+/** Shows the morning and evening posts, in the same shape, tone and importance as the prayer notifications. */
+class ReminderNotifier(context: Context) {
     private val appContext = context.applicationContext
 
-    /**
-     * Ensure channels exist. Safe to call from receivers and [com.wadhakkir.WaDhakkirApp].
-     */
-    fun ensureChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channels = listOf(
-            NotificationChannel(
-                CHANNEL_SCHEDULED,
-                "التذكيرات المجدولة",
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "تذكيرات بأوقات محددة للتفكّر في النية والآخرة" },
-            NotificationChannel(
-                CHANNEL_REPEATING,
-                "التذكير المتكرر",
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "تذكيرات متكررة بجملة واحدة تُستبدل بدلًا من التراكم" },
-            NotificationChannel(
-                CHANNEL_LOW_INTERUPTION,
-                "تذكير خفيف",
-                NotificationManager.IMPORTANCE_MIN,
-            ).apply { description = "تذكيرات منخفضة التداخل عند فتح الجهاز" },
-        )
-        manager.createNotificationChannels(channels)
-    }
+    /** Safe to call from receivers and from [com.wadhakkir.WaDhakkirApp]. */
+    fun ensureChannels() = AlertChannels.ensure(appContext)
 
-    // The sentence notification was removed: in this release the general
-    // reminder shows published posts only, through showContentReminder.
-
-    /**
-     * Display a general CONTENT reminder (an opted-in Post / Intention / Good-Character item).
-     *
-     * It carries the item's own [title] and short [body], a `مشاهدة المنشور` action, and taps/deep-
-     * links straight to the item's detail route via [MainActivity.EXTRA_OPEN_ROUTE] — never a bare
-     * home screen. It reuses the repeating notification id so the "current reminder" is replaced,
-     * not accumulated, and it is the only general reminder in this release. It
-     * never touches prayer or adhkar notifications.
-     */
-    fun showContentReminder(
-        title: String,
-        body: String,
-        route: String,
-        actionLabel: String = "مشاهدة المنشور",
-        channel: String = CHANNEL_REPEATING,
-        showTextOnLockScreen: Boolean = false,
-        fullBody: String = body,
-        notificationId: Int = NOTIFICATION_ID_REPEATING,
-    ): Boolean {
-        if (title.isBlank() || body.isBlank() || route.isBlank()) return false
-        if (!NotificationGate.masterEnabled || !areNotificationsEnabled() || !isChannelEnabled(channel)) return false
-
-        val deliveryId = if (notificationId != NOTIFICATION_ID_REPEATING) notificationId else java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
-        val openIntent = PendingIntent.getActivity(
-            appContext,
-            // A resend notification has its own id and must keep its own route: a shared request code
-            // with FLAG_UPDATE_CURRENT would retarget every earlier notification to the latest post.
-            deliveryId,
-            Intent(appContext, MainActivity::class.java).apply {
-                // SINGLE_TOP so an already-running MainActivity receives onNewIntent (and re-navigates)
-                // instead of being recreated — the deep-link works on warm start too.
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, route)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val pauseIntent = PendingIntent.getBroadcast(
-            appContext,
-            REQUEST_CODE_PAUSE,
-            Intent(appContext, ReminderAlarmReceiver::class.java).apply {
-                action = ReminderAlarmReceiver.ACTION_PAUSE
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val builder = NotificationCompat.Builder(appContext, channel)
+    fun show(n: DailyPostNotification): Boolean {
+        if (n.title.isBlank() || n.body.isBlank() || n.route.isBlank()) return false
+        if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
+            !NotificationAccess.isChannelEnabled(appContext, AlertChannel.DAILY.id)
+        ) return false
+        // One id per slot: today's morning post takes the place of yesterday's.
+        val id = NOTIFICATION_ID + n.post.ordinal
+        val notification = NotificationCompat.Builder(appContext, AlertChannel.DAILY.id)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(fullBody.ifBlank { body }))
-            .setPriority(if (channel == CHANNEL_SCHEDULED) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(openIntent)
+            .setContentTitle(n.title)
+            .setContentText(n.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(n.expanded))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .setVisibility(
-                if (showTextOnLockScreen) NotificationCompat.VISIBILITY_PUBLIC
-                else NotificationCompat.VISIBILITY_PRIVATE
-            )
-            .addAction(android.R.drawable.ic_menu_view, actionLabel, openIntent)
-            .addAction(android.R.drawable.ic_media_pause, "إيقاف مؤقت", pauseIntent)
-
-        if (!showTextOnLockScreen) {
-            builder.setPublicVersion(
-                NotificationCompat.Builder(appContext, channel)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle("وَذَكِّر")
-                    .setContentText("تذكير جديد")
-                    .build()
-            )
-        }
-
+            .setContentIntent(open(id, n.route, null))
+            .addAction(R.drawable.ic_notification, n.actionLabel, open(id, n.route, null))
+            .addAction(R.drawable.ic_notification, n.post.adhkarLabel, open(id, n.post.adhkarRoute, ACTION_ADHKAR))
+            .build()
         return try {
-            NotificationManagerCompat.from(appContext).notify(deliveryId, builder.build())
+            NotificationManagerCompat.from(appContext).notify(id, notification)
             true
         } catch (_: SecurityException) {
             false
         }
     }
 
-    /**
-     * Cancel the stable repeating-reminder notification.
-     */
-    fun cancelReminder() {
-        NotificationManagerCompat.from(appContext).cancel(NOTIFICATION_ID_REPEATING)
-    }
+    /** SINGLE_TOP, so an app that is already open goes to the post instead of starting again. */
+    private fun open(id: Int, route: String, intentAction: String?): PendingIntent = PendingIntent.getActivity(
+        appContext, id,
+        Intent(appContext, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            action = intentAction // a different action keeps each button's own route
+            putExtra(MainActivity.EXTRA_OPEN_ROUTE, route)
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
-    /**
-     * True if the user has enabled notifications for the app and the chosen channel
-     * is not blocked.
-     */
-    fun areNotificationsEnabled(): Boolean = NotificationAccess.areNotificationsEnabled(appContext)
+    /** Removes the reminder that versions before the daily posts may have left in the tray. */
+    fun cancelReminder() = NotificationManagerCompat.from(appContext).cancel(OLD_NOTIFICATION_ID)
 
-    fun isChannelEnabled(channelId: String): Boolean =
-        NotificationAccess.isChannelEnabled(appContext, channelId)
-
-    companion object {
-        const val CHANNEL_SCHEDULED = "scheduled_remembrance"
-        const val CHANNEL_REPEATING = "repeating_reminder"
-        const val CHANNEL_LOW_INTERUPTION = "low_interruption_reminder"
-
-        const val NOTIFICATION_ID_REPEATING = 1001
-        const val NOTIFICATION_ID_UNLOCK = 1002
-
-        const val EXTRA_OPEN_SCREEN = "open_screen"
-        const val OPEN_SCREEN_REMINDER = "reminder"
-
-        private const val REQUEST_CODE_OPEN = 0x0451
-        private const val REQUEST_CODE_PAUSE = 0x0452
-        private const val REQUEST_CODE_OPEN_CONTENT = 0x0453
+    private companion object {
+        const val OLD_NOTIFICATION_ID = 1001
+        const val NOTIFICATION_ID = 1010
+        const val ACTION_ADHKAR = "com.wadhakkir.READ_ADHKAR"
     }
 }

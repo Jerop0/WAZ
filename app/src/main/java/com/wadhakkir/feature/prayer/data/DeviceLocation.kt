@@ -28,7 +28,8 @@ data class KnownFix(val lat: Double, val lon: Double, val ageMs: Long, val accur
  * One approximate position, only when the user asks for it, with the platform's own services (no Google
  * library). A phone may have several sources, and any one can be silent: indoors, without a network, or
  * switched off. So every usable source is asked at once and the first answer wins; when none answers, a
- * position from the last day is used, which is close enough for prayer times.
+ * position from the last day is used, which is close enough for prayer times. A position whose own error is
+ * tens of kilometres is no answer: it would move every prayer by minutes.
  */
 object DeviceLocation {
     const val PERMISSION: String = Manifest.permission.ACCESS_COARSE_LOCATION
@@ -36,6 +37,8 @@ object DeviceLocation {
     const val FRESH_MS = 2 * 60_000L
     /** Old, but better than no prayer times when no source answers. */
     const val USABLE_MS = 24 * 60 * 60_000L
+    /** A wider circle than this can be another governorate; an approximate Android position is about 2 km. */
+    const val MAX_ERROR_M = 20_000f
     private const val WAIT_MS = 35_000L
     private const val TAG = "WaLocation"
 
@@ -50,7 +53,7 @@ object DeviceLocation {
 
     /** The best of [fixes] not older than [maxAgeMs]: the newest, and the more precise of two equally old ones. */
     fun best(fixes: List<KnownFix>, maxAgeMs: Long): KnownFix? =
-        fixes.filter { it.ageMs in 0..maxAgeMs }.minWithOrNull(compareBy({ it.ageMs / 60_000L }, { it.accuracyM }))
+        fixes.filter { it.ageMs in 0..maxAgeMs && it.accuracyM <= MAX_ERROR_M }.minWithOrNull(compareBy({ it.ageMs / 60_000L }, { it.accuracyM }))
 
     /** Null when no source answered and nothing recent is known. Call only when [allowed] and [isOn]. */
     suspend fun read(context: Context): KnownFix? = withContext(Dispatchers.Main.immediate) {
@@ -100,8 +103,9 @@ object DeviceLocation {
         suspendCancellableCoroutine { waiting ->
             val signal = CancellationSignal()
             var left = sources.size
-            fun answer(fix: KnownFix?) {
+            fun answer(found: KnownFix?) {
                 if (!waiting.isActive) return // another source was faster, or the user left
+                val fix = found?.takeIf { it.accuracyM <= MAX_ERROR_M }
                 left--
                 if (fix == null && left > 0) return
                 waiting.resume(fix)

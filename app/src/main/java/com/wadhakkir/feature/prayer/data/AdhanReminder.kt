@@ -2,20 +2,20 @@ package com.wadhakkir.feature.prayer.data
 
 import android.app.AlarmManager
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -40,27 +40,12 @@ import java.time.ZoneId
 
 /** Notifications of the prayer time itself, in their own channels. */
 object AdhanNotifier {
-    const val CHANNEL_TONE = "adhan_tone"
-    const val CHANNEL_SILENT = "adhan_silent"
+    val CHANNEL_TONE: String get() = AlertChannel.ADHAN.id
+    val CHANNEL_SILENT: String get() = AlertChannel.ADHAN_SILENT.id
     /** Only the playing foreground service uses this; finished and ordinary alerts get [AdhanPolicy.notificationId]. */
     const val NOTIFICATION_ID = 2101
 
-    fun ensureChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannels(
-            listOf(
-                NotificationChannel(CHANNEL_TONE, "دخول وقت الصلاة", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "إشعار بنغمة قصيرة عند دخول وقت الصلاة" },
-                NotificationChannel(CHANNEL_SILENT, "دخول وقت الصلاة (دون نغمة)", NotificationManager.IMPORTANCE_LOW)
-                    .apply {
-                        description = "إشعار صامت، وإشعار التحكم أثناء تشغيل الأذان"
-                        setSound(null, null)
-                        enableVibration(false)
-                    },
-            ),
-        )
-    }
+    fun ensureChannels(context: Context) = AlertChannels.ensure(context)
 
     fun canPost(context: Context, channel: String): Boolean =
         NotificationGate.masterEnabled && NotificationAccess.areNotificationsEnabled(context) &&

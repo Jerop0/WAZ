@@ -207,7 +207,10 @@ def app_library(recs, pools, templates) -> dict:
     """The library bundled in the app, in the public catalog's shape (GET /api/v1/catalog/worship).
 
     The owner chose to ship it (docs/CONTENT_ACCURACY.md, 2026-12-22). That is the owner's decision, not a
-    scholar's review: the records here and in the dashboard keep review_status "pending"."""
+    scholar's review: the records here and in the dashboard keep review_status "pending".
+
+    The links of the sources stay in content/ar and in the dashboard; the app names the book and its
+    number only, never a website (the owner, 2026-12-24)."""
     ids = {r["id"] for r in recs}
     items = [{
         "id": r["id"], "category": r["category"], "contentType": r["content_type"], "title": r["title"],
@@ -217,7 +220,7 @@ def app_library(recs, pools, templates) -> dict:
         "count": r.get("count") or 0, "countNote": r.get("count_note") or "",
         "events": r["eligible_notification_events"], "prayers": r.get("prayers", []),
         "relatedItems": [i for i in dict.fromkeys(r["related_intentions"] + r["related_allah_names"] + r["related_posts"]) if i in ids],
-        "sources": [{k: s[k] for k in ("citation", "text", "summary", "grade", "url") if s.get(k)} for s in r["sources"]],
+        "sources": [{k: s[k] for k in ("citation", "text", "summary", "grade") if s.get(k)} for s in r["sources"]],
         "extra": {k: r[k] for k in ("variations", "name_line", "verse", "quote_line") if r.get(k)},
     } for r in recs]
     combos = []

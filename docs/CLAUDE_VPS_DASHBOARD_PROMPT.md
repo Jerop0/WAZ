@@ -1,49 +1,96 @@
-# WaZaker — Extend the existing VPS dashboard and Android content sync
+# WaZaker: make the dashboard easy for someone who is not a programmer
 
-Claude, implement this in the existing Jerop0/WAZ repository and its authorized WaZaker deployment. Work directly on the latest main. Communicate with Mostafa in Egyptian Arabic. The owner needs to change the Arabic content of reminders without editing Kotlin or releasing a new APK for each wording change. Deliver the working dashboard, persistence, public contract, Android consumption, tests and deployment evidence. A UI mockup or a database table alone does not complete this task.
+You are Claude on the owner's VPS. Talk to Mostafa in Egyptian Arabic; code and commits stay in English. Implement,
+test and deploy this. Do not stop at a plan.
 
-## Start with the current implementation
+## 1. Who does what
 
-1. Fetch main, check for concurrent changes and preserve all work. Read AGENTS.md, START_HERE.md, CONTRIBUTING.md, the relevant project skills, docs/CLAUDE_TEMPORARY_HANDOFF.md, docs/BACKEND_COMPATIBILITY_REPORT.md, docs/ADHAN_AUDIO.md and the latest review notes. Verify claims against source. Do not repeat work already present. No force pushes, reset, clean, data loss or public releases.
-2. Verify the running VPS release, applied migrations, PHP version, cron, current content revision, storage and backup status read-only. The public API has used https://wazaker.amporia.net/api/v1 and the dashboard /admin. Confirm the actual deployment and identity before touching anything. The publisher is AS at ancientssecrets.com. Do not change DNS or migrate domains.
-3. Extend the Arabic RTL PHP/MySQL dashboard in backend/src/Dashboard.php. Reuse Auth.php, Api.php, ContentService.php, ContentLifecycle.php, Checksum.php, Portability.php, Validation.php, MediaService.php and the existing deployment workflow. Inspect backend/migrations through 005 and any newer migrations. Reuse existing features and permanent post IDs.
-4. Trace the Android path from ContentApi, ContentJson, RemoteContent, ContentChecksum, ContentChangePlanner, ContentSyncEngine and the Room adapters to the actual screens and alarms. Inspect PrayerContextContent, PrayerReminder, AdhanReminder, AdhkarReminder, FastingPlan, FastingReminder, FastingMessages, ReminderSchedule, ReminderAlarmReceiver, ReminderPresenter, SentenceCatalog, TodayWorship, GeneralStream, ResendDelivery and core/notifications/DivineNames.kt. Recent work includes date-specific fasting requests, prayer cutoffs, two Malmö audio variants and eight local name meanings. Preserve those behaviors. First produce a short coverage table mapping each visible content source to its editor, public payload, Android consumer and fallback. Then implement the missing paths.
+- You own `backend/` and the production server.
+- Another Claude session is changing the Android app on the branch `claude/fervent-darwin-q36etn`. It is unfinished and
+  does not build yet. Do not merge it, and do not edit `app/`, `content/` or `tools/`. The owner will tell you when it is ready.
 
-## The owner experience
+## 2. What the owner sees on his phone (7 screenshots, 23 and 24 December)
 
-Make /admin a responsive Arabic workspace usable from a phone and desktop. Put these sections in clear navigation with search, filters, empty states and saved-state feedback.
+1. Scholars' words out of place: a line by Ibn Rajab about dhikr after the prayers, under an intention about mercy.
+2. Texts cut in the middle of a sentence, because they are longer than a notification can show.
+3. Too many alerts outside the prayers. He wants one post in the morning and one in the evening, and nothing else.
 
-- الرئيسية — published, scheduled, draft, review and archived counts, failed uploads, missing references, last successful publishing revision and last synchronization health that the server can actually observe. No invented user statistics.
-- النوايا — work, food, sleep, travel, study, family, lawful income, prayer, ablution, mosque, before and after prayer, Quran, fasting, Ramadan and everyday acts. Allow multiple contexts, times of day and prayer-specific choices.
-- الجمل وقوالب التذكيرات — every editorial title, compact body, expanded body, CTA, intention, benefit, reflection, post-prayer line and fallback. Include Today and notification versions. Find every hardcoded form of «تهيّأ للوقوف بين يدي الله» and ensure the editor can change the phrase independently of the time calculation. Use typed slots such as {prayer}, {minutes}, {intention}, {name}, {meaning}, {reference} and {postTitle}. Show allowed slots per template. Support Arabic zero/minute/plural forms, missing values, short screens and RTL. Never execute template code.
-- أسماء الله الحسنى — stable ID, vocalized Arabic name, search aliases, concise meaning, expanded explanation, separate practical reflection, Quran or authentic Hadith evidence, source links, review state, reviewer and revision. Import existing entries with provenance. Check every meaning. Keep editor explanations separate from scripture. Do not invent names or count an unreviewed list as 99 authenticated names.
-- الربط بين المحتوى — allow the owner to link a name, meaning, intention, benefit and one or more existing posts or topics to a reminder. Provide a searchable picker with post preview, explicit order, optional weight and cooldown, and a reverse view of where each item is used. Prefer approved explicit links, then an approved context match, then a safe bundled fallback. Keep keyword matching only as a fallback. Never attach unrelated links. Preserve the primary reminder action and add an optional secondary action «اقرأ المنشور» only for a valid published post. Use existing stable in-app routes. If the post is missing, expired or archived, omit the action and leave the reminder intact.
-- الصلاة والأذان — per-prayer copy, pre-prayer intentions, at-time messages, post-prayer adhkar, Fajr Wird and audio catalog with preview, artist, license, attribution, checksum, Fajr-only flag and general recording fallback. Prevent a Fajr-only recording from being assigned to other prayers. Validate and cache any approved audio safely.
-- الأذكار والأحاديث — sections, order, repetition count, meaning, benefit, narrator, collection, hadith number, chain, parallel reports, grade, grader, reference, review status and source permissions. Keep morning/evening forms separate. Preserve existing counter IDs and favorites. Quran text must remain immutable. Link only to validated surah and ayah ranges. Religious quotations require evidence and human approval. Never self-assign scholar verification.
-- الصيام ورمضان — occasion labels, verified virtues, intentions, practical advice, evening question, pre-Fajr, midday and pre-Maghrib copy, regional expected/confirmed Ramadan dates and authority links, preparation suggestions and Quran encouragement. Preserve local Hijri adjustment, no-fast exclusions, user answers, date-specific reminder requests and actual prayer cutoffs.
-- المنشورات والمواضيع والوسائط — preserve current management and fix missing edit, preview, attachment ordering, upload, audio/video/image, filters, scheduling, archive/restore, references and import/export behavior. Reuse existing media storage.
-- الجدول والمعاينة — edit safe defaults, active dates, context selection, repetition limits, order and rotation. Provide a simulation for a chosen city, local date, time zone, prayer, occasion, online/offline state and user preference profile. Preview exactly what appears on Today, the compact and expanded Android notification, the existing overlay and destination after tapping. Test sends must be isolated to a dedicated opted-in test installation or staging, never to every user. No new overlay grouping.
+These texts are bundled in the app, so the app branch fixes them. On the server this means: do not publish any
+«تركيبة إشعار», «مجموعة تدوير» or worship item. A published one replaces the bundled one and would bring the old text back.
 
-## Required end-to-end examples
+## 3. The dashboard
 
-1. Search for «تهيّأ للوقوف بين يدي الله». Edit only that phrase for Dhuhr, preview with 10 minutes remaining, save draft and confirm production is unchanged. Publish to staging and verify Android displays the change after sync without rebuilding. Fajr and other prayers must keep their existing wording. Roll back and verify the device returns to the earlier text.
-2. Create «نية العمل», choose «الرزّاق», enter a reviewed concise meaning anchored to الذاريات ٥٨, add an editorial reminder about lawful work and trust in Allah, and link a published post on provision. Preview the 7 AM reminder. Verify the expanded meaning and source appear once, the primary action still works and «اقرأ المنشور» opens the correct item on both cold and warm start. Archive the post, sync again and confirm there is no dead button.
-3. Link «السميع» to a prayer or supplication, reference البقرة ١٢٧, and test the action in airplane mode. Verify source text, repetition counts and prayer time are unchanged.
-4. Schedule two fasting occasions on the same day and simulate a delayed pre-Fajr and pre-Maghrib alarm. Verify deduplication and suppression after each cutoff. Verify a monthly-only or annual-only user retains a future alarm. «ذكّرني» must never record «ناوي أصوم».
+The goal: the owner opens it on his phone and does his daily work without meeting a code, an id, JSON or a UTC time.
 
-## Engineering and editorial boundaries
+**Pages that do nothing.** The app reads `/manifest`, `/changes`, `/worship`, `/catalog/worship` and `/ramadan`. It never
+calls `/api/v1/catalog`. So «قوالب الإشعارات», «النوايا», «أسماء الله الحسنى» and «الفوائد والفضائل» under `/admin/e/` change
+nothing on a phone. Check this yourself in `ContentApi.kt`, then take these four out of the menu and off the home page.
+Keep their data, routes and API.
 
-- Keep an audit history, draft/review/published/scheduled/archived lifecycle, version conflict handling, revision diff, rollback as a new version, duplicate detection, dependency warnings, soft deletion, restore and validated export/import with dry run. Seed existing content idempotently. No destructive migration or overwrite of editorial changes. Preserve all old Android clients.
-- Reuse the existing revision, transactional change log, checksum, ETag, pagination and tombstone patterns. If adding new entity types would break older clients, use a separately versioned public catalog endpoint and capability negotiation. Never let older clients silently lose published content or get stuck on an unknown entity. Only return published, approved content. Keep drafts and reviewer-private data off public endpoints.
-- Implement real Kotlin parsing, validation, atomic offline cache, last-known-good snapshot and bundled defaults. Add non-destructive Room migrations and upgrade tests if necessary. Publishing should affect the next eligible reminder after successful sync. Never resend a post simply because its text changed. Keep the 7 AM intentions, one evening post at 9 PM, intervals of 1/3/6/12 hours, quiet hours, notification IDs and all prayer/adhkar/fasting scheduling protections.
-- Dashboard control means editorial content and safe defaults. Do not expose private user intentions, prayer history, device locations, personal goals, local diagnostics, credentials or VPS shell commands. Never remotely enable sound or notifications, override user permissions, change prayer calculations arbitrarily or bypass Android restrictions.
-- Enforce authorization on every server route. Reuse the existing admin/editor accounts, server sessions, CSRF and login throttling. Admin manages accounts and approval rights. Require appropriate review authority before publication. Validate fields, escape output, use bound parameters, allowlist destination types, validate upload contents and prevent executable uploads. Keep secrets out of source, browser payloads and logs.
-- Keep Arabic user screens clean. Keep technical diagnostics in the admin area. Preserve accessibility, source attribution and licenses.
+**Menu.** Five entries in place of about twenty: الرئيسية، المنشورات، منشور الصباح والمساء، الأحاديث، المزيد. «المزيد» is a page
+of cards, each with one line that says what it is for: المواضيع، الصور والفيديو، المؤرشف، أسماء الله والنوايا (the
+`/admin/names` and `/admin/intentions` pages), مكتبة العبادة (للمراجع الشرعي)، المستخدمون، سجل التعديلات.
 
-## Verification, deployment and delivery
+**Home.** Large buttons first: «اكتب منشورًا جديدًا» and «اختر منشور الصباح والمساء». Then «ماذا يصل للناس اليوم؟»: before, at
+and after each prayer; the post at 7 صباحًا; the post at 9 مساءً. Then simple counts and «آخر تحديث». No revision numbers.
 
-Add PHP unit/integration tests, role denial and CSRF tests, content lifecycle and sync contract fixtures shared with Kotlin, malformed data and offline tests, schedule and rollover regressions, Android UI tests and a browser walkthrough of the four examples. Check Arabic on narrow screens. Run backend tests with real media checks, lint, JVM tests, emulator tests and the release bundle build. Follow the repository Gradle wrapper workflow. Push focused commits to main and monitor GitHub Actions through the final SHA. Fix regressions without weakening assertions.
+**Morning and evening post.** Make `/admin/slots` two cards, ٧ صباحًا and ٩ مساءً. Each has a searchable list of post
+titles to tick, and says what happens when nothing is ticked: the app chooses a post by itself.
 
-Use only authorized VPS access. Before production changes, verify a fresh backup and rehearsal on a restored isolated copy. Preserve environment files, uploads, existing IDs, application data and a rollback path. Follow the runbook, verify the deployed revision and perform read-only production smoke checks. Do not publish demo content to real users. If authorization, credentials, review or access are missing, finish independent work and report the exact blocker. Do not publish to Google Play.
+**No JSON and no ids.** In `EditorialSchema.php`:
+- `sources`: one row per source, with type, book and number, text, grade and link;
+- `extra`: ordinary labelled fields (the name with its meaning, the ayah, the quote, the variations);
+- `slots` of a combo: one row per slot, with an Arabic name, a fixed text or a group or a link, and a list to choose from;
+- `related_items` and `members`: a searchable list of titles with checkboxes, never one id per line.
 
-Return an Arabic report with the admin URL, concise usage instructions for the owner, screenshots without secrets, the coverage table, commits, CI links, test counts, APK link, production deployment evidence, outstanding approvals and physical-device verification status. Distinguish merged code from deployed functionality. Do not stop at a plan.
+Opening and saving an item without a change must keep its data identical, including keys the form does not show
+(`number_confirmed`, `single_source`, `grade_dispute` and the like). Convert in the dashboard only; the API stays as it is.
+
+**Placeholders.** Show `{prayer}` as `[اسم الصلاة]`, `{intention}` as `[النية]` and so on, with buttons that insert them.
+Convert back on save.
+
+**Times.** Show every time in Cairo time, like «اليوم ٩:٤٥ م», «أمس» or «الخميس ٢٤ ديسمبر، ٩:٤٥ م». There is a real bug here:
+`Validation::optionalDate` reads a time without a zone as UTC, so a post scheduled for 9 PM goes out at 11 PM in Cairo.
+Read the dashboard's schedule field as Cairo time. Do not change what the API accepts. Check that this server's PHP
+knows Egypt's summer time.
+
+**Words.** No JSON, UTC, FCM, PHP, API, «معرّف», «حدث», «كيان», «مراجعة رقم» or «قاعدة البيانات» on any page. Say what a button
+does and what happens next, for example: «سيظهر المنشور في التطبيق خلال ربع ساعة تقريبًا». Error messages say how to fix the problem.
+
+**Shape.** Comfortable at 360 px wide, right to left, large buttons, the main action first. Rare or dangerous actions
+go under «خيارات أخرى». Permanent delete keeps its confirmation page.
+
+## 4. Content on the server
+
+1. Three published posts only open YouTube: «الموت — الشيخ خالد الراشد», «احذر من تأخير التوبة — الشيخ أحمد جلال» and
+   «لو توكلتم على الله حق توكله…— د. فريد الأنصاري». The owner wants no outside site in the app. Archive these three.
+2. Search published posts, topics, hadith and names for other links or site names. Show him the list and ask before
+   changing any. Book names and hadith numbers are sources, not sites: they stay.
+3. Search for test content (تجربة، تجريبي، test and similar). Show him the list, then archive what he confirms.
+
+Archive only. Delete nothing permanently.
+
+## 5. Rules
+
+- Read `AGENTS.md`, `backend/README.md` and the latest entries of `docs/PROGRESS.md` first.
+- Work on `main`. Never reset, clean, stash or force-push. Commit under the owner's identity as before, with no AI author or trailer.
+- Never print, log or commit a password, key or token. Do not run Gradle on this server. Upload nothing to Google Play.
+- Never write a hadith, an ayah, a grade or a scholar's words yourself. Never enter a reviewer's name for him.
+- Production runs PHP 7.4. Keep login, roles, CSRF, escaping and the script nonce on every page and every new script.
+
+## 6. Test, then deploy
+
+1. Run `backend/tests/run.php` on the test database. It passed 79 of 79 before this work. Do not remove a test or weaken one;
+   when a label changed on purpose, update the label it looks for.
+2. Add tests for: saving unchanged JSON items keeps them identical; 9 PM in the schedule field is 9 PM in Cairo, in winter
+   and in summer; the menu has the five entries; no page shows the words listed above; an editor still cannot publish.
+3. Back up the database and note the live release, and rehearse on a restored copy.
+4. Push `main`, wait for the backend tests on GitHub, run `backend/deploy/deploy.sh`, then reload `php7.4-fpm` gracefully.
+5. Check that `/api/v1/manifest`, `/changes`, `/worship`, `/catalog/worship` and `/ramadan` answer 200. Apart from what you
+   archived, the public content must be the same as before. Keep the previous release for rollback.
+
+## 7. Report to him in Egyptian Arabic
+
+The dashboard link; screenshots of the home page, a post, and the morning and evening page at phone width; how to do the three
+daily tasks (write a post, choose the morning and evening posts, hide a post), one line each; what you archived; the lists
+that wait for his answer; the commit, the test counts and the deployed release; and anything that was not tested.

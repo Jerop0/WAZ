@@ -128,7 +128,7 @@ private fun DeviceFix(location: PrayerLocation, cities: List<City>, onDevice: (C
     )
     Spacer(Modifier.height(WaTheme.spacing.xs))
     Text(
-        "يُقرأ موقعك التقريبي مرة واحدة عند الضغط، ويبقى على جهازك ولا يُرسل إلى أي خادم. حدّثه عند السفر.",
+        "تُحسب المواقيت تلقائيًا من موقعك التقريبي، ونحدّثه عند فتح التطبيق. يبقى على جهازك ولا يُرسل إلى أي خادم.",
         style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
     )
     problem?.let { why ->
