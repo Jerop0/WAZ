@@ -41,3 +41,7 @@ Source request: the owner's `CLAUDE_VPS_DASHBOARD_PROMPT.md`. Claimed on the VPS
 - Pushed as `8afd72d`. Backend tests run 51657701569 passed. Android CI run 51657701692: the build job passed; both emulator
   jobs stopped before any test because the KSP plugin could not be downloaded at that moment (it answers 200 from Maven Central
   and the Gradle portal). `android-ci.yml` now retries the downloads and caches them.
+- Deployed on 2026-12-25 (server time) with the owner's approval: release `20261224210952`, previous `20261222231752` kept, backup
+  `/srv/wadhakkir/backups/20261224T210950Z-before-simple-dashboard-deploy`, no pending migration, `php7.4-fpm` reloaded gracefully.
+  The six public answers are byte for byte the same as before. Not signed in to on production; the owner's phone check is open.
+- Android CI run 51666976322 on `a6191b6` passed: build, API 34 emulator and API 29 reopen job.

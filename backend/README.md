@@ -87,7 +87,7 @@ Scheduled posts: the first `/api/v1/manifest` request after the chosen time publ
 
 ## Production status
 
-Deployed 2026-12-17: release `20261217105525`, migration 005 applied, `/api/v1/ramadan` live. Evidence, backups and rollback:
+Deployed 2026-12-25: release `20261224210952` (the simple dashboard; record in `progress/TASK-dashboard-simple.md`). Earlier evidence, backups and rollback:
 `docs/BACKEND_COMPATIBILITY_REPORT.md`. CI runs the media tests with FFmpeg (a skip fails the build) and parses every file on PHP 7.4.
 
 ## Portability
