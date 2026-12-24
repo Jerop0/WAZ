@@ -38,3 +38,6 @@ Source request: the owner's `CLAUDE_VPS_DASHBOARD_PROMPT.md`. Claimed on the VPS
   `catalog/worship`, `ramadan`) are byte for byte those of the live release, and all 529 editorial items keep identical
   data after being opened and saved.
 - Eleven pages checked in Chromium at 360 px on that copy with sample posts: no sideways scrolling, no script error.
+- Pushed as `8afd72d`. Backend tests run 51657701569 passed. Android CI run 51657701692: the build job passed; both emulator
+  jobs stopped before any test because the KSP plugin could not be downloaded at that moment (it answers 200 from Maven Central
+  and the Gradle portal). `android-ci.yml` now retries the downloads and caches them.

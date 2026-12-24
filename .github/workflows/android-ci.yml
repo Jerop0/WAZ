@@ -31,6 +31,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Prepare Android SDK packages
         run: |
@@ -44,6 +45,17 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      # A repository that does not answer for a moment must not fail the run before a single test starts
+      # (run 51657701692). Only the downloads are tried again; builds and tests still run once.
+      - name: Download the build plugins and libraries
+        run: |
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon -q :app:dependencies --configuration debugRuntimeClasspath > /dev/null; then exit 0; fi
+            echo "::warning::Download attempt $try failed."
+            if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
+          done
+          exit 1
 
       - name: Lint (non-blocking)
         run: ./gradlew --no-daemon lintDebug
@@ -116,6 +128,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Enable KVM (hardware acceleration for the emulator)
         run: |
@@ -131,6 +144,17 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      # A repository that does not answer for a moment must not fail the run before a single test starts
+      # (run 51657701692). Only the downloads are tried again; builds and tests still run once.
+      - name: Download the build plugins and libraries
+        run: |
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon -q :app:dependencies --configuration debugAndroidTestRuntimeClasspath > /dev/null; then exit 0; fi
+            echo "::warning::Download attempt $try failed."
+            if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
+          done
+          exit 1
 
       - name: Run instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -164,6 +188,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Enable KVM (hardware acceleration for the emulator)
         run: |
@@ -179,6 +204,17 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      # A repository that does not answer for a moment must not fail the run before a single test starts
+      # (run 51657701692). Only the downloads are tried again; builds and tests still run once.
+      - name: Download the build plugins and libraries
+        run: |
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon -q :app:dependencies --configuration debugAndroidTestRuntimeClasspath > /dev/null; then exit 0; fi
+            echo "::warning::Download attempt $try failed."
+            if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
+          done
+          exit 1
 
       - name: Run the reopen test
         uses: reactivecircus/android-emulator-runner@v2
