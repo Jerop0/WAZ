@@ -38,7 +38,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 1,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ باستغفارك بعد السلام جبر ما وقع في صلاتك من نقص."
+  }
  },
  {
   "id": "ap_shukr",
@@ -79,7 +89,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 2,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ بأذكارك شكر الله أن أقامك بين يديه وأعانك على الفريضة."
+  }
  },
  {
   "id": "ap_tathbit",
@@ -120,7 +140,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 3,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ أن يبقى أثر هذه الصلاة معك إلى الصلاة التي بعدها."
+  }
  },
  {
   "id": "ap_qurb",
@@ -161,7 +191,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 4,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ بجلوسك في مصلاك القرب من الله، لا مجرد إتمام العدد."
+  }
  },
  {
   "id": "ap_ittiba",
@@ -201,7 +241,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 5,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ بهذه الأذكار اتباع النبي ﷺ فيما كان يقوله دبر صلاته."
+  }
  },
  {
   "id": "ap_qabul",
@@ -242,7 +292,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 6,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تسأل الله قبول صلاتك؛ فالعمل لا ينفع إلا بقبوله."
+  }
  },
  {
   "id": "ap_khuluq",
@@ -283,7 +343,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 7,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ أن يظهر أثر صلاتك في لسانك ومعاملتك للناس اليوم."
+  }
  },
  {
   "id": "ap_tawakkul",
@@ -324,7 +394,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 8,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تخرج من صلاتك إلى عملك متوكلًا على الله."
+  }
  },
  {
   "id": "ap_dua",
@@ -365,7 +445,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 9,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تذكر في دعائك والديك ومن له حق عليك."
+  }
  },
  {
   "id": "ap_intizar",
@@ -406,6 +496,16 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 10,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "انوِ من الآن الصلاة القادمة ليبقى قلبك معلّقًا بها."
+  }
  }
 ]

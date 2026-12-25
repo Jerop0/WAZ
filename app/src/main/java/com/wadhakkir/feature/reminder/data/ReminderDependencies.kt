@@ -18,22 +18,9 @@ object ReminderDependencies {
     @Volatile
     var notifier: ReminderNotifier? = null
 
-    /**
-     * Optional bridge to the offline content library. When set, the general reminder may
-     * occasionally show an opted-in Post/Intention/Good-Character item alongside the 100
-     * sentences. Null (e.g. a direct alarm before the app process is ready) simply means the
-     * reminder falls back to the sentence catalog — content is never required for a reminder.
-     */
-    @Volatile
-    var contentProvider: ContentNotificationProvider? = null
-
     /** The general rotating stream: published posts only in this release. */
     @Volatile
     var generalStream: GeneralStream? = null
-
-    /** Single delivery seam: floating card or ordinary notification. */
-    @Volatile
-    var presenter: ReminderPresenter? = null
 
     /**
      * Initialise once per process. Called by the integration layer; safe to call

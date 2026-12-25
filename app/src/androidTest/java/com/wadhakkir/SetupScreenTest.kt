@@ -6,6 +6,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,11 +24,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
 import com.wadhakkir.feature.prayer.data.City
 import com.wadhakkir.feature.prayer.data.PrayerLocation
-import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.QuietAlert
 import com.wadhakkir.feature.prayer.ui.EachPrayerCard
 import com.wadhakkir.feature.prayer.ui.LocationChooser
 import com.wadhakkir.feature.prayer.ui.PrayerActions
+import com.wadhakkir.feature.prayer.ui.QuietAlertCard
 import com.wadhakkir.feature.setup.SetupScreen
 import com.wadhakkir.feature.setup.SetupStep
 import com.wadhakkir.feature.setup.SetupViewModel
@@ -55,8 +59,7 @@ class SetupScreenTest {
     fun everyPageOpensInOrder() {
         val c = container
         val viewModel = SetupViewModel(
-            c.appPrefs, c.prayerLocationPrefs, c.adhanPrefs, c.worshipReminderPrefs,
-            c.adhkarReminderPrefs, c.reminderRepository, c.cityRepository, c.notificationCoordinator,
+            c.appPrefs, c.prayerLocationPrefs, c.adhanPrefs, c.cityRepository, c.notificationCoordinator,
         )
         show { SetupScreen(viewModel, onDone = {}) }
         SetupStep.entries.dropLast(1).forEach { step ->
@@ -82,22 +85,28 @@ class SetupScreenTest {
     }
 
     @Test
-    fun onePrayerChangesOnlyItsOwnTimeAndReminder() {
+    fun onePrayerChangesOnlyItsOwnReminder() {
         val calls = mutableListOf<String>()
         val actions = PrayerActions(
-            onAdhan = { p, on -> calls.add("adhan $p $on") },
             onBefore = { p, on -> calls.add("before $p $on") },
             onAfter = { p, on -> calls.add("after $p $on") },
-            onCorrection = { p, minutes -> calls.add("correction $p $minutes") },
         )
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                EachPrayerCard(PrayerLocation(lat = 30.0, lon = 31.0, remindersEnabled = true), AdhanSettings(enabled = true), actions)
+                EachPrayerCard(PrayerLocation(lat = 30.0, lon = 31.0, remindersEnabled = true), actions)
             }
         }
         rule.onNodeWithText(PrayerName.DHUHR.labelAr).performClick()
-        rule.onNodeWithText("+ دقيقة").performScrollTo().performClick()
         rule.onNodeWithText("التذكير قبل الصلاة").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(listOf("correction DHUHR 1", "before DHUHR false"), calls) }
+        rule.runOnIdle { assertEquals(listOf("before DHUHR false"), calls) }
+    }
+
+    @Test
+    fun theSilentPhoneChoiceIsExplainedAndSaved() {
+        var chosen by mutableStateOf(QuietAlert.NONE)
+        show { QuietAlertCard(chosen, onListen = {}, onSelect = { chosen = it }) }
+        QuietAlert.entries.forEach { rule.onNodeWithText(it.aboutAr).assertIsDisplayed() }
+        rule.onNodeWithTag("quiet_TONE").performClick()
+        rule.runOnIdle { assertEquals(QuietAlert.TONE, chosen) }
     }
 }

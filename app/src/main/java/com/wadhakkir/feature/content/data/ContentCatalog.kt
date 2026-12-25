@@ -10,7 +10,7 @@ package com.wadhakkir.feature.content.data
  * REVIEW STATUS (honest): the Arabic of the verses below is transcribed to the Ḥafṣ ʿan
  * ʿĀṣim reading and every reference is given so it is checkable, but it has NOT yet been
  * verified against a certified muṣḥaf by a qualified reviewer (see WAZ-033). The reader
- * can open the verified text in context via [Ayah.contextUrl].
+ * can open the ayah in the app's own Quran.
  */
 data class Ayah(
     val surahNumber: Int,
@@ -19,13 +19,11 @@ data class Ayah(
     val ayahEnd: Int = ayahStart,
     val textAr: String,
     /** Which digital source the transcription follows. */
-    val source: String = "نص عثماني برواية حفص عن عاصم (tanzil.net)",
+    val source: String = "نص عثماني برواية حفص عن عاصم",
     val reviewedBy: String? = null, // null => pending scholarly review
 ) {
     val ref: String get() = if (ayahStart == ayahEnd) "$surahNumber:$ayahStart" else "$surahNumber:$ayahStart-$ayahEnd"
     val referenceAr: String get() = if (ayahStart == ayahEnd) "$surahNameAr · الآية $ayahStart" else "$surahNameAr · الآيات $ayahStart–$ayahEnd"
-    /** quran.com opens the verified text with tafsir/translations for context. */
-    val contextUrl: String get() = "https://quran.com/$surahNumber/$ayahStart"
 }
 
 /** Editorial reminder of death / the Hereafter. Thoughtful, never guilt-based or frightening. */

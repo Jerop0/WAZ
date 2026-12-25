@@ -25,10 +25,8 @@
     <!-- Only while a full Adhan recording the user chose is playing, with a visible stop action. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-    <!-- Optional floating reminder card (user-approved) and the Protected Day blocking overlay. This is
-         special app access: the user grants it in system settings and can revoke it at any time; without
-         it every reminder is delivered as an ordinary notification. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Two short pulses before the Adhan while the phone is silent, only for whoever chooses it. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".WaDhakkirApp"
@@ -51,6 +49,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The reading window of a notification, over the current screen. Opened only by the user's tap on the
+             notification; a task of its own, so closing it returns to what was there. No overlay permission. -->
+        <activity
+            android:name=".feature.notice.ui.NoticeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.notice"
+            android:theme="@style/Theme.WaDhakkir.Notice" />
 
         <!-- Focus Mode persistent-session foreground service (mm:ss notification + pause/resume/complete) -->
         <service
@@ -125,19 +133,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Worship reminders (Duha, night, last third, Witr, work): alarm callback + reboot/time/zone re-arming -->
-        <receiver
-            android:name=".feature.worship.data.WorshipReminderReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                <action android:name="android.intent.action.TIME_SET" />
-                <action android:name="android.intent.action.DATE_CHANGED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-
         <!-- Adhan at the prayer time: alarm callback + recovery. Separate from the advance reminder. -->
         <receiver
             android:name=".feature.prayer.data.AdhanReceiver"
@@ -164,9 +159,21 @@
             </intent-filter>
         </receiver>
 
-        <!-- Adhkar reminders (morning after Fajr, evening after Asr, sleep): alarm + recovery -->
+
+        <!-- The Hijri date and the Ramadan countdown: the home-screen widget, and the change of the day -->
         <receiver
-            android:name=".feature.azkar.data.AdhkarReminderReceiver"
+            android:name=".feature.hijri.data.DayWidget"
+            android:exported="false"
+            android:label="@string/day_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/day_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".feature.hijri.data.DayChangeReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

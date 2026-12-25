@@ -28,6 +28,8 @@ final class Dashboard
     private $script = '';
     /** @var EditorialDashboard|null */
     private $editorial;
+    /** @var LineDashboard|null */
+    private $lines;
 
     /** Search inside a list, insert a placeholder in the field above, show only the inputs of the chosen option. */
     private const FORM_SCRIPT = <<<'JS'
@@ -52,12 +54,101 @@ final class Dashboard
     function show() { parts.forEach(function (p) { p.hidden = p.dataset.when !== s.value; }); }
     s.addEventListener('change', show); show();
   });
+
+  // ---- the order of the sections
+  document.querySelectorAll('[data-orderrow]').forEach(function (row) {
+    row.querySelector('[data-up]').addEventListener('click', function () { var p = row.previousElementSibling; if (p && p.matches('[data-orderrow]')) row.parentNode.insertBefore(row, p); });
+    row.querySelector('[data-down]').addEventListener('click', function () { var n = row.nextElementSibling; if (n && n.matches('[data-orderrow]')) row.parentNode.insertBefore(n, row); });
+  });
+
+  // ---- one line: the notification changes while he types
+  var form = document.querySelector('[data-lineform]');
+  if (!form) return;
+  var letters = +form.dataset.letters, room = +form.dataset.room, heading = +form.dataset.heading;
+  var phone = document.querySelector('[data-phone]'), warn = document.querySelector('[data-toolong]'), ayah = form.querySelector('[data-ayah]');
+  var dirty = false;
+  function digits(n) { return String(n).replace(/[0-9]/g, function (d) { return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'[d]; }); }
+  function rows(t) {
+    return t.split('\n').reduce(function (n, l) {
+      var c = Array.from(l.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').trim()).length;
+      return n + Math.max(1, Math.ceil(c / letters));
+    }, 0);
+  }
+  function val(name) { var e = form.elements[name]; return e ? e.value.trim() : ''; }
+  function text() {
+    if (form.dataset.type === 'name') return form.dataset.name + ' \u2014 ' + val('meaning') + '\n' + (ayah ? ayah.textContent.trim() : '');
+    if (form.dataset.type === 'qawl') return '\u0642\u0627\u0644 ' + val('by') + ' \u0639\u0646 ' + val('about') + ': \u00ab' + val('quote') + '\u00bb';
+    return val('text');
+  }
+  function draw() {
+    var shown = dirty ? text() : null, sections = [].slice.call(phone.querySelectorAll('.nsec'));
+    if (shown !== null) document.querySelectorAll('[data-live]').forEach(function (e) { e.textContent = shown; e.style.whiteSpace = 'pre-line'; });
+    var live = phone.querySelector('[data-live]'), mine = live ? rows(shown === null ? live.innerText : shown) : 0, most = +form.dataset.most;
+    var note = form.querySelector('[data-count]');
+    if (note) note.textContent = '\u064a\u0623\u062e\u0630 ' + digits(mine) + ' \u0645\u0646 ' + digits(most) + ' \u0623\u0633\u0637\u0631.';
+    warn.hidden = mine <= most;
+    warn.textContent = '\u0627\u0644\u0633\u0637\u0631 \u0637\u0648\u064a\u0644 \u0639\u0644\u0649 \u0627\u0644\u0625\u0634\u0639\u0627\u0631. \u0627\u062e\u062a\u0635\u0631\u0647 \u062d\u062a\u0649 \u062a\u062e\u062a\u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0631\u0633\u0627\u0644\u0629.';
+    function size() { return sections.reduce(function (n, s) { return n + (s.classList.contains('off') ? 0 : rows(s.querySelector('.ntext').innerText) + heading); }, 0); }
+    sections.forEach(function (s) { s.classList.remove('off'); });
+    for (var i = sections.length - 1; i >= 0 && size() > room; i--) {
+      if (sections[i].dataset.optional && sections.filter(function (s) { return !s.classList.contains('off'); }).length > 3) sections[i].classList.add('off');
+    }
+    var hidden = sections.filter(function (s) { return s.classList.contains('off'); }).map(function (s) { return s.querySelector('.nlabel').textContent; });
+    var room_note = document.querySelector('.roomnote');
+    room_note.hidden = !hidden.length; room_note.querySelector('[data-hidden]').textContent = hidden.join('\u060c ');
+  }
+  form.querySelectorAll('[data-live-text]').forEach(function (e) { e.addEventListener('input', function () { dirty = true; draw(); }); });
+  var label = form.querySelector('[data-label]');
+  if (label) label.addEventListener('change', function () { var b = phone.querySelector('.nsec.edited .nlabel'); if (b) b.textContent = label.selectedOptions[0].text; });
+  function only() {
+    var type = form.querySelector('[data-linetype]'), origin = form.querySelector('[data-origin]'), review = form.querySelector('[data-review]');
+    if (type) form.querySelectorAll('[data-only]').forEach(function (e) { e.hidden = e.dataset.only !== type.value; });
+    if (origin) {
+      form.querySelectorAll('[data-from]').forEach(function (e) { e.hidden = e.dataset.from !== origin.value; });
+      if (review) review.hidden = origin.value === 'own' && type.value !== 'dhikr';
+    }
+  }
+  form.querySelectorAll('[data-linetype],[data-origin]').forEach(function (e) { e.addEventListener('change', only); });
+
+  // ---- an ayah is chosen, never typed: the text comes from the app's own Quran text
+  form.querySelectorAll('[data-ayahpick]').forEach(function (box) {
+    var surah = box.querySelector('[name=surah]'), number = box.querySelector('[name=ayah]'), parts = box.querySelector('[data-parts]');
+    function load() {
+      parts.textContent = '';
+      if (surah.value === '0' || !number.value.trim()) return;
+      fetch('/admin/lines/ayah?surah=' + surah.value + '&ayah=' + encodeURIComponent(number.value.trim()), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.error) { parts.textContent = d.error; return; }
+        var from = document.createElement('select'), to = document.createElement('select');
+        from.name = 'from'; to.name = 'to';
+        d.parts.forEach(function (p, i) { [from, to].forEach(function (s) { var o = document.createElement('option'); o.value = i; o.textContent = p; s.appendChild(o); }); });
+        to.value = d.parts.length - 1;
+        function put() {
+          if (+to.value < +from.value) to.value = from.value;
+          if (ayah) { ayah.textContent = '\ufd3f' + d.parts.slice(+from.value, +to.value + 1).join(' ') + d.end; dirty = true; draw(); }
+          else preview.textContent = '\ufd3f' + d.parts.join(' ') + d.end;
+        }
+        var preview = document.createElement('p'); preview.className = 'ayahnow';
+        if (ayah && d.parts.length > 1) {
+          [['\u0645\u0646', from], ['\u0625\u0644\u0649', to]].forEach(function (x) { var l = document.createElement('label'); l.textContent = x[0]; l.appendChild(x[1]); parts.appendChild(l); });
+          from.addEventListener('change', put); to.addEventListener('change', put);
+        } else if (!ayah) { parts.appendChild(preview); }
+        put();
+      });
+    }
+    surah.addEventListener('change', load); number.addEventListener('change', load);
+  });
+  draw();
 })();
 
 JS;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null)
     {
+        if ($editorial !== null && $lines !== null) {
+            $this->lines = new LineDashboard($lines, $editorial, $content, $auth,
+                function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
+                function (): string { return $this->csrf(); });
+        }
         if ($editorial !== null) {
             $this->editorial = new EditorialDashboard($editorial, $content, $auth, $lifecycle->pdo(),
                 function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
@@ -136,7 +227,13 @@ JS;
         if ($this->uploads !== null && preg_match('#^/admin/uploads(?:/([0-9a-f-]{36})(/complete)?)?$#', $path, $m)) {
             return $this->uploadRoute($req, $uid, $m[1] ?? '', !empty($m[2]));
         }
-        if (preg_match('#^/admin/(names|intentions|slots|bulk|tasks)$#', $path, $m)) {
+        if ($this->lines !== null) {
+            $r = $this->lines->route($req, $path, $uid);
+            if ($r !== null) {
+                return $r;
+            }
+        }
+        if (preg_match('#^/admin/(slots|bulk|tasks)$#', $path, $m)) {
             return $this->auth->can('admin') ? $this->libraryPage($m[1], $req, $uid) : $this->forbidden();
         }
         if ($path === '/admin' && $req->method === 'GET') {
@@ -187,7 +284,7 @@ JS;
             // otherwise the first topic, changeable in the editor.
             $topic = (string) ($req->query['topic'] ?? '');
             if ($topic === '' || $this->content->topicRow($topic) === null) {
-                $topics = $this->content->topics();
+                $topics = array_values(array_filter($this->content->topics(), function ($t) { return $t['topic_id'] !== ContentService::RAMADAN_TOPIC; }));
                 if (!$topics) {
                     return Response::redirect('/admin/topics/new?first=1');
                 }
@@ -197,7 +294,7 @@ JS;
         }
         if ($path === '/admin/posts' && $req->method === 'POST') {
             $video = $this->uploadedVideo($req, $uid);
-            $in = $this->content->simplePostInput((string) ($req->post['topic_id'] ?? ''), $req->post, null, $video, false);
+            $in = $this->content->simplePostInput($this->chosenTopic($req, $uid, ''), $req->post, null, $video, false);
             $id = $this->content->createPost($in, $uid);
             if (($req->post['action'] ?? '') === 'publish') {
                 $this->life->publishPost($id, $uid, 'نشر', false);
@@ -239,7 +336,9 @@ JS;
             }
             if ($req->method === 'POST') {
                 $video = $this->uploadedVideo($req, $uid);
-                $in = $this->content->simplePostInput('', $req->post, $this->merged($row), $video, !empty($req->post['remove_video']));
+                $now = $this->merged($row);
+                $now['topic_id'] = $this->chosenTopic($req, $uid, (string) $now['topic_id']);
+                $in = $this->content->simplePostInput('', $req->post, $now, $video, !empty($req->post['remove_video']));
                 $this->content->saveDraft($m[1], $in, $uid);
                 $action = (string) ($req->post['action'] ?? '');
                 // publish = a silent edit (users already notified keep the post as seen);
@@ -786,7 +885,7 @@ JS;
             $f .= '<p class="note">لهذا المنشور تعديل محفوظ لم يُنشر بعد؛ ما زال المستخدمون يرون النسخة المنشورة.</p>';
         }
         $f .= '<div class="editor"><form method="post" action="' . $action . '" enctype="multipart/form-data" class="card">' . $this->csrf()
-            . ($isNew ? '<label>الموضوع' . $this->topicSelect('topic_id', $topicId, false) . '</label>' : '')
+            . $this->sectionChoice($isNew, (string) $v['topic_id'], $topicId)
             . '<label>عنوان المنشور<input name="title" value="' . self::h($v['title']) . '" required maxlength="300" placeholder="عنوان قصير وواضح"></label>'
             . '<label>نص المنشور<textarea name="body" rows="12" maxlength="20000" placeholder="اكتب نص المنشور هنا">' . self::h($v['body']) . '</textarea></label>'
             . '<div class="field"><span class="flabel">فيديو مرفق (اختياري)</span>';
@@ -1106,10 +1205,40 @@ JS;
     }
 
     /** A dropdown of topic NAMES; the internal code is never shown or typed. */
+    private function chosenTopic(Request $req, int $uid, string $current): string
+    {
+        $choice = (string) ($req->post['section_choice'] ?? '');
+        if ($choice === 'ramadan') {
+            return $this->content->ramadanTopic($uid);
+        }
+        $topic = (string) ($req->post['topic_id'] ?? '');
+        if ($choice === 'posts' && $topic === '') {
+            if ($current !== '' && $current !== ContentService::RAMADAN_TOPIC) {
+                return $current;
+            }
+            throw new ValidationError('اختر موضوع المنشور، أو اختر قسم «الاستعداد لرمضان».');
+        }
+        return $topic !== '' ? $topic : $current;
+    }
+
+    /** One simple choice: an ordinary post under its topic, or a fasting and Ramadan post, which the app shows in its own section. */
+    private function sectionChoice(bool $isNew, string $current, string $topicId): string
+    {
+        $ramadan = $current === ContentService::RAMADAN_TOPIC;
+        return '<fieldset class="choice"><legend>القسم</legend>'
+            . '<label class="check"><input type="radio" name="section_choice" value="posts"' . ($ramadan ? '' : ' checked') . '> المنشورات</label>'
+            . '<label class="check"><input type="radio" name="section_choice" value="ramadan"' . ($ramadan ? ' checked' : '') . '> الاستعداد لرمضان</label>'
+            . '<span class="hint">منشورات الصيام ورمضان كلها تظهر في قسم «الاستعداد لرمضان»، ولا تختلط ببقية المنشورات.</span></fieldset>'
+            . '<label>الموضوع (للمنشورات العادية)' . $this->topicSelect('topic_id', $ramadan ? '' : ($isNew ? $topicId : $current), false) . '</label>';
+    }
+
     private function topicSelect(string $name, string $selected, bool $allowAll): string
     {
         $o = '<select name="' . self::h($name) . '">' . ($allowAll ? '<option value="">كل المواضيع</option>' : '<option value="">— اختر الموضوع —</option>');
         foreach ($this->topicTitles() as $id => $title) {
+            if ($id === ContentService::RAMADAN_TOPIC) {
+                continue; // chosen as a section, not as a topic
+            }
             $o .= '<option value="' . self::h($id) . '"' . ($id === $selected ? ' selected' : '') . '>' . self::h($title) . '</option>';
         }
         return $o . '</select>';
@@ -1179,49 +1308,7 @@ JS;
                 . '<ol><li>مراجعة مصادر النصوص وحقوق الصوت والصور.</li><li>اعتماد الخصوصية وأمان البيانات وتصريحات الأذونات.</li>'
                 . '<li>اختبار المزامنة والتذكيرات على هاتف فعلي.</li><li>تأكيد مفتاح الرفع ورقم النسخة واختبار الحزمة الموقّعة.</li></ol></section>');
         }
-        if ($kind === 'slots') {
-            return $this->slotsPage($lib, $req, $uid);
-        }
-        if ($req->method === 'POST') {
-            $lib->save($kind, $req->post, $uid);
-            return Response::redirect('/admin/' . $kind . '?saved=1');
-        }
-        $names = $kind === 'names';
-        $edit = [];
-        $list = '<section class="card"><h3>ما أضفته من قبل</h3>';
-        foreach ($lib->entries($kind) as $item) {
-            if (($req->query['edit'] ?? '') === $item['item_id']) {
-                $edit = $item;
-            }
-            $list .= '<p><a href="?edit=' . self::h($item['item_id']) . '">' . self::h($item['label'])
-                . '</a> · ' . ($item['enabled'] ? 'منشور' : 'مسودة') . ' · '
-                . self::h($item['detail']) . '</p>';
-        }
-        $field = function ($key) use ($edit) { return self::h($edit[$key] ?? ''); };
-        $body = (isset($req->query['saved']) ? '<p>تم الحفظ.</p>' : '') . '<form method="post" class="card">' . $this->csrf()
-            . '<h3>' . ($edit ? 'تعديل' : 'إضافة') . '</h3><input type="hidden" name="id" value="' . $field('item_id')
-            . '"><input type="hidden" name="version" value="' . $field('version') . '">';
-        $body .= '<label>' . ($names ? 'الاسم' : 'عنوان النية') . '<input name="label" required maxlength="160" value="' . $field('label') . '"></label>'
-            . '<label>' . ($names ? 'المعنى المختصر' : 'نص التذكير') . '<textarea name="detail" required maxlength="400">' . $field('detail') . '</textarea></label>';
-        if ($names) {
-            $body .= '<label>مرجع الاسم والمعنى<input name="reference" required maxlength="500" value="' . $field('reference_text') . '"></label>';
-        } else {
-            $body .= '<label>المناسبة<select name="context">';
-            foreach (WorshipLibrary::CONTEXTS as $key => $value) {
-                $body .= '<option value="' . $key . '"' . ($field('context_key') === $key ? ' selected' : '') . '>' . $value . '</option>';
-            }
-            $body .= '</select></label>';
-        }
-        $selected = json_decode($edit['post_ids'] ?? '[]', true);
-        $rows = [];
-        foreach ($lib->publishedPosts() as $post) {
-            $rows[] = ['value' => (string) $post['post_id'], 'label' => (string) $post['title'], 'on' => in_array($post['post_id'], $selected, true)];
-        }
-        $body .= '<fieldset class="choice"><legend>منشورات مرتبطة (اختياري)</legend>'
-            . ($rows ? EditorialForms::checklist('posts[]', $rows) : '<p class="sub">لا توجد منشورات ظاهرة لتربطها الآن.</p>') . '</fieldset>'
-            . '<label class="check"><input type="checkbox" name="enabled" value="1"' . (!empty($edit['enabled']) ? ' checked' : '') . '> أظهره في التطبيق عند الحفظ</label>'
-            . '<button>حفظ</button> <a href="/admin/' . $kind . '">إضافة جديدة</a></form>';
-        return $this->page($title, $body . $list . '</section>');
+        return $this->slotsPage($lib, $req, $uid);
     }
 
     /** Two cards, one per daily post time. Nothing ticked means the app chooses by itself. */
@@ -1334,8 +1421,8 @@ JS;
         $menu = '';
         if ($nav) {
             $admin = $this->auth->editor() !== null && $this->auth->can('admin');
-            $links = ['/admin/home' => 'الرئيسية', '/admin' => 'المنشورات'] + ($admin ? ['/admin/slots' => 'منشور الصباح والمساء'] : [])
-                + ['/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'];
+            $links = ['/admin/home' => 'الرئيسية', '/admin/lines' => 'سطور الإشعارات', '/admin/names' => 'أسماء الله الحسنى', '/admin/intentions' => 'النوايا', '/admin' => 'المنشورات']
+                + ($admin ? ['/admin/slots' => 'منشور الصباح والمساء'] : []) + ['/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'];
             foreach ($links as $href => $label) {
                 $menu .= '<a href="' . $href . '">' . $label . '</a>';
             }
@@ -1415,6 +1502,14 @@ JS;
             . '.rowmore summary{margin:0;font-size:.8rem;padding:6px}.rowmore form,.rowmore a{display:inline-flex}details.card>summary{margin:0;font-weight:600;padding:4px 0}details.card[open]>summary{margin-bottom:12px}'
             . '@media (max-width:640px){header{padding:10px 14px}main{padding:16px 12px 40px}nav{padding:4px 8px;justify-content:center;overflow:visible}nav a{padding:10px 9px;font-size:.92rem}.card{padding:14px}'
             . '.actions button,.actbar .btn,.actbar button{min-height:46px}.actions button{flex:1 1 100%}.mini{padding:10px 8px;font-size:.88rem}.psnip{white-space:normal}.posts li{padding:14px 12px;gap:8px}.toolbar .search{width:100%}.topics{grid-template-columns:minmax(0,1fr)}}'
+            . '.bigchips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}.bigchip{flex:1 1 auto;min-width:92px;min-height:52px;display:flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:14px;background:#fff;border:2px solid var(--line);color:var(--navy);font-weight:700;text-decoration:none}.bigchip.on{background:var(--navy);border-color:var(--navy);color:#fff}'
+            . '.big{min-height:52px;font-size:1.02rem;display:inline-flex;align-items:center;justify-content:center}.twopics{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}.findline{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.findline label{flex:1 1 220px;margin:0}'
+            . '.notif.phone{max-width:430px;background:#fff;box-shadow:0 6px 22px #0a2a3a1f}.phone .ntitle,.readwin .ntitle{font-size:1.02rem;margin:4px 0 6px;display:block}.nsec{display:block;color:inherit;text-decoration:none;padding:5px 8px;margin:0 -8px;border-radius:10px;border:1px solid transparent}a.nsec:hover,a.nsec:focus{background:#eef6f8;border-color:var(--accent)}.nsec.off{display:none}'
+            . '.notif .nlabel{font-size:.82rem;margin:0;color:var(--navy)}.ntext{font-size:.95rem;line-height:1.75}.nsec.edited,.wsec.edited{background:#fff4d9;border:1px solid #e9c46a}.readwin{max-width:430px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 10px 30px #0a2a3a26;max-height:620px;overflow-y:auto}'
+            . '.wsec{padding:8px;margin:8px -8px;border-radius:10px;border:1px solid transparent;line-height:1.9}.wsec b{display:block;color:var(--accent2)}.wsec small,.readwin small{display:block;color:var(--muted);font-size:.75rem}.readwin h4{margin:16px 0 6px}.readwin details div{line-height:1.9}'
+            . '.orderrow{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 8px;background:#fafcfd}.orderrow label{flex:1;margin:0}.orderrow button{min-width:48px;min-height:48px;padding:6px}'
+            . '.lineeditor{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}.lineeditor .sticky{position:sticky;top:12px}.lineform textarea{min-height:0}.lineform .linetext{font-size:1.08rem;line-height:1.9}.ayahnow{font-size:1.15rem;line-height:2;margin:8px 0}.ptitle.wrap,.psnip.wrap{white-space:normal;overflow:visible}.why{color:#8a6200;font-size:.85rem;margin-top:4px}'
+            . '@media (max-width:900px){.lineeditor{grid-template-columns:minmax(0,1fr)}.lineeditor aside{order:-1}.lineeditor .sticky{position:static}}@media (max-width:640px){.bigchip{flex:1 1 28%}.chip{padding:10px 14px}.lineform .actions{position:sticky;bottom:0;background:#fff;padding:10px 0;margin:0}}'
             . '.posts li label.check{margin:0}.bulkbar{margin-top:12px}aside .card ul{padding-inline-start:18px;margin:6px 0}.ed textarea{min-height:0}';
         return Response::html($status,
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'

@@ -16,15 +16,18 @@ from __future__ import annotations
 import collections
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_lines import WEBSITE_ONLY  # noqa: E402
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "content" / "ar"
 SKIP = {"rejected.json", "held_for_review.json", "notification_templates.json", "notification_pools.json",
-        "import_package.json", "import_additions.json"}
+        "import_package.json", "import_additions.json", "line_numbers.json"}
 CATEGORY_AR = {
     "prayer_meanings": "معاني الصلاة", "prayer_khushu": "الخشوع", "prayer_intentions": "نوايا الصلاة",
     "prayer_preparation": "التهيئة للصلاة", "prayer_benefits": "فضل الصلاة", "prayer_adhkar": "الأذكار بعد الصلاة",
@@ -200,36 +203,31 @@ def review_md(recs, held, path: Path):
 
 
 ADDED = {"allah_names_69.json", "after_prayer_intentions.json", "dhikr_benefits.json"}
+SERVER_COPY = CONTENT.parents[1] / "backend/data/lines_bundled.json"  # what phones hold, for the line editor
 APP_LIBRARY = CONTENT.parents[1] / "app/src/main/assets/worship/library.json"
 
 
-def app_library(recs, pools, templates) -> dict:
-    """The library bundled in the app, in the public catalog's shape (GET /api/v1/catalog/worship).
+def app_library(recs) -> dict:
+    """The library bundled in the app: every post, and its place in the notifications ("line", build_lines.py).
 
     The owner chose to ship it (docs/CONTENT_ACCURACY.md, 2026-12-22). That is the owner's decision, not a
-    scholar's review: the records here and in the dashboard keep review_status "pending"."""
+    scholar's review: the records here and in the dashboard keep review_status "pending".
+
+    The links of the sources stay in content/ar and in the dashboard; the app names the book and its number
+    only, never a website, and a text whose only source is a website is left out (the owner, 2026-12-24)."""
+    recs = [r for r in recs if r["id"] not in WEBSITE_ONLY]
     ids = {r["id"] for r in recs}
     items = [{
         "id": r["id"], "category": r["category"], "contentType": r["content_type"], "title": r["title"],
-        "notificationTitle": r.get("notification_title", ""), "notificationShort": r["notification_short"],
-        "notificationExpanded": r.get("notification_expanded", ""), "fullPost": r["full_post"],
+        "notificationShort": r["notification_short"], "fullPost": r["full_post"],
         "practicalAction": r.get("practical_action", ""), "arabicText": r.get("arabic_text") or "",
         "count": r.get("count") or 0, "countNote": r.get("count_note") or "",
-        "events": r["eligible_notification_events"], "prayers": r.get("prayers", []),
         "relatedItems": [i for i in dict.fromkeys(r["related_intentions"] + r["related_allah_names"] + r["related_posts"]) if i in ids],
-        "sources": [{k: s[k] for k in ("citation", "text", "summary", "grade", "url") if s.get(k)} for s in r["sources"]],
-        "extra": {k: r[k] for k in ("variations", "name_line", "verse", "quote_line") if r.get(k)},
+        "sources": [{k: s[k] for k in ("citation", "grade") if s.get(k)} for s in r["sources"] if s["type"] != "fatwa"],
+        "extra": {"line": r["line"]},
     } for r in recs]
-    combos = []
-    for t in templates:
-        slots = {k: ({**v, "via": "related_items"} if v.get("via") not in (None, "self") else v) for k, v in t["slots"].items()}
-        combos.append({"id": t["id"], "occasion": t["occasion"], "prayers": t["prayers"],
-                       "mode": "editorial" if t["kind"] == "editorial" else "rotating", "title": t["title"],
-                       "body": t["body"], "expanded": t["expanded"], "slots": slots, "weight": t["weight"]})
     return {"schemaVersion": 1, "revision": 0,
-            "approval": {"by": "app owner", "date": "2026-12-22", "scholar_reviewed": False},
-            "items": items, "pools": [{"id": p["id"], "title": p["title"], "members": p["members"],
-                                       "cooldownDays": p["cooldown_days"]} for p in pools], "combos": combos}
+            "approval": {"by": "app owner", "date": "2026-12-22", "scholar_reviewed": False}, "items": items}
 
 
 def main() -> int:
@@ -248,7 +246,9 @@ def main() -> int:
     additions = {**package, "records": [r for r in recs if r["id"] in added], "held_for_review": []}
     (CONTENT / "import_additions.json").write_text(json.dumps(additions, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     APP_LIBRARY.parent.mkdir(parents=True, exist_ok=True)
-    APP_LIBRARY.write_text(json.dumps(app_library(recs, pools, templates), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    bundled = json.dumps(app_library(recs), ensure_ascii=False, separators=(",", ":")) + "\n"
+    APP_LIBRARY.write_text(bundled, encoding="utf-8")
+    SERVER_COPY.write_text(bundled, encoding="utf-8")
     print(f"{len(added)} new records in import_additions.json")
     print(f"{len(recs)} records, {len(held)} held, {len(pools)} pools, {len(templates)} templates")
     return 0

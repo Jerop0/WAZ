@@ -59,7 +59,7 @@ class AdhanTest {
     @Test
     fun choicesPersistAndStayIndependentOfOtherReminders() = runBlocking {
         val container = (context as WaDhakkirApp).container
-        val before = container.prayerLocationPrefs.location.first() to container.adhkarReminderPrefs.settings.first()
+        val before = container.prayerLocationPrefs.location.first() to container.fastingRepository.settings()
         prefs.setEnabled(true)
         prefs.setSound(AdhanSound.SILENT)
         prefs.setPrayer(PrayerName.ASR, false)
@@ -67,7 +67,7 @@ class AdhanTest {
         assertTrue(reread.enabled)
         assertEquals(AdhanSound.SILENT, reread.sound)
         assertEquals(PrayerName.entries.toSet() - PrayerName.ASR, reread.prayers)
-        assertEquals(before, container.prayerLocationPrefs.location.first() to container.adhkarReminderPrefs.settings.first())
+        assertEquals(before, container.prayerLocationPrefs.location.first() to container.fastingRepository.settings())
     }
 
     @Test

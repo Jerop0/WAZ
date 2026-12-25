@@ -14,6 +14,7 @@ AR = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
 # ref -> (first waqf segment, one past the last); a negative first counts from the end.
 SEGMENTS = {
+    "59:23": (0, 1),
     "59:24": (0, 2), "42:11": (-2, None), "2:235": (-1, None), "27:40": (-1, None), "4:1": (-1, None),
     "11:61": (-1, None), "12:64": (-2, None), "4:86": (-1, None), "11:57": (-1, None), "36:81": (-1, None),
     "2:143": (-1, None), "2:158": (-1, None), "22:17": (-1, None), "2:20": (-1, None), "2:186": (0, 2),
@@ -63,8 +64,23 @@ def name_line(rec: dict) -> str:
     return f"{rec['name']} — {meaning}"
 
 
+# The owner's rule (2026-12-24): a scholar's words in a notification must be about dhikr or a name of Allah,
+# and the reader must see what they are about. These quotes point at something outside themselves («هذه»,
+# «أعجبهما», «تلك الشجرة») or do not speak of dhikr: they stay in the full posts and are never notified.
+NOT_ALONE = {"db_yadhkuruk", "db_ghadwa", "db_majlis", "db_janna", "db_sujud_it", "db_mahbus", "db_shajara", "db_iwad"}
+# What the quote is about, from its place in the source (see LEADS in library/dhikr_benefits.py).
+ABOUT = {
+    "db_nisyan": "عن دوام الذكر", "db_thawab_ajil": "عن الإقبال على الله وذكره", "db_ankabut": "عن الصلاة",
+    "db_z_kursi": "عن آية الكرسي", "db_m_tawatu": "عن مراتب الذكر", "db_rajab_aqib": "عن أوقات الذكر",
+}
+
+
 def quote_line(rec: dict) -> str:
+    """«قال فلان عن الذكر: «…»», or "" when the words cannot stand alone in a notification."""
+    if rec["id"] in NOT_ALONE:
+        return ""
     by = {"ابن تيمية": "شيخ الإسلام ابن تيمية"}.get(rec["quote_by"], rec["quote_by"])
     quote = rec["quote"].replace(" ﷿", " عز وجل")
-    listed = " في فوائد الذكر" if re.match("أنه? |أن ", quote) and rec["quote_by"] == "ابن القيم" else ""
-    return f"قال {by}{listed}: «{quote}»"
+    listed = re.match("أنه? |أن ", quote) and rec["quote_by"] == "ابن القيم"
+    about = ABOUT.get(rec["id"], "في فوائد الذكر" if listed else "عن الذكر")
+    return f"قال {by} {about}: «{quote}»"

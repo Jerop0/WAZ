@@ -22,7 +22,7 @@ import quran_source as QS  # noqa: E402
 
 CONTENT = HERE.parents[1] / "content" / "ar"
 NOT_RECORDS = {"rejected.json", "held_for_review.json", "notification_templates.json", "notification_pools.json",
-               "import_package.json", "import_additions.json"}
+               "import_package.json", "import_additions.json", "line_numbers.json"}
 CONTENT_TYPES = {"quran", "hadith", "scholarly_explanation", "educational_reflection", "suggested_intention",
                  "practical_advice"}
 NEEDS_SOURCE = {"quran", "hadith", "scholarly_explanation"}

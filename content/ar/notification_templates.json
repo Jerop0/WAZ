@@ -533,7 +533,7 @@
   "kind": "rotating",
   "title": "بعد {minutes_phrase} صلاة {prayer}",
   "body": "تهيّأ للوقوف بين يدي الله. {intention}",
-  "expanded": "تهيّأ للوقوف بين يدي الله.\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}\n{quote}",
+  "expanded": "تهيّأ للوقوف بين يدي الله.\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية لصلاتك: {verse}\nوأنت تصلي: {in_prayer}",
   "slots": {
    "intention": {
     "pool": "pool_prayer_intentions",
@@ -552,10 +552,6 @@
     "linked": "name",
     "via": "self",
     "field": "name_prayer"
-   },
-   "quote": {
-    "pool": "pool_dhikr_benefits",
-    "field": "quote_line"
    }
   },
   "weight": 1,
@@ -648,7 +644,7 @@
   "kind": "rotating",
   "title": "أذكار ما بعد صلاة {prayer}",
   "body": "{dhikr}",
-  "expanded": "{dhikr}\nالنيّة: {intention}\n{quote}\n{benefit}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
+  "expanded": "{dhikr}\n{quote}\nالنيّة: {intention}\nمن أسماء الله: {name}\nآية للتدبر: {verse}",
   "slots": {
    "dhikr": {
     "pool": "pool_after_prayer",
@@ -656,10 +652,6 @@
    },
    "intention": {
     "pool": "pool_after_prayer_intentions",
-    "field": "short"
-   },
-   "benefit": {
-    "pool": "pool_prayer_benefits",
     "field": "short"
    },
    "quote": {
@@ -1192,15 +1184,11 @@
   "kind": "rotating",
   "title": "حوّل عادتك إلى عبادة",
   "body": "{intention}",
-  "expanded": "النيّة: {intention}\n{quote}\nمن أسماء الله: {name}\nآية للتدبر: {verse}\n{action}",
+  "expanded": "النيّة: {intention}\nمن أسماء الله: {name}\nآية للتدبر: {verse}\n{action}",
   "slots": {
    "intention": {
     "pool": "pool_daily_intentions",
     "field": "short"
-   },
-   "quote": {
-    "pool": "pool_dhikr_benefits",
-    "field": "quote_line"
    },
    "name": {
     "linked": "intention",

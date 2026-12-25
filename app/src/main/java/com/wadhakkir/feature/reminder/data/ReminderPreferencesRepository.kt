@@ -46,7 +46,7 @@ data class ContentNotificationSettings(
     /** Show a content item on roughly 1 in [everyN] reminders; the rest stay sentences. */
     val everyN: Int = 3,
 ) {
-    /** Content source types (matching NotificationCandidate.type) the user currently allows. */
+    /** Content source types the user currently allows. */
     fun enabledTypes(): Set<String> = buildSet {
         if (postsEnabled) add("POST")
         if (intentionEnabled) add("INTENTION")

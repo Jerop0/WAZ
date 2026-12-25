@@ -6,4 +6,7 @@
          (values-night). Icon/splash scope only — NOT an app theme/palette token. -->
     <color name="ic_launcher_background">#FFFFFF</color>
     <color name="splash_background">#FFFFFF</color>
+    <!-- The home-screen widget: the surface and text of the app's own palette (Color.kt). -->
+    <color name="day_widget_surface">#FFFFFF</color>
+    <color name="day_widget_text">#14263D</color>
 </resources>

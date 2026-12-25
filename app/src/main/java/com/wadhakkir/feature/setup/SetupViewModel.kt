@@ -7,10 +7,7 @@ import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.core.notifications.keepRunning
-import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
-import com.wadhakkir.feature.azkar.data.AdhkarReminderSettings
 import com.wadhakkir.feature.prayer.data.AdhanPrefs
-import com.wadhakkir.feature.prayer.data.CalculationMethod
 import com.wadhakkir.feature.prayer.data.Cities
 import com.wadhakkir.feature.prayer.data.City
 import com.wadhakkir.feature.prayer.data.CityRepository
@@ -19,17 +16,13 @@ import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AdhanSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
-import com.wadhakkir.feature.reminder.data.ReminderRepository
-import com.wadhakkir.feature.worship.data.WorshipReminderPrefs
-import com.wadhakkir.feature.worship.domain.NightAt
-import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
+import com.wadhakkir.feature.prayer.domain.QuietAlert
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,11 +31,9 @@ import kotlinx.coroutines.withContext
 enum class SetupStep(val titleAr: String) {
     WELCOME("مرحبًا بك في وَذَكِّر"),
     LOCATION("موقعك"),
-    METHOD("طريقة حساب المواقيت"),
-    PRAYERS("الأذان والتنبيهات"),
+    PRAYERS("تنبيهات الصلاة"),
+    SOUND("الصوت"),
     PERMISSIONS("ليصلك الأذان في وقته"),
-    SOUND("صوت التنبيه"),
-    REMINDERS("تذكيراتك"),
     LOOK("المظهر والوقت"),
     DONE("كل شيء جاهز"),
     ;
@@ -55,9 +46,6 @@ data class SetupState(
     val app: AppSettings = AppSettings(),
     val location: PrayerLocation = PrayerLocation(),
     val adhan: AdhanSettings = AdhanSettings(),
-    val worship: WorshipReminderSettings = WorshipReminderSettings(),
-    val adhkar: AdhkarReminderSettings = AdhkarReminderSettings(),
-    val generalOn: Boolean = false,
 )
 
 /**
@@ -68,9 +56,6 @@ class SetupViewModel(
     private val appPrefs: AppPrefs,
     private val locationPrefs: PrayerLocationPrefs,
     private val adhanPrefs: AdhanPrefs,
-    private val worshipPrefs: WorshipReminderPrefs,
-    private val adhkarPrefs: AdhkarReminderPrefs,
-    private val reminders: ReminderRepository,
     private val cityRepository: CityRepository,
     private val coordinator: NotificationCoordinator,
 ) : ViewModel() {
@@ -80,9 +65,8 @@ class SetupViewModel(
     val hasRecording: Boolean get() = adhanPrefs.catalog.recordings.isNotEmpty()
 
     val state: StateFlow<SetupState> = combine(
-        appPrefs.settings, locationPrefs.location, adhanPrefs.settings, worshipPrefs.settings, adhkarPrefs.settings,
-    ) { app, location, adhan, worship, adhkar -> SetupState(app, location, adhan, worship, adhkar) }
-        .combine(reminders.settings.map { it.enabled }) { s, general -> s.copy(generalOn = general) }
+        appPrefs.settings, locationPrefs.location, adhanPrefs.settings,
+    ) { app, location, adhan -> SetupState(app, location, adhan) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupState())
 
     private fun save(block: suspend () -> Unit) {
@@ -90,12 +74,8 @@ class SetupViewModel(
     }
 
     fun pickCity(city: City, fromDevice: Boolean) = save {
-        if (!locationPrefs.location.first().isConfigured) locationPrefs.setMethod(Cities.methodFor(cityRepository.all(), city))
-        locationPrefs.setCity(city, fromDevice)
+        locationPrefs.setCity(city, fromDevice, Cities.methodFor(cityRepository.all(), city))
     }
-
-    fun setMethod(m: CalculationMethod) = save { locationPrefs.setMethod(m) }
-    fun setAsrHanafi(v: Boolean) = save { locationPrefs.setAsrHanafi(v) }
 
     /**
      * The first time the alerts page opens, the usual choices are switched on so that the user only turns
@@ -103,13 +83,10 @@ class SetupViewModel(
      */
     fun offerDefaults() = save {
         val s = state.first()
-        val untouched = !s.app.onboardingCompleted && !s.adhan.enabled && !s.location.remindersEnabled && !s.worship.anyEnabled
+        val untouched = !s.app.onboardingCompleted && !s.adhan.enabled && !s.location.remindersEnabled
         if (!untouched || !s.location.isConfigured) return@save
         adhanPrefs.setEnabled(true)
         locationPrefs.setRemindersEnabled(true)
-        worshipPrefs.update { it.copy(sunrise = true, night = true, nightAt = NightAt.MIDDLE) }
-        adhkarPrefs.setAll(true)
-        reminders.updateSettings { it.copy(enabled = true) }
     }
 
     fun setAdhan(prayer: PrayerName, on: Boolean) = save {
@@ -122,14 +99,10 @@ class SetupViewModel(
     }
 
     fun setSound(sound: AdhanSound) = save { adhanPrefs.setSound(sound) }
-    fun updateWorship(change: (WorshipReminderSettings) -> WorshipReminderSettings) = worshipPrefs.update(change)
     fun setPrayerReminders(on: Boolean) = save { locationPrefs.setRemindersEnabled(on) }
     fun setAdvance(minutes: Int) = save { locationPrefs.setAdvanceMinutes(minutes) }
     fun setAfter(minutes: Int) = save { locationPrefs.setAfterMinutes(minutes) }
-    fun setMorning(on: Boolean) = save { adhkarPrefs.setMorning(on) }
-    fun setEvening(on: Boolean) = save { adhkarPrefs.setEvening(on) }
-    fun setSleep(on: Boolean) = save { adhkarPrefs.setSleep(on) }
-    fun setGeneral(on: Boolean) = save { reminders.updateSettings { it.copy(enabled = on) } }
+    fun setQuietAlert(choice: QuietAlert) = save { locationPrefs.setQuietAlert(choice) }
     fun setTheme(mode: ThemeMode) = save { appPrefs.setThemeMode(mode) }
     fun setUse24h(v: Boolean) = save { appPrefs.setUse24hTime(v) }
     fun permissionAsked() = save { appPrefs.setNotificationPermissionAsked(true) }

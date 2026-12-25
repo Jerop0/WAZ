@@ -32,7 +32,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE catalog_state SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -45,6 +45,12 @@ function test(string $name, callable $fn): void
     // WADHAKKIR_TEST_ONLY=word runs the tests whose name contains it, while working on one area. Unset = all.
     $only = (string) getenv('WADHAKKIR_TEST_ONLY');
     if ($only !== '' && strpos($name, $only) === false) {
+        return;
+    }
+    // WADHAKKIR_TEST_SHARD=2/4 runs every fourth test from the second, so parts can run side by side, each on its
+    // own *_test database and media folder. Unset = all, as in CI.
+    static $number = 0;
+    if (sscanf((string) getenv('WADHAKKIR_TEST_SHARD'), '%d/%d', $part, $parts) === 2 && $number++ % $parts !== $part - 1) {
         return;
     }
     reset_db($pdo);
@@ -1013,7 +1019,9 @@ test('admin worship pages render and reject missing CSRF', function () use ($app
         same(200, $dash('GET', '/admin/' . $tab)->status, $tab);
     }
     same(403, $dash('POST', '/admin/bulk')->status);
-    same(303, $dash('POST', '/admin/intentions', ['_csrf' => $csrf, 'label' => 'مثال', 'context' => 'work', 'detail' => 'نص تجريبي'])->status);
+    // The names and intentions are lines now (LineDashboard): the older form behind these addresses is gone and writes nothing.
+    same(403, $dash('POST', '/admin/intentions', ['label' => 'مثال'])->status, 'still no writing without the token');
+    same(404, $dash('POST', '/admin/intentions', ['_csrf' => $csrf, 'label' => 'مثال', 'context' => 'work', 'detail' => 'نص تجريبي'])->status);
     same([], $app->content->worship()->snapshot()['intentions']);
 });
 
@@ -1037,7 +1045,7 @@ test('dashboard: delete confirmation names the post, refuses without acknowledge
     same(null, $c->postRow($pid));
     same(403, $dash('GET', '/admin/deleted')->status, 'deleted view is admin-only');
     same(403, $dash('GET', '/admin/bulk')->status);
-    same(403, $dash('POST', '/admin/names', ['_csrf' => $csrf])->status);
+    same(403, $dash('POST', '/admin/lines/12/off', ['_csrf' => $csrf])->status, 'only the admin switches a line');
     same(200, $dash('GET', '/admin/archived')->status);
 });
 
@@ -1686,8 +1694,8 @@ test('dashboard editorial: sign-in, CSRF, role rules, create/publish, bulk confi
     same(200, dash($app, 'GET', '/admin/users')->status);
     same(303, dash($app, 'POST', '/admin/users/' . $editor . '/toggle')->status);
     same(0, (int) $app->pdo->query('SELECT active FROM editor_accounts WHERE id = ' . $editor)->fetchColumn(), 'deactivated');
-    $list = dash($app, 'GET', '/admin/e/intention', [], ['status' => 'ARCHIVED', 'q' => 'نيه']);
-    check(strpos($list->body, 'نية') !== false, 'search folds ta marbuta');
+    same([$id], array_column($app->editorial->search('intention', ['status' => 'ARCHIVED', 'q' => 'نيه'])['rows'], 'item_id'), 'search folds ta marbuta');
+    same('/admin/intentions', dash($app, 'GET', '/admin/e/intention')->headers['Location'], 'the old list leads to the one page of intentions');
 });
 
 test('dashboard template editor shows allowed slots and a live preview with the linked post action', function () use ($app) {
@@ -1997,7 +2005,7 @@ test('times read as Cairo time in plain Arabic', function () {
     same('—', Wadhakkir\CairoTime::show(null));
 });
 
-test('the menu has five entries, the pages the app never reads are off it, and an editor still cannot publish', function () use ($app) {
+test('the menu holds the lines, the names and the intentions, the pages the app never reads are off it, and an editor still cannot publish', function () use ($app) {
     $app->editorial->importWorship(worshipPackage(), false, null);
     signIn($app);
     $home = dash($app, 'GET', '/admin/home')->body;
@@ -2006,13 +2014,14 @@ test('the menu has five entries, the pages the app never reads are off it, and a
         preg_match_all('#<a href="([^"]+)">([^<]+)</a>#u', $m[1], $a);
         return array_combine($a[1], $a[2]);
     };
-    same(['/admin/home' => 'الرئيسية', '/admin' => 'المنشورات', '/admin/slots' => 'منشور الصباح والمساء', '/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'], $menu($home));
+    same(['/admin/home' => 'الرئيسية', '/admin/lines' => 'سطور الإشعارات', '/admin/names' => 'أسماء الله الحسنى', '/admin/intentions' => 'النوايا', '/admin' => 'المنشورات',
+        '/admin/slots' => 'منشور الصباح والمساء', '/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'], $menu($home));
     $more = dash($app, 'GET', '/admin/more')->body;
     foreach (['template', 'intention', 'name', 'benefit'] as $kind) {
         check(strpos($home . $more, "/admin/e/$kind") === false, "$kind is not linked");
-        same(200, dash($app, 'GET', "/admin/e/$kind")->status, "$kind still opens");
+        same(in_array($kind, ['intention', 'name'], true) ? 303 : 200, dash($app, 'GET', "/admin/e/$kind")->status, "$kind still opens, or leads to its one page");
     }
-    foreach (['topics', 'media', 'archived', 'names', 'intentions', 'e/worship', 'users', 'audit'] as $p) {
+    foreach (['topics', 'media', 'archived', 'e/worship', 'users', 'audit'] as $p) {
         check(strpos($more, "href=\"/admin/$p\"") !== false, "$p on the More page");
     }
     check(strpos($home, 'اكتب منشورًا جديدًا') !== false && strpos($home, 'ماذا يصل للناس اليوم؟') !== false, 'home');
@@ -2064,12 +2073,13 @@ test('no dashboard page shows technical words, codes or raw times', function () 
     $e->save('tpl_fajr_editorial', ['weight' => 2, 'slots' => array_reverse(array_slice($row['data']['slots'], 0, 1, true), true) + $row['data']['slots']] + $row['data'], $uid, (int) $row['version']);
     $paths = ['/admin/home', '/admin', '/admin/more', '/admin/slots', '/admin/hadith', '/admin/hadith/new', "/admin/hadith/$hid", '/admin/topics', '/admin/topics/new', '/admin/topics/death_hereafter',
         '/admin/topics/death_hereafter/edit', '/admin/topics/death_hereafter/delete', '/admin/posts/new', "/admin/posts/$pid", "/admin/posts/$pid/history", "/admin/posts/$pid/delete", "/admin/posts/$pid/preview",
-        '/admin/media', '/admin/archived', '/admin/deleted', '/admin/names', '/admin/intentions', '/admin/bulk', '/admin/tasks', '/admin/users', '/admin/audit', '/admin/worship-import',
+        '/admin/media', '/admin/archived', '/admin/deleted', '/admin/names', '/admin/intentions', '/admin/bulk', '/admin/lines', '/admin/lines/check', '/admin/lines/new', '/admin/lines/new?type=qawl', '/admin/lines/21', '/admin/lines/193', '/admin/lines/390', '/admin/lines/266', '/admin/lines/search?q=الرزاق', '/admin/tasks', '/admin/users', '/admin/audit', '/admin/worship-import',
         '/admin/e/worship', '/admin/e/worship/pm_021_sujud_near', '/admin/e/worship/name_razzaq', '/admin/e/worship/new', '/admin/e/combo', '/admin/e/combo/new', '/admin/e/combo/tpl_fajr_editorial',
         '/admin/e/combo/tpl_fajr_editorial/history', '/admin/e/pool', '/admin/e/pool/pool_prayer_meanings', '/admin/e/template', '/admin/e/template/new', '/admin/e/intention/new', '/admin/e/name/new', '/admin/e/benefit/new', '/admin/nothing-here'];
     $found = [];
     foreach ($paths as $path) {
-        $r = dash($app, 'GET', $path);
+        parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
+        $r = dash($app, 'GET', (string) strtok($path, '?'), [], $query);
         same($path === '/admin/nothing-here' ? 404 : 200, $r->status, $path);
         $text = visibleText($r->body);
         foreach (['/\b(JSON|UTC|FCM|PHP|API)\b/i', '/(?<!\p{L})(ال)?(معر[ّ]?ف|حدث|كيان)(?!\p{L})/u', '/مراجعة رقم|رقم المراجعة|قاعدة البيانات/u',
@@ -2083,6 +2093,401 @@ test('no dashboard page shows technical words, codes or raw times', function () 
         }
     }
     same([], $found, 'technical words');
+});
+
+// ---- the notification lines ----------------------------------------------------------------------
+
+function withLines(App $app, string $role = 'admin'): Wadhakkir\LineBook
+{
+    // The import takes seconds and always gives the same rows: the first test keeps a copy for the others.
+    static $ready = false;
+    foreach (['editorial_items', 'editorial_versions', 'editorial_links'] as $t) {
+        if ($ready) {
+            $app->pdo->exec("INSERT INTO $t SELECT * FROM kept_$t");
+        }
+    }
+    if (!$ready) {
+        $kept = (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn();
+        $app->editorial->importWorship(worshipPackage(), false, null);
+        foreach ($kept === 0 ? ['editorial_items', 'editorial_versions', 'editorial_links'] : [] as $t) {
+            $app->pdo->exec("CREATE TEMPORARY TABLE kept_$t LIKE $t");
+            $app->pdo->exec("INSERT INTO kept_$t SELECT * FROM $t");
+        }
+        $ready = $kept === 0;
+    }
+    signIn($app, $role, $role . '@example.org');
+    return $app->lines;
+}
+
+function lineOf(App $app, string $id): array
+{
+    $app->lines = new Wadhakkir\LineBook($app->pdo, $app->editorial, $app->content);
+    return $app->lines->all()[$id];
+}
+
+/** What a browser sends for the form of a line that nobody touched. */
+function lineForm(App $app, int $no): array
+{
+    $page = dash($app, 'GET', "/admin/lines/$no");
+    same(200, $page->status, "line $no");
+    $doc = new DOMDocument();
+    @$doc->loadHTML('<?xml encoding="UTF-8">' . $page->body);
+    $x = new DOMXPath($doc);
+    $pairs = [];
+    foreach ($x->query('//form[@data-lineform]//*[self::input or self::textarea or self::select]') as $el) {
+        $name = $el->getAttribute('name');
+        if ($name === '' || (in_array($el->getAttribute('type'), ['checkbox', 'radio'], true) && !$el->hasAttribute('checked'))) {
+            continue;
+        }
+        $value = $el->nodeName === 'textarea' ? (string) preg_replace('/^\n/', '', $el->textContent) : $el->getAttribute('value');
+        if ($el->nodeName === 'select') {
+            $on = $x->query('.//option[@selected]', $el)->item(0) ?? $x->query('.//option', $el)->item(0);
+            $value = $on->getAttribute('value');
+        }
+        $pairs[] = urlencode($name) . '=' . urlencode($value);
+    }
+    parse_str(implode('&', $pairs), $form);
+    return $form;
+}
+
+function phoneLines(App $app): array
+{
+    $r = api($app, 'GET', '/api/v1/lines');
+    same(200, $r->status);
+    return decode($r);
+}
+
+test('lines: the server holds exactly the lines and the Quran text of the app, and the new tables only add', function () {
+    $root = __DIR__ . '/../..';
+    same(hash_file('sha256', "$root/app/src/main/assets/worship/library.json"), hash_file('sha256', "$root/backend/data/lines_bundled.json"), 'the lines');
+    same(hash_file('sha256', "$root/app/src/main/assets/quran/quran_uthmani.json"), hash_file('sha256', "$root/backend/data/quran_uthmani.json"), 'the Quran text');
+    same(hash_file('sha256', "$root/app/src/main/assets/quran/surahs.json"), hash_file('sha256', "$root/backend/data/quran_surahs.json"), 'the names of the surahs');
+    check(!preg_match('/\b(DROP|DELETE|TRUNCATE|ALTER|UPDATE)\b/i', (string) preg_replace('/^--.*$|--.*$/m', '', (string) file_get_contents("$root/backend/migrations/008_notification_lines.sql"))), 'additive migration');
+    same(1, preg_match('/^﴿\S+ \S+﴾ \[الناس: ٢\]$/u', Wadhakkir\QuranText::line(114, 2)));
+    check(strpos(Wadhakkir\QuranText::ayah(112, 1), 'بِسْمِ') === false, 'no basmala inside the first ayah');
+    throws(ValidationError::class, function () { Wadhakkir\QuranText::line(114, 7); }, 'no such ayah');
+});
+
+test('lines: every name and every intention that reaches the phones is on its page, and nothing else hides', function () use ($app) {
+    $book = withLines($app);
+    $names = dash($app, 'GET', '/admin/names')->body;
+    $intentions = dash($app, 'GET', '/admin/intentions')->body;
+    $count = [0, 0];
+    foreach (Wadhakkir\LineBook::bundled() as $item) {
+        $no = $item['extra']['line']['no'];
+        if ($item['category'] === 'allah_names') {
+            $count[0]++;
+            check(strpos($names, 'href="/admin/lines/' . $no . '"') !== false && strpos($names, $item['title']) !== false, 'missing name ' . $item['title']);
+        } elseif (in_array($item['category'], Wadhakkir\LineBook::INTENTION_CATEGORIES, true)) {
+            $count[1]++;
+            check(strpos($intentions, 'href="/admin/lines/' . $no . '"') !== false && strpos($intentions, htmlspecialchars($item['extra']['line']['text'])) !== false, 'missing intention ' . $no);
+        }
+    }
+    same([99, 69], $count);
+    same([99, 69], [count($book->names()), count($book->intentions())]);
+    $page = dash($app, 'GET', '/admin/lines/21')->body;
+    foreach (['معنى الاسم', 'آية الاسم', 'سطره في الصلاة', 'سطره في الحياة اليومية', 'كلام العلماء عنه', $book->byNumber(21)['work']['extra']['line']['name']['ayah']] as $part) {
+        check(strpos($page, $part) !== false, "the form of a name has «{$part}»");
+    }
+});
+
+test('lines: the texts of the two old pages come into the new ones and none is lost', function () use ($app) {
+    $book = withLines($app);
+    $app->editorial->importBundled(bundled());
+    $before = (int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE kind IN ('name', 'intention')")->fetchColumn();
+    $book->adoptOldPages(null);
+    same([], $book->adoptOldPages(null), 'once');
+    same($before, (int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE kind IN ('name', 'intention')")->fetchColumn(), 'the old rows stay');
+    $page = dash($app, 'GET', '/admin/intentions')->body;
+    foreach (bundled() as $old) {
+        if ($old['kind'] === 'intention') {
+            check(strpos($page, htmlspecialchars($old['data']['text'])) !== false, 'lost: ' . $old['data']['text']);
+        } elseif ($old['kind'] === 'name') {
+            check((int) $app->pdo->query("SELECT COUNT(*) FROM editorial_items WHERE item_id LIKE 'name\\_%' AND kind = 'worship' AND data LIKE " . $app->pdo->quote('%' . $old['data']['meaning'] . '%'))->fetchColumn() === 1, 'lost meaning of ' . $old['data']['name']);
+        }
+    }
+    $sent = phoneLines($app);
+    same([[], [], []], [$sent['items'], $sent['off'], $sent['on']], 'the phones see no change');
+});
+
+test('lines: a form saved without a change changes nothing, for every type of line', function () use ($app) {
+    withLines($app);
+    foreach (['int_prayer_shukr', 'pb_001_river', 'pa_001_istighfar_salam', 'name_razzaq', 'name_asma_079', 'name_asma_098', 'db_farah', 'sp_003_fajr_world', 'np_012_quran_night', 'pm_015_malik', 'am_morning_mulk'] as $id) {
+        $no = lineOf($app, $id)['no'];
+        same(303, dash($app, 'POST', "/admin/lines/$no", ['action' => 'draft'] + lineForm($app, $no))->status, $id);
+        $l = lineOf($app, $id);
+        foreach ($l['live'] as $k => $v) {
+            same($v, $l['work'][$k], "$id $k");
+        }
+    }
+    $sent = phoneLines($app);
+    same([[], [], []], [$sent['items'], $sent['off'], $sent['on']]);
+});
+
+test('lines: an edit, a line switched off and a new order reach the phones; the app reads the same answer', function () use ($app) {
+    withLines($app);
+    $no = lineOf($app, 'int_prayer_shukr')['no'];
+    $r = dash($app, 'POST', "/admin/lines/$no", ['text' => 'انوِ بصلاتك شكر الله على نعمة واحدة تذكرها الآن.', 'action' => 'draft'] + lineForm($app, $no));
+    check(strpos($r->headers['Location'], 'saved=draft') !== false);
+    same([], phoneLines($app)['items'], 'a draft stays here');
+    $r = dash($app, 'POST', "/admin/lines/$no", ['action' => 'publish'] + lineForm($app, $no));
+    check(strpos($r->headers['Location'], 'saved=published') !== false, 'the owner publishes an intention himself');
+    $river = lineOf($app, 'pb_001_river')['no'];
+    same(303, dash($app, 'POST', "/admin/lines/$river/off", ['m' => 'at', 'p' => 'fajr'])->status);
+    same(303, dash($app, 'POST', '/admin/lines/order', ['scope' => 'after:isha', 'sections' => ['name', 'niyyah', 'faidah', 'qawl', 'moment'], 'open' => ['name', 'niyyah', 'faidah', 'moment']])->status);
+    $sent = phoneLines($app);
+    same(['int_prayer_shukr'], array_column($sent['items'], 'id'));
+    same('انوِ بصلاتك شكر الله على نعمة واحدة تذكرها الآن.', $sent['items'][0]['extra']['line']['text']);
+    same($no, $sent['items'][0]['extra']['line']['no'], 'the number stays');
+    same(['pb_001_river'], $sent['off']);
+    same(['after:isha' => ['name', 'niyyah', 'faidah', 'moment']], $sent['layout']);
+    $file = __DIR__ . '/fixtures/lines_payload.json';
+    if (getenv('WADHAKKIR_WRITE_FIXTURES')) {
+        file_put_contents($file, json_encode($sent, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n");
+    }
+    same(json_decode((string) file_get_contents($file), true), $sent, 'the answer that the app\'s own test reads');
+    $etag = api($app, 'GET', '/api/v1/lines')->headers['ETag'];
+    same(304, api($app, 'GET', '/api/v1/lines', [], ['if-none-match' => $etag])->status);
+    same(303, dash($app, 'POST', "/admin/lines/$river/on")->status);
+    same([], phoneLines($app)['off'], 'and back on');
+    $history = $app->editorial->history('pb_001_river');
+    same(['on', 'off', 'import'], array_map(function ($v) { return $v['action']; }, array_merge(array_slice($history, 0, 2), [['action' => 'import']])));
+    same('محرر', $history[0]['editor'], 'who did it');
+    check(strpos(dash($app, 'GET', "/admin/lines/$river")->body, 'إيقاف السطر') !== false, 'and it is written on the page');
+});
+
+test('lines: any line can be switched off at once, also an ayah and a hadith, and only by the admin', function () use ($app) {
+    withLines($app);
+    foreach (['name_rahman', 'pa_001_istighfar_salam', 'db_farah', 'int_daily_sleep', 'sp_006_dhuhr_four'] as $id) {
+        same(303, dash($app, 'POST', '/admin/lines/' . lineOf($app, $id)['no'] . '/off')->status);
+        check(in_array($id, phoneLines($app)['off'], true), $id);
+        foreach (['before', 'at', 'after', 'morning', 'evening'] as $m) {
+            check(!in_array($id, array_column(array_merge(...array_map(function ($s) use ($app, $m) { return $app->lines->candidates($s, $m, in_array($m, ['morning', 'evening'], true) ? '' : 'dhuhr'); }, array_keys(Wadhakkir\LineBook::SECTIONS))), 'id'), true), "$id is offered nowhere");
+        }
+    }
+    same(422, dash($app, 'POST', '/admin/lines/' . lineOf($app, 'name_asma_085')['no'] . '/on')->status, 'a name without its ayah cannot be switched on');
+    signIn($app, 'editor', 'writer@example.org');
+    same(403, dash($app, 'POST', '/admin/lines/12/off')->status);
+    same(403, dash($app, 'POST', '/admin/lines/12', ['action' => 'publish'])->status);
+    same(403, dash($app, 'POST', '/admin/lines/order', ['scope' => 'all'])->status);
+    same(200, dash($app, 'GET', '/admin/lines')->status, 'an editor may look and save drafts');
+});
+
+test('lines: a hadith, an ayah or a scholar\'s words wait for a named review; their times do not', function () use ($app) {
+    withLines($app);
+    $no = lineOf($app, 'pb_003_best_deed')['no'];
+    $edit = ['text' => 'أحب الأعمال إلى الله الصلاة في أول وقتها.', 'action' => 'publish'];
+    $r = dash($app, 'POST', "/admin/lines/$no", $edit + lineForm($app, $no));
+    check(strpos($r->headers['Location'], 'saved=draft') !== false, 'saved, not published');
+    same([], phoneLines($app)['items']);
+    check(strpos(dash($app, 'GET', "/admin/lines/$no")->body, 'لا تُنشر قبل مراجعة شرعية') !== false, 'and the page says why');
+    same('', $app->editorial->row('pb_003_best_deed')['data']['reviewer'], 'no reviewer is ever filled in');
+    dash($app, 'POST', "/admin/lines/$no", ['reviewer' => 'مراجع الاختبار', 'reviewed_at' => '2026-12-25', 'action' => 'publish'] + lineForm($app, $no));
+    same(['pb_003_best_deed'], array_column(phoneLines($app)['items'], 'id'), 'with a named review it goes out');
+    dash($app, 'POST', "/admin/lines/$no", ['text' => 'نص آخر بعد المراجعة.', 'action' => 'publish'] + lineForm($app, $no));
+    same('أحب الأعمال إلى الله الصلاة في أول وقتها.', phoneLines($app)['items'][0]['extra']['line']['text'], 'a review does not cover a later text');
+    // Only the prayers of a hadith line change: its text is the one the phones already have.
+    $no = lineOf($app, 'pb_012_sujud')['no'];
+    dash($app, 'POST', "/admin/lines/$no", ['prayers' => ['asr'], 'action' => 'publish'] + lineForm($app, $no));
+    $sent = array_column(phoneLines($app)['items'], null, 'id');
+    same(['asr'], $sent['pb_012_sujud']['extra']['line']['prayers']);
+    check(!in_array('pb_012_sujud', array_column(decode(api($app, 'GET', '/api/v1/catalog/worship'))['items'], 'id'), true), 'phones on 1.0.1 still get reviewed texts only');
+    // Words that look like an ayah or a quotation are not plain advice, whatever the form says.
+    $no = lineOf($app, 'int_work_halal')['no'];
+    dash($app, 'POST', "/admin/lines/$no", ['text' => 'قال رسول الله: اعملوا', 'action' => 'publish'] + lineForm($app, $no));
+    check(!isset(array_column(phoneLines($app)['items'], null, 'id')['int_work_halal']), 'a narration cannot go out as an intention');
+});
+
+test('lines: an ayah is chosen by surah and number and never typed; a name keeps its ayah', function () use ($app) {
+    withLines($app);
+    $no = lineOf($app, 'name_asma_094')['no'];
+    same(422, dash($app, 'POST', "/admin/lines/$no", ['prayer' => '﴿مَلِكِ﴾'] + lineForm($app, $no))->status, 'a typed ayah is refused');
+    dash($app, 'POST', "/admin/lines/$no", ['surah' => '114', 'ayah' => '٢', 'from' => '0', 'to' => '0', 'action' => 'draft'] + lineForm($app, $no));
+    $l = lineOf($app, 'name_asma_094');
+    same('﴿' . Wadhakkir\QuranText::ayah(114, 2) . '﴾ [الناس: ٢]', $l['work']['extra']['line']['name']['ayah'], 'letter for letter the text of the app');
+    check(strpos(Wadhakkir\LineBook::text($l['work']['extra']['line']), $l['work']['extra']['line']['text'] . "\n﴿") === 0, 'the name, then its ayah');
+    same(422, dash($app, 'POST', "/admin/lines/$no", ['surah' => '114', 'ayah' => '9', 'from' => '0', 'to' => '0'] + lineForm($app, $no))->status);
+    same(['parts', 'end'], array_keys(decode(dash($app, 'GET', '/admin/lines/ayah', [], ['surah' => '2', 'ayah' => '255']))));
+});
+
+test('lines: a new quote needs its speaker, book, page, subject and link; a new hadith its book and number', function () use ($app) {
+    withLines($app);
+    $quote = ['type' => 'qawl', 'quote' => 'قول للاختبار', 'by' => 'ابن القيم', 'about' => 'الصبر', 'book' => '', 'page' => '', 'moments' => ['after'], 'links' => [], 'action' => 'publish'];
+    $r = dash($app, 'POST', '/admin/lines/new', $quote);
+    check((bool) preg_match('#/admin/lines/(1001)\?.*saved=draft&wait=1#', $r->headers['Location'], $m), 'numbers of new lines start at 1001');
+    $page = dash($app, 'GET', '/admin/lines/1001')->body;
+    foreach (['اكتب اسم الكتاب.', 'اكتب رقم الصفحة.', 'اختر ما يرتبط به القول'] as $need) {
+        check(strpos($page, $need) !== false, $need);
+    }
+    dash($app, 'POST', '/admin/lines/1001', ['book' => 'كتاب', 'page' => '5', 'links' => ['name_razzaq'], 'reviewer' => 'مراجع الاختبار', 'reviewed_at' => '2026-12-25', 'action' => 'publish'] + lineForm($app, 1001));
+    $sent = phoneLines($app)['items'][0]['extra']['line'];
+    same('قال ابن القيم عن الصبر: «قول للاختبار»', $sent['text']);
+    same(['by' => 'ابن القيم', 'book' => 'كتاب', 'page' => '5', 'about' => 'الصبر', 'links' => ['name_razzaq']], $sent['quote']);
+    $r = dash($app, 'POST', '/admin/lines/new', ['type' => 'faidah', 'origin' => 'hadith', 'text' => 'فائدة من حديث', 'moments' => ['at'], 'reviewer' => 'مراجع', 'reviewed_at' => '2026-12-25', 'action' => 'publish']);
+    check(strpos($r->headers['Location'], '/1002?') !== false && strpos($r->headers['Location'], 'saved=draft') !== false);
+    check(strpos(dash($app, 'GET', '/admin/lines/1002')->body, 'اكتب كتاب الحديث ورقمه.') !== false);
+    $r = dash($app, 'POST', '/admin/lines/new', ['type' => 'niyyah', 'origin' => 'own', 'text' => 'انوِ الخير في كل عمل.', 'moments' => ['morning'], 'action' => 'publish']);
+    check(strpos($r->headers['Location'], 'saved=published') !== false, 'a new intention goes out');
+    check(in_array(1003, array_map(function ($i) { return $i['extra']['line']['no']; }, phoneLines($app)['items']), true));
+    $long = dash($app, 'POST', '/admin/lines/new', ['type' => 'niyyah', 'origin' => 'own', 'text' => 'انوِ ' . str_repeat('الخير ', 32), 'moments' => ['morning'], 'action' => 'publish']);
+    check(strpos($long->headers['Location'], 'saved=draft') !== false, 'a line too long is not published');
+});
+
+test('lines: going back to an earlier text, with who changed it and when; nothing is deleted', function () use ($app) {
+    withLines($app);
+    $id = 'int_prayer_heart';
+    $old = lineOf($app, $id);
+    $no = $old['no'];
+    dash($app, 'POST', "/admin/lines/$no", ['text' => 'انوِ نصًا آخر.', 'action' => 'publish'] + lineForm($app, $no));
+    same(1, count(phoneLines($app)['items']));
+    $history = $app->editorial->history($id);
+    $first = (int) end($history)['id'];
+    $page = dash($app, 'GET', "/admin/lines/$no")->body;
+    check(strpos($page, 'رجوع إلى هذا النص') !== false && strpos($page, 'محرر') !== false && strpos($page, htmlspecialchars($old['live']['extra']['line']['text'])) !== false, 'the page lists the earlier text');
+    $r = dash($app, 'POST', "/admin/lines/$no/back", ['version_id' => $first]);
+    check(strpos($r->headers['Location'], 'saved=back') !== false);
+    same([], phoneLines($app)['items'], 'the phones are back to their own text');
+    check(count($app->editorial->history($id)) > count($history), 'every step is kept');
+    $body = dash($app, 'GET', "/admin/lines/$no")->body;
+    check(strpos($body, '/delete') === false && strpos($body, 'لا يُحذف شيء من هنا أبدًا') !== false, 'no delete button on a line');
+});
+
+test('lines: a few words find the line, with or without marks and hamza, and so does its number', function () use ($app) {
+    $book = withLines($app);
+    $first = function (string $q) use ($book): int { return $book->search($q)[0]['no'] ?? 0; };
+    $sunnah = lineOf($app, 'sp_003_fajr_world')['no'];
+    foreach (['ركعتا الفجر خير', 'رَكْعَتَا الفَجْر خَيْرٌ', 'خير من الدنيا', "سطر $sunnah", 'سطر ' . Wadhakkir\TemplateRenderer::digits($sunnah), (string) $sunnah] as $q) {
+        same($sunnah, $first($q), $q);
+    }
+    same(lineOf($app, 'name_asma_076')['no'], $first('انظر في مال او علم تملكه'), 'the daily line of a name');
+    same(lineOf($app, 'name_razzaq')['no'], $first('الرزاق ذو القوة المتين'), 'an ayah typed in ordinary letters');
+    same([], $book->search('كلمات لا توجد في أي سطر أبدا'));
+    $page = dash($app, 'GET', '/admin/lines/search', [], ['q' => 'ركعتا الفجر'])->body;
+    check(strpos($page, 'الفجر · قبل الصلاة، عند الأذان') !== false, 'where and when it appears');
+});
+
+test('lines: the page of problems finds each kind by itself', function () use ($app) {
+    $book = withLines($app);
+    $kinds = function () use ($app): array {
+        lineOf($app, 'pb_001_river');
+        return array_map(function ($g) { return array_map(function ($i) { return $i['line']['id'] ?? ''; }, $g['items']); }, $app->lines->problems());
+    };
+    $clean = $kinds();
+    same([[], [], [], [], []], [$clean['prayer'], $clean['long'], $clean['quote'], $clean['hadith'], $clean['empty']], 'the shipped lines are clean');
+    check(in_array('name_asma_092', $clean['ayah'], true) === false && in_array('name_asma_082', $clean['ayah'], true), 'an ayah without the name');
+    $break = function (string $id, callable $change) use ($app): void {
+        $row = $app->editorial->row($id);
+        $app->editorial->save($id, $change($row['data']), null, (int) $row['version']);
+        $app->editorial->publishLine($id, null);
+    };
+    $break('sp_006_dhuhr_four', function ($d) { $d['extra']['line']['prayers'] = ['maghrib']; return $d; });
+    $break('int_prayer_huda', function ($d) { $d['extra']['line']['text'] = str_repeat('كلمة طويلة ', 20); return $d; });
+    $break('int_prayer_dua', function ($d) { $d['extra']['line']['text'] = 'انوِ بصلاتك ذكرَ الله؛ فقد شُرعت الصلاةُ لذكره'; return $d; });
+    $break('db_farah', function ($d) { $d['extra']['line']['quote']['links'] = []; return $d; });
+    $break('pb_002_kaffara', function ($d) { $d['sources'] = []; return $d; });
+    $now = $kinds();
+    foreach (['prayer' => 'sp_006_dhuhr_four', 'long' => 'int_prayer_huda', 'twice' => 'int_prayer_dhikr', 'quote' => 'db_farah', 'hadith' => 'pb_002_kaffara'] as $kind => $id) {
+        check(in_array($id, $now[$kind], true) || ($kind === 'twice' && in_array('int_prayer_dua', $now[$kind], true)), "$kind should name $id");
+    }
+    $page = dash($app, 'GET', '/admin/lines/check')->body;
+    check(strpos($page, 'سطر يذكر صلاة غير صلاته') !== false && strpos($page, 'سطور موقوفة تنتظر قرارك') !== false);
+});
+
+test('lines: the preview follows the rules of the app at every prayer', function () use ($app) {
+    $book = withLines($app);
+    $order = array_flip(array_keys(Wadhakkir\LineBook::SECTIONS));
+    foreach (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', ''] as $prayer) {
+        foreach ($prayer === '' ? ['morning', 'evening'] : ['before', 'at', 'after'] as $moment) {
+            for ($turn = 0; $turn < 25; $turn++) {
+                $view = $book->preview($moment, $prayer, $turn);
+                $s = $view['sections'];
+                check(count($s) >= 3 && count($s) <= 5 && count(array_filter(array_column($s, 'shown'))) >= 3, "$moment $prayer $turn: three to five sections");
+                $places = array_map(function ($x) use ($order) { return $order[$x['section']]; }, $s);
+                $sorted = $places;
+                sort($sorted);
+                same($sorted, $places, 'the fixed order');
+                $size = 0.0;
+                $ids = array_column($s, 'id');
+                foreach ($s as $x) {
+                    $size += $x['shown'] ? Wadhakkir\LineBook::rows($x['text']) + 0.8 : 0;
+                    $line = $x['post']['extra']['line'];
+                    if ($x['part'] === 'text') {
+                        check(Wadhakkir\LineBook::fits($line, $moment, $prayer), "سطر {$x['no']} at $moment $prayer");
+                    }
+                    if ($x['section'] === 'name') {
+                        check(strpos($x['text'], $line['name']['ayah']) !== false && $line['name']['ayah'] !== '', 'a name with its ayah');
+                    }
+                    if ($x['section'] === 'qawl') {
+                        check(array_intersect($line['quote']['links'], $ids) || (in_array('dhikr', $line['quote']['links'], true) && in_array('الذكر وفائدته', array_column($s, 'label'), true)), 'a quote is linked');
+                    }
+                }
+                check($size <= 11.0001, "$moment $prayer $turn fits: $size");
+            }
+        }
+    }
+    $page = dash($app, 'GET', '/admin/lines', [], ['p' => 'maghrib', 'm' => 'after'])->body;
+    check(strpos($page, 'بعد صلاة المغرب') !== false && strpos($page, 'النافذة') === false && strpos($page, 'المنشور كاملًا') !== false && strpos($page, 'عرض المنشور') !== false, 'the two pictures');
+    check(preg_match('#<a class="nsec" href="/admin/lines/\d+\?m=after&amp;p=maghrib"#', $page) === 1, 'a tap on a line opens it');
+});
+
+test('lines: the order of the sections, for one prayer or for all, never below three', function () use ($app) {
+    withLines($app);
+    $all = array_keys(Wadhakkir\LineBook::SECTIONS);
+    $save = function (string $scope, array $open) use ($app, $all) { return dash($app, 'POST', '/admin/lines/order', ['scope' => $scope, 'sections' => $all, 'open' => $open])->status; };
+    same(303, $save('after:fajr', ['niyyah', 'faidah', 'name']));
+    same(422, $save('after', ['niyyah', 'name']));
+    same(422, $save('after', ['niyyah', 'name', 'qawl']), 'a quote does not always appear');
+    same(422, $save('somewhere', $all));
+    same(303, $save('after', ['niyyah', 'faidah', 'name', 'moment']));
+    same(['niyyah', 'faidah', 'name', 'moment'], phoneLines($app)['layout']['after:fajr'], 'for all prayers means all of them');
+    same(303, dash($app, 'POST', '/admin/lines/order', ['scope' => 'all', 'usual' => '1'])->status);
+    foreach (phoneLines($app)['layout'] as $sections) {
+        same($all, $sections);
+    }
+});
+
+test('lines: a later content import leaves a line that a person edited alone', function () use ($app) {
+    withLines($app);
+    $no = lineOf($app, 'int_prayer_obey')['no'];
+    dash($app, 'POST', "/admin/lines/$no", ['text' => 'نص المالك.', 'action' => 'draft'] + lineForm($app, $no));
+    $pkg = worshipPackage();
+    foreach ($pkg['records'] as $i => $r) {
+        if (in_array($r['id'], ['int_prayer_obey', 'int_prayer_near'], true)) {
+            $pkg['records'][$i]['practical_action'] = 'جديد في الحزمة';
+        }
+    }
+    $res = $app->editorial->importWorship($pkg, false, null);
+    same([['int_prayer_near'], ['int_prayer_obey']], [$res['update'], $res['kept']]);
+    same('نص المالك.', lineOf($app, 'int_prayer_obey')['work']['extra']['line']['text']);
+});
+
+test('lines: linked posts are ticked by title and appear in the window only with their line', function () use ($app) {
+    withLines($app);
+    seedTopic($app->content);
+    $pid = newPublished($app->content, ['title' => 'منشور عن الشكر', 'body' => 'نص منشور الشكر']);
+    $no = lineOf($app, 'int_prayer_shukr')['no'];
+    $page = dash($app, 'GET', "/admin/lines/$no")->body;
+    check(strpos($page, 'منشور عن الشكر') !== false && strpos($page, 'نص منشور الشكر') === false, 'offered, not shown');
+    dash($app, 'POST', "/admin/lines/$no", ['posts' => [$pid], 'action' => 'publish'] + lineForm($app, $no));
+    same([$pid], phoneLines($app)['items'][0]['extra']['line']['posts']);
+    check(strpos(dash($app, 'GET', "/admin/lines/$no")->body, 'نص منشور الشكر') !== false, 'in the window of its line');
+    $app->content->archivePost($pid, null);
+    check(strpos(dash($app, 'GET', "/admin/lines/$no")->body, 'نص منشور الشكر') === false, 'a hidden post is not shown');
+});
+
+test('a post is put in «الاستعداد لرمضان» by one choice, and out of it again', function () use ($app) {
+    seedTopic($app->content);
+    signIn($app);
+    check(strpos(dash($app, 'GET', '/admin/posts/new')->body, 'الاستعداد لرمضان') !== false, 'the choice is on the form');
+    $r = dash($app, 'POST', '/admin/posts', ['section_choice' => 'ramadan', 'topic_id' => 'death_hereafter', 'title' => 'كيف تستعد', 'body' => 'نص', 'action' => 'publish']);
+    check((bool) preg_match('#/admin/posts/([0-9a-f-]{36})#', $r->headers['Location'], $m));
+    same('ramadan_prep', $app->content->postRow($m[1])['topic_id']);
+    $changes = $app->content->changesSince(0, 100)['changes'];
+    $topic = array_values(array_filter($changes, function ($c) { return $c['entityType'] === 'topic' && $c['entityId'] === 'ramadan_prep'; }));
+    same('الاستعداد لرمضان', $topic[0]['payload']['title'], 'the phones receive the section');
+    dash($app, 'POST', '/admin/posts/' . $m[1], ['section_choice' => 'posts', 'topic_id' => 'death_hereafter', 'title' => 'كيف تستعد', 'body' => 'نص', 'action' => 'publish']);
+    same('death_hereafter', $app->content->postRow($m[1])['topic_id']);
+    same(422, dash($app, 'POST', '/admin/posts', ['section_choice' => 'posts', 'topic_id' => '', 'title' => 'بلا موضوع', 'body' => 'نص', 'action' => 'draft'])->status);
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");

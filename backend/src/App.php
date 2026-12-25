@@ -26,6 +26,8 @@ final class App
     public $uploads;
     /** @var Editorial */
     public $editorial;
+    /** @var LineBook */
+    public $lines;
 
     public static function build(Env $env, ?PDO $pdo = null, ?MediaStorage $storage = null): self
     {
@@ -38,6 +40,7 @@ final class App
         $storage = $storage ?? new LocalMediaStorage($env->get('MEDIA_DIR'));
         $app->lifecycle = new ContentLifecycle($app->pdo, $app->content, $storage);
         $app->editorial = new Editorial($app->pdo, $app->content);
+        $app->lines = new LineBook($app->pdo, $app->editorial, $app->content);
         $app->media = new MediaService(
             $app->pdo,
             $storage,
@@ -66,11 +69,11 @@ final class App
 
     public function api(): Api
     {
-        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial);
+        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial, $this->lines);
     }
 
     public function dashboard(): Dashboard
     {
-        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial);
+        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial, $this->lines);
     }
 }

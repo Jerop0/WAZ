@@ -210,11 +210,15 @@ class HisnFullAssetTest {
     @Test
     fun newVirtuesHaveASecondSourceAndNoInventedReviewer() {
         val arr = JSONArray(file("benefits.json").readText())
+        val second = org.json.JSONObject(listOf("../content/second_sources.json", "content/second_sources.json").map(::File).first { it.isFile }.readText()).getJSONObject("adhkar_benefits")
         val rows = (0 until arr.length()).map { arr.getJSONObject(it) }
         assertEquals(22, rows.map { it.getString("adhkarId") }.toSet().size)
         rows.forEach { o ->
             val single = o.getString("adhkarId") in setOf("hisn-91", "hisn-100") // accepted before the rule; queued
-            assertEquals(o.getString("id"), single, o.isNull("secondSourceUrl"))
+            assertEquals(o.getString("id"), single, !o.getBoolean("secondSourceChecked"))
+            // The address itself is kept in the repository, not in the app.
+            assertFalse(o.getString("id"), o.has("secondSourceUrl"))
+            assertEquals(o.getString("id"), single, second.isNull(o.getString("id")))
             assertTrue(o.getString("id"), o.isNull("scholarReviewer"))
             assertEquals("${o.getString("hadithId")}", o.getString("hadithId").substringAfter(':'), o.getString("hadithNumber"))
         }

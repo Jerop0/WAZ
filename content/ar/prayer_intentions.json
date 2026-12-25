@@ -43,7 +43,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 304,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك امتثال أمر الله؛ فهو الذي أمرك بها وأنت تستجيب له."
+  }
  },
  {
   "id": "int_prayer_near",
@@ -54,7 +65,7 @@
   "notification_title": "نية صلاتك",
   "notification_short": "انوِ التقرب إلى الله؛ فأحب ما يتقرب به العبد إليه ما افترضه عليه.",
   "notification_expanded": "انوِ التقرب إلى الله؛ فأحب ما يتقرب به العبد إليه ما افترضه عليه.\nوصلاتك المفروضة في مقدمة ذلك.",
-  "full_post": "في الحديث القدسي:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «وَمَا تَقَرَّبَ إِلَىَّ عَبْدِي بِشَىْءٍ أَحَبَّ إِلَىَّ مِمَّا افْتَرَضْتُ عَلَيْهِ» [صحيح البخاري (6502)، صحيح]\n\nفالفريضة التي تصليها الآن من أحب ما تتقرب به إلى الله، فلا تؤدها أداء المستعجل.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "full_post": "في الحديث القدسي:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ فيما يرويه عن ربه عز وجل: «وَمَا تَقَرَّبَ إِلَىَّ عَبْدِي بِشَىْءٍ أَحَبَّ إِلَىَّ مِمَّا افْتَرَضْتُ عَلَيْهِ» [صحيح البخاري (6502)، صحيح]\n\nفالفريضة التي تصليها الآن من أحب ما تتقرب به إلى الله، فلا تؤدها أداء المستعجل.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
   "practical_action": "انوِ في هذه الصلاة أن تتقرب بها إلى الله، وأن تكون خطوة تقربك منه.",
   "related_intentions": [],
   "related_allah_names": [
@@ -103,7 +114,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 305,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ التقرب إلى الله؛ فأحب ما يتقرب به العبد إليه ما افترضه عليه."
+  }
  },
  {
   "id": "int_prayer_fard",
@@ -171,7 +193,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 306,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ المحافظة على الصلاة في وقتها؛ فهي من أحب الأعمال إلى الله."
+  }
  },
  {
   "id": "int_prayer_shukr",
@@ -182,7 +215,7 @@
   "notification_title": "نية صلاتك",
   "notification_short": "انوِ بصلاتك شكر الله على نعمه؛ فالصلاة من أعظم صور الشكر.",
   "notification_expanded": "انوِ بصلاتك شكر الله على نعمه؛ فالصلاة من أعظم صور الشكر.\nكان النبي ﷺ يطيل القيام ويقول: أفلا أكون عبدًا شكورًا.",
-  "full_post": "كان النبي ﷺ يقوم من الليل حتى تتفطر قدماه، فلما سُئل عن ذلك قال:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]\n\nفالعبادة شكر، والشكر عبادة.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "full_post": "كان النبي ﷺ يقوم من الليل حتى تتفطر قدماه، فلما سُئل عن ذلك قال:\n\nعن عائشة رضي الله عنها، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]\n\nفالعبادة شكر، والشكر عبادة.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
   "practical_action": "تذكر قبل صلاتك نعمة واحدة أنعم الله بها عليك اليوم، واجعل صلاتك شكرًا عليها.",
   "related_intentions": [],
   "related_allah_names": [
@@ -230,7 +263,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 307,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك شكر الله على نعمه؛ فالصلاة من أعظم صور الشكر."
+  }
  },
  {
   "id": "int_prayer_dhikr",
@@ -275,7 +319,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 308,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك ذكر الله؛ فقد شُرعت الصلاة لذكره."
+  }
  },
  {
   "id": "int_prayer_huda",
@@ -322,7 +377,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 309,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك طلب الهداية؛ فأنت تسألها الله في كل ركعة."
+  }
  },
  {
   "id": "int_prayer_sunnah",
@@ -380,7 +446,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 310,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تصلي كما صلى النبي ﷺ؛ فاتباعه في صفة الصلاة عبادة."
+  }
  },
  {
   "id": "int_prayer_jamaah",
@@ -391,7 +468,7 @@
   "notification_title": "نية صلاتك",
   "notification_short": "إن تيسّر لك، فانوِ أداء الصلاة في جماعة؛ ففضلها عظيم.",
   "notification_expanded": "إن تيسّر لك، فانوِ أداء الصلاة في جماعة؛ ففضلها عظيم.\nصلاة الجماعة تفضل صلاة الفذ بسبع وعشرين درجة.",
-  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً» [صحيح البخاري (645)، صحيح]\n\nوهذا لمن تُشرع له الجماعة ويقدر عليها، ومن حبسه عذر فليصلِّ في وقتها وله أجر نيته.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنهما، قال رسول الله ﷺ: «صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً» [صحيح البخاري (645)، صحيح]\n\nوهذا لمن تُشرع له الجماعة ويقدر عليها، ومن حبسه عذر فليصلِّ في وقتها وله أجر نيته.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
   "practical_action": "إن استطعت، فاخرج إلى المسجد قبل الإقامة بوقت كافٍ.",
   "related_intentions": [],
   "related_allah_names": [
@@ -433,7 +510,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 311,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "إن تيسّر لك، فانوِ أداء الصلاة في جماعة؛ ففضلها عظيم."
+  }
  },
  {
   "id": "int_prayer_mujahada",
@@ -479,7 +567,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 312,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "إن ثقلت عليك الصلاة اليوم، فانوِ مجاهدة نفسك عليها؛ والله يهدي من جاهد فيه."
+  }
  },
  {
   "id": "int_prayer_heart",
@@ -539,7 +638,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 313,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك إصلاح قلبك؛ فإن الله ينظر إلى القلوب والأعمال."
+  }
  },
  {
   "id": "int_prayer_kaffara",
@@ -599,7 +709,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 314,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تكون صلاتك هذه سببًا لمغفرة ما مضى من تقصيرك منذ الصلاة السابقة."
+  }
  },
  {
   "id": "int_prayer_dua",
@@ -645,7 +766,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 315,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك دعاء الله؛ فالصلاة مملوءة بالدعاء من أولها إلى آخرها."
+  }
  },
  {
   "id": "int_prayer_ihsan",
@@ -654,8 +786,8 @@
   "content_type": "suggested_intention",
   "title": "الإحسان في الصلاة",
   "notification_title": "نية صلاتك",
-  "notification_short": "انوِ أن تعبد الله كأنك تراه؛ فإن لم تكن تراه فإنه يراك.",
-  "notification_expanded": "انوِ أن تعبد الله كأنك تراه؛ فإن لم تكن تراه فإنه يراك.\nهذا أعلى مراتب الدين.",
+  "notification_short": "انوِ أن تصلي صلاة من يعلم أن الله يراه.",
+  "notification_expanded": "انوِ أن تصلي صلاة من يعلم أن الله يراه.",
   "full_post": "فسّر النبي ﷺ الإحسان فقال:\n\nعن أبي هريرة رضي الله عنه، قال رسول الله ﷺ: «أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ، فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ» [صحيح البخاري (50)، صحيح]\n\nوالصلاة أولى ما يُستحضر فيه هذا المعنى.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
   "practical_action": "استحضر في صلاتك القادمة أن الله يراك في كل حركة.",
   "related_intentions": [],
@@ -698,7 +830,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 316,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تصلي صلاة من يعلم أن الله يراه."
+  }
  },
  {
   "id": "int_prayer_fajr",
@@ -755,7 +898,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 317,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "text": "انوِ أن تبدأ يومك بطاعة الله؛ فمن صلى الصبح فهو في ذمة الله."
+  }
  },
  {
   "id": "int_prayer_asr",
@@ -821,7 +977,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 318,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "asr"
+   ],
+   "text": "انوِ المحافظة على العصر؛ فهي الصلاة الوسطى التي أمر الله بالمحافظة عليها."
+  }
  },
  {
   "id": "int_prayer_isha_fajr",
@@ -881,7 +1050,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 319,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "isha"
+   ],
+   "text": "إن تيسر لك، فانوِ صلاة العشاء في جماعة؛ كأنما قمت نصف الليل."
+  }
  },
  {
   "id": "int_prayer_family",
@@ -927,7 +1109,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 320,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ أن تكون قدوة لأهلك في الصلاة، وأن تعينهم عليها برفق."
+  }
  },
  {
   "id": "int_prayer_tawbah",
@@ -973,7 +1166,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 321,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "انوِ بصلاتك الرجوع إلى الله؛ فالحسنات يذهبن السيئات."
+  }
  },
  {
   "id": "int_night_near",
@@ -1028,7 +1232,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 322,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "text": "انوِ بقيامك القرب من الله في وقت يخلو فيه الناس؛ فأفضل الصلاة بعد الفريضة صلاة الليل."
+  }
  },
  {
   "id": "int_duha_shukr",
@@ -1076,7 +1290,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 323,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "morning"
+   ],
+   "prayers": [],
+   "text": "انوِ بركعتي الضحى شكر الله على نعمة الصحة وسلامة جسدك."
+  }
  },
  {
   "id": "int_witr_sunnah",
@@ -1087,7 +1311,7 @@
   "notification_title": "نية صلاتك",
   "notification_short": "انوِ بوترك اتباع وصية النبي ﷺ وختم ليلتك بطاعة؛ فإن الله وتر يحب الوتر.",
   "notification_expanded": "انوِ بوترك اتباع وصية النبي ﷺ وختم ليلتك بطاعة؛ فإن الله وتر يحب الوتر.\nولو ركعة واحدة.",
-  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا» [صحيح البخاري (998)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "full_post": "عن عبد الله بن عمر رضي الله عنهما، قال رسول الله ﷺ: «اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا» [صحيح البخاري (998)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
   "practical_action": "لا تنم الليلة قبل أن توتر إن خشيت ألا تستيقظ.",
   "related_intentions": [],
   "related_allah_names": [
@@ -1131,7 +1355,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 324,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "text": "انوِ بوترك اتباع وصية النبي ﷺ وختم ليلتك بطاعة؛ فإن الله وتر يحب الوتر."
+  }
  },
  {
   "id": "int_rawatib_near",
@@ -1142,7 +1376,7 @@
   "notification_title": "نية صلاتك",
   "notification_short": "انوِ بالسنن الرواتب التقرب إلى الله بالنوافل بعد الفرائض.",
   "notification_expanded": "انوِ بالسنن الرواتب التقرب إلى الله بالنوافل بعد الفرائض.\nمن صلى ثنتي عشرة ركعة في يوم وليلة بُني له بيت في الجنة.",
-  "full_post": "عن أم حبيبة رضي الله عنه، قال رسول الله ﷺ: «مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ» [صحيح مسلم (728)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+  "full_post": "عن أم حبيبة رضي الله عنها، قال رسول الله ﷺ: «مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ» [صحيح مسلم (728)، صحيح]\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
   "practical_action": "حافظ اليوم على راتبة واحدة كنت تتركها.",
   "related_intentions": [],
   "related_allah_names": [
@@ -1180,6 +1414,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 325,
+   "type": "niyyah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr",
+    "dhuhr"
+   ],
+   "text": "انوِ بالسنن الرواتب التقرب إلى الله بالنوافل بعد الفرائض."
+  }
  }
 ]

@@ -394,6 +394,21 @@ final class ContentService
      * @param array<string,mixed>|null $existing current row (pending draft already merged)
      * @return array<string,mixed> full input for createPost()/saveDraft()
      */
+    /** The app reads the posts of this topic in «الاستعداد لرمضان» and nowhere else. */
+    public const RAMADAN_TOPIC = 'ramadan_prep';
+
+    /** Its id, creating and publishing the topic the first time a post is put there. */
+    public function ramadanTopic(?int $editorId): string
+    {
+        if ($this->topicRow(self::RAMADAN_TOPIC) === null) {
+            $this->saveTopic(['topic_id' => self::RAMADAN_TOPIC, 'title' => 'الاستعداد لرمضان', 'section' => 'POSTS', 'sort_order' => 90], $editorId, true);
+        }
+        if ($this->topicRow(self::RAMADAN_TOPIC)['status'] !== 'PUBLISHED') {
+            $this->publishTopic(self::RAMADAN_TOPIC, null, $editorId);
+        }
+        return self::RAMADAN_TOPIC;
+    }
+
     public function simplePostInput(string $topicId, array $form, ?array $existing, ?string $newVideoId, bool $removeVideo): array
     {
         $topic = $this->topicRow($existing !== null ? (string) $existing['topic_id'] : $topicId);

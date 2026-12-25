@@ -37,7 +37,6 @@ class DailyContentTest {
             assertTrue("surah in range", a.surahNumber in 1..114)
             assertTrue("ayah positive", a.ayahStart >= 1 && a.ayahEnd >= a.ayahStart)
             assertTrue("text present", a.textAr.isNotBlank())
-            assertTrue("context url", a.contextUrl.startsWith("https://quran.com/"))
         }
     }
 

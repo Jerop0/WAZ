@@ -15,8 +15,8 @@ android {
         targetSdk = 36
         // Single source of truth. Bump versionCode monotonically (never reset); use a
         // semantic versionName. See downloads/versions/README.md for the release procedure.
-        versionCode = 4
-        versionName = "1.0.1"
+        versionCode = 5
+        versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }

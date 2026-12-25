@@ -68,7 +68,7 @@ data class ContentItemEntity(
     val gradeAr: String? = null,      // hadith grade — ONLY if owner supplies it
     val videoAssetPath: String? = null,       // bundled offline asset (ExoPlayer)
     val videoThumbAssetPath: String? = null,
-    val videoUrl: String? = null,             // external video reference (e.g. YouTube) — NEVER claimed as bundled/offline
+    val videoUrl: String? = null,             // kept for the sync contract; a post with nothing else is never shown
     val publishedAtMs: Long = 0,
     val sortOrder: Int = 0,
     /** Per-item opt-in: may this item be chosen for a general content notification? Independent of
@@ -92,6 +92,10 @@ data class ContentItemEntity(
     /** Identity used by notification history; stable across edits and archiving. */
     val stablePostId: String
         get() = if (remoteId == null || id in LEGACY_SEED_IDS) "local-$id" else remoteId
+
+    /** A post that is only a link to an outside site. It has nothing to show in the app, so it is never listed. */
+    val onlyOutsideLink: Boolean
+        get() = videoAssetPath.isNullOrBlank() && !videoUrl.isNullOrBlank() && bodyAr.isNullOrBlank()
 
     companion object {
         /** Ids of the rows the app has always shipped. They keep their notification-history identity
@@ -379,13 +383,13 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
     fun topicsIn(sections: List<ContentSection>): Flow<List<ContentTopicEntity>> =
         dao.observeTopicsIn(sections.map { it.name }).map { UnifiedFeed.orderTopics(it, sections) }
     fun itemsIn(sections: List<ContentSection>): Flow<List<ContentItemEntity>> =
-        dao.observeItemsIn(sections.map { it.name }).map { UnifiedFeed.orderItems(it, sections) }
+        dao.observeItemsIn(sections.map { it.name }).map { rows -> UnifiedFeed.orderItems(rows.filterNot { it.onlyOutsideLink }, sections) }
     fun itemsByTopicIn(sections: List<ContentSection>, topicId: String): Flow<List<ContentItemEntity>> =
-        dao.observeItemsByTopicIn(sections.map { it.name }, topicId)
+        dao.observeItemsByTopicIn(sections.map { it.name }, topicId).map { rows -> rows.filterNot { it.onlyOutsideLink } }
     fun item(id: Long): Flow<ContentItemEntity?> = dao.observeItem(id)
     suspend fun getItem(id: Long): ContentItemEntity? = dao.getItem(id)
     suspend fun itemsOf(section: ContentSection): List<ContentItemEntity> = dao.itemsOf(section.name)
-    suspend fun notifyEligibleItems(): List<ContentItemEntity> = dao.notifyEligibleItems()
+    suspend fun notifyEligibleItems(): List<ContentItemEntity> = dao.notifyEligibleItems().filterNot { it.onlyOutsideLink }
 
     /** Posts (POSTS/INTENTION/CHARACTER articles and videos) the user can toggle for notifications. */
     fun notifiableItems(): Flow<List<ContentItemEntity>> = dao.observeNotifiableItems(
@@ -424,7 +428,7 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
         }
 
     fun related(item: ContentItemEntity, limit: Int = 5): Flow<List<ContentItemEntity>> =
-        item.topicId?.let { dao.observeRelated(it, item.id, limit) } ?: kotlinx.coroutines.flow.flowOf(emptyList())
+        item.topicId?.let { topic -> dao.observeRelated(topic, item.id, limit).map { rows -> rows.filterNot { it.onlyOutsideLink } } } ?: kotlinx.coroutines.flow.flowOf(emptyList())
 
     /** Rewrites stored items whose text still carries markup. Wording is unchanged. Returns rows changed. */
     suspend fun normalizeStoredText(): Int {
@@ -460,6 +464,11 @@ class ContentLibraryRepository(private val dao: ContentLibraryDao) {
  * the merged feed is deterministic: sections in the given order, then each section's own sort order.
  */
 object UnifiedFeed {
+    /** The dashboard's section «الاستعداد لرمضان»: its posts are read there and are not scattered among the others. */
+    const val RAMADAN_TOPIC = "ramadan_prep"
+
+    fun withoutRamadan(items: List<ContentItemEntity>): List<ContentItemEntity> = items.filter { it.topicId != RAMADAN_TOPIC }
+
     /** The sections the unified المنشورات feed shows. */
     val POSTS_FEED: List<ContentSection> = listOf(ContentSection.POSTS, ContentSection.CHARACTER, ContentSection.INTENTION)
 

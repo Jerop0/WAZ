@@ -47,6 +47,8 @@ The dashboard refuses plain HTTP unless `APP_ENV=local`.
 WADHAKKIR_TEST_ENV=/srv/wadhakkir/.env.test php backend/tests/run.php
 ```
 
+`WADHAKKIR_TEST_SHARD=2/4` runs one part of four, so the parts can run side by side on separate `*_test` databases.
+
 The runner refuses to start unless `DB_NAME` ends in `_test` (it truncates every table).
 Covers: migrations, versioning (v1.0 -> v1.1 -> v2.0), stable ids, ordering and paging of the change
 log, ETags, atomic publication and rollback, tombstones, reposts vs plain edits, drafts, scheduling,
@@ -81,6 +83,11 @@ Written for an owner who is not a programmer: no JSON, codes, UTC times or revis
 every page). `src/EditorialForms.php` turns the JSON fields and `{placeholders}` into labelled inputs and back; a field
 the editor did not change is stored byte for byte as it was. `src/CairoTime.php` shows and reads Cairo time. The API is
 unchanged and stays in UTC.
+
+Notification lines (`src/LineBook.php`, `src/LineDashboard.php`, migration `008_notification_lines.sql`): every text of a
+notification with its fixed number, type, times, source and history. `data/lines_bundled.json` is the app's own library, written
+by `tools/content/build_review_files.py`; `GET /api/v1/lines` returns only what differs from it. `bin/adopt-old-pages.php` brings
+the texts of the two old pages (names, intentions) into the lines once.
 
 Scheduled posts: the first `/api/v1/manifest` request after the chosen time publishes them. The cron entry in
 `deploy/cron.example` is optional.

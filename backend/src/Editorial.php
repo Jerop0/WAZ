@@ -403,20 +403,54 @@ final class Editorial
             if ($missing) {
                 throw new ValidationError('لا يمكن النشر قبل إصلاح الروابط: ' . implode(' ', $missing));
             }
-            if ($r['kind'] === 'worship' && (($r['data']['review_state'] ?? '') !== 'scholar_reviewed'
-                    || trim((string) ($r['data']['reviewer'] ?? '')) === '' || ($r['data']['reviewed_at'] ?? '') === '')) {
+            if ($r['kind'] === 'worship' && !self::isReviewed($r['data']) && !LineBook::isPlain(LineBook::publicItem($id, $r['data']))) {
                 throw new ValidationError('لا يُنشر محتوى العبادة قبل مراجعة شرعية: اختر «راجعه مراجع شرعي مسمّى» واكتب اسم المراجع وتاريخ المراجعة.');
             }
-            if ($r['status'] === 'PUBLISHED' && !$r['pending']) {
-                return $this->catalogRevision();
-            }
-            $this->pdo->prepare(
-                "UPDATE editorial_items SET status = 'PUBLISHED', published_data = data, published_version = version, published_by = ?, published_at = ?, updated_at = ? WHERE item_id = ?"
-            )->execute([$uid, $this->now(), $this->now(), $id]);
-            $this->version($id, (int) $r['version'], 'publish', 'PUBLISHED', $r['data'], $uid, null);
-            $this->content->audit($uid, 'editorial.publish', $r['kind'], $id, 'v' . $r['version']);
-            return $this->bumpCatalog();
+            return $this->publishRow($r, $uid);
         });
+    }
+
+    /** A named scholar's review, with its date. */
+    public static function isReviewed(array $data): bool
+    {
+        return ($data['review_state'] ?? '') === 'scholar_reviewed' && trim((string) ($data['reviewer'] ?? '')) !== '' && ($data['reviewed_at'] ?? '') !== '';
+    }
+
+    /** Publishes a notification line. LineBook::publish has checked what may go out and calls nothing else. */
+    public function publishLine(string $id, ?int $uid): int
+    {
+        return $this->content->transaction(function () use ($id, $uid): int {
+            return $this->publishRow($this->lockedRow($id), $uid);
+        });
+    }
+
+    /** Writes a line in the history of an item without changing its text (a line switched on or off). */
+    public function note(string $id, string $action, ?int $uid): void
+    {
+        $r = $this->row($id);
+        if ($r !== null) {
+            $this->version($id, (int) $r['version'], $action, $r['status'], $r['data'], $uid, null);
+        }
+    }
+
+    /** Something the phones read changed without a new text: the order of the sections, a line switched off. */
+    public function catalogChanged(): int
+    {
+        return $this->bumpCatalog();
+    }
+
+    private function publishRow(array $r, ?int $uid): int
+    {
+        $id = (string) $r['item_id'];
+        if ($r['status'] === 'PUBLISHED' && !$r['pending']) {
+            return $this->catalogRevision();
+        }
+        $this->pdo->prepare(
+            "UPDATE editorial_items SET status = 'PUBLISHED', published_data = data, published_version = version, published_by = ?, published_at = ?, updated_at = ? WHERE item_id = ?"
+        )->execute([$uid, $this->now(), $this->now(), $id]);
+        $this->version($id, (int) $r['version'], 'publish', 'PUBLISHED', $r['data'], $uid, null);
+        $this->content->audit($uid, 'editorial.publish', $r['kind'], $id, 'v' . $r['version']);
+        return $this->bumpCatalog();
     }
 
     /** Back to draft: removed from the public catalog, working copy kept. */
@@ -692,7 +726,11 @@ final class Editorial
                 $o[self::camel($key)] = $d[$key] ?? ($f['type'] === 'multi' || $f['type'] === 'items' || $f['type'] === 'json' ? [] : '');
             }
             if ($r['kind'] === 'worship') {
-                $items[$r['item_id']] = $o;
+                // A line whose times alone were changed is published for the newer apps (/api/v1/lines) with the text
+                // they already have; here only what a scholar reviewed, and plain intentions and advice.
+                if (self::isReviewed($d) || LineBook::isPlain(LineBook::publicItem((string) $r['item_id'], $d))) {
+                    $items[$r['item_id']] = $o;
+                }
             } elseif ($r['kind'] === 'pool') {
                 $pools[$r['item_id']] = $o;
             } else {
@@ -727,7 +765,7 @@ final class Editorial
      * so its published copy and its history are kept. With [dryRun] nothing is written.
      *
      * @param array<string,mixed> $package
-     * @return array{create:array<int,string>,update:array<int,string>,unchanged:array<int,string>,errors:array<int,string>}
+     * @return array{create:array<int,string>,update:array<int,string>,unchanged:array<int,string>,kept:array<int,string>,errors:array<int,string>}
      */
     public function importWorship(array $package, bool $dryRun, ?int $uid): array
     {
@@ -747,7 +785,9 @@ final class Editorial
                 'mode' => ($t['kind'] ?? '') === 'editorial' ? 'editorial' : 'rotating', 'title' => $t['title'] ?? '', 'body' => $t['body'] ?? '',
                 'expanded' => $t['expanded'] ?? '', 'slots' => self::comboSlots((array) ($t['slots'] ?? [])), 'weight' => $t['weight'] ?? 1, 'notes' => $t['note'] ?? '']];
         }
-        $res = ['create' => [], 'update' => [], 'unchanged' => [], 'errors' => []];
+        $res = ['create' => [], 'update' => [], 'unchanged' => [], 'kept' => [], 'errors' => []];
+        // A line that a person changed in the line editor belongs to that person now.
+        $edited = array_flip($this->pdo->query('SELECT item_id FROM line_state WHERE edited = 1')->fetchAll(PDO::FETCH_COLUMN));
         foreach ($todo as [$kind, $id, $in]) {
             try {
                 $data = EditorialSchema::validate($kind, $in);
@@ -762,6 +802,8 @@ final class Editorial
                     }
                 } elseif (self::json($existing['data']) === self::json($data)) {
                     $res['unchanged'][] = $id;
+                } elseif (isset($edited[$id])) {
+                    $res['kept'][] = $id;
                 } else {
                     $res['update'][] = $id;
                     if (!$dryRun) {
@@ -924,9 +966,13 @@ final class Editorial
     private function reindexLinks(string $id, string $kind, array $data): void
     {
         $this->pdo->prepare('DELETE FROM editorial_links WHERE item_id = ?')->execute([$id]);
-        $ins = $this->pdo->prepare('INSERT IGNORE INTO editorial_links (item_id, role, target_type, target_id, sort_order) VALUES (?, ?, ?, ?, ?)');
-        foreach (EditorialSchema::links($kind, $data) as $i => $l) {
-            $ins->execute([$id, $l['role'], $l['type'], $l['id'], $i]);
+        // One statement for all the links of the item: an import writes hundreds of items.
+        foreach (array_chunk(EditorialSchema::links($kind, $data), 200, true) as $links) {
+            $values = [];
+            foreach ($links as $i => $l) {
+                array_push($values, $id, $l['role'], $l['type'], $l['id'], $i);
+            }
+            $this->pdo->prepare('INSERT IGNORE INTO editorial_links (item_id, role, target_type, target_id, sort_order) VALUES ' . implode(', ', array_fill(0, count($links), '(?, ?, ?, ?, ?)')))->execute($values);
         }
     }
 

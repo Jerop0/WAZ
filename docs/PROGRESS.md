@@ -416,3 +416,8 @@ On Android 13 and older the app crashed on every start after the setup (`LocalDa
 Owner request `CLAUDE_VPS_DASHBOARD_PROMPT.md`. Full record: `progress/TASK-dashboard-simple.md`.
 - Five menu entries, a home page, morning and evening cards, no JSON, codes or UTC times, and a schedule field in Cairo time.
 - Scheduled posts now go out: before this, nothing on the server ever published them.
+
+### Notification lines, 1.0.2 (2026-12-25)
+Full record: `progress/TASK-notification-lines.md`. Notifications are built from single numbered lines in 3 to 5 sections, with
+«عرض المنشور» over the current screen; the dashboard has a line editor and one page each for the names and the intentions.
+- Backend tests pass locally. The app was never compiled on the VPS: see the task record for the CI result.

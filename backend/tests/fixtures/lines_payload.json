@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 1,
+    "checksum": "bf84b271847505f07878a73f8ecd332c5dab0d9f497a18122d72ed3fc54440db",
+    "items": [
+        {
+            "id": "int_prayer_shukr",
+            "category": "prayer_intentions",
+            "contentType": "suggested_intention",
+            "title": "شكر الله على نعمه",
+            "notificationShort": "انوِ بصلاتك شكر الله على نعمة واحدة تذكرها الآن.",
+            "fullPost": "كان النبي ﷺ يقوم من الليل حتى تتفطر قدماه، فلما سُئل عن ذلك قال:\n\nعن عائشة رضي الله عنها، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]\n\nفالعبادة شكر، والشكر عبادة.\n\nوالنية محلها القلب؛ يكفي أن تستحضر هذا المعنى دون أن تتلفظ به.",
+            "practicalAction": "تذكر قبل صلاتك نعمة واحدة أنعم الله بها عليك اليوم، واجعل صلاتك شكرًا عليها.",
+            "arabicText": "",
+            "count": 0,
+            "countNote": "",
+            "relatedItems": [
+                "name_shakur",
+                "name_wahhab"
+            ],
+            "sources": [
+                {
+                    "citation": "صحيح البخاري (4837)",
+                    "grade": "صحيح"
+                }
+            ],
+            "extra": {
+                "line": {
+                    "no": 307,
+                    "type": "niyyah",
+                    "on": true,
+                    "moments": [
+                        "before",
+                        "at"
+                    ],
+                    "prayers": [],
+                    "text": "انوِ بصلاتك شكر الله على نعمة واحدة تذكرها الآن."
+                }
+            }
+        }
+    ],
+    "off": [
+        "pb_001_river"
+    ],
+    "on": [],
+    "layout": {
+        "after:isha": [
+            "name",
+            "niyyah",
+            "faidah",
+            "moment"
+        ]
+    }
+}

@@ -12,9 +12,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.wadhakkir.feature.hijri.data.DaySettings
 import com.wadhakkir.feature.prayer.data.City
 import com.wadhakkir.feature.setup.SetupStep
-import com.wadhakkir.feature.worship.domain.WorshipReminderSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertNotNull
@@ -53,8 +54,7 @@ class ReopenAfterSetupTest {
         container.appPrefs.setNotificationWelcomeSeen(false)
         container.prayerLocationPrefs.clear()
         container.adhanPrefs.setEnabled(false)
-        container.adhkarReminderPrefs.setAll(false)
-        container.worshipReminderPrefs.update { WorshipReminderSettings() }
+        container.dayDisplay.update(DaySettings())
         container.reminderRepository.updateSettings { it.copy(enabled = false) }
     }
 
@@ -66,7 +66,7 @@ class ReopenAfterSetupTest {
             SetupStep.entries.forEach { step ->
                 waitForText(step.titleAr)
                 // The alerts page switches the usual alerts on by itself once a city is known.
-                if (step == SetupStep.PRAYERS) rule.waitUntil(10_000) { container.worshipReminderPrefs.current().sunrise }
+                if (step == SetupStep.PRAYERS) rule.waitUntil(10_000) { runBlocking { container.prayerLocationPrefs.location.first().remindersEnabled } }
                 rule.onNodeWithTag("setup_next").performClick()
             }
             waitForText("المواقيت والتنبيهات") // Today, with this city's prayer times
@@ -80,10 +80,12 @@ class ReopenAfterSetupTest {
     }
 
     @Test
-    fun sunriseAndNightAlertsAreArmedOnThisAndroidVersion(): Unit = runBlocking {
-        container.worshipReminderPrefs.update { it.copy(sunrise = true, night = true, lastThird = true, duha = true, witr = true, work = true) }
-        assertNotNull(container.worshipReminderScheduler.nextDue(System.currentTimeMillis()))
-        container.worshipReminderScheduler.scheduleNext()
+    fun everyAlarmIsArmedOnThisAndroidVersion(): Unit = runBlocking {
+        container.prayerLocationPrefs.setRemindersEnabled(true)
+        container.adhanPrefs.setEnabled(true)
+        container.dayDisplay.update(DaySettings(lockScreen = true))
+        assertNotNull(container.prayerReminderScheduler.nextReminderMs(System.currentTimeMillis()))
+        assertNotNull(container.adhanScheduler.nextDue(System.currentTimeMillis()))
         container.notificationCoordinator.reconcile()
     }
 }

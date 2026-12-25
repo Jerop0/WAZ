@@ -101,7 +101,9 @@ class ContentSectionViewModel(
 
     private val filters = MutableStateFlow(Filters(null, false, ""))
 
-    private val library = combine(repo.topicsIn(sections), repo.itemsIn(sections), repo.favoriteKeys()) { t, i, f -> Triple(t, i, f) }
+    private val library = combine(repo.topicsIn(sections), repo.itemsIn(sections), repo.favoriteKeys()) { t, i, f ->
+        Triple(t, com.wadhakkir.feature.content.data.UnifiedFeed.withoutRamadan(i), f)
+    }
     private val mediaInfo = combine(repo.observeAttachments(), repo.observeMedia()) { a, m -> a to m }
 
     val state: StateFlow<ContentSectionState> = combine(library, mediaInfo, filters) { (topics, items, favs), (atts, media), f ->
@@ -346,13 +348,6 @@ fun ContentItemCard(
                 Spacer(Modifier.height(WaTheme.spacing.sm))
                 Text(it.label + " · " + it.detail, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
             }
-            Spacer(Modifier.height(WaTheme.spacing.sm))
-            Text(
-                com.wadhakkir.core.notifications.DivineNames.line(
-                    item.titleAr + " " + item.bodyAr.orEmpty(), item.id, item.remoteId,
-                ),
-                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.accent,
-            )
         }
     }
 }

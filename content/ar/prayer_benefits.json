@@ -56,7 +56,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 291,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "الصلوات الخمس كنهر على بابك تغتسل منه خمس مرات؛ يمحو الله بها الخطايا."
+  }
  },
  {
   "id": "pb_002_kaffara",
@@ -115,7 +126,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 292,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "الصلوات الخمس كفارة لما بينهن إذا اجتُنبت الكبائر."
+  }
  },
  {
   "id": "pb_003_best_deed",
@@ -126,7 +148,7 @@
   "notification_title": "من فضل الصلاة",
   "notification_short": "أحب الأعمال إلى الله: الصلاة على وقتها.",
   "notification_expanded": "أحب الأعمال إلى الله: الصلاة على وقتها.\nقدّمها على ما يمكن تأجيله.",
-  "full_post": "عن عبد الله بن مسعود رضي الله عنه، قال رسول الله ﷺ: «أَىُّ الْعَمَلِ أَحَبُّ إِلَى اللَّهِ قَالَ  الصَّلاَةُ عَلَى وَقْتِهَا» [صحيح البخاري (527)، صحيح]",
+  "full_post": "في حديث عبد الله بن مسعود رضي الله عنه: «أَىُّ الْعَمَلِ أَحَبُّ إِلَى اللَّهِ قَالَ  الصَّلاَةُ عَلَى وَقْتِهَا» [صحيح البخاري (527)، صحيح]",
   "practical_action": "صلِّ هذه الصلاة في أول وقتها.",
   "related_intentions": [
    "int_prayer_fard"
@@ -173,7 +195,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 293,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "أحب الأعمال إلى الله: الصلاة على وقتها."
+  }
  },
  {
   "id": "pb_005_bardayn",
@@ -231,7 +264,21 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 294,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr",
+    "asr"
+   ],
+   "text": "من صلى البردين — الفجر والعصر — دخل الجنة؛ فحافظ عليهما."
+  }
  },
  {
   "id": "pb_006_angels",
@@ -291,7 +338,21 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 295,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr",
+    "asr"
+   ],
+   "text": "في الفجر والعصر تجتمع ملائكة الليل والنهار، ويُسألون: كيف تركتم عبادي؟"
+  }
  },
  {
   "id": "pb_007_no_fire",
@@ -349,7 +410,21 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 296,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr",
+    "asr"
+   ],
+   "text": "لن يلج النار أحدٌ صلى قبل طلوع الشمس وقبل غروبها: الفجر والعصر."
+  }
  },
  {
   "id": "pb_008_fajr_dhimma",
@@ -404,7 +479,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 297,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "text": "من صلى الصبح فهو في ذمة الله؛ فابدأ يومك في حفظه وعهده."
+  }
  },
  {
   "id": "pb_009_asr_warning",
@@ -415,7 +503,7 @@
   "notification_title": "من فضل الصلاة",
   "notification_short": "الذي تفوته صلاة العصر كأنما فقد أهله وماله؛ فلا يشغلك عنها العمل.",
   "notification_expanded": "الذي تفوته صلاة العصر كأنما فقد أهله وماله؛ فلا يشغلك عنها العمل.\nقدّمها على ما بين يديك.",
-  "full_post": "عن عبد الله بن عمر رضي الله عنه، قال رسول الله ﷺ: «الَّذِي تَفُوتُهُ صَلاَةُ الْعَصْرِ كَأَنَّمَا وُتِرَ أَهْلَهُ وَمَالَهُ» [صحيح البخاري (552)، صحيح]",
+  "full_post": "عن عبد الله بن عمر رضي الله عنهما، قال رسول الله ﷺ: «الَّذِي تَفُوتُهُ صَلاَةُ الْعَصْرِ كَأَنَّمَا وُتِرَ أَهْلَهُ وَمَالَهُ» [صحيح البخاري (552)، صحيح]",
   "practical_action": "إن كان العصر في وقت عملك، فخصص له دقائق ثابتة في جدولك.",
   "related_intentions": [
    "int_prayer_asr"
@@ -461,7 +549,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 298,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "asr"
+   ],
+   "text": "الذي تفوته صلاة العصر كأنما فقد أهله وماله؛ فلا يشغلك عنها العمل."
+  }
  },
  {
   "id": "pb_010_isha_fajr_jamaah",
@@ -520,7 +621,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 299,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "isha"
+   ],
+   "text": "من صلى العشاء في جماعة فكأنما قام نصف الليل."
+  }
  },
  {
   "id": "pb_011_times",
@@ -576,7 +690,20 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 300,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "text": "أقم الصلاة من زوال الشمس إلى ظلمة الليل، وقرآن الفجر مشهود."
+  }
  },
  {
   "id": "pb_012_sujud",
@@ -635,7 +762,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 301,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "ما من سجدة تسجدها لله إلا رفعك الله بها درجة وحطّ عنك بها خطيئة."
+  }
  },
  {
   "id": "pb_013_companion",
@@ -646,7 +784,7 @@
   "notification_title": "من فضل الصلاة",
   "notification_short": "طلب صحابي مرافقة النبي ﷺ في الجنة، فقال له: أعنّي على نفسك بكثرة السجود.",
   "notification_expanded": "طلب صحابي مرافقة النبي ﷺ في الجنة، فقال له: أعنّي على نفسك بكثرة السجود.\nكثرة الصلاة طريق إلى أعلى المنازل.",
-  "full_post": "عن ربيعة بن كعب الأسلمي رضي الله عنه، قال رسول الله ﷺ: «سَلَمَةَ، حَدَّثَنِي رَبِيعَةُ بْنُ كَعْبٍ الأَسْلَمِيُّ، قَالَ كُنْتُ أَبِيتُ مَعَ رَسُولِ اللَّهِ صلى الله عليه وسلم فَأَتَيْتُهُ بِوَضُوئِهِ وَحَاجَتِهِ فَقَالَ لِي  سَلْ  . فَقُلْتُ أَسْأَلُكَ مُرَافَقَتَكَ فِي الْجَنَّةِ . قَالَ  أَوَغَيْرَ ذَلِكَ  . قُلْتُ هُوَ ذَاكَ . قَالَ  فَأَعِنِّي عَلَى نَفْسِكَ بِكَثْرَةِ السُّجُودِ» [صحيح مسلم (489)، صحيح]",
+  "full_post": "في حديث ربيعة بن كعب الأسلمي رضي الله عنه: «سَلَمَةَ، حَدَّثَنِي رَبِيعَةُ بْنُ كَعْبٍ الأَسْلَمِيُّ، قَالَ كُنْتُ أَبِيتُ مَعَ رَسُولِ اللَّهِ صلى الله عليه وسلم فَأَتَيْتُهُ بِوَضُوئِهِ وَحَاجَتِهِ فَقَالَ لِي  سَلْ  . فَقُلْتُ أَسْأَلُكَ مُرَافَقَتَكَ فِي الْجَنَّةِ . قَالَ  أَوَغَيْرَ ذَلِكَ  . قُلْتُ هُوَ ذَاكَ . قَالَ  فَأَعِنِّي عَلَى نَفْسِكَ بِكَثْرَةِ السُّجُودِ» [صحيح مسلم (489)، صحيح]",
   "practical_action": "اجعل لنفسك وردًا ثابتًا من النوافل ولو قليلًا.",
   "related_intentions": [
    "int_prayer_near",
@@ -687,7 +825,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 302,
+   "type": "faidah",
+   "on": false,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "why": "نص الحديث في منشوره يبدأ بجزء من السند. يحتاج نقله من جديد من صحيح مسلم.",
+   "text": "طلب صحابي مرافقة النبي ﷺ في الجنة، فقال له: أعنّي على نفسك بكثرة السجود."
+  }
  },
  {
   "id": "pb_014_angels_pray",
@@ -735,6 +885,16 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 303,
+   "type": "dhikr",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "بعد الصلاة، ابقَ قليلًا في مصلاك؛ فالملائكة تدعو لك ما دمت فيه."
+  }
  }
 ]

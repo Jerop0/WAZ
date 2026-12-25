@@ -2,20 +2,18 @@ package com.wadhakkir.feature.prayer.data
 
 import android.app.AlarmManager
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.wadhakkir.MainActivity
-import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -24,11 +22,14 @@ import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.notifications.ReminderDeliveryLog
 import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.notice.data.NoticeMessage
+import com.wadhakkir.feature.notice.data.Notices
 import com.wadhakkir.feature.prayer.domain.AdhanDue
 import com.wadhakkir.feature.prayer.domain.AdhanPolicy
 import com.wadhakkir.feature.prayer.domain.AdhanSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
+import com.wadhakkir.feature.worship.domain.Moment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,27 +41,12 @@ import java.time.ZoneId
 
 /** Notifications of the prayer time itself, in their own channels. */
 object AdhanNotifier {
-    const val CHANNEL_TONE = "adhan_tone"
-    const val CHANNEL_SILENT = "adhan_silent"
+    val CHANNEL_TONE: String get() = AlertChannel.ADHAN.id
+    val CHANNEL_SILENT: String get() = AlertChannel.ADHAN_SILENT.id
     /** Only the playing foreground service uses this; finished and ordinary alerts get [AdhanPolicy.notificationId]. */
     const val NOTIFICATION_ID = 2101
 
-    fun ensureChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannels(
-            listOf(
-                NotificationChannel(CHANNEL_TONE, "دخول وقت الصلاة", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "إشعار بنغمة قصيرة عند دخول وقت الصلاة" },
-                NotificationChannel(CHANNEL_SILENT, "دخول وقت الصلاة (دون نغمة)", NotificationManager.IMPORTANCE_LOW)
-                    .apply {
-                        description = "إشعار صامت، وإشعار التحكم أثناء تشغيل الأذان"
-                        setSound(null, null)
-                        enableVibration(false)
-                    },
-            ),
-        )
-    }
+    fun ensureChannels(context: Context) = AlertChannels.ensure(context)
 
     fun canPost(context: Context, channel: String): Boolean =
         NotificationGate.masterEnabled && NotificationAccess.areNotificationsEnabled(context) &&
@@ -73,25 +59,12 @@ object AdhanNotifier {
         channel: String,
         stop: PendingIntent? = null,
         id: Int = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay()),
-        message: PrayerMessage? = null,
+        message: NoticeMessage,
     ): Notification {
-        val open = PendingIntent.getActivity(
-            context, id,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, message?.route ?: "prayer_tracker")
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val builder = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(message?.title ?: "حان وقت صلاة ${prayer.labelAr}")
-            .setContentText(message?.body ?: "حيّ على الصلاة")
+        val builder = Notices.builder(context, channel, id, message)
             .setPriority(if (channel == CHANNEL_TONE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(open)
             .setAutoCancel(stop == null)
-        message?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(it.expanded)) }
         if (stop != null) {
             builder.addAction(0, "إيقاف الأذان", stop).setDeleteIntent(stop).setOngoing(true)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -99,7 +72,7 @@ object AdhanNotifier {
         return builder.build()
     }
 
-    fun show(context: Context, prayer: PrayerName, sound: AdhanSound, message: PrayerMessage? = null): Boolean {
+    fun show(context: Context, prayer: PrayerName, sound: AdhanSound, message: NoticeMessage): Boolean {
         val channel = if (sound == AdhanSound.SILENT) CHANNEL_SILENT else CHANNEL_TONE
         if (!canPost(context, channel)) return false
         val id = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay())
@@ -221,7 +194,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 val recording = prefs.catalog.recordingFor(prayer, settings.recordingId)
                 val sound = AdhanPolicy.presentation(settings.sound, recording != null, phoneAudible(app), exact)
                 // The intention, the name of Allah and its ayah are shown with the call itself.
-                val message = PrayerMessage.of(app, prayer, "prayer_at", 0)
+                val message = PrayerNotice.of(app, prayer, Moment.AT, 0)
                 val shown = if (sound == AdhanSound.FULL) {
                     // Without a visible stop control a recording must not play.
                     AdhanNotifier.canPost(app, AdhanNotifier.CHANNEL_SILENT) && AdhanPlaybackService.start(app, prayer, message) ||

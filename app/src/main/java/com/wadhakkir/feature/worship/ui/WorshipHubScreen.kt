@@ -42,7 +42,6 @@ fun WorshipHubScreen(
     onOpenFasting: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     onOpenWorshipGroup: ((Int) -> Unit)? = null,
-    onOpenWorshipReminders: (() -> Unit)? = null,
 ) {
     WaScreen(
         title = "عبادتي",
@@ -71,13 +70,10 @@ fun WorshipHubScreen(
                 subtitle = "أذكار الصباح والمساء والنوم والمسجد",
                 onClick = onOpenAdhkar,
             )
-            onOpenWorshipReminders?.let {
-                WorshipEntry(Icons.Outlined.Brightness5, "تذكيرات العبادات", "الشروق، الضحى، قيام الليل، الثلث الأخير، الوتر، نية العمل", it)
-            }
             onOpenWorshipGroup?.let { WorshipLibrarySection(onOpenGroup = it) }
             onOpenQuran?.let { WorshipEntry(Icons.Outlined.GridView, "القرآن الكريم", "السور وورد القراءة", it) }
             onOpenHadith?.let { WorshipEntry(Icons.Outlined.GridView, "الأحاديث", "المتن والمصدر ودرجة الحديث", it) }
-            onOpenFasting?.let { WorshipEntry(Icons.Outlined.Mosque, "الصيام", "رمضان وصيام التطوع", it) }
+            onOpenFasting?.let { WorshipEntry(Icons.Outlined.Mosque, "الصيام", "أسراره وقواعده، وأيامه المستحبة", it) }
             onOpenSettings?.let { WorshipEntry(Icons.Outlined.GridView, "الإعدادات", "التنبيهات والمظهر والوقت", it) }
         }
     }

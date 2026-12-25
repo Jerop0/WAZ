@@ -2,8 +2,7 @@ package com.wadhakkir.core.notifications
 
 import android.content.Context
 import com.wadhakkir.core.data.prefs.AppPrefs
-import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
-import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
+import com.wadhakkir.feature.hijri.data.DayDisplay
 import com.wadhakkir.feature.prayer.data.AdhanNotifier
 import com.wadhakkir.feature.prayer.data.AdhanScheduler
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
@@ -11,7 +10,6 @@ import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderRepository
-import com.wadhakkir.feature.reminder.platform.OverlayPresenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -29,10 +27,9 @@ class NotificationCoordinator(
     private val reminderScheduler: ReminderAlarmScheduler,
     private val reminderNotifier: ReminderNotifier,
     private val prayerScheduler: PrayerReminderScheduler,
-    private val adhkarScheduler: AdhkarReminderScheduler,
     private val adhanScheduler: AdhanScheduler,
     private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
-    private val worshipScheduler: com.wadhakkir.feature.worship.data.WorshipReminderScheduler,
+    private val dayDisplay: DayDisplay,
 ) {
     private val appContext = context.applicationContext
     private val reconcileMutex = Mutex()
@@ -42,23 +39,17 @@ class NotificationCoordinator(
             NotificationGate.masterEnabled = appPrefs.settings.first().notificationsEnabled
             reminderNotifier.ensureChannels()
             PrayerNotifier(appContext).ensureChannel()
-            AdhkarReminderNotifier.ensureChannel(appContext)
             AdhanNotifier.ensureChannels(appContext)
             com.wadhakkir.feature.fasting.data.FastingNotifier.ensureChannel(appContext)
-            com.wadhakkir.feature.worship.data.WorshipReminderNotifier.ensureChannel(appContext)
 
             // Each scheduler keeps its own saved on/off settings and cancels itself when disabled.
             // The families are independent: one failing is logged with its stack trace and must
             // not prevent the others from being restored. Cancellation is never swallowed.
             isolate("general") { reminderScheduler.scheduleNext() }
             isolate("prayer") { prayerScheduler.scheduleNext() }
-            isolate("adhkar") { adhkarScheduler.scheduleNext() }
             isolate("adhan") { adhanScheduler.scheduleNext() }
             isolate("fasting") { fastingScheduler.scheduleNext() }
-            isolate("worship") { worshipScheduler.scheduleNext() }
-
-            // A revoked "display over other apps" access must not leave a floating card behind.
-            OverlayPresenter.dismissIfNotPermitted(appContext)
+            isolate("day line") { dayDisplay.refresh() }
         }
     }
 

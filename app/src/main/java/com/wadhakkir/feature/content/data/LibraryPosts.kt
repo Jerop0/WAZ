@@ -1,6 +1,5 @@
 package com.wadhakkir.feature.content.data
 
-import com.wadhakkir.feature.worship.domain.PostSubject
 import com.wadhakkir.feature.worship.domain.WorshipItem
 import com.wadhakkir.feature.worship.domain.WorshipLibrary
 
@@ -25,12 +24,6 @@ object LibraryPosts {
         "prayer_intentions" to TOPIC_INTENTION, "after_prayer_intentions" to TOPIC_INTENTION,
         "work_intentions" to TOPIC_INTENTION, "daily_intentions" to TOPIC_INTENTION,
     )
-
-    fun subjectOf(topicId: String?): PostSubject = when (topicId) {
-        TOPIC_NAMES -> PostSubject.NAME
-        TOPIC_INTENTION -> PostSubject.INTENTION
-        else -> PostSubject.OTHER
-    }
 
     fun items(library: WorshipLibrary): List<ContentItemEntity> =
         CATEGORY_TOPIC.entries.flatMap { (category, topic) -> library.byCategory(category).map { it to topic } }
@@ -58,6 +51,10 @@ object LibraryPosts {
     fun idOf(itemId: String): Long {
         var h = 0x811C9DC5L
         for (c in itemId) h = ((h xor c.code.toLong()) * 0x01000193L) and 0xFFFFFFFFL
-        return 10_000_000_000L + h
+        return FIRST_ID + h
     }
+
+    fun isLibraryPost(id: Long): Boolean = id in FIRST_ID..FIRST_ID + 0xFFFFFFFFL
+
+    private const val FIRST_ID = 10_000_000_000L
 }

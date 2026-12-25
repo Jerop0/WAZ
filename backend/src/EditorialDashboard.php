@@ -188,11 +188,11 @@ final class EditorialDashboard
             return $href !== '' ? '<a class="kpi" href="' . self::h($href) . '">' . $inner . '</a>' : '<div class="kpi">' . $inner . '</div>';
         };
         $out = '<div class="bigactions"><a class="btn" href="/admin/posts/new">اكتب منشورًا جديدًا</a>'
-            . ($admin ? '<a class="btn ghost" href="/admin/slots">اختر منشور الصباح والمساء</a>' : '') . '</div>';
+            . '<a class="btn ghost" href="/admin/lines">عدّل سطور الإشعارات</a>' . ($admin ? '<a class="btn ghost" href="/admin/slots">اختر منشور الصباح والمساء</a>' : '') . '</div>';
         $out .= '<h3>ماذا يصل للناس اليوم؟</h3><ul class="card today">'
-            . '<li><b>قبل كل صلاة</b><span>تذكير بقرب الصلاة. نصه من داخل التطبيق.</span></li>'
-            . '<li><b>عند كل صلاة</b><span>تنبيه بدخول الوقت. نصه من داخل التطبيق.</span></li>'
-            . '<li><b>بعد كل صلاة</b><span>تذكير بأذكار ما بعد الصلاة. نصه من داخل التطبيق.</span></li>'
+            . '<li><b>قبل كل صلاة</b><span>النية والتهيؤ. <a href="/admin/lines?m=before&amp;p=fajr">شاهده وعدّل سطوره</a></span></li>'
+            . '<li><b>عند كل صلاة</b><span>دخول الوقت. <a href="/admin/lines?m=at&amp;p=fajr">شاهده وعدّل سطوره</a></span></li>'
+            . '<li><b>بعد كل صلاة</b><span>الأذكار وفوائدها. <a href="/admin/lines?m=after&amp;p=fajr">شاهده وعدّل سطوره</a></span></li>'
             . '<li><b>٧ صباحًا</b><span>' . $this->slotToday('07:00', $published) . '</span></li>'
             . '<li><b>٩ مساءً</b><span>' . $this->slotToday('21:00', $published) . '</span></li></ul>'
             . '<p class="hint">يصل كل تنبيه لمن فعّله في هاتفه.</p>';
@@ -223,7 +223,7 @@ final class EditorialDashboard
         if ($titles) {
             return count($titles) === 1 ? 'منشور «' . self::h(reset($titles)) . '».' : 'منشور من ' . TemplateRenderer::digits(count($titles)) . ' منشورات اخترتها، تتبدّل بينها الأيام.';
         }
-        return $published ? 'لم تختر شيئًا، فيختار التطبيق منشورًا بنفسه.' : 'لا توجد منشورات ظاهرة الآن. اكتب منشورًا وانشره ليصل في هذا الوقت.';
+        return $published ? 'لم تختر شيئًا، فيختار التطبيق منشورًا بنفسه.' : 'لا توجد منشورات ظاهرة الآن، فيصل إشعار من سطور هذا الوقت.';
     }
 
     /** Everything that is not daily work: one card per page, each with a line that says what it is for. */
@@ -241,7 +241,6 @@ final class EditorialDashboard
             . $card('المواضيع', 'أقسام المنشورات، مثل «التوبة». كل منشور يتبع موضوعًا.', ['/admin/topics' => 'فتح المواضيع'])
             . $card('الصور والفيديو', 'كل ما رفعته من صور وفيديو، وأين يُستخدم.', ['/admin/media' => 'فتح الملفات'])
             . $card('المؤرشف', 'ما أخفيته عن الناس. يمكنك إعادته في أي وقت.', ['/admin/archived' => 'فتح المؤرشف'])
-            . ($admin ? $card('أسماء الله والنوايا', 'أسماء ونوايا إضافية تكتبها أنت وتظهر داخل التطبيق.', ['/admin/names' => 'الأسماء', '/admin/intentions' => 'النوايا']) : '')
             . $card('مكتبة العبادة (للمراجع الشرعي)', 'نصوص تنتظر المراجعة الشرعية قبل نشرها.', ['/admin/e/worship' => 'فتح المكتبة'])
             . ($admin ? $card('المستخدمون', 'من يدخل هذه اللوحة، وماذا يستطيع أن يفعل.', ['/admin/users' => 'فتح المستخدمين'])
                 . $card('سجل التعديلات', 'من عدّل، وماذا عدّل، ومتى.', ['/admin/audit' => 'فتح السجل']) : '')

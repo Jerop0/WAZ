@@ -2,4 +2,7 @@
 <resources>
     <!-- Dark mode splash: no white flash; the symbol's sun glow reads well on deep navy. -->
     <color name="splash_background">#013956</color>
+    <!-- The home-screen widget: the surface and text of the app's own palette (Color.kt). -->
+    <color name="day_widget_surface">#162231</color>
+    <color name="day_widget_text">#E7EEF6</color>
 </resources>

@@ -9,7 +9,7 @@
   "notification_short": "اقترب موعد الصلاة؛ فتهيأ للوقوف بين يدي الله بقلب هادئ.",
   "notification_expanded": "اقترب موعد الصلاة؛ فتهيأ للوقوف بين يدي الله بقلب هادئ.\nأنهِ ما في يدك، وتوضأ دون عجلة.",
   "full_post": "قال ابن القيم في الوضوء قبل الصلاة:\n\nقال ابن قيم الجوزية رحمه الله: «فشرع له أكمل مراتب الطهارة قبل الدخول على الله عز وجل، والوقوف بين يديه» [أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع]\n\nفالتهيؤ للصلاة يبدأ قبل الأذان: بإنهاء ما يشغلك، ثم الوضوء بهدوء، ثم الخروج إلى الصلاة بسكينة.",
-  "practical_action": "قبل الأذان بخمس دقائق، احفظ عملك وأغلق ما يشغلك.",
+  "practical_action": "قبل الأذان، احفظ عملك وأغلق ما يشغلك.",
   "related_intentions": [
    "int_prayer_near"
   ],
@@ -41,7 +41,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 368,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "اقترب موعد الصلاة؛ فتهيأ للوقوف بين يدي الله بقلب هادئ."
+  }
  },
  {
   "id": "pp_002_leave_busy",
@@ -52,7 +64,7 @@
   "notification_title": "تهيأ للصلاة",
   "notification_short": "اترك ما يشغل قلبك قبل أن تكبّر؛ فالقلب المشغول لا يخشع.",
   "notification_expanded": "اترك ما يشغل قلبك قبل أن تكبّر؛ فالقلب المشغول لا يخشع.\nمن فقه المصلي أن يُقبل على صلاته وقلبه فارغ.",
-  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «لاَ صَلاَةَ بِحَضْرَةِ الطَّعَامِ وَلاَ وَهُوَ يُدَافِعُهُ الأَخْبَثَانِ» [صحيح مسلم (560)، صحيح]\n\nفي هذا الحديث أصل عام: أن يزيل المصلي ما يشغل قلبه قبل الدخول في الصلاة، ما لم يؤدِّ ذلك إلى إخراجها عن وقتها.",
+  "full_post": "عن عائشة رضي الله عنها، قال رسول الله ﷺ: «لاَ صَلاَةَ بِحَضْرَةِ الطَّعَامِ وَلاَ وَهُوَ يُدَافِعُهُ الأَخْبَثَانِ» [صحيح مسلم (560)، صحيح]\n\nفي هذا الحديث أصل عام: أن يزيل المصلي ما يشغل قلبه قبل الدخول في الصلاة، ما لم يؤدِّ ذلك إلى إخراجها عن وقتها.",
   "practical_action": "إن كان أمامك أمر صغير يشغلك، فأنهه قبل الصلاة أو دوّنه لتعود إليه بعدها.",
   "related_intentions": [
    "int_prayer_heart"
@@ -97,7 +109,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 369,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "اترك ما يشغل قلبك قبل أن تكبّر؛ فالقلب المشغول لا يخشع."
+  }
  },
  {
   "id": "pp_003_wudu_calm",
@@ -154,7 +178,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 370,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "توضأ واستحضر أنك تتطهر للقاء ربك؛ فالخطايا تخرج مع الماء."
+  }
  },
  {
   "id": "pp_004_not_movements",
@@ -196,7 +232,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 371,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "تذكّر أن الصلاة ليست حركات تؤديها، بل ذكر ودعاء ومناجاة."
+  }
  },
  {
   "id": "pp_005_no_rush",
@@ -254,7 +302,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 372,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "حاول أن تدخل صلاتك دون استعجال؛ فالطمأنينة ركن من أركانها."
+  }
  },
  {
   "id": "pp_006_fatiha_meanings",
@@ -311,7 +371,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 373,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "استحضر معاني الفاتحة قبل أن تقرأها؛ فالله يجيبك عند كل آية."
+  }
  },
  {
   "id": "pp_007_siwak",
@@ -366,7 +438,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 374,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "من سنن التهيؤ للصلاة السواك؛ تطيّب به فمك قبل أن تقرأ كلام الله."
+  }
  },
  {
   "id": "pp_008_adornment",
@@ -408,7 +492,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 375,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "البس للصلاة ثوبًا نظيفًا حسنًا؛ فأنت تقف بين يدي الله."
+  }
  },
  {
   "id": "pp_009_phone",
@@ -419,7 +515,7 @@
   "notification_title": "تهيأ للصلاة",
   "notification_short": "اجعل هاتفك صامتًا وبعيدًا عن موضع صلاتك؛ فالالتفات يسرق من صلاتك.",
   "notification_expanded": "اجعل هاتفك صامتًا وبعيدًا عن موضع صلاتك؛ فالالتفات يسرق من صلاتك.\nحتى التفات البصر ينقص الصلاة.",
-  "full_post": "سُئل النبي ﷺ عن الالتفات في الصلاة فقال:\n\nعن عائشة رضي الله عنه، قال رسول الله ﷺ: «هُوَ اخْتِلاَسٌ يَخْتَلِسُهُ الشَّيْطَانُ مِنْ صَلاَةِ الْعَبْدِ» [صحيح البخاري (751)، صحيح]\n\nوالهاتف اليوم من أكثر ما يدعو إلى التفات البصر والقلب؛ فإبعاده قبل الصلاة من التهيؤ لها.",
+  "full_post": "سُئل النبي ﷺ عن الالتفات في الصلاة فقال:\n\nعن عائشة رضي الله عنها، قال رسول الله ﷺ: «هُوَ اخْتِلاَسٌ يَخْتَلِسُهُ الشَّيْطَانُ مِنْ صَلاَةِ الْعَبْدِ» [صحيح البخاري (751)، صحيح]\n\nوالهاتف اليوم من أكثر ما يدعو إلى التفات البصر والقلب؛ فإبعاده قبل الصلاة من التهيؤ لها.",
   "practical_action": "فعّل وضع «عدم الإزعاج» قبل الصلاة.",
   "related_intentions": [
    "int_prayer_heart"
@@ -463,7 +559,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 376,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "اجعل هاتفك صامتًا وبعيدًا عن موضع صلاتك؛ فالالتفات يسرق من صلاتك."
+  }
  },
  {
   "id": "pp_010_early",
@@ -512,7 +620,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 377,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "بادر إلى الصلاة قبل إقامتها؛ فإنك في صلاة ما انتظرتها."
+  }
  },
  {
   "id": "pp_011_mosque_steps",
@@ -561,7 +681,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 378,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "إن تيسر لك المسجد، فكل خطوة إليه تحط خطيئة وترفع درجة."
+  }
  },
  {
   "id": "pp_012_complete_wudu",
@@ -618,6 +750,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 379,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "label": "prepare",
+   "text": "أحسن وضوءك وخشوعك وركوعك؛ فالصلاة المكتوبة بهذه الصفة كفارة لما قبلها."
+  }
  }
 ]

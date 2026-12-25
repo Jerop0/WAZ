@@ -17,8 +17,6 @@ import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.accountability.data.AccountabilityRepository
 import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
-import com.wadhakkir.feature.azkar.data.AdhkarReminderPrefs
-import com.wadhakkir.feature.azkar.data.AdhkarReminderScheduler
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.hadith.data.HadithRepository
@@ -47,7 +45,6 @@ import com.wadhakkir.feature.reminder.data.GeneralStream
 import com.wadhakkir.feature.reminder.data.NotificationHistoryStore
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
 import com.wadhakkir.feature.reminder.data.ReminderDependencies
-import com.wadhakkir.feature.reminder.data.ReminderPresenter
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
 import com.wadhakkir.feature.reminder.data.ReminderRepository
@@ -102,6 +99,10 @@ class AppContainer(context: Context) {
 
     val prayerLocationPrefs: PrayerLocationPrefs = PrayerLocationPrefs(context)
 
+    /** Reads the approximate position again when the app opens, for a place that was chosen automatically. */
+    val autoPlace: com.wadhakkir.feature.prayer.data.AutoPlace =
+        com.wadhakkir.feature.prayer.data.AutoPlace(context, prayerLocationPrefs, cityRepository)
+
     val adhanPrefs: com.wadhakkir.feature.prayer.data.AdhanPrefs = com.wadhakkir.feature.prayer.data.AdhanPrefs(context)
 
     val prayerReminderScheduler: PrayerReminderScheduler =
@@ -120,11 +121,7 @@ class AppContainer(context: Context) {
 
     val azkarRepository: AzkarRepository = AzkarRepository(context)
 
-    val adhkarReminderPrefs: AdhkarReminderPrefs = AdhkarReminderPrefs(context)
     val adhkarProgressPrefs: AdhkarProgressPrefs = AdhkarProgressPrefs(context)
-
-    val adhkarReminderScheduler: AdhkarReminderScheduler =
-        AdhkarReminderScheduler(context, prayerRepository, prayerLocationPrefs, adhkarReminderPrefs)
 
     val quranTextRepository: QuranTextRepository = QuranTextRepository(database.quranTextDao())
 
@@ -155,7 +152,7 @@ class AppContainer(context: Context) {
         reminderSentenceDao,
     )
 
-    val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context, reminderRepository)
+    val reminderAlarmScheduler: ReminderAlarmScheduler = ReminderAlarmScheduler(context)
 
     val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
 
@@ -165,10 +162,7 @@ class AppContainer(context: Context) {
     val generalStream: GeneralStream = GeneralStream(
         history = notificationHistoryStore,
         content = contentLibraryRepository,
-        prefs = reminderPrefs,
     )
-
-    val reminderPresenter: ReminderPresenter = ReminderPresenter(context, appPrefs, reminderNotifier)
 
     /** Starred adhkar (by Hisn number). */
     val adhkarFavorites: com.wadhakkir.feature.azkar.data.AdhkarFavorites = com.wadhakkir.feature.azkar.data.AdhkarFavorites(context)
@@ -176,10 +170,6 @@ class AppContainer(context: Context) {
     /** Ramadan dates (cached server copy, else bundled) and the user's private preparation plan. */
     val ramadanRepository: com.wadhakkir.feature.ramadan.data.RamadanRepository =
         com.wadhakkir.feature.ramadan.data.RamadanRepository(context, database.ramadanDao())
-
-    /** Explicit resend events are shown right after the sync that brings them, one notification each. */
-    val resendDelivery: com.wadhakkir.feature.reminder.data.ResendDelivery =
-        com.wadhakkir.feature.reminder.data.ResendDelivery(generalStream, reminderPresenter, reminderRepository)
 
     // --- versioned content platform (offline-first; the network is only touched by sync) ---------
     val contentSyncPrefs: ContentSyncPrefs = ContentSyncPrefs(context)
@@ -190,7 +180,7 @@ class AppContainer(context: Context) {
         etags = contentSyncPrefs,
         onFreshContent = { keys -> generalStream.enqueueFresh(keys, System.currentTimeMillis()) },
         onRemovedContent = { ids -> generalStream.forget(ids) },
-        // Fresh posts wait for the scheduled evening slot, including resends.
+        // Fresh posts wait for the next morning or evening post, resends included.
     )
 
     val mediaCache: MediaCache = MediaCache(
@@ -210,10 +200,8 @@ class AppContainer(context: Context) {
     val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler =
         com.wadhakkir.feature.fasting.data.FastingReminderScheduler(context, fastingRepository, prayerLocationPrefs)
 
-    val worshipReminderPrefs = com.wadhakkir.feature.worship.data.WorshipReminderPrefs(context)
-    val worshipReminderScheduler = com.wadhakkir.feature.worship.data.WorshipReminderScheduler(
-        context, worshipReminderPrefs, prayerRepository, prayerLocationPrefs,
-    ) { runCatching { reminderRepository.settings.first() }.getOrNull() }
+    /** The Hijri date and the Ramadan countdown, where the user chose to see them. */
+    val dayDisplay = com.wadhakkir.feature.hijri.data.DayDisplay(context, ramadanRepository) { appPrefs.settings.first().hijriAdjustment }
 
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,
@@ -222,10 +210,9 @@ class AppContainer(context: Context) {
         reminderScheduler = reminderAlarmScheduler,
         reminderNotifier = reminderNotifier,
         prayerScheduler = prayerReminderScheduler,
-        adhkarScheduler = adhkarReminderScheduler,
         adhanScheduler = adhanScheduler,
         fastingScheduler = fastingScheduler,
-        worshipScheduler = worshipReminderScheduler,
+        dayDisplay = dayDisplay,
     )
 
     /** True only with a validated internet connection: no transfer is ever attempted offline. */

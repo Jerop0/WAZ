@@ -41,7 +41,9 @@ class CitiesTest {
     @Test fun theFirstCitySuggestsItsCountrysAuthority() {
         assertEquals(CalculationMethod.EGYPT, Cities.suggestedMethod("مصر"))
         assertEquals(CalculationMethod.MAKKAH, Cities.suggestedMethod("السعودية"))
-        assertEquals(CalculationMethod.MWL, Cities.suggestedMethod(null))
+        assertEquals("the app's default", CalculationMethod.EGYPT, Cities.suggestedMethod(null))
+        assertEquals(CalculationMethod.MWL, Cities.suggestedMethod("المغرب"))
+        assertTrue(Cities.usesHanafiAsr("باكستان") && !Cities.usesHanafiAsr("مصر") && !Cities.usesHanafiAsr(null))
     }
 
     @Test fun aFixFarFromEveryCityStillTakesItsCountrysMethod() {
@@ -49,7 +51,7 @@ class CitiesTest {
         assertEquals("موقعي التقريبي", farm.nameAr)
         assertEquals(CalculationMethod.EGYPT, Cities.methodFor(all, farm))
         assertEquals(CalculationMethod.MAKKAH, Cities.methodFor(all, all.first { it.nameAr == "مكة المكرمة" }))
-        assertEquals(CalculationMethod.MWL, Cities.methodFor(all, Cities.fromFix(all, 0.0, -30.0)))
+        assertEquals(CalculationMethod.EGYPT, Cities.methodFor(all, Cities.fromFix(all, 0.0, -30.0)))
     }
 
     @Test fun theNewestUsableFixWinsAndAnOldOneIsNeverUsed() {
@@ -64,24 +66,21 @@ class CitiesTest {
         assertNull(DeviceLocation.best(listOf(old, KnownFix(0.0, 0.0, -hour, 1f)), DeviceLocation.USABLE_MS))
     }
 
-    @Test fun manualCorrectionStaysInsideTheDay() {
-        val loc = PrayerLocation(corrections = mapOf(PrayerName.FAJR to 3, PrayerName.ISHA to 30))
-        assertEquals(303, loc.corrected(PrayerName.FAJR, 300))
-        assertEquals(1439, loc.corrected(PrayerName.ISHA, 1430))
-        assertEquals(700, loc.corrected(PrayerName.DHUHR, 700))
-        assertNull(loc.corrected(PrayerName.ASR, null))
+    /** Printed in the newspapers from the Egyptian General Survey Authority: Cairo, 18 December 2025. */
+    @Test fun cairoFollowsTheEgyptianAuthorityToTheMinute() {
+        val official = mapOf(
+            PrayerName.FAJR to 5 * 60 + 12, PrayerName.DHUHR to 11 * 60 + 52, PrayerName.ASR to 14 * 60 + 39,
+            PrayerName.MAGHRIB to 16 * 60 + 58, PrayerName.ISHA to 18 * 60 + 21,
+        )
+        val times = PrayerLocation(cityAr = "القاهرة", countryAr = "مصر", lat = 30.0444, lon = 31.2357).timesOn(LocalDate.of(2025, 12, 18), 2.0)
+        official.forEach { (prayer, minute) -> assertTrue("$prayer ${times[prayer]} for $minute", times.getValue(prayer) - minute in 0..1) }
+        assertTrue(PrayerLocation().timesOn(LocalDate.of(2025, 12, 18), 2.0).isEmpty())
     }
 
-    @Test fun everyTimeOfADayCarriesItsCorrection() {
-        val date = LocalDate.of(2026, 12, 23)
-        val cairo = PrayerLocation(lat = 30.0444, lon = 31.2357, method = CalculationMethod.EGYPT.name)
-        val plain = cairo.timesOn(date, 2.0)
-        val moved = cairo.copy(corrections = mapOf(PrayerName.FAJR to -2, PrayerName.MAGHRIB to 3)).timesOn(date, 2.0)
-        assertEquals(PrayerName.entries.toSet(), plain.keys)
-        PrayerName.entries.forEach { p ->
-            val expected = when (p) { PrayerName.FAJR -> -2; PrayerName.MAGHRIB -> 3; else -> 0 }
-            assertEquals(p.name, expected, moved.getValue(p) - plain.getValue(p))
-        }
-        assertTrue(PrayerLocation().timesOn(date, 2.0).isEmpty())
+    @Test fun aPositionWithAnErrorOfTensOfKilometresIsNoAnswer() {
+        val tower = KnownFix(29.0, 29.75, 1_000L, 90_000f)
+        val street = KnownFix(30.05, 31.24, 50_000L, 2_000f)
+        assertEquals(street, DeviceLocation.best(listOf(tower, street), DeviceLocation.FRESH_MS))
+        assertNull(DeviceLocation.best(listOf(tower), DeviceLocation.USABLE_MS))
     }
 }

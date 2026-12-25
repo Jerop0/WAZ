@@ -47,6 +47,7 @@ def adhkar():
     meanings = {m["ref"] for m in load("adhkar/meanings.json")["items"]}
     quran = {q["ref"]: "; ".join(a["labelAr"] for a in q["ayat"]) for q in load("adhkar/quran_refs.json")["items"]}
     rows, pending = [], 0
+    second = json.load(open(os.path.join(ROOT, "content/second_sources.json"), encoding="utf-8"))["adhkar_benefits"]
     for c in chapters:
         for i in c["items"]:
             ref, text = i["ref"], i["text"]
@@ -55,7 +56,7 @@ def adhkar():
             missing = ["word-by-word match with the reference edition"]
             if not benefit and not quran_only:
                 missing.append("narrator, collection, number, grade and grader")
-            if benefit and not benefit["secondSourceUrl"]:
+            if benefit and not benefit["secondSourceChecked"]:
                 missing.append("second source")
             missing.append("scholar review of the meaning" if ref in meanings else "meaning written or approved by a scholar")
             if "scholarReviewer" in (benefit or {}) and not benefit["scholarReviewer"]:
@@ -64,14 +65,14 @@ def adhkar():
             pending += status == "UNVERIFIED"
             rows.append([
                 1 if ref in daily else 2 if ref in NOTES else 3, ref, c["hisnId"], status, i["count"], i.get("countNote") or "",
-                benefit["sourceAr"] if benefit else "", benefit["secondSourceUrl"] or "" if benefit else "", quran.get(ref, ""),
+                benefit["sourceAr"] if benefit else "", second.get(benefit["id"]) or "" if benefit else "", quran.get(ref, ""),
                 "yes" if ref in meanings else "no", "; ".join(missing), NOTES.get(ref, ""),
             ])
     rows.sort(key=lambda r: (r[0], r[1]))
     write("adhkar_review_queue.csv", ["priority", "ref", "chapter", "status", "count", "count_note", "source", "second_source",
                                       "ayat", "meaning", "missing", "finding"], rows)
     return {"chapters": len(chapters), "adhkar": len(rows), "meanings": len(meanings), "virtues": len(benefits),
-            "two_sources": sum(1 for b in benefits.values() if b["secondSourceUrl"]),
+            "two_sources": sum(1 for b in benefits.values() if b["secondSourceChecked"]),
             "quran_only_matched": sum(1 for r in rows if r[3] == "QURAN_REFERENCE_MATCHED"), "unverified": pending}
 
 

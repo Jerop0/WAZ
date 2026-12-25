@@ -20,7 +20,7 @@ manifest and this table stop matching.
 | `SCHEDULE_EXACT_ALARM` | the general, prayer and adhkar schedulers | exact alarm time | no, inexact fallback | special access | notifications screen | keep |
 | `RECEIVE_BOOT_COMPLETED` | boot receivers | re-arming alarms | yes | install time | not needed | keep |
 | `WAKE_LOCK` | WorkManager, media playback | CPU while a job or playback runs | yes | install time | not needed | keep |
-| `SYSTEM_ALERT_WINDOW` | `OverlayPresenter` (floating reminder card) | drawing over apps; reads nothing | no, falls back to a notification | special access | setup card and notifications screen | keep |
+| `VIBRATE` | `PrayerNotifier` | two short pulses before the Adhan on a silent phone, only for whoever chooses it | yes | none | prayer alert settings | keep |
 | `PACKAGE_USAGE_STATS` (debug builds only) | `UsageStatsDetector` (Protected Day) | name of the foreground package, never stored or sent | **no: no V1 screen reaches the feature** | special access; the app never asks for it today | none reachable | **owner decision** |
 | `ProtectedDayAccessibilityService` | same feature, optional | package name of `typeWindowStateChanged` only; `canRetrieveWindowContent=false` | **no** | only if the user finds it in system settings | the service description shown there | **owner decision** |
 | `RestrictionService` (`specialUse`) | same feature | keeps the detector running | **no** | started by a system receiver, only when `ProtectedDay.shouldRunDetector` holds | persistent notification | **owner decision** |
@@ -170,7 +170,7 @@ If future versions allow users to post public content, comments or uploads, add 
 - [ ] Data safety form matches code, SDKs and all release variants.
 - [ ] All runtime/special permissions have a core purpose and in-app explanation.
 - [x] `USE_EXACT_ALARM` is not declared.
-- [x] Accessibility and Usage Access are not in the Play build. Remaining declarations: `specialUse` (focus session), `mediaPlayback` (Adhan), `SYSTEM_ALERT_WINDOW` (optional floating card).
+- [x] Accessibility and Usage Access are not in the Play build. Remaining declarations: `specialUse` (focus session), `mediaPlayback` (Adhan). `SYSTEM_ALERT_WINDOW` was removed in 1.0.2: «عرض المنشور» is an ordinary see-through activity that only the user's tap on a notification opens.
 - [x] Notification prompt is contextual in code; app remains usable if denied (phone check pending).
 - [ ] No fake/unsupported religious attribution or claims.
 - [ ] Quran/hadith/adhkar sources and licenses are documented.

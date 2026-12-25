@@ -44,9 +44,12 @@ final class Api
     private $lifecycle;
     /** @var Editorial|null */
     private $editorial;
+    /** @var LineBook|null */
+    private $lines;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null)
     {
+        $this->lines = $lines;
         $this->editorial = $editorial;
         $this->lifecycle = $lifecycle;
         $this->mushaf = $mushaf ?? new MushafPackage($env->get('MUSHAF_DIR', dirname($env->get('MEDIA_DIR', '/srv/wadhakkir/media/x')) . '/mushaf'));
@@ -98,6 +101,11 @@ final class Api
                 // Separately versioned payload (schemaVersion 1): reviewed, published worship content only.
                 $c = $this->editorial->worshipCatalog();
                 return Response::json(200, $c)->withEtag('"wcat-' . $c['checksum'] . '"', $req);
+            }
+            if ($path === '/api/v1/lines' && $this->lines !== null) {
+                // The notification lines that differ from the ones bundled in the app (1.0.2 and newer).
+                $c = $this->lines->payload();
+                return Response::json(200, $c)->withEtag('"lines-' . $c['checksum'] . '"', $req);
             }
             if ($path === '/api/v1/changes') {
                 return $this->changes($req);

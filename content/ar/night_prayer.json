@@ -51,7 +51,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 273,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "إن استطعت، فاجعل لك نصيبًا من الصلاة والدعاء والاستغفار، ولو بركعتين."
+  }
  },
  {
   "id": "np_002_descent",
@@ -107,7 +118,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 274,
+   "type": "moment",
+   "on": false,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "why": "يقول «الآن الثلث الأخير»، ولم يعد لهذا الوقت إشعار مستقل.",
+   "text": "الآن الثلث الأخير من الليل: ربك يقول: من يدعوني فأستجيب له، من يسألني فأعطيه."
+  }
  },
  {
   "id": "np_003_how_computed",
@@ -159,7 +182,19 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 275,
+   "type": "moment",
+   "on": false,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "why": "مصدره الوحيد موقع على الإنترنت، فلا يُعرض في التطبيق.",
+   "text": "الثلث الأخير يتغير كل ليلة: يُحسب من المغرب إلى الفجر ويقسم على ثلاثة."
+  }
  },
  {
   "id": "np_004_hour",
@@ -170,7 +205,7 @@
   "notification_title": "ساعة في الليل",
   "notification_short": "في الليل ساعة لا يوافقها مسلم يسأل الله خيرًا إلا أعطاه إياه، وذلك كل ليلة.",
   "notification_expanded": "في الليل ساعة لا يوافقها مسلم يسأل الله خيرًا إلا أعطاه إياه، وذلك كل ليلة.\nفلا تخلُ ليلتك من دعاء.",
-  "full_post": "عن جابر بن عبد الله رضي الله عنه، قال رسول الله ﷺ: «إِنَّ فِي اللَّيْلِ لَسَاعَةً لاَ يُوَافِقُهَا رَجُلٌ مُسْلِمٌ يَسْأَلُ اللَّهَ خَيْرًا مِنْ أَمْرِ الدُّنْيَا وَالآخِرَةِ إِلاَّ أَعْطَاهُ إِيَّاهُ وَذَلِكَ كُلَّ لَيْلَةٍ» [صحيح مسلم (757)، صحيح]",
+  "full_post": "عن جابر بن عبد الله رضي الله عنهما، قال رسول الله ﷺ: «إِنَّ فِي اللَّيْلِ لَسَاعَةً لاَ يُوَافِقُهَا رَجُلٌ مُسْلِمٌ يَسْأَلُ اللَّهَ خَيْرًا مِنْ أَمْرِ الدُّنْيَا وَالآخِرَةِ إِلاَّ أَعْطَاهُ إِيَّاهُ وَذَلِكَ كُلَّ لَيْلَةٍ» [صحيح مسلم (757)، صحيح]",
   "practical_action": "ادعُ الليلة قبل نومك وعند استيقاظك.",
   "related_intentions": [
    "int_night_near"
@@ -214,7 +249,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 276,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "في الليل ساعة لا يوافقها مسلم يسأل الله خيرًا إلا أعطاه إياه، وذلك كل ليلة."
+  }
  },
  {
   "id": "np_005_sahar_istighfar",
@@ -255,7 +301,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 277,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "من صفات المتقين أنهم كانوا قليلًا من الليل ما يهجعون، وبالأسحار هم يستغفرون."
+  }
  },
  {
   "id": "np_006_gradual",
@@ -266,7 +323,7 @@
   "notification_title": "ابدأ بركعتين",
   "notification_short": "أحب الأعمال إلى الله أدومها وإن قلّ؛ فابدأ بركعتين كل ليلة ودُم عليهما.",
   "notification_expanded": "أحب الأعمال إلى الله أدومها وإن قلّ؛ فابدأ بركعتين كل ليلة ودُم عليهما.\nالقليل الدائم خير من الكثير المنقطع.",
-  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ» [صحيح مسلم (783)، صحيح]\n\nوقال النبي ﷺ لعبد الله بن عمرو:\n\nعن عبد الله بن عمرو رضي الله عنه، قال رسول الله ﷺ: «لاَ تَكُنْ مِثْلَ فُلاَنٍ، كَانَ يَقُومُ اللَّيْلَ فَتَرَكَ قِيَامَ اللَّيْلِ» [صحيح البخاري (1152)، صحيح]\n\nفلا تبدأ بقيام طويل تتركه بعد أيام؛ ابدأ بما تستطيع المداومة عليه.",
+  "full_post": "عن عائشة رضي الله عنها، قال رسول الله ﷺ: «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ» [صحيح مسلم (783)، صحيح]\n\nوقال النبي ﷺ لعبد الله بن عمرو:\n\nعن عبد الله بن عمرو رضي الله عنهما، قال رسول الله ﷺ: «لاَ تَكُنْ مِثْلَ فُلاَنٍ، كَانَ يَقُومُ اللَّيْلَ فَتَرَكَ قِيَامَ اللَّيْلِ» [صحيح البخاري (1152)، صحيح]\n\nفلا تبدأ بقيام طويل تتركه بعد أيام؛ ابدأ بما تستطيع المداومة عليه.",
   "practical_action": "اختر عددًا قليلًا من الركعات تستطيع المحافظة عليه كل ليلة.",
   "related_intentions": [
    "int_night_near",
@@ -325,7 +382,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 278,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "أحب الأعمال إلى الله أدومها وإن قلّ؛ فابدأ بركعتين كل ليلة ودُم عليهما."
+  }
  },
  {
   "id": "np_007_light_start",
@@ -379,7 +447,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 279,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "إذا قمت من الليل فافتتح صلاتك بركعتين خفيفتين."
+  }
  },
  {
   "id": "np_008_knots",
@@ -435,7 +514,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 280,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "إذا استيقظت فاذكر الله، ثم توضأ، ثم صلِّ؛ تنحل عنك العقد وتصبح نشيطًا."
+  }
  },
  {
   "id": "np_009_wake_dhikr",
@@ -492,7 +582,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 281,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "إن استيقظت من الليل، فاذكر الله وادعُ؛ فقد وعد النبي ﷺ بالإجابة."
+  }
  },
  {
   "id": "np_010_dawud",
@@ -503,7 +604,7 @@
   "notification_title": "أحب القيام إلى الله",
   "notification_short": "أحب الصلاة إلى الله صلاة داود: كان ينام نصف الليل، ويقوم ثلثه، وينام سدسه.",
   "notification_expanded": "أحب الصلاة إلى الله صلاة داود: كان ينام نصف الليل، ويقوم ثلثه، وينام سدسه.\nقيام متوازن لا يرهق البدن.",
-  "full_post": "عن عبد الله بن عمرو رضي الله عنه، قال رسول الله ﷺ: «أَحَبُّ الصَّلاَةِ إِلَى اللَّهِ صَلاَةُ دَاوُدَ ـ عَلَيْهِ السَّلاَمُ ـ وَأَحَبُّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ، وَكَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ» [صحيح البخاري (1131)، صحيح]",
+  "full_post": "عن عبد الله بن عمرو رضي الله عنهما، قال رسول الله ﷺ: «أَحَبُّ الصَّلاَةِ إِلَى اللَّهِ صَلاَةُ دَاوُدَ ـ عَلَيْهِ السَّلاَمُ ـ وَأَحَبُّ الصِّيَامِ إِلَى اللَّهِ صِيَامُ دَاوُدَ، وَكَانَ يَنَامُ نِصْفَ اللَّيْلِ وَيَقُومُ ثُلُثَهُ وَيَنَامُ سُدُسَهُ» [صحيح البخاري (1131)، صحيح]",
   "practical_action": "رتب نومك لتستيقظ قبل الفجر بوقت يكفي للصلاة.",
   "related_intentions": [
    "int_night_near"
@@ -545,7 +646,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 282,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "أحب الصلاة إلى الله صلاة داود: كان ينام نصف الليل، ويقوم ثلثه، وينام سدسه."
+  }
  },
  {
   "id": "np_011_shukr",
@@ -556,7 +668,7 @@
   "notification_title": "قيام الشكر",
   "notification_short": "كان النبي ﷺ يقوم حتى تتفطر قدماه ويقول: أفلا أحب أن أكون عبدًا شكورًا.",
   "notification_expanded": "كان النبي ﷺ يقوم حتى تتفطر قدماه ويقول: أفلا أحب أن أكون عبدًا شكورًا.\nاجعل قيامك شكرًا.",
-  "full_post": "عن عائشة رضي الله عنه، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]",
+  "full_post": "عن عائشة رضي الله عنها، قال رسول الله ﷺ: «أَفَلاَ أُحِبُّ أَنْ أَكُونَ عَبْدًا شَكُورًا» [صحيح البخاري (4837)، صحيح]",
   "practical_action": "صلِّ الليلة ركعتين بنية الشكر على نعمة واحدة.",
   "related_intentions": [
    "int_prayer_shukr"
@@ -598,7 +710,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 283,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "كان النبي ﷺ يقوم حتى تتفطر قدماه ويقول: أفلا أحب أن أكون عبدًا شكورًا."
+  }
  },
  {
   "id": "np_012_quran_night",
@@ -640,7 +763,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 284,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "يتركون فراشهم يدعون ربهم خوفًا وطمعًا؛ فلا تعلم نفس ما أخفي لهم من قرة أعين."
+  }
  },
  {
   "id": "np_013_ikhlas_night",
@@ -697,7 +831,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 285,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "قيام الليل عبادة في الخفاء لا يراها أحد إلا الله؛ فهي من أصدق مواضع الإخلاص."
+  }
  },
  {
   "id": "np_014_family",
@@ -739,6 +884,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 286,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "evening"
+   ],
+   "prayers": [],
+   "label": "tonight",
+   "text": "إن استطعت، فأيقظ أهلك برفق ليصلوا معك ولو ركعتين."
+  }
  }
 ]

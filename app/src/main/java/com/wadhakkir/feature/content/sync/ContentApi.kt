@@ -68,14 +68,14 @@ class HttpContentApi(private val baseUrl: String = ContentApiConfig.BASE_URL) : 
         }
     }
 
-    /** GET /api/v1/catalog/worship: reviewed, published Phase 1 worship library (null = not modified). */
-    fun worshipLibrary(etag: String?): Pair<String, String?>? {
-        val conn = open("$baseUrl/catalog/worship", etag)
+    /** GET /api/v1/lines: the notification lines changed in the dashboard (null = not modified). */
+    fun lines(etag: String?): Pair<String, String?>? {
+        val conn = open("$baseUrl/lines", etag)
         return try {
             when (conn.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> null
                 HttpURLConnection.HTTP_OK -> readBody(conn) to conn.getHeaderField("ETag")
-                else -> throw ContentApiException("worship library HTTP ${conn.responseCode}")
+                else -> throw ContentApiException("lines HTTP ${conn.responseCode}")
             }
         } finally {
             conn.disconnect()

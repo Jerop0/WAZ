@@ -96,6 +96,7 @@ class FastingGuideViewModel(
         repository.prefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FastingSettings())
 
     val sources: List<FastingSource> get() = repository.sources
+    val guide: com.wadhakkir.feature.fasting.data.FastingGuide get() = repository.guide
 
     val upcoming: StateFlow<List<UpcomingFast>> = combine(repository.prefs.settings, com.wadhakkir.feature.today.localDay()) { s, day ->
         (0L until 30L).mapNotNull { offset ->

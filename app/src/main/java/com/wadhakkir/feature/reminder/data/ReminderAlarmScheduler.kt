@@ -6,106 +6,50 @@ import android.content.Context
 import android.content.Intent
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
-import com.wadhakkir.feature.reminder.domain.ReminderSettings
-import kotlinx.coroutines.runBlocking
+import com.wadhakkir.feature.reminder.domain.DailyPosts
 import java.time.ZoneId
 
 /**
- * Schedules the next reminder alarm using [AlarmManager].
- *
- * Platform truth:
- * - Exact alarms need [android.Manifest.permission.SCHEDULE_EXACT_ALARM] on API 33+.
- * - If the user denies exact alarms, we fall back to inexact [setAndAllowWhileIdle],
- *   which is honest about Doze/OEM limits.
- * - WorkManager periodic work has a 15-minute minimum, so it cannot deliver 1/5-minute
- *   reminders reliably; AlarmManager is the correct API here.
+ * One alarm for the next morning or evening post ([DailyPosts]). Exact when the user allowed it, approximate
+ * otherwise. Setting it again replaces the earlier one, the hourly alarm of an older version included.
  */
-class ReminderAlarmScheduler(
-    context: Context,
-    private val repository: ReminderRepository,
-) {
-
+class ReminderAlarmScheduler(context: Context) {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    /**
-     * Schedule the next reminder based on current settings. Safe to call repeatedly:
-     * each call cancels any previous reminder pending intent before setting a new one.
-     */
     @Synchronized
     fun scheduleNext(zone: ZoneId = ZoneId.systemDefault()) {
-        // Master switch (الإشعارات العامة): when off, silence everything and keep no pending alarm.
         if (!NotificationGate.masterEnabled) {
             cancel()
             return
         }
-        val slot = runBlocking { repository.nextSlot(System.currentTimeMillis(), zone) }
-        if (slot == null) {
-            cancel()
-            return
-        }
-        val nextMs = slot.atMs
-
-        val intent = Intent(appContext, ReminderAlarmReceiver::class.java).apply {
-            action = ReminderAlarmReceiver.ACTION_REMINDER
-            putExtra("scheduled_ms", nextMs)
-            putExtra(ReminderAlarmReceiver.EXTRA_KIND, slot.kind.name)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            appContext,
-            REQUEST_CODE_REMINDER,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val canExact = NotificationAccess.canScheduleExactAlarms(appContext)
-        if (canExact) {
+        val atMs = DailyPosts.next(System.currentTimeMillis(), zone).atMs
+        val alarm = pendingIntent(atMs)
+        if (canScheduleExactAlarms()) {
             try {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs, pendingIntent)
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm)
                 return
             } catch (_: SecurityException) {
-                // Fall through to inexact fallback if exact permission was revoked.
+                // Access was revoked in between: use the approximate alarm below.
             }
         }
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMs, pendingIntent)
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm)
     }
 
-    /**
-     * Cancel the currently scheduled reminder alarm.
-     */
-    fun cancel() {
-        val intent = Intent(appContext, ReminderAlarmReceiver::class.java).apply {
+    fun cancel() = alarmManager.cancel(pendingIntent(0L))
+
+    fun canScheduleExactAlarms(): Boolean = NotificationAccess.canScheduleExactAlarms(appContext)
+
+    private fun pendingIntent(dueMs: Long): PendingIntent = PendingIntent.getBroadcast(
+        appContext, REQUEST_CODE,
+        Intent(appContext, ReminderAlarmReceiver::class.java).apply {
             action = ReminderAlarmReceiver.ACTION_REMINDER
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            appContext,
-            REQUEST_CODE_REMINDER,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        alarmManager.cancel(pendingIntent)
-        pendingIntent.cancel()
-    }
+            putExtra(ReminderAlarmReceiver.EXTRA_DUE, dueMs)
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
-    /**
-     * True when the app can schedule exact alarms. UI uses this to show a settings
-     * link on Android 12+.
-     */
-    fun canScheduleExactAlarms(): Boolean {
-        return NotificationAccess.canScheduleExactAlarms(appContext)
-    }
-
-    /**
-     * Apply updated settings: recompute next time and reschedule. Called from the UI
-     * after the user changes mode, times, interval, quiet hours, etc.
-     */
-    suspend fun onSettingsChanged(settings: ReminderSettings, zone: ZoneId = ZoneId.systemDefault()) {
-        repository.updateSettings { settings }
-        repository.resetRotation(settings)
-        scheduleNext(zone)
-    }
-
-    companion object {
-        private const val REQUEST_CODE_REMINDER = 0x0450
+    private companion object {
+        const val REQUEST_CODE = 0x0450
     }
 }

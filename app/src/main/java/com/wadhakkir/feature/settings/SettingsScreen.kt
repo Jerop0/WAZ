@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -21,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +48,9 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.HijriDates
+import com.wadhakkir.feature.hijri.data.DayDisplay
+import com.wadhakkir.feature.hijri.data.DaySettings
+import com.wadhakkir.feature.hijri.domain.DayContent
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -53,7 +58,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 
-/** What the app is built with, as its licences ask. */
+/** What the app is built with, as its licences ask. Tanzil's terms require its address beside its name. */
 private val LICENCES = listOf(
     "نص القرآن الكريم: مشروع تنزيل (tanzil.net)، رخصة Creative Commons Attribution 3.0، دون تغيير في النص.",
     "أسماء المدن وإحداثياتها: GeoNames، رخصة Creative Commons Attribution 4.0.",
@@ -65,14 +70,18 @@ private fun openLink(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-class SettingsViewModel(private val prefs: AppPrefs) : ViewModel() {
+class SettingsViewModel(private val prefs: AppPrefs, private val dayDisplay: DayDisplay) : ViewModel() {
     val settings: StateFlow<AppSettings> =
         prefs.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { prefs.setThemeMode(mode) } }
     fun setFirstDay(day: DayOfWeek) { viewModelScope.launch { prefs.setFirstDayOfWeek(day) } }
     fun setUse24h(v: Boolean) { viewModelScope.launch { prefs.setUse24hTime(v) } }
-    fun setHijriAdjustment(days: Int) { viewModelScope.launch { prefs.setHijriAdjustment(days) } }
+    fun setHijriAdjustment(days: Int) { viewModelScope.launch { prefs.setHijriAdjustment(days); dayDisplay.refresh() } }
+
+    val day: StateFlow<DaySettings> = dayDisplay.settings
+    fun setDay(next: DaySettings) { viewModelScope.launch { dayDisplay.update(next) } }
+    fun addWidget(): Boolean = dayDisplay.addWidget()
 }
 
 private fun ThemeMode.labelAr() = when (this) {
@@ -107,7 +116,44 @@ private fun SettingsLink(title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
-/** الإعدادات: the prayer and reminder settings first, then the look, the calendar, privacy and licences. */
+/** One setting for the Hijri date and the countdown: what to show, and where. */
+@Composable
+private fun DayCard(viewModel: SettingsViewModel) {
+    val day by viewModel.day.collectAsStateWithLifecycle()
+    var widgetHelp by remember { mutableStateOf(false) }
+    WaCard {
+        SectionHeader("التاريخ الهجري وعداد رمضان")
+        Text("ماذا نعرض؟", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+        DayContent.entries.forEach { c -> RadioLine(c.labelAr, day.content == c) { viewModel.setDay(day.copy(content = c)) } }
+        HorizontalDivider(color = WaTheme.colors.border)
+        Text("وأين؟", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+        PlaceSwitch("الصفحة الأولى في التطبيق", "تحت التحية في صفحة «اليوم».", day.firstPage) { viewModel.setDay(day.copy(firstPage = it)) }
+        PlaceSwitch("شاشة القفل", "سطر صامت ثابت، بلا صوت ولا اهتزاز. بعض الهواتف تخفي الإشعارات الصامتة عن شاشة القفل من إعداداتها.", day.lockScreen) {
+            viewModel.setDay(day.copy(lockScreen = it))
+        }
+        TextButton(onClick = { widgetHelp = !viewModel.addWidget() }) { Text("أضفه إلى شاشة الهاتف") }
+        if (widgetHelp) {
+            Text("اضغط ضغطة طويلة على شاشة الهاتف، ثم اختر الأدوات (Widgets)، ثم «وَذَكِّر».",
+                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun PlaceSwitch(title: String, about: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = WaTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+            Text(about, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** الإعدادات: a few rows, each one says what it is for; then the look, the calendar, privacy and licences. */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -116,8 +162,7 @@ fun SettingsScreen(
     onOpenNotifications: () -> Unit = {},
     onOpenPrayer: () -> Unit = {},
     onOpenAdhan: () -> Unit = {},
-    onOpenWorshipReminders: () -> Unit = {},
-    onOpenAdhkar: () -> Unit = {},
+    onOpenFasting: () -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -132,17 +177,15 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             WaCard {
-                SettingsLink("الموقع ومواقيت الصلاة", "تلقائي أو يدوي، طريقة الحساب، تصحيح الوقت، وإعدادات كل صلاة", onOpenPrayer)
+                SettingsLink("مدينتي", "منها تُحسب مواقيت الصلاة تلقائيًا. غيّرها إذا سافرت.", onOpenPrayer)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("الأذان والشروق والقيام", "الصلوات والصوت وتنبيه الشروق وقيام الليل", onOpenAdhan)
+                SettingsLink("تنبيهات الصلاة", "التذكير قبل الصلاة وبعدها، وصوت الأذان، والتنبيه والهاتف صامت.", onOpenAdhan)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("الإشعارات والتذكيرات", "المفتاح الرئيسي، النوايا ومنشور المساء، ساعات الهدوء، والأذونات", onOpenNotifications)
+                SettingsLink("الصيام", "أسراره وقواعده، والتذكير بأيامه المستحبة.", onOpenFasting)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("تذكيرات العبادات", "الضحى والوتر والثلث الأخير ونية العمل", onOpenWorshipReminders)
+                SettingsLink("الإشعارات", "ماذا يصلك ومتى، وماذا تفعل إن تأخر إشعار.", onOpenNotifications)
                 HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("تذكيرات الأذكار", "الصباح والمساء والنوم", onOpenAdhkar)
-                HorizontalDivider(color = WaTheme.colors.border)
-                SettingsLink("إعادة الإعداد", "الشرح والإعداد خطوة بخطوة من البداية", onReplayIntro)
+                SettingsLink("إعادة الإعداد", "نمرّ معك على كل خطوة من البداية.", onReplayIntro)
             }
 
             WaCard {
@@ -177,23 +220,25 @@ fun SettingsScreen(
                 }
                 Text("التاريخ المعروض: $preview", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
                 Spacer(Modifier.height(WaTheme.spacing.xs))
-                Text("تعديل اليوم (لاختلاف رؤية الهلال محليًّا)", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
-                RadioLine("−١ يوم", settings.hijriAdjustment == -1) { viewModel.setHijriAdjustment(-1) }
-                RadioLine("بدون تعديل (أم القرى)", settings.hijriAdjustment == 0) { viewModel.setHijriAdjustment(0) }
-                RadioLine("+١ يوم", settings.hijriAdjustment == 1) { viewModel.setHijriAdjustment(1) }
+                Text("إن كان التاريخ الهجري في بلدك مختلفًا بيوم، فصحّحه من هنا.", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
+                RadioLine("أنقص يومًا", settings.hijriAdjustment == -1) { viewModel.setHijriAdjustment(-1) }
+                RadioLine("كما هو", settings.hijriAdjustment == 0) { viewModel.setHijriAdjustment(0) }
+                RadioLine("زد يومًا", settings.hijriAdjustment == 1) { viewModel.setHijriAdjustment(1) }
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
-                    "لا يغيّر هذا التاريخ الميلادي للنظام ولا حسابات مواقيت الصلاة.",
+                    "لا يغيّر هذا مواقيت الصلاة.",
                     style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
                 )
             }
+
+            DayCard(viewModel)
 
             WaCard {
                 SectionHeader("الخصوصية والبيانات")
                 Spacer(Modifier.height(WaTheme.spacing.xs))
                 Text(
                     "تُحفظ أهدافك وإجاباتك وسجل صلاتك وأذكارك على جهازك، ولا يرسلها التطبيق إلى خادمنا. " +
-                        "موقع الصلاة يبقى على الجهاز ولا يدخل في النسخ الاحتياطي. " +
+                        "موقعك التقريبي يبقى على الجهاز ولا يدخل في النسخ الاحتياطي. " +
                         "يستخدم التطبيق الإنترنت لتحديث المحتوى وتنزيل الوسائط وتواريخ رمضان فقط، ولا يحتوي على إعلانات أو أدوات تتبّع. " +
                         "قد ينسخ Android بقية بيانات التطبيق احتياطيًا إلى حسابك إن كان النسخ الاحتياطي مفعّلًا في جهازك.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
@@ -220,7 +265,6 @@ fun SettingsScreen(
                     contentDescription = "AS",
                     modifier = Modifier.fillMaxWidth().height(72.dp),
                 )
-                Text("AS · ancientssecrets.com", style = MaterialTheme.typography.bodyMedium)
                 LICENCES.forEach {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
                 }

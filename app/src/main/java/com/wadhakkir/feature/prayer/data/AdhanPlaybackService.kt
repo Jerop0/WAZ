@@ -10,6 +10,8 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.wadhakkir.WaDhakkirApp
+import com.wadhakkir.feature.notice.data.NoticeMessage
+import com.wadhakkir.feature.worship.domain.Moment
 import com.wadhakkir.feature.prayer.domain.AdhanSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +30,7 @@ class AdhanPlaybackService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var player: AdhanPlayer
     private var playing: PrayerName? = null
-    private var message: PrayerMessage? = null
+    private var message: NoticeMessage? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -44,11 +46,14 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
         AdhanNotifier.ensureChannels(this)
-        if (playing == null) message = PrayerMessage.from(intent)
+        val shown = message?.takeIf { playing != null } ?: from(intent) ?: NoticeMessage(
+            "none", PrayerNotice.title(prayer, Moment.AT, 0), "حيّ على الصلاة", listOf("الصلاة" to PrayerNotice.title(prayer, Moment.AT, 0)),
+        )
+        message = shown
         ServiceCompat.startForeground(
             this,
             AdhanNotifier.NOTIFICATION_ID,
-            AdhanNotifier.build(this, playing ?: prayer, AdhanNotifier.CHANNEL_SILENT, stopIntent(), message = message),
+            AdhanNotifier.build(this, playing ?: prayer, AdhanNotifier.CHANNEL_SILENT, stopIntent(), message = shown),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (playing != null) return START_NOT_STICKY // never two at once
@@ -61,11 +66,12 @@ class AdhanPlaybackService : Service() {
         val prefs = (application as? WaDhakkirApp)?.container?.adhanPrefs
         val recording = prefs?.catalog?.recordingFor(prayer, prefs.settings.first().recordingId)
         if (playing != prayer) return // stopped while the settings were being read
-        val started = recording != null && player.play(recording) { end(); AdhanNotifier.show(this, prayer, AdhanSound.SILENT, message) }
+        val text = message ?: return end()
+        val started = recording != null && player.play(recording) { end(); AdhanNotifier.show(this, prayer, AdhanSound.SILENT, text) }
         if (!started) {
             // Missing or damaged file, or no audio focus: say it with the short tone instead.
             end()
-            AdhanNotifier.show(this, prayer, AdhanSound.TONE, message)
+            AdhanNotifier.show(this, prayer, AdhanSound.TONE, text)
         }
     }
 
@@ -92,12 +98,23 @@ class AdhanPlaybackService : Service() {
         const val ACTION_STOP = "com.wadhakkir.adhan.STOP"
         const val EXTRA_PRAYER = "prayer_name"
 
+        private fun from(intent: Intent): NoticeMessage? {
+            val labels = intent.getStringArrayExtra("labels") ?: return null
+            val texts = intent.getStringArrayExtra("texts") ?: return null
+            return NoticeMessage(
+                intent.getStringExtra("key") ?: return null, intent.getStringExtra("title") ?: return null,
+                intent.getStringExtra("body") ?: return null, labels.zip(texts),
+            )
+        }
+
         /** @return false when Android refuses to start playback from the background right now. */
-        fun start(context: Context, prayer: PrayerName, message: PrayerMessage): Boolean = try {
+        fun start(context: Context, prayer: PrayerName, message: NoticeMessage): Boolean = try {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name)
-                    .also(message::putInto),
+                    .putExtra("key", message.key).putExtra("title", message.title).putExtra("body", message.body)
+                    .putExtra("labels", message.sections.map { it.first }.toTypedArray())
+                    .putExtra("texts", message.sections.map { it.second }.toTypedArray()),
             )
             true
         } catch (e: IllegalStateException) { // ForegroundServiceStartNotAllowedException on Android 12+

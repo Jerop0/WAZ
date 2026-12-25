@@ -127,5 +127,15 @@ object FastingMessages {
         "أصوم لأعيش اليوم وأنا أكثر استحضارًا لله.",
     )
 
+    /** A narration about the occasion at hand, else about fasting itself. Only short ones fit a notification. */
+    fun virtue(sources: List<com.wadhakkir.feature.fasting.data.FastingSource>, occasions: List<FastingOccasion>, turn: Long): com.wadhakkir.feature.fasting.data.FastingSource? {
+        val short = sources.filter { it.quoteAr.length <= MAX_QUOTE }
+        val about = short.filter { s -> occasions.any { it.sourceId == s.id } }.ifEmpty { short.filter { it.topic == "VIRTUE" } }
+        return about.sortedBy { it.id }.let { if (it.isEmpty()) null else it[Math.floorMod(turn, it.size.toLong()).toInt()] }
+    }
+
+    /** With vowel marks. */
+    private const val MAX_QUOTE = 190
+
     fun intention(epochDay: Long): String = intentions[Math.floorMod(epochDay, intentions.size.toLong()).toInt()]
 }

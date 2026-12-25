@@ -95,8 +95,17 @@ def text_of(src, book, number):
     return json.load(open(os.path.join(src, f"{book}-{number}.json"), encoding="utf-8"))["hadiths"][0]["text"]
 
 
+def save_second_sources(part, addresses):
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "content", "second_sources.json")
+    known = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    known[part] = addresses
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(known, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
 def main(src):
-    out = []
+    out, seconds = [], {}  # the app ships no website address: they are kept in content/second_sources.json
     for ref, sections, book, number, narrator, start, end, grading, grader in RECORDS:
         text = re.sub(r"\s+([.،])", r"\1", re.sub(r"\s+", " ", CLEAN.sub("", text_of(src, book, number))))
         # Anchors are matched without diacritics (their stored order differs between sources); the
@@ -121,10 +130,12 @@ def main(src):
                 "benefitAr": clause, "sourceAr": f"{COLLECTION[book]} ({number})",
                 "hadithId": f"{book}:{number}", "narratorAr": narrator, "collectionAr": COLLECTION[book],
                 "hadithNumber": number, "gradingAr": grading, "graderAr": grader, "verification": "VERIFIED",
-                "secondSourceUrl": confirmed, "checkedAt": CHECKED_AT, "scholarReviewer": None,
+                "checkedAt": CHECKED_AT, "secondSourceChecked": bool(confirmed), "scholarReviewer": None,
             })
+            seconds[f"{section}-{ref}"] = confirmed
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    save_second_sources("adhkar_benefits", seconds)
     print(f"{len(out)} benefit records for {len(RECORDS)} adhkar")
 
 

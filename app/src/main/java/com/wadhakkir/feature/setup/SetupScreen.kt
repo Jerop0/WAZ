@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.setup
 
 import android.Manifest
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,19 +44,18 @@ import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
-import com.wadhakkir.core.designsystem.component.WaTimePickerDialog
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.media.VideoPlayer
+import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.feature.prayer.domain.AdhanSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.ui.LocationChooser
-import com.wadhakkir.feature.prayer.ui.MethodChooser
 import com.wadhakkir.feature.prayer.ui.PrayerRemindersCard
+import com.wadhakkir.feature.prayer.ui.QuietAlertCard
 import com.wadhakkir.feature.prayer.ui.SettingChoice
 import com.wadhakkir.feature.prayer.ui.SettingSwitch
-import com.wadhakkir.feature.prayer.ui.SunriseNightAlertsCard
 
 /** The how-to video shown first (assets, 9:16, captions inside the picture). */
 const val HOWTO_VIDEO = "videos/howto/howto.mp4"
@@ -95,11 +95,9 @@ fun SetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
                     state.location, viewModel.cities,
                     onPick = { viewModel.pickCity(it, false) }, onDevice = { viewModel.pickCity(it, true) },
                 )
-                SetupStep.METHOD -> MethodChooser(state.location, viewModel::setMethod, viewModel::setAsrHanafi)
                 SetupStep.PRAYERS -> PrayersPage(state, viewModel)
                 SetupStep.PERMISSIONS -> PermissionsPage(viewModel::permissionAsked)
                 SetupStep.SOUND -> SoundPage(state, viewModel)
-                SetupStep.REMINDERS -> RemindersPage(state, viewModel)
                 SetupStep.LOOK -> LookPage(state, viewModel)
                 SetupStep.DONE -> DonePage(state)
             }
@@ -218,7 +216,7 @@ private fun PermissionsPage(onAsked: () -> Unit) {
 @Composable
 private fun NeedsLocation() {
     WaCard {
-        Text("ارجع خطوة وحدّد موقعك أولًا؛ فمواقيت الصلاة والشروق والقيام تُحسب منه.",
+        Text("ارجع خطوة وحدّد موقعك أولًا؛ فمواقيت الصلاة تُحسب منه تلقائيًا.",
             style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
     }
 }
@@ -230,54 +228,33 @@ private fun PrayersPage(state: SetupState, viewModel: SetupViewModel) {
         return
     }
     LaunchedEffect(Unit) { viewModel.offerDefaults() }
-    var pickNight by remember { mutableStateOf(false) }
+    Text("فعّلنا لك المعتاد. أوقف ما لا تريده.", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textSecondary,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     WaCard {
         SectionHeader("الأذان عند دخول الوقت")
         PrayerName.entries.forEach { p -> SettingSwitch(p.labelAr, state.adhan.isOn(p)) { viewModel.setAdhan(p, it) } }
     }
-    SunriseNightAlertsCard(state.worship, onPickTime = { pickNight = true }, onChange = viewModel::updateWorship)
-    if (pickNight) {
-        WaTimePickerDialog(
-            title = "وقت قيام الليل", initialMinute = state.worship.nightMinute, use24h = state.app.use24hTime,
-            onConfirm = { m -> viewModel.updateWorship { it.copy(nightMinute = m) }; pickNight = false },
-            onDismiss = { pickNight = false },
-        )
+    PrayerRemindersCard(state.location, viewModel::setPrayerReminders, viewModel::setAdvance, viewModel::setAfter)
+    WaCard {
+        SectionHeader("وفي اليوم أيضًا")
+        Text("منشور واحد صباحًا ومنشور واحد مساءً، دون أي ضبط منك.",
+            style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
     }
 }
 
 @Composable
 private fun SoundPage(state: SetupState, viewModel: SetupViewModel) {
     WaCard {
+        SectionHeader("صوت الأذان")
         AdhanSound.entries.filter { it != AdhanSound.FULL || viewModel.hasRecording }.forEach { sound ->
             SettingChoice(sound.labelAr, state.adhan.sound == sound) { viewModel.setSound(sound) }
         }
-        Text("الشروق والقيام يصلان بنغمة الإشعار دائمًا. يمكنك سماع الأصوات من إعدادات الأذان.",
-            style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
     }
-}
-
-@Composable
-private fun RemindersPage(state: SetupState, viewModel: SetupViewModel) {
-    if (state.location.isConfigured) {
-        PrayerRemindersCard(state.location, viewModel::setPrayerReminders, viewModel::setAdvance, viewModel::setAfter)
-    }
-    WaCard {
-        SectionHeader("الأذكار")
-        if (state.location.isConfigured) {
-            SettingSwitch("أذكار الصباح", state.adhkar.morningEnabled, subtitle = "بعد الفجر") { viewModel.setMorning(it) }
-            SettingSwitch("أذكار المساء", state.adhkar.eveningEnabled, subtitle = "بعد العصر") { viewModel.setEvening(it) }
-        }
-        SettingSwitch("أذكار النوم", state.adhkar.sleepEnabled, subtitle = "١٠ مساءً، ويمكن تغييره من الأذكار") { viewModel.setSleep(it) }
-    }
-    WaCard {
-        SectionHeader("النوايا والمنشورات")
-        SettingSwitch(
-            "نية الصباح ومنشور المساء", state.generalOn,
-            subtitle = "اسم من أسماء الله أو نية أو فائدة من فوائد الذكر، ولا يتكرر المنشور في الأسبوع نفسه",
-        ) { viewModel.setGeneral(it) }
-        SettingSwitch("صلاة الضحى", state.worship.duha) { on -> viewModel.updateWorship { it.copy(duha = on) } }
-        SettingSwitch("صلاة الوتر", state.worship.witr) { on -> viewModel.updateWorship { it.copy(witr = on) } }
-        SettingSwitch("نية العمل", state.worship.work) { on -> viewModel.updateWorship { it.copy(work = on) } }
+    if (state.location.isConfigured && state.location.remindersEnabled) {
+        val context = LocalContext.current
+        val tone = remember { RingtoneManager.getRingtone(context, AlertChannels.tone(context)) }
+        DisposableEffect(tone) { onDispose { tone?.stop() } }
+        QuietAlertCard(state.location.quietAlert, onListen = { tone?.play() }, onSelect = viewModel::setQuietAlert)
     }
 }
 
@@ -302,19 +279,12 @@ private fun DonePage(state: SetupState) {
         val prayers = PrayerName.entries.filter { state.adhan.isOn(it) }
         if (state.location.isConfigured) add("الموقع: ${state.location.cityAr}")
         if (prayers.isNotEmpty()) add("الأذان: " + prayers.joinToString("، ") { it.labelAr })
-        if (state.worship.sunrise) add("الشروق")
-        if (state.worship.night) add("قيام الليل: ${state.worship.nightAt.labelAr}")
-        if (state.location.remindersEnabled) add("النية والاسم والآية قبل الصلاة، والأذكار وفوائدها بعدها")
-        if (state.adhkar.anyEnabled) add("الأذكار")
-        if (state.generalOn) add("نية الصباح ومنشور المساء")
+        if (state.location.remindersEnabled) add("النية واسم من أسماء الله وآية قبل الصلاة، والأذكار بعدها")
+        add("منشور في الصباح ومنشور في المساء")
     }
     WaCard {
-        if (on.isEmpty()) {
-            Text("لم تفعّل أي تذكير. يمكنك تفعيل ما تريد من الإعدادات في أي وقت.", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
-        } else {
-            SectionHeader("فعّلت")
-            on.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
-        }
+        SectionHeader("سيصلك")
+        on.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
     }
     Text("تجد هذا الإعداد كاملًا في: الإعدادات ← إعادة الإعداد.", style = MaterialTheme.typography.bodyMedium,
         color = WaTheme.colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())

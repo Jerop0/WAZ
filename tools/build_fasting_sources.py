@@ -112,8 +112,17 @@ def encyclopedia(src, rid, phrase, book, number):
     return None
 
 
+def save_second_sources(part, addresses):
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "content", "second_sources.json")
+    known = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    known[part] = addresses
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(known, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
 def main(src):
-    out = []
+    out, seconds = [], {}  # the app ships no website address: they are kept in content/second_sources.json
     for rid, topic, book, number, narrator, start, end, grade, grader in RECORDS:
         quote = cut(collection_text(src, book, number), start, end)
         if not quote:
@@ -123,12 +132,14 @@ def main(src):
             sys.exit(f"{rid}: no HadeethEnc entry citing {book} {number}")
         out.append({
             "id": rid, "topic": topic, "quoteAr": quote, "collectionAr": COLLECTION[book], "number": number,
-            "narratorAr": narrator, "gradeAr": grade, "graderAr": grader, "secondSourceUrl": second,
-            "checkedAt": "2026-12-17", "scholarReviewer": None,
+            "narratorAr": narrator, "gradeAr": grade, "graderAr": grader,
+            "checkedAt": "2026-12-17", "secondSourceChecked": True, "scholarReviewer": None,
         })
+        seconds[rid] = second
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump({"schemaVersion": 1, "records": out}, f, ensure_ascii=False, indent=1)
         f.write("\n")
+    save_second_sources("fasting", seconds)
     print(f"{len(out)} records")
 
 

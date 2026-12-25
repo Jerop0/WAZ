@@ -1,0 +1,127 @@
+package com.wadhakkir
+
+import android.app.Notification
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
+import com.wadhakkir.feature.notice.data.NoticeStore
+import com.wadhakkir.feature.notice.data.Notices
+import com.wadhakkir.feature.notice.domain.NoticePage
+import com.wadhakkir.feature.notice.domain.NoticeSlot
+import com.wadhakkir.feature.notice.domain.PageButton
+import com.wadhakkir.feature.notice.domain.PagePost
+import com.wadhakkir.feature.notice.domain.PageSection
+import com.wadhakkir.feature.notice.ui.NoticeActivity
+import com.wadhakkir.feature.notice.ui.NoticeWindow
+import com.wadhakkir.feature.worship.domain.Moment
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** «عرض المنشور»: the window over the current screen, and the notification that opens it. */
+@RunWith(AndroidJUnit4::class)
+class NoticeWindowTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val done = mutableListOf<String>()
+
+    private val page = NoticePage(
+        title = "حان وقت صلاة المغرب", time = "٥:٠١ م",
+        sections = listOf(
+            PageSection("النية", "انوِ بصلاتك شكر الله.", 12, PagePost("a", "نية الشكر", "المنشور الأول كاملًا", listOf("صحيح مسلم (1)"))),
+            PageSection("الاسم والآية", "الشكور — يقبل القليل\n﴿آية﴾", 30, null),
+            PageSection("السنة الراتبة", "سطر الوقت", 0, null),
+        ),
+        related = listOf(PagePost("r", "منشور مرتبط", "نص المنشور المرتبط", emptyList())),
+        buttons = listOf(PageButton("أذكار الصلاة", "adhkar/hisn_25")), route = "worship/item/a",
+    )
+
+    private fun show(shown: NoticePage?) = rule.setContent {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            WaDhakkirTheme(darkTheme = true) { NoticeWindow(shown, onClose = { done += "close" }, onOpenApp = { done += it }) }
+        }
+    }
+
+    @Test
+    fun everySectionItsSourceItsNumberAndTheTwoButtonsAreThere() {
+        show(page)
+        rule.onNodeWithText("حان وقت صلاة المغرب").assertIsDisplayed()
+        for (text in listOf("انوِ بصلاتك شكر الله.", "السنة الراتبة", "المنشور الأول كاملًا", "المصدر: صحيح مسلم (1)", "سطر ١٢")) {
+            rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        }
+        assertTrue(rule.onAllNodesWithText("نص المنشور المرتبط").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithTag("notice_related").performScrollTo().performClick()
+        rule.onNodeWithText("نص المنشور المرتبط").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("notice_close").performClick()
+        rule.onNodeWithTag("notice_open_app").performClick()
+        assertEquals(listOf("close", "worship/item/a"), done)
+    }
+
+    @Test
+    fun aTapOutsideClosesAndATapInsideDoesNot() {
+        show(page.copy(related = emptyList()))
+        assertTrue(rule.onAllNodesWithText("منشورات مرتبطة").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithText("حان وقت صلاة المغرب").performTouchInput { down(center); up() }
+        assertTrue(done.isEmpty())
+        rule.onNodeWithTag("notice_outside").performTouchInput { down(Offset(centerX, 4f)); up() }
+        assertEquals(listOf("close"), done)
+    }
+
+    @Test
+    fun anOldNotificationStillOpensAWindow() {
+        show(null)
+        rule.onNodeWithText("هذا الإشعار قديم ولم يعد نصه محفوظًا.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aRealNotificationHasTheButtonAndItsPageHoldsTheSameTexts(): Unit = runBlocking {
+        AlertChannels.ensure(context)
+        val message = Notices.compose(context, NoticeSlot(Moment.AFTER, "maghrib"), "بعد صلاة المغرب", page.buttons)
+        assertNotNull(message)
+        val saved = NoticeStore.load(context, message!!.key)!!
+        assertTrue(message.sections.size in 3..5)
+        assertTrue(saved.sections.map { it.label to it.text }.containsAll(message.sections))
+        val n = Notices.builder(context, AlertChannel.PRAYER.id, 77, message).build()
+        assertEquals("عرض المنشور", n.actions.first().title.toString())
+        assertEquals("the tap and the button open the same window", n.contentIntent, n.actions.first().actionIntent)
+        val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+        message.sections.forEach { (label, body) -> assertTrue(text.contains(label + "\n" + body)) }
+    }
+
+    @Test
+    fun closingTheWindowDoesNotOpenTheApp() {
+        NoticeStore.save(context, "test-page", page)
+        val intent: Intent = NoticeActivity.intent(context, "test-page", 0)
+        ActivityScenario.launch<NoticeActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                assertTrue("a task of its own", activity.isTaskRoot)
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            rule.waitUntil(10_000) { scenario.state == Lifecycle.State.DESTROYED }
+        }
+    }
+}

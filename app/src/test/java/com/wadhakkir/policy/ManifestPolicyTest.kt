@@ -38,7 +38,7 @@ class ManifestPolicyTest {
         val declared = manifest.all("uses-permission").map { it.a("name").removePrefix("android.permission.") }
         val forbidden = listOf(
             "USE_EXACT_ALARM", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "QUERY_ALL_PACKAGES",
-            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO",
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO", "SYSTEM_ALERT_WINDOW",
         )
         forbidden.forEach { assertFalse("$it must not be declared", it in declared) }
     }
@@ -49,6 +49,21 @@ class ManifestPolicyTest {
             .flatMap { manifest.all(it) }
             .filter { it.a("exported") == "true" }
         assertEquals(setOf(".MainActivity"), exported.map { it.a("name") }.toSet())
+    }
+
+    /** «عرض المنشور»: a window of its own over the current screen, with no overlay permission. */
+    @Test
+    fun theReadingWindowIsASeparateSeeThroughActivity() {
+        val window = manifest.all("activity").single { it.a("name") == ".feature.notice.ui.NoticeActivity" }
+        assertEquals("false", window.a("exported"))
+        assertEquals("true", window.a("excludeFromRecents"))
+        assertEquals("singleTask", window.a("launchMode"))
+        assertTrue("closing it must not bring the app forward", window.a("taskAffinity").endsWith(".notice"))
+        assertEquals("@style/Theme.WaDhakkir.Notice", window.a("theme"))
+        val theme = xml("src/main/res/values/themes.xml").all("style").single { it.getAttribute("name") == "Theme.WaDhakkir.Notice" }
+        assertEquals("true", theme.all("item").single { it.getAttribute("name") == "android:windowIsTranslucent" }.textContent)
+        // Only the launcher shows over nothing else; a locked phone asks for the unlock first.
+        assertTrue(manifest.all("activity").all { it.a("showWhenLocked").isEmpty() && it.a("turnScreenOn").isEmpty() })
     }
 
     /** Protected Day is not part of the app: no build asks for Usage Access or Accessibility. */
@@ -99,7 +114,7 @@ class ManifestPolicyTest {
             "POST_NOTIFICATIONS", "INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_NETWORK_STATE",
             "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED",
             "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-            "SYSTEM_ALERT_WINDOW",
+            "VIBRATE",
         )
         val FOREGROUND_SERVICES = mapOf(
             "FocusForegroundService" to "specialUse",

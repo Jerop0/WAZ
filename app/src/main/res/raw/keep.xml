@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification channels find the tone by its name, so the release build must keep it. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/wa_chime" />

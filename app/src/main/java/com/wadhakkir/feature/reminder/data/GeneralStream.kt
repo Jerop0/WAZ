@@ -1,17 +1,15 @@
 package com.wadhakkir.feature.reminder.data
 
-import com.wadhakkir.feature.reminder.domain.ResendPolicy
-
+import com.wadhakkir.core.notifications.AlertText
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentMediaEntity
-import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.content.data.ContentType
+import com.wadhakkir.feature.content.data.LibraryPosts
 import com.wadhakkir.feature.content.data.MediaState
 import com.wadhakkir.feature.reminder.domain.ContentRotation
 import com.wadhakkir.feature.reminder.domain.DeliveryQueue
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
-import com.wadhakkir.feature.reminder.domain.ImmediateResend
 import com.wadhakkir.feature.reminder.domain.PostCycle
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
 import com.wadhakkir.feature.reminder.domain.RotationCategory
@@ -33,16 +31,11 @@ import kotlin.random.Random
 class GeneralStream(
     private val history: NotificationHistoryStore,
     private val content: ContentLibraryRepository,
-    private val prefs: ReminderPreferencesRepository,
 ) {
-    /** Published, eligible posts only. */
-    suspend fun candidates(nowMs: Long): List<RotationCandidate> {
-        val settings = prefs.contentNotificationSettingsOnce()
-        if (!settings.includeContent) return emptyList()
-        return contentCandidates(settings.enabledTypes(), nowMs)
-    }
+    /** Published, eligible posts only. The old per-section switches have no screen any more and are not read. */
+    suspend fun candidates(nowMs: Long): List<RotationCandidate> = contentCandidates(nowMs)
 
-    /** Explicit editor pools still obey the user's filters, expiry and deferred delivery gates. */
+    /** Explicit editor pools still obey expiry and the deferred delivery gates. */
     suspend fun linked(nowMs: Long, ids: List<String>, day: Long): RotationCandidate? {
         if (ids.isEmpty()) return null
         val pool = DeliveryQueue.applyGates(candidates(nowMs), history.queue())
@@ -55,7 +48,7 @@ class GeneralStream(
 
     /** The next item to deliver, or null when nothing at all is deliverable. */
     suspend fun next(nowMs: Long, random: Random = Random.Default): RotationSelection? {
-        val rotationPrefs = history.prefsOnce()
+        val rotationPrefs = history.prefsOnce().copy(posts = true)
         val queue = history.queue()
         val pool = DeliveryQueue.applyGates(candidates(nowMs), queue)
         // Every eligible post once per cycle; a new cycle starts only when none is left unseen.
@@ -78,20 +71,6 @@ class GeneralStream(
             ),
         )
     }
-
-    /**
-     * Explicit resend events received by the last sync that this device has never shown: they are
-     * delivered now, one notification per event, instead of waiting for the next rotation slot.
-     * Delivery history is the persisted processed-event set, so a retried sync never shows one twice.
-     */
-    suspend fun dueResends(nowMs: Long): List<RotationCandidate> {
-        val seen = history.history(nowMs).mapTo(HashSet()) { it.dedupeKey }
-        return ImmediateResend.due(candidates(nowMs), seen, nowMs)
-    }
-
-    /** True when a post was already shown on the local day of [nowMs] (rotation or resend). */
-    suspend fun postDeliveredOn(nowMs: Long, zone: java.time.ZoneId): Boolean =
-        ResendPolicy.deliveredOnSameDay(history.history(nowMs).map { it.deliveredAtMs }, nowMs, zone)
 
     /** After a sync: spread newly published/reposted items over future days instead of a burst. */
     suspend fun enqueueFresh(freshKeys: List<String>, nowMs: Long) {
@@ -135,13 +114,13 @@ class GeneralStream(
 
     // --- sources -------------------------------------------------------------------------------
 
-    private suspend fun contentCandidates(enabledTypes: Set<String>, nowMs: Long): List<RotationCandidate> {
+    private suspend fun contentCandidates(nowMs: Long): List<RotationCandidate> {
         val reposts = content.reposts().groupBy { it.postId }.mapValues { (_, v) -> v.maxBy { it.createdAtMs } }
         val media: Map<String, List<ContentMediaEntity>> = content.allMedia().groupBy { it.postId }
         return content.notifyEligibleItems().mapNotNull { item ->
-            val type = sourceType(item.section)
-            if (type !in enabledTypes) return@mapNotNull null
             if (item.expiresAtMs != null && item.expiresAtMs <= nowMs) return@mapNotNull null
+            // The names, intentions and quotes are already lines of every notification: not the post of the hour too.
+            if (LibraryPosts.isLibraryPost(item.id)) return@mapNotNull null
             val title = item.titleAr.trim()
             val body = shortBody(item)
             if (title.isBlank() || body.isBlank()) return@mapNotNull null
@@ -172,6 +151,7 @@ class GeneralStream(
                 expiresAtMs = item.expiresAtMs,
                 hasVideo = videoPath != null || uploadedVideo != null,
                 thumbnailPath = thumb,
+                sources = listOfNotNull(item.authorAr, item.sourceAr, item.referenceAr, item.gradeAr).filter { it.isNotBlank() }.distinct(),
                 fullBody = item.bodyAr?.trim()?.takeIf { it.isNotBlank() } ?: body,
                 videoPath = videoPath,
                 videoPending = videoPath == null && uploadedVideo != null,
@@ -181,13 +161,6 @@ class GeneralStream(
         }
     }
 
-    private fun sourceType(section: String): String = when (section) {
-        ContentSection.POSTS.name -> "POST"
-        ContentSection.INTENTION.name -> "INTENTION"
-        ContentSection.CHARACTER.name -> "CHARACTER"
-        else -> section
-    }
-
     private fun shortBody(item: ContentItemEntity): String {
         val raw = item.bodyAr?.takeIf { it.isNotBlank() }
             // A video-only post (title + video, no text) is still a complete post.
@@ -195,12 +168,10 @@ class GeneralStream(
             ?: item.sourceAr?.takeIf { it.isNotBlank() }
             ?: item.authorAr?.takeIf { it.isNotBlank() }
             ?: return ""
-        val oneLine = raw.replace(WHITESPACE, " ").trim()
-        return if (oneLine.length > MAX_BODY) oneLine.take(MAX_BODY - 1).trimEnd() + "…" else oneLine
+        return AlertText.summary(raw, MAX_BODY)
     }
 
     private companion object {
-        val WHITESPACE = Regex("\\s+")
         const val MAX_BODY = 140
         const val VIDEO_ONLY_BODY = "فيديو قصير — اضغط للمشاهدة"
     }

@@ -58,7 +58,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 338,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "روح الصلاة أن يُقبل قلبك على الله كما يتجه وجهك إلى القبلة."
+  }
  },
  {
   "id": "pm_002_wudu_inner",
@@ -127,7 +138,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 339,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before"
+   ],
+   "prayers": [],
+   "text": "الماء يطهّر أعضاءك، والتوبة تطهّر قلبك؛ فاجمع بينهما في وضوئك."
+  }
  },
  {
   "id": "pm_003_wudu_after",
@@ -194,7 +215,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 340,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before"
+   ],
+   "prayers": [],
+   "text": "بعد الوضوء قل: أشهد أن لا إله إلا الله وأن محمدًا عبده ورسوله."
+  }
  },
  {
   "id": "pm_004_two_rakahs",
@@ -275,7 +306,21 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 341,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "before"
+   ],
+   "prayers": [
+    "fajr",
+    "isha"
+   ],
+   "label": "prepare",
+   "text": "جرّب اليوم ركعتين بعد الوضوء تجمع فيهما قلبك ولا تسرح بخواطرك."
+  }
  },
  {
   "id": "pm_005_walking",
@@ -350,7 +395,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 342,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "امشِ إلى الصلاة بسكينة ووقار؛ فخطواتك إليها عبادة."
+  }
  },
  {
   "id": "pm_006_waiting",
@@ -400,7 +456,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 343,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "ما دمت تنتظر الصلاة فأنت في صلاة؛ فلا تضيّع هذه الدقائق."
+  }
  },
  {
   "id": "pm_007_qibla",
@@ -460,7 +527,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 344,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "وجهك إلى الكعبة، وقلبك إلى رب الكعبة."
+  }
  },
  {
   "id": "pm_008_niyyah",
@@ -524,7 +602,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 345,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "قبل أن تكبّر: لمن تصلي؟ اجعلها لله وحده."
+  }
  },
  {
   "id": "pm_009_takbir",
@@ -573,7 +662,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 346,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "حين تقول «الله أكبر» استشعر أن الله أعظم من كل ما يشغل قلبك."
+  }
  },
  {
   "id": "pm_010_istiftah",
@@ -646,7 +746,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 347,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "في الاستفتاح تسأل الله أن يباعد بينك وبين خطاياك؛ فقلها بقلب حاضر."
+  }
  },
  {
   "id": "pm_011_istiadha",
@@ -705,7 +816,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 348,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "الاستعاذة قبل القراءة لجوء إلى الله ليحمي قلبك من الشرود."
+  }
  },
  {
   "id": "pm_012_fatiha_dialogue",
@@ -779,7 +901,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 349,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "حين تقرأ الفاتحة فالله يجيبك آيةً آية؛ فتمهّل ولا تسرع."
+  }
  },
  {
   "id": "pm_013_hamd",
@@ -850,7 +983,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 350,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "حين تقول «الحمد لله» فأنت تثني على من كل أفعاله حكمة ورحمة وعدل."
+  }
  },
  {
   "id": "pm_014_rahman",
@@ -920,7 +1064,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 351,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "حين تقرأ «الرحمن الرحيم» تذكّر أن من رحمته بك أنه أقامك بين يديه."
+  }
  },
  {
   "id": "pm_015_malik",
@@ -979,7 +1134,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 352,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "«مالك يوم الدين» تذكّرك بيوم الحساب؛ فاجعلها تمنعك من الظلم اليوم."
+  }
  },
  {
   "id": "pm_016_iyyaka",
@@ -1051,7 +1217,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 353,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "في «إياك نعبد وإياك نستعين» عهدٌ: لا أعبد إلا الله، ولا أعتمد إلا عليه."
+  }
  },
  {
   "id": "pm_017_ihdina",
@@ -1110,7 +1287,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 354,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "في كل ركعة تسأل الله الهداية؛ فاسألها كأنك أحوج الناس إليها."
+  }
  },
  {
   "id": "pm_018_amin",
@@ -1182,7 +1370,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 355,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "«آمين» تعني: اللهم استجب؛ فقلها وأنت ترجو أن يستجيب الله دعاءك."
+  }
  },
  {
   "id": "pm_019_ruku",
@@ -1193,7 +1392,7 @@
   "notification_title": "سبحان ربي العظيم",
   "notification_short": "في الركوع عظّم ربك؛ الخضوع وصف العبد، والعظمة وصف الرب.",
   "notification_expanded": "في الركوع عظّم ربك؛ الخضوع وصف العبد، والعظمة وصف الرب.\nوكلما عظُم الله في قلبك، صغُر عندك كل ما سواه.",
-  "full_post": "أمر النبي ﷺ بتعظيم الله في الركوع:\n\nعن عبد الله بن عباس رضي الله عنه، قال رسول الله ﷺ: «فَأَمَّا الرُّكُوعُ فَعَظِّمُوا فِيهِ الرَّبَّ» [صحيح مسلم (479)، صحيح]\n\nوكان ﷺ يقول في ركوعه: عن حذيفة بن اليمان رضي الله عنه، قال رسول الله ﷺ: «سُبْحَانَ رَبِّيَ الْعَظِيمِ» [صحيح مسلم (772)، صحيح]\n\nقال ابن القيم:\n\nقال ابن قيم الجوزية رحمه الله: «فإنَّ الخضوع وصف العبد، والعظمة وصف الرب.\n\nوتمام عبودية الركوع أن يتصاغر الراكع، ويتضاءل لربه، بحيث يمحو تصاغره لربه من قلبه كلَّ تعظيم فيه لنفسه، ولخلقه ويثبت مكانه تعظيمه ربه وحده لا شريك له» [أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع]",
+  "full_post": "أمر النبي ﷺ بتعظيم الله في الركوع:\n\nعن عبد الله بن عباس رضي الله عنهما، قال رسول الله ﷺ: «فَأَمَّا الرُّكُوعُ فَعَظِّمُوا فِيهِ الرَّبَّ» [صحيح مسلم (479)، صحيح]\n\nوكان ﷺ يقول في ركوعه: عن حذيفة بن اليمان رضي الله عنه، قال رسول الله ﷺ: «سُبْحَانَ رَبِّيَ الْعَظِيمِ» [صحيح مسلم (772)، صحيح]\n\nقال ابن القيم:\n\nقال ابن قيم الجوزية رحمه الله: «فإنَّ الخضوع وصف العبد، والعظمة وصف الرب.\n\nوتمام عبودية الركوع أن يتصاغر الراكع، ويتضاءل لربه، بحيث يمحو تصاغره لربه من قلبه كلَّ تعظيم فيه لنفسه، ولخلقه ويثبت مكانه تعظيمه ربه وحده لا شريك له» [أسرار الصلاة والفرق والموازنة بين ذوق الصلاة والسماع]",
   "practical_action": "في ركوعك القادم، قل «سبحان ربي العظيم» ببطء ثلاث مرات واستحضر عظمة الله.",
   "related_intentions": [
    "int_prayer_obey"
@@ -1276,7 +1475,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 356,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "في الركوع عظّم ربك؛ الخضوع وصف العبد، والعظمة وصف الرب."
+  }
  },
  {
   "id": "pm_020_itidal",
@@ -1342,7 +1552,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 357,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "حين ترفع من الركوع: الله يسمع من حمده، فاحمده على أن هداك للخضوع له."
+  }
  },
  {
   "id": "pm_021_sujud_near",
@@ -1424,7 +1645,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 358,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "أقرب ما تكون من ربك وأنت ساجد؛ فأكثر الدعاء في سجودك."
+  }
  },
  {
   "id": "pm_022_sujud_ala",
@@ -1494,7 +1726,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 359,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "تضع أشرف ما فيك على الأرض وتقول «سبحان ربي الأعلى»: هو العلي وأنت المتواضع."
+  }
  },
  {
   "id": "pm_023_sujud_dua",
@@ -1505,7 +1748,7 @@
   "notification_title": "دعاء السجود",
   "notification_short": "في السجود اجتهد في الدعاء؛ فهو موضع قريب من الإجابة.",
   "notification_expanded": "في السجود اجتهد في الدعاء؛ فهو موضع قريب من الإجابة.\nادعُ لنفسك ولوالديك ولمن تحب.",
-  "full_post": "عن عبد الله بن عباس رضي الله عنه، قال رسول الله ﷺ: «وَأَمَّا السُّجُودُ فَاجْتَهِدُوا فِي الدُّعَاءِ فَقَمِنٌ أَنْ يُسْتَجَابَ لَكُمْ» [صحيح مسلم (479)، صحيح]\n\nفبعد أن يسبّح المصلي ربه في سجوده، يدعوه بما يحتاج إليه في دينه ودنياه. والدعاء في الفريضة والنافلة جائز في السجود، ومن لم يحفظ الأدعية المأثورة دعا بما تيسر من الخير.",
+  "full_post": "عن عبد الله بن عباس رضي الله عنهما، قال رسول الله ﷺ: «وَأَمَّا السُّجُودُ فَاجْتَهِدُوا فِي الدُّعَاءِ فَقَمِنٌ أَنْ يُسْتَجَابَ لَكُمْ» [صحيح مسلم (479)، صحيح]\n\nفبعد أن يسبّح المصلي ربه في سجوده، يدعوه بما يحتاج إليه في دينه ودنياه. والدعاء في الفريضة والنافلة جائز في السجود، ومن لم يحفظ الأدعية المأثورة دعا بما تيسر من الخير.",
   "practical_action": "اكتب قبل الصلاة ثلاث حاجات تريد أن تسألها الله، ثم ادعُ بها في سجودك.",
   "related_intentions": [
    "int_prayer_near"
@@ -1556,7 +1799,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 360,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "في السجود اجتهد في الدعاء؛ فهو موضع قريب من الإجابة."
+  }
  },
  {
   "id": "pm_024_jalsa",
@@ -1618,7 +1872,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 361,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "بين السجدتين اسأل الله المغفرة والرحمة والهداية والعافية والرزق."
+  }
  },
  {
   "id": "pm_025_tashahhud",
@@ -1691,7 +1956,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 362,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "في التشهد تحيي ربك بتحية لا تليق إلا به، ثم تسلّم على عباده الصالحين."
+  }
  },
  {
   "id": "pm_026_salawat",
@@ -1764,7 +2040,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 363,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "الصلاة على النبي ﷺ قبل الدعاء من آداب السؤال؛ فابدأ بها حاجتك."
+  }
  },
  {
   "id": "pm_027_dua_before_salam",
@@ -1859,7 +2146,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 364,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "قبل السلام موضع دعاء؛ تخيّر من الدعاء أحبه إليك."
+  }
  },
  {
   "id": "pm_028_taslim",
@@ -1903,7 +2201,18 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 365,
+   "type": "moment",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "label": "after",
+   "text": "تخرج من الصلاة بالسلام؛ فاحمل سلامها معك إلى من حولك."
+  }
  },
  {
   "id": "pm_029_after_istighfar",
@@ -1914,7 +2223,7 @@
   "notification_title": "أستغفر الله",
   "notification_short": "بعد الصلاة تستغفر ثلاثًا: لأن أحسن عبادتك لا تخلو من تقصير.",
   "notification_expanded": "بعد الصلاة تستغفر ثلاثًا: لأن أحسن عبادتك لا تخلو من تقصير.\nثم تقول: اللهم أنت السلام ومنك السلام.",
-  "full_post": "كان النبي ﷺ إذا انصرف من صلاته يستغفر:\n\nعن ثوبان رضي الله عنه، قال رسول الله ﷺ: «كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم إِذَا انْصَرَفَ مِنْ صَلاَتِهِ اسْتَغْفَرَ ثَلاَثًا وَقَالَ   اللَّهُمَّ أَنْتَ السَّلاَمُ وَمِنْكَ السَّلاَمُ تَبَارَكْتَ ذَا الْجَلاَلِ وَالإِكْرَامِ» [صحيح مسلم (591)، صحيح]\n\nفالاستغفار بعد الطاعة يعلّم العبد ألّا يُعجب بعمله؛ فهو يرى تقصيره مهما اجتهد، ويرجو قبول الله لا قيمة عمله.",
+  "full_post": "كان النبي ﷺ إذا انصرف من صلاته يستغفر:\n\nفي حديث ثوبان رضي الله عنه: «كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم إِذَا انْصَرَفَ مِنْ صَلاَتِهِ اسْتَغْفَرَ ثَلاَثًا وَقَالَ   اللَّهُمَّ أَنْتَ السَّلاَمُ وَمِنْكَ السَّلاَمُ تَبَارَكْتَ ذَا الْجَلاَلِ وَالإِكْرَامِ» [صحيح مسلم (591)، صحيح]\n\nفالاستغفار بعد الطاعة يعلّم العبد ألّا يُعجب بعمله؛ فهو يرى تقصيره مهما اجتهد، ويرجو قبول الله لا قيمة عمله.",
   "practical_action": "بعد صلاتك القادمة، لا تقم مباشرة؛ استغفر ثلاثًا وقل الذكر بتأنٍ.",
   "related_intentions": [
    "int_prayer_heart"
@@ -1960,7 +2269,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 366,
+   "type": "dhikr",
+   "on": true,
+   "moments": [
+    "after"
+   ],
+   "prayers": [],
+   "text": "بعد الصلاة تستغفر ثلاثًا: لأن أحسن عبادتك لا تخلو من تقصير."
+  }
  },
  {
   "id": "pm_030_repetition",
@@ -2011,6 +2330,17 @@
   "review_status": "pending",
   "reviewer": null,
   "reviewed_at": null,
-  "enabled": false
+  "enabled": false,
+  "line": {
+   "no": 367,
+   "type": "faidah",
+   "on": true,
+   "moments": [
+    "before",
+    "at"
+   ],
+   "prayers": [],
+   "text": "تكرار الركوع والسجود في كل ركعة غذاء للقلب، كما يتكرر الطعام حتى يشبع الجائع."
+  }
  }
 ]

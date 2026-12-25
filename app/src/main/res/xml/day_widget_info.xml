@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No periodic update: the app writes it at the start of each day. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/day_widget_about"
+    android:initialLayout="@layout/day_widget"
+    android:minWidth="180dp"
+    android:minHeight="56dp"
+    android:previewLayout="@layout/day_widget"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -31,7 +31,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -61,6 +58,8 @@ import com.wadhakkir.feature.ramadan.domain.RamadanCalendar
 import com.wadhakkir.feature.ramadan.domain.RamadanDates
 import com.wadhakkir.feature.ramadan.domain.RamadanPhase
 import com.wadhakkir.feature.ramadan.domain.RamadanRegion
+import com.wadhakkir.feature.content.data.ContentItemEntity
+import com.wadhakkir.feature.content.data.UnifiedFeed
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,7 +80,12 @@ data class RamadanHubState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RamadanHubViewModel(private val repo: RamadanRepository) : ViewModel() {
+class RamadanHubViewModel(private val repo: RamadanRepository, content: com.wadhakkir.feature.content.data.ContentLibraryRepository) : ViewModel() {
+    /** Every fasting and Ramadan post lives here, and not among the other posts. */
+    val posts: StateFlow<List<ContentItemEntity>> =
+        content.itemsByTopicIn(UnifiedFeed.POSTS_FEED, UnifiedFeed.RAMADAN_TOPIC)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Ticks every minute and on resume, so the day count turns over at local midnight. */
     private val now = MutableStateFlow(System.currentTimeMillis())
 
@@ -137,7 +141,10 @@ fun RamadanHubScreen(
     onOpenPrayer: () -> Unit,
     onOpenPosts: () -> Unit,
     onOpenMore: () -> Unit,
+    onOpenPost: (Long) -> Unit,
+    onOpenFasting: () -> Unit,
 ) {
+    val posts by viewModel.posts.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
     var editing by remember { mutableStateOf<RamadanPrepItemEntity?>(null) }
@@ -178,6 +185,24 @@ fun RamadanHubScreen(
                     RamadanPhase.Unknown -> WaCard {
                         Text("لا يوجد موعد لرمضان لهذه المنطقة بعد.", style = MaterialTheme.typography.bodyMedium)
                     }
+                }
+            }
+            item(key = "guide") {
+                WaCard {
+                    Text("تعلّم قبل أن تصوم", style = MaterialTheme.typography.titleLarge)
+                    Text("معاني الصيام التي تعيشها، وما تحتاج أن تعرفه من أحكامه مع الدليل.",
+                        style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                    Spacer(Modifier.height(WaTheme.spacing.sm))
+                    Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+                        WaPrimaryButton(text = "أسرار الصيام", onClick = onOpenFasting)
+                        WaSecondaryButton(text = "قواعد الصيام", onClick = onOpenFasting)
+                    }
+                }
+            }
+            if (posts.isNotEmpty()) {
+                item(key = "posts_title") { Text("منشورات الاستعداد لرمضان", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary) }
+                items(posts, key = { "post-" + it.id }) { post ->
+                    com.wadhakkir.feature.library.ui.ContentItemCard(post, onClick = { onOpenPost(post.id) })
                 }
             }
             if (phase is RamadanPhase.Preparing) {
@@ -258,23 +283,13 @@ fun RamadanHubScreen(
 }
 
 @Composable
-private fun AuthorityNote(region: RamadanRegion?, confirmed: Boolean, announcementUrl: String?) {
-    val uri = LocalUriHandler.current
+private fun AuthorityNote(region: RamadanRegion?, confirmed: Boolean) {
     val authority = region?.authorityAr ?: "الجهة الرسمية في بلدك"
     Text(
         if (confirmed) "أُعلن الموعد رسميًا من $authority."
         else "الموعد متوقع، وقد يتغير بحسب إعلان رؤية الهلال الرسمي من $authority. الحساب الفلكي وحده لا يُثبت بداية الشهر.",
         style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
     )
-    val link = announcementUrl ?: region?.authorityUrl
-    if (link != null) {
-        Text(
-            if (announcementUrl != null) "قراءة الإعلان" else "موقع $authority",
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-            textDecoration = TextDecoration.Underline,
-            modifier = Modifier.clickable { runCatching { uri.openUri(link) } },
-        )
-    }
 }
 
 @Composable
@@ -297,7 +312,7 @@ private fun CountdownCard(phase: RamadanPhase.Preparing, region: RamadanRegion?)
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(WaTheme.spacing.sm))
-        AuthorityNote(region, phase.season.confirmed, phase.season.announcementUrl)
+        AuthorityNote(region, phase.season.confirmed)
     }
 }
 
@@ -331,7 +346,7 @@ private fun ActiveCard(
             open.forEach { Text("• ${it.title}", style = MaterialTheme.typography.bodyMedium) }
         }
         Spacer(Modifier.height(WaTheme.spacing.sm))
-        AuthorityNote(region, phase.season.confirmed, phase.season.announcementUrl)
+        AuthorityNote(region, phase.season.confirmed)
     }
 }
 

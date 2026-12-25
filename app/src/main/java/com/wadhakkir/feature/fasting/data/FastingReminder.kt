@@ -1,19 +1,16 @@
 package com.wadhakkir.feature.fasting.data
 
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.wadhakkir.MainActivity
-import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.DeliveryLogEntry
 import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
@@ -27,10 +24,18 @@ import com.wadhakkir.feature.fasting.domain.FastingAlert
 import com.wadhakkir.feature.fasting.domain.FastingAlertKind
 import com.wadhakkir.feature.fasting.domain.FastingCalendar
 import com.wadhakkir.feature.fasting.domain.FastingMessages
+import com.wadhakkir.feature.fasting.domain.FastingOccasion
 import com.wadhakkir.feature.fasting.domain.FastingPlan
+import com.wadhakkir.feature.notice.data.NoticeMessage
+import com.wadhakkir.feature.notice.data.Notices
+import com.wadhakkir.feature.notice.domain.NoticeSlot
+import com.wadhakkir.feature.notice.domain.PageButton
+import com.wadhakkir.feature.notice.domain.PagePost
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.worship.domain.Moment
+import com.wadhakkir.feature.worship.domain.SectionKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,44 +47,36 @@ import java.time.ZoneId
 
 /** Fasting notifications, in their own channel so the user can silence only them. */
 object FastingNotifier {
-    const val CHANNEL = "fasting_reminder"
+    val CHANNEL: String get() = AlertChannel.FASTING.id
 
-    fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
-            NotificationChannel(CHANNEL, "تذكيرات الصيام", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "تذكير بأيام الصيام المستحبة، وبصيامك إذا نويته" },
-        )
-    }
+    fun ensureChannel(context: Context) = AlertChannels.ensure(context)
 
     /** One id per day and kind: an evening question never replaces a fasting-day reminder. */
     fun idOf(alert: FastingAlert): Int = 0x61000 + Math.floorMod(alert.date.toEpochDay(), 1000L).toInt() * 4 + alert.kind.ordinal
 
-    fun show(context: Context, alert: FastingAlert, title: String, text: String): Boolean {
+    /** The intention, a virtue from Bukhari, Muslim or Tirmidhi, a name of Allah with its ayah, then the reminder itself. */
+    suspend fun show(context: Context, alert: FastingAlert, occasions: List<FastingOccasion>, title: String, text: String, sources: List<FastingSource>): Boolean {
         if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(context) ||
             !NotificationAccess.isChannelEnabled(context, CHANNEL)
         ) return false
         val id = idOf(alert)
-        val open = PendingIntent.getActivity(
-            context, id,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(MainActivity.EXTRA_OPEN_ROUTE, "fasting")
+        val day = alert.date.toEpochDay()
+        val virtue = FastingMessages.virtue(sources, occasions, day + alert.kind.ordinal)
+        val message = Notices.compose(
+            context, NoticeSlot(Moment.EVENING, tag = "fasting"), title,
+            buttons = listOf(PageButton("أسرار الصيام وقواعده", "fasting")),
+            own = buildMap {
+                put(SectionKind.INTENTION, Notices.Own("النية", FastingMessages.intention(day)))
+                virtue?.let {
+                    val quote = "«${it.quoteAr}»"
+                    put(SectionKind.BENEFIT, Notices.Own("الفائدة", quote, PagePost("fasting_${it.id}", "من فضل الصيام", quote, listOf(it.citationAr))))
+                }
+                put(SectionKind.MOMENT, Notices.Own(label(alert.kind), text))
             },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val intention = com.wadhakkir.feature.worship.data.WorshipCatalog.state.value?.intention(setOf("fasting"), alert.date.toEpochDay())
-        val expanded = listOfNotNull(text, intention).joinToString("\n\n")
-        val builder = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(
-                com.wadhakkir.core.notifications.DivineNames.append(expanded, text, alert.date.toEpochDay() + alert.kind.ordinal),
-            ))
+            route = "fasting",
+        ) ?: NoticeMessage("none", title, text, listOf(label(alert.kind) to text))
+        val builder = Notices.builder(context, CHANNEL, id, message.copy(body = text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(open)
-            .setAutoCancel(true)
         if (alert.kind == FastingAlertKind.EVE) {
             builder.addAction(0, "ناوي أصوم", answer(context, alert, id, intend = true))
             builder.addAction(0, "ليس الآن", answer(context, alert, id, intend = false))
@@ -90,6 +87,13 @@ object FastingNotifier {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    private fun label(kind: FastingAlertKind): String = when (kind) {
+        FastingAlertKind.EVE -> "صيام الغد"
+        FastingAlertKind.BEFORE_FAJR -> "السحور"
+        FastingAlertKind.MIDDAY -> "وأنت صائم"
+        FastingAlertKind.BEFORE_MAGHRIB -> "قبل الإفطار"
     }
 
     private fun answer(context: Context, alert: FastingAlert, id: Int, intend: Boolean): PendingIntent =
@@ -232,11 +236,11 @@ class FastingReminderReceiver : BroadcastReceiver() {
                 FastingNotifier.ensureChannel(app)
                 val (title, text) = when (kind) {
                     FastingAlertKind.EVE -> "صيام الغد" to FastingMessages.eve(FastingCalendar.wanted(day, settings.groups), day.inShaban)
-                    FastingAlertKind.BEFORE_FAJR -> "السحور" to "اقترب الفجر. تسحّر ولو بشربة ماء، وجدّد نيتك: ${FastingMessages.intention(date.toEpochDay())}"
+                    FastingAlertKind.BEFORE_FAJR -> "السحور" to "اقترب الفجر. تسحّر ولو بشربة ماء، وجدّد نيتك."
                     FastingAlertKind.MIDDAY -> "يومك صائم" to FastingMessages.tip(date.toEpochDay())
                     FastingAlertKind.BEFORE_MAGHRIB -> "اقترب المغرب" to "اقترب الإفطار. اغتنم الدقائق الأخيرة في الدعاء، وتقبّل الله صيامك."
                 }
-                if (FastingNotifier.show(app, alert, title, text)) DeliveryOutcome.POSTED else DeliveryOutcome.BLOCKED
+                if (FastingNotifier.show(app, alert, day.occasions, title, text, repository.sources)) DeliveryOutcome.POSTED else DeliveryOutcome.BLOCKED
             }
         }
         log.record(DeliveryLogEntry(ReminderFamily.FASTING, alert.slot, alert.atMs, now, System.currentTimeMillis(), outcome, NotificationAccess.canScheduleExactAlarms(app)))

@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import com.wadhakkir.feature.azkar.data.AdhkarDependencies
-import com.wadhakkir.feature.azkar.data.AdhkarReminderNotifier
 import com.wadhakkir.feature.prayer.data.PrayerDependencies
 import com.wadhakkir.feature.prayer.data.PrayerNotifier
 import com.wadhakkir.feature.reminder.data.ReminderDependencies
@@ -52,11 +50,6 @@ class WaDhakkirApp : Application() {
             container.reminderAlarmScheduler,
             container.reminderNotifier,
         )
-        // Let the general reminder optionally surface opted-in Posts/Intention/Good-Character
-        // items (in addition to the 100 sentences). Content is never required: a null provider
-        // simply keeps the sentence-only behaviour.
-        ReminderDependencies.contentProvider =
-            com.wadhakkir.feature.reminder.data.ContentNotificationProvider(container.contentLibraryRepository)
         // Preferred ayat are NOT a general reminder source in this release (posts only); the user's
         // choices stay saved in QuranNotifyPrefs.
         // One-time on upgrade to the posts-only release: remove a sentence/ayah reminder that an older
@@ -79,7 +72,6 @@ class WaDhakkirApp : Application() {
             }
         }
         ReminderDependencies.generalStream = container.generalStream
-        ReminderDependencies.presenter = container.reminderPresenter
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.
         com.wadhakkir.feature.content.sync.ContentSyncScheduler.schedulePeriodic(this)
 
@@ -88,17 +80,6 @@ class WaDhakkirApp : Application() {
             container.prayerRepository,
             container.prayerLocationPrefs,
             container.prayerReminderScheduler,
-        )
-
-        com.wadhakkir.feature.worship.data.WorshipReminderNotifier.ensureChannel(this)
-        com.wadhakkir.feature.worship.data.WorshipReminderDependencies.scheduler = container.worshipReminderScheduler
-
-        AdhkarReminderNotifier.ensureChannel(this)
-        AdhkarDependencies.init(
-            container.prayerRepository,
-            container.prayerLocationPrefs,
-            container.adhkarReminderPrefs,
-            container.adhkarReminderScheduler,
         )
 
         // Restore every enabled family on cold start, including the general reminder engine.

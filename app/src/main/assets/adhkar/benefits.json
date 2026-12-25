@@ -12,8 +12,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5503",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -29,8 +29,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5503",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -46,8 +46,8 @@
   "gradingAr": "حسن صحيح",
   "graderAr": "الألباني",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6093",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -63,8 +63,8 @@
   "gradingAr": "حسن صحيح",
   "graderAr": "الألباني",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6093",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -80,8 +80,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": null,
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": false,
   "scholarReviewer": null
  },
  {
@@ -97,8 +97,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": null,
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": false,
   "scholarReviewer": null
  },
  {
@@ -114,8 +114,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/65905",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -131,8 +131,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه (تعليقًا بصيغة الجزم)",
   "verification": "VERIFIED",
-  "secondSourceUrl": null,
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": false,
   "scholarReviewer": null
  },
  {
@@ -148,8 +148,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6274",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -165,8 +165,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6076",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -182,8 +182,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/10948",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -199,8 +199,8 @@
   "gradingAr": "حسن صحيح غريب",
   "graderAr": "الترمذي",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/3504",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -216,8 +216,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6272",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -233,8 +233,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/10635",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -250,8 +250,8 @@
   "gradingAr": "حسن",
   "graderAr": "الترمذي",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5479",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -267,8 +267,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5508",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -284,8 +284,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/65772",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -301,8 +301,8 @@
   "gradingAr": "صحيح",
   "graderAr": "البخاري في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/65955",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -318,8 +318,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6265",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -335,8 +335,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5932",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -352,8 +352,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5516",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -369,8 +369,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5507",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -386,8 +386,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/6211",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -403,8 +403,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/3762",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  },
  {
@@ -420,8 +420,8 @@
   "gradingAr": "صحيح",
   "graderAr": "مسلم في صحيحه",
   "verification": "VERIFIED",
-  "secondSourceUrl": "https://hadeethenc.com/ar/browse/hadith/5475",
   "checkedAt": "2026-12-17",
+  "secondSourceChecked": true,
   "scholarReviewer": null
  }
 ]
