@@ -12,7 +12,6 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
 import com.wadhakkir.feature.reminder.domain.DailyCapMigration
-import com.wadhakkir.feature.reminder.domain.NotificationContentSelector
 import com.wadhakkir.feature.reminder.domain.ReminderMode
 import com.wadhakkir.feature.reminder.domain.ReminderSettings
 import com.wadhakkir.feature.reminder.domain.ReminderSchedule
@@ -22,17 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalTime
-
-/**
- * Bounded history that keeps the general content reminder from repeating the same item and helps
- * it diversify type/topic. Separate from the sentence [com.wadhakkir.feature.reminder.domain.RotationState]
- * so the 100-sentence rotation and its preferences are never disturbed.
- */
-data class ContentReminderHistory(
-    val recentRefs: List<String> = emptyList(),
-    val lastType: String? = null,
-    val lastTopicId: String? = null,
-)
 
 /**
  * User-facing controls for blending content into general reminders. All default to a sensible
@@ -93,10 +81,6 @@ class ReminderPreferencesRepository(context: Context) {
         val ROTATION_LAST_REF = stringPreferencesKey("reminder_rotation_last_ref")
         // General content reminders (Posts/Intention/Good Character) — separate from sentences.
         val INCLUDE_CONTENT = booleanPreferencesKey("reminder_include_content")
-        val CONTENT_RECENT_REFS = stringPreferencesKey("reminder_content_recent_refs")
-        val CONTENT_LAST_TYPE = stringPreferencesKey("reminder_content_last_type")
-        val CONTENT_LAST_TOPIC = stringPreferencesKey("reminder_content_last_topic")
-        val TICK_INDEX = intPreferencesKey("reminder_tick_index")
         val CONTENT_POSTS = booleanPreferencesKey("reminder_content_posts")
         val CONTENT_INTENTION = booleanPreferencesKey("reminder_content_intention")
         val CONTENT_CHARACTER = booleanPreferencesKey("reminder_content_character")
@@ -220,36 +204,6 @@ class ReminderPreferencesRepository(context: Context) {
 
     suspend fun setContentEveryN(n: Int) {
         store.edit { it[Keys.CONTENT_EVERY_N] = n.coerceIn(1, 20) }
-    }
-
-    /** Monotonic tick used only to interleave content among sentences; advanced once per shown
-     *  reminder. Returns the new value. */
-    suspend fun nextTickIndex(): Int {
-        var result = 0
-        store.edit { p ->
-            val next = (p[Keys.TICK_INDEX] ?: 0) + 1
-            p[Keys.TICK_INDEX] = next
-            result = next
-        }
-        return result
-    }
-
-    suspend fun contentReminderHistory(): ContentReminderHistory {
-        val p = store.data.first()
-        return ContentReminderHistory(
-            recentRefs = p[Keys.CONTENT_RECENT_REFS]?.split("|")?.filter { it.isNotBlank() } ?: emptyList(),
-            lastType = p[Keys.CONTENT_LAST_TYPE],
-            lastTopicId = p[Keys.CONTENT_LAST_TOPIC],
-        )
-    }
-
-    suspend fun recordContentShown(ref: String, type: String, topicId: String?) {
-        store.edit { p ->
-            val current = p[Keys.CONTENT_RECENT_REFS]?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
-            p[Keys.CONTENT_RECENT_REFS] = NotificationContentSelector.recordShown(current, ref).joinToString("|")
-            p[Keys.CONTENT_LAST_TYPE] = type
-            topicId?.let { p[Keys.CONTENT_LAST_TOPIC] = it } ?: p.remove(Keys.CONTENT_LAST_TOPIC)
-        }
     }
 
     suspend fun resetDailyCountIfDayChanged(epochDay: Long) {
