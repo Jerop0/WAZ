@@ -57,6 +57,20 @@ jobs:
           done
           exit 1
 
+      # Build logs need a token; annotations do not. A compile error is therefore written there, with its file and line.
+      - name: Compile the app and its tests
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --continue :app:compileDebugKotlin :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin 2>&1 | tee compile.log && exit 0
+          python3 - <<'PY'
+          lines = [l.strip() for l in open("compile.log", errors="replace")]
+          bad = list(dict.fromkeys(l for l in lines if l.startswith("e: ") or "error:" in l or "ERROR" in l)) or lines[-40:]
+          for i in range(0, min(len(bad), 60), 12):
+              text = "%0A".join(l.replace("%", "%25")[-300:] for l in bad[i:i + 12])
+              print(f"::error title=Compile errors {i // 12 + 1}::{text}")
+          PY
+          exit 1
+
       - name: Lint (non-blocking)
         run: ./gradlew --no-daemon lintDebug
         continue-on-error: true

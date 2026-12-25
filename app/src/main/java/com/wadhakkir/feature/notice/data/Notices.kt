@@ -119,16 +119,17 @@ object Notices {
 
     /**
      * Title, sections and the button that opens the reading window; the tap opens it too. The window is an
-     * activity started by the user's own tap and nothing else: the app never opens it by itself.
+     * activity started by the user's own tap and nothing else: the app never opens it by itself. [keep] leaves the
+     * notification in place after reading, for one that still waits for an answer.
      */
-    fun builder(context: Context, channel: String, id: Int, message: NoticeMessage): NotificationCompat.Builder {
-        val read = read(context, id, message.key)
+    fun builder(context: Context, channel: String, id: Int, message: NoticeMessage, keep: Boolean = false): NotificationCompat.Builder {
+        val read = read(context, id, message.key, keep)
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(message.title)
             .setContentText(message.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, room(context).textScale)))
-            .setAutoCancel(true)
+            .setAutoCancel(!keep)
             .setContentIntent(read)
             .addAction(R.drawable.ic_notification, READ_LABEL, read)
     }
@@ -150,8 +151,8 @@ object Notices {
         return text
     }
 
-    private fun read(context: Context, id: Int, key: String): PendingIntent = PendingIntent.getActivity(
-        context, id, NoticeActivity.intent(context, key, id),
+    private fun read(context: Context, id: Int, key: String, keep: Boolean): PendingIntent = PendingIntent.getActivity(
+        context, id, NoticeActivity.intent(context, key, if (keep) 0 else id),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
