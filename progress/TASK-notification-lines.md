@@ -4,19 +4,19 @@ Source request: the owner's prompt of 2026-12-25 (tasks 1 to 13). It replaces th
 
 | No. | Task | Status |
 |---|---|---|
-| 1 | Bring the app branch into main and finish it | IMPLEMENTED |
-| 2 | Names and intentions back in the dashboard | IMPLEMENTED |
-| 3 | Each notification in 3 to 5 sections | IMPLEMENTED |
-| 4 | The right line at the right prayer | IMPLEMENTED |
-| 5 | Scholars' words tied to what is written | IMPLEMENTED |
-| 6 | Line editor in the dashboard | IMPLEMENTED |
-| 7 | Find a wrong line quickly | IMPLEMENTED |
-| 8 | Fasting and Ramadan posts in «الاستعداد لرمضان» | IMPLEMENTED |
-| 9 | Hijri date and Ramadan countdown | IMPLEMENTED |
-| 10 | Check all existing lines | IMPLEMENTED |
-| 11 | Tests, one commit, Actions green | IN PROGRESS |
-| 12 | Deploy the dashboard and report | TODO |
-| 13 | «عرض المنشور»: the full post over the screen, only when the user taps | IMPLEMENTED |
+| 1 | Bring the app branch into main and finish it | CI VERIFIED |
+| 2 | Names and intentions back in the dashboard | CI VERIFIED |
+| 3 | Each notification in 3 to 5 sections | CI VERIFIED |
+| 4 | The right line at the right prayer | CI VERIFIED |
+| 5 | Scholars' words tied to what is written | CI VERIFIED |
+| 6 | Line editor in the dashboard | CI VERIFIED |
+| 7 | Find a wrong line quickly | CI VERIFIED |
+| 8 | Fasting and Ramadan posts in «الاستعداد لرمضان» | CI VERIFIED |
+| 9 | Hijri date and Ramadan countdown | CI VERIFIED |
+| 10 | Check all existing lines | CI VERIFIED |
+| 11 | Tests, one commit, Actions green | CI VERIFIED (one main commit, then four fixes) |
+| 12 | Deploy the dashboard and report | DEPLOYED |
+| 13 | «عرض المنشور»: the full post over the screen, only when the user taps | CI VERIFIED |
 
 ## Decisions
 
@@ -43,4 +43,13 @@ silent-phone choice; the widget; the lock-screen line on phones that hide silent
 
 ## Work log
 
-- Backend tests: every test passes locally on a throwaway database, run in four parts.
+- Backend tests: 103 pass, on the VPS (throwaway database, four parts) and in run 51819333676 on `bbda342`.
+- The app compiled first in CI. `391f6b1` writes compile errors as annotations, because the logs need a sign-in; `3d2b5ec`,
+  `22b39a5` and `c0513a8` fix what CI found. Android CI run 51823723469 on `c0513a8` passed: build, unit tests, API 34 and API 29.
+- **Prayer times were wrong in every version up to 1.0.1**, found by the new Cairo test: the second iteration received hours in
+  place of a part of the day. Maghrib in Cairo was 10 minutes late in December and 21 minutes early in September. Fixed in
+  `c0513a8`; all five times are within a minute of the Survey Authority's printed times for 18 December 2025.
+- Deployed on 2026-12-25: release `20261225175542`, previous `20261224210952` kept, backup
+  `/srv/wadhakkir/backups/*-before-notification-lines`, rehearsed first on a restored copy. Rows were only added. The answers
+  that 1.0.1 reads are byte for byte the same, except `ramadan`, which lost the address of a website.
+- Not done: signed release files for 1.0.2, and a check on a real phone.

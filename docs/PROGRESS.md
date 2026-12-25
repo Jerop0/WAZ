@@ -420,4 +420,6 @@ Owner request `CLAUDE_VPS_DASHBOARD_PROMPT.md`. Full record: `progress/TASK-dash
 ### Notification lines, 1.0.2 (2026-12-25)
 Full record: `progress/TASK-notification-lines.md`. Notifications are built from single numbered lines in 3 to 5 sections, with
 «عرض المنشور» over the current screen; the dashboard has a line editor and one page each for the names and the intentions.
-- Backend tests pass locally. The app was never compiled on the VPS: see the task record for the CI result.
+- CI VERIFIED: Android CI run 51823723469 on `c0513a8`. DEPLOYED: release `20261225175542`.
+- Prayer times up to 1.0.1 were wrong by up to 21 minutes (Maghrib in Cairo, September). Fixed in `c0513a8`.
+- NOT VERIFIED: a real phone.
