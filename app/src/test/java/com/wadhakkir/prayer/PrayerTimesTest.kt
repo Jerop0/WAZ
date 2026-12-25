@@ -48,4 +48,19 @@ class PrayerTimesTest {
         val dhuhr = times.getValue(PrayerName.DHUHR)
         assertTrue("dhuhr near solar noon", dhuhr in (11 * 60)..(13 * 60))
     }
+
+    /** Midday is halfway between sunrise and sunset on every day of the year. Versions up to 1.0.1 missed by 20 minutes. */
+    @Test
+    fun `maghrib belongs to its own day all year round`() {
+        var day = LocalDate.of(2026, 1, 1)
+        while (day.year == 2026) {
+            val t = PrayerTimes.compute(day, 30.0444, 31.2357, 2.0, CalculationMethod.EGYPT)
+            val rise = PrayerTimes.sunrise(day, 30.0444, 31.2357, 2.0)!!
+            val noon = t.getValue(PrayerName.DHUHR) - 1 // the minute added after the zenith
+            assertTrue("$day", kotlin.math.abs((t.getValue(PrayerName.MAGHRIB) + rise) / 2 - noon) <= 2)
+            day = day.plusDays(1)
+        }
+        val autumn = PrayerTimes.compute(LocalDate.of(2026, 9, 20), 30.0444, 31.2357, 3.0, CalculationMethod.EGYPT)
+        assertTrue("${autumn[PrayerName.MAGHRIB]}", autumn.getValue(PrayerName.MAGHRIB) in 18 * 60 + 53..18 * 60 + 55)
+    }
 }

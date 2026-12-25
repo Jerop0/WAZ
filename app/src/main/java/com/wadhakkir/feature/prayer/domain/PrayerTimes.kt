@@ -64,22 +64,25 @@ object PrayerTimes {
         var maghrib = 18.0 / 24.0
         var isha = 18.0 / 24.0
 
-        // Two iterations converge to minute accuracy.
+        // Two iterations converge to minute accuracy. The results are hours, and the next iteration needs them as a
+        // part of the day again: until 1.0.1 the hours went in as days, so each time was that of the sun many days
+        // later (Maghrib in Cairo was 21 minutes early in September).
         repeat(2) {
-            fajr = sunAngleTime(jDate, latitude, p.fajrAngle, fajr, ccw = true)
-            dhuhr = midDay(jDate, dhuhr)
-            asrT = asrTime(jDate, latitude, asrFactor(asr), asrT)
-            sunset = sunAngleTime(jDate, latitude, 0.833, sunset, ccw = false)
-            maghrib = sunAngleTime(jDate, latitude, p.maghribAngle, maghrib, ccw = false)
-            isha = if (p.ishaAngle != null) sunAngleTime(jDate, latitude, p.ishaAngle, isha, ccw = false) else sunset
+            fajr = sunAngleTime(jDate, latitude, p.fajrAngle, fajr, ccw = true) / 24.0
+            dhuhr = midDay(jDate, dhuhr) / 24.0
+            asrT = asrTime(jDate, latitude, asrFactor(asr), asrT) / 24.0
+            sunset = sunAngleTime(jDate, latitude, 0.833, sunset, ccw = false) / 24.0
+            maghrib = sunAngleTime(jDate, latitude, p.maghribAngle, maghrib, ccw = false) / 24.0
+            isha = if (p.ishaAngle != null) sunAngleTime(jDate, latitude, p.ishaAngle, isha, ccw = false) / 24.0 else sunset
         }
+        fajr *= 24.0; dhuhr *= 24.0; asrT *= 24.0; sunset *= 24.0; maghrib *= 24.0; isha *= 24.0
 
         val tzAdjust = timezoneOffsetHours - longitude / 15.0
-        var fajrH = fajr + tzAdjust
-        var dhuhrH = dhuhr + tzAdjust + 1.0 / 60.0 // +1 min safety past zenith
-        var asrH = asrT + tzAdjust
-        var maghribH = maghrib + tzAdjust
-        var ishaH = if (p.ishaAngle != null) isha + tzAdjust else (sunset + tzAdjust) + p.ishaIntervalMin / 60.0
+        val fajrH = fajr + tzAdjust
+        val dhuhrH = dhuhr + tzAdjust + 1.0 / 60.0 // +1 min safety past zenith
+        val asrH = asrT + tzAdjust
+        val maghribH = maghrib + tzAdjust
+        val ishaH = if (p.ishaAngle != null) isha + tzAdjust else (sunset + tzAdjust) + p.ishaIntervalMin / 60.0
 
         val result = linkedMapOf<PrayerName, Int>()
         listOf(
