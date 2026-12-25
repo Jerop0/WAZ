@@ -40,7 +40,7 @@ class FastingPrefs(context: Context) {
 
     val settings: Flow<FastingSettings> = store.data.map { p ->
         FastingSettings(
-            enabled = p[K.ENABLED] ?: false // only for who turns it on,
+            enabled = p[K.ENABLED] ?: false, // only for who turns it on
             groups = p[K.GROUPS]?.mapNotNull { n -> OccasionGroup.entries.firstOrNull { it.name == n } }?.toSet() ?: OccasionGroup.entries.toSet(),
             beforeFajr = p[K.BEFORE_FAJR] ?: false,
         )
