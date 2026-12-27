@@ -182,7 +182,7 @@ object NoticeComposer {
         // A reminder's own text always stays, so the other sections are chosen for the room beside it.
         val reminder = fixed[SectionKind.MOMENT]?.takeIf { SectionKind.MOMENT in order }?.let { option(SectionKind.MOMENT, it.label, it.text, null) }
         val left = room.copy(lines = room.lines - (reminder?.let { it.lines + AlertRoom.HEADING } ?: 0f))
-        val main = pickMain(groups, slot, epochDay, history, left, preferName) ?: return null
+        val main = pickMain(groups, slot, epochDay, history, left, preferName, shortOnly) ?: return null
         val picked = LinkedHashMap<SectionKind, Option>(main)
         val nameItem = picked[SectionKind.NAME]?.item
         if (SectionKind.QUOTE in order) {
@@ -227,6 +227,7 @@ object NoticeComposer {
      */
     private fun pickMain(
         groups: Map<SectionKind, List<Option>>, slot: NoticeSlot, epochDay: Long, history: NoticeHistory, room: AlertRoom, preferName: String?,
+        shortOnly: Boolean,
     ): Map<SectionKind, Option>? {
         if (groups.isEmpty()) return null
         val limit = room.lines - groups.size * AlertRoom.HEADING
@@ -240,7 +241,10 @@ object NoticeComposer {
             list.filter { it.lines + least.filterKeys { k -> k != kind }.values.sum() <= limit }.ifEmpty { list }
         }
         val fresh = usable.mapValues { (kind, list) ->
-            history.inTurn(groupKey(slot, kind), list, { it.section.itemId.orEmpty() }, order(kind))
+            val turn = history.inTurn(groupKey(slot, kind), list, { it.section.itemId.orEmpty() }, order(kind))
+            // The lines with a short text are fewer and soon all used: a long name must not bring back yesterday's
+            // intention because it is the one that fits, so only the older half is offered beside it.
+            if (shortOnly && turn.first().section.itemId in history.usedIn(groupKey(slot, kind))) turn.take((turn.size + 1) / 2) else turn
         }.toMutableMap()
         val everything = usable.mapValues { (kind, list) ->
             val used = history.usedIn(groupKey(slot, kind))

@@ -374,7 +374,7 @@ class NoticeComposerTest {
         val n = NoticeSample.of(library)!!
         assertEquals(listOf("النية: انوِ المحافظة على العصر", "الاسم: الرزاق، كثير الرزق", "الصلاة: وجهك إلى الكعبة، وقلبك إلى رب الكعبة"), n.short.map { "${it.label}: ${it.text}" })
         assertEquals(listOf("النية", "الفائدة", "الاسم والآية"), n.sections.map { it.label })
-        assertTrue(n.sections.last().text.contains("ٱلرَّزَّاقُ"))
+        assertTrue("the ayah stays in the full card", n.sections.last().text.startsWith("الرزاق — ") && "﴿" in n.sections.last().text)
     }
 
     companion object {

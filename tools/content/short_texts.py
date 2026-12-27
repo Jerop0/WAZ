@@ -136,8 +136,8 @@ def name_short(name: str, meaning: str) -> str:
     """The name with as many whole clauses of its meaning as one row holds."""
     best = ""
     for m in re.finditer("[؛،.]|$", meaning):
-        text = f"{name}، {meaning[:m.start()].strip()}"
-        if meaning[:m.start()].strip() and fits(text, LABEL["name"]):
+        text = f"{name}، {bare(meaning[:m.start()])}"
+        if bare(meaning[:m.start()]) and fits(text, LABEL["name"]):
             best = text
     return best
 
