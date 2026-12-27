@@ -193,7 +193,8 @@ class NoticeWindowTest {
                     val body = texts(view).firstOrNull { it.text.toString() == whole }
                     assertNotNull("the text is in the notification: ${slot.key} $day", body)
                     val last = body!!.layout.lineCount - 1
-                    val where = "$form ${slot.key} $day rows=${message.rows}: ${body.layout.lineCount} lines, ${body.layout.height} in ${body.height} of ${view.height}: ${whole.takeLast(60)}"
+                    val where = "$form ${slot.key} $day rows=${message.rows}: ${body.layout.lineCount} lines, ${body.layout.height} in ${body.height} of ${view.height}: " +
+                        "drawn ${lines(body.layout)} at ${body.layout.width} | reckoned ${lines(com.wadhakkir.core.notifications.AlertHeight.layout(context, body.text))} | ${whole.replace('\n', '/')}"
                     assertEquals(where, whole.length, body.layout.getLineEnd(last))
                     assertEquals(where, 0, (0..last).sumOf { body.layout.getEllipsisCount(it) })
                     assertTrue(where, body.layout.height <= body.height)
@@ -203,6 +204,10 @@ class NoticeWindowTest {
         // On a phone of an ordinary size the full form keeps its headings on their own lines.
         if (android.os.Build.VERSION.SDK_INT >= 31) assertTrue("$stacked of $all", stacked >= slots.size * 7)
     }
+
+    /** The height of each line, to see at once which one differs. */
+    private fun lines(layout: android.text.Layout) =
+        (0 until layout.lineCount).map { layout.getLineBottom(it) - layout.getLineTop(it) }.toString() + "=" + layout.height + "/" + layout.width
 
     private fun texts(view: android.view.View): List<android.widget.TextView> = when (view) {
         is android.widget.TextView -> listOf(view)

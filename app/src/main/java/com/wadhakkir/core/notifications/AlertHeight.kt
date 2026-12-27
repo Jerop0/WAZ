@@ -23,7 +23,11 @@ object AlertHeight {
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
-    fun fits(context: Context, text: CharSequence): Boolean {
+    fun fits(context: Context, text: CharSequence): Boolean =
+        layout(context, text).height <= roomDp * context.resources.displayMetrics.density
+
+    /** The text as the notification lays it out. */
+    internal fun layout(context: Context, text: CharSequence): StaticLayout {
         val metrics = context.resources.displayMetrics
         val screen = context.resources.configuration.let { minOf(it.screenWidthDp, it.screenHeightDp) } * metrics.density
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
@@ -31,10 +35,9 @@ object AlertHeight {
             textSize = textPx(context)
         }
         val width = (screen - besideDp * metrics.density).toInt().coerceAtLeast(1)
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+        return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
             .setLineSpacing(0f, SPACING)
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
             .build()
-        return layout.height <= roomDp * metrics.density
     }
 }
