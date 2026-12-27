@@ -28,6 +28,10 @@ data class AdhkarBenefit(
             benefitAr.isNotBlank() && sourceAr.isNotBlank() &&
             !collectionAr.isNullOrBlank() && !hadithNumber.isNullOrBlank() &&
             !gradingAr.isNullOrBlank() && !graderAr.isNullOrBlank()
+
+    /** The collection and number, the narrator, the grade and who gave it. */
+    val citationAr: String
+        get() = "$collectionAr ($hadithNumber)" + (narratorAr?.let { "، عن $it" } ?: "") + " — $gradingAr، $graderAr"
 }
 
 /** The label above a virtue that has its evidence. */

@@ -1,5 +1,16 @@
 package com.wadhakkir
 
+import com.wadhakkir.feature.share.ui.TextSharing
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.data.AdhanNotifier
+import com.wadhakkir.feature.notice.data.NoticeMessage
+import androidx.core.app.NotificationCompat
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import android.content.ClipboardManager
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
@@ -110,6 +121,52 @@ class NoticeWindowTest {
         assertEquals("the tap and the button open the same window", n.contentIntent, n.actions.first().actionIntent)
         val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
         message.sections.forEach { (label, body) -> assertTrue(text.contains(label + "\n" + body)) }
+    }
+
+    @Test
+    fun atMostThreeButtonsTheOldOnesStayAndShareComesLast(): Unit = runBlocking {
+        val message = Notices.compose(context, NoticeSlot(Moment.AFTER, "fajr"), "بعد صلاة الفجر")!!
+        assertEquals("the text of the button is the page that was shown", ShareText.notice(NoticeStore.load(context, message.key)!!), message.share)
+        message.sections.forEach { (label, body) -> assertTrue(message.share!!.contains(label + "\n" + body)) }
+        fun titles(message: NoticeMessage, vararg own: String): List<String> {
+            val actions = own.map { NotificationCompat.Action(0, it, Notices.openApp(context, 78, "today")) }
+            return Notices.builder(context, AlertChannel.PRAYER.id, 78, message, actions = actions).build().actions.map { it.title.toString() }
+        }
+        assertEquals(listOf("عرض المنشور", "مشاركة"), titles(message))
+        assertEquals(listOf("عرض المنشور", "أذكار الصلاة", "مشاركة"), titles(message, "أذكار الصلاة"))
+        assertEquals(listOf("عرض المنشور", "ناوي أصوم", "ليس الآن"), titles(message, "ناوي أصوم", "ليس الآن"))
+        assertEquals(listOf("عرض المنشور", "أذكار الصلاة", "أذكار الصباح"), titles(message, "أذكار الصلاة", "أذكار الصباح", "ورد القرآن"))
+        assertEquals("only the time: nothing to share", listOf("عرض المنشور"), titles(message.copy(share = null)))
+        assertEquals("a playing Adhan", listOf("عرض المنشور", "إيقاف الأذان", "مشاركة"),
+            AdhanNotifier.build(context, PrayerName.FAJR, AdhanNotifier.CHANNEL_SILENT, stop = Notices.openApp(context, 79, "today"), message = message)
+                .actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun shareOpensThePhonesListWithTheText() {
+        val list = TextSharing.chooser("نص")
+        assertEquals(Intent.ACTION_CHOOSER, list.action)
+        @Suppress("DEPRECATION")
+        val send = list.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("text/plain", send.type)
+        assertEquals("نص", send.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    @Test
+    fun theWindowCopiesTheWholeNotificationAndEachPart() {
+        show(page)
+        // One for the whole, one for each of the three sections, one for the post and one for the related post.
+        assertEquals(6, rule.onAllNodesWithTag("copy_text").fetchSemanticsNodes().size)
+        assertEquals(6, rule.onAllNodesWithTag("share_text").fetchSemanticsNodes().size)
+        rule.onNodeWithContentDescription("نسخ: الإشعار كاملًا").performScrollTo().assertHeightIsAtLeast(40.dp).performClick()
+        assertEquals(ShareText.notice(page), copied())
+        rule.onNodeWithContentDescription("نسخ: السنة الراتبة").performScrollTo().performClick()
+        assertEquals("السنة الراتبة\nسطر الوقت\n\nمن تطبيق وَذَكِّر", copied())
+    }
+
+    private fun copied(): String = rule.runOnIdle {
+        context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
     }
 
     @Test

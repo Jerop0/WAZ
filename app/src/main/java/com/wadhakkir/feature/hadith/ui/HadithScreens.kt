@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.hadith.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import com.wadhakkir.feature.hadith.domain.HadithProvenance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,6 +100,7 @@ fun HadithListScreen(viewModel: HadithListViewModel, onBack: () -> Unit, onOpen:
                     val grade = if (HadithProvenance.isGradeVerified(h)) h.gradeAr else HadithProvenance.referenceLabel(h) ?: HadithProvenance.GRADE_UNVERIFIED
                     val meta = listOfNotNull(h.collectionAr, h.numberAr, grade).joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                    CopyShareRow("هذا الحديث") { ShareText.hadith(h) }
                 }
             }
         }
@@ -124,7 +127,10 @@ fun HadithDetailScreen(viewModel: HadithDetailViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             // Long-form narration reads as regular body text (not semibold) for comfort.
-            WaCard { Text(hadith.textAr, style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary) }
+            WaCard {
+                Text(hadith.textAr, style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary)
+                CopyShareRow("هذا الحديث") { ShareText.hadith(hadith) }
+            }
             // Provenance: source, narrator, isnad, takhrij and grade — each stated or marked unavailable.
             WaCard {
                 Text("التوثيق", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)

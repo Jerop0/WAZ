@@ -74,14 +74,12 @@ class PrayerNotifier(context: Context) {
         val moment = when { after -> Moment.AFTER; minutesBefore == 0 -> Moment.AT; else -> Moment.BEFORE }
         val message = PrayerNotice.of(appContext, prayer, moment, minutesBefore)
         val deliveryId = java.util.UUID.randomUUID().hashCode() or Int.MIN_VALUE
-        val n = Notices.builder(appContext, channel, deliveryId, message)
+        // Android shows three buttons: «عرض المنشور» and two more. The others are inside the window.
+        val actions = PrayerNotice.buttons(prayer, moment).map {
+            NotificationCompat.Action(R.drawable.ic_notification, it.label, Notices.openApp(appContext, deliveryId, it.route))
+        }
+        val n = Notices.builder(appContext, channel, deliveryId, message, actions = actions)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .apply {
-                // Android shows three buttons: «عرض المنشور» and two more. The others are inside the window.
-                PrayerNotice.buttons(prayer, moment).take(2).forEach {
-                    addAction(R.drawable.ic_notification, it.label, Notices.openApp(appContext, deliveryId, it.route))
-                }
-            }
             .build()
         return try {
             NotificationManagerCompat.from(appContext).notify(deliveryId, n)

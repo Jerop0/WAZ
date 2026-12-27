@@ -1,5 +1,8 @@
 package com.wadhakkir.feature.library.ui
 
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.Headphones
@@ -349,6 +352,7 @@ fun ContentItemCard(
                 Text(it.label + " · " + it.detail, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
             }
         }
+        CopyShareRow(item.titleAr) { ShareText.post(item, WorshipLibraryStore.library.value) }
     }
 }
 

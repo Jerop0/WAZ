@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.notice.data
 
+import com.wadhakkir.feature.share.ui.TextSharing
+import com.wadhakkir.feature.share.domain.ShareText
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -35,13 +37,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** What a notification shows, and the [key] of the page its tap opens. */
-data class NoticeMessage(val key: String, val title: String, val body: String, val sections: List<Pair<String, String>>)
+/**
+ * What a notification shows, and the [key] of the page its tap opens. [share] is the whole text of that page for
+ * «مشاركة»; null for an alert that has no page, only the time.
+ */
+data class NoticeMessage(
+    val key: String, val title: String, val body: String, val sections: List<Pair<String, String>>, val share: String? = null,
+)
 
 /** Builds every notification of the app in one shape: three to five sections, and «عرض المنشور». */
 object Notices {
     private const val TAG = "WaNotice"
     const val READ_LABEL = "عرض المنشور"
+    /** Android shows no more buttons than this. */
+    const val MAX_BUTTONS = 3
+    /** A post longer than a small book chapter is shared from the window: it must not travel inside the notification. */
+    private const val MAX_SHARED_LETTERS = 50_000
     private val lock = Mutex()
 
     /** The text a post brings into the notification in place of a library line, with the post behind it. */
@@ -75,16 +86,14 @@ object Notices {
             }
             val ticked = result.notice.sections.mapNotNull { it.itemId }.flatMap { library.items[it]?.line?.posts.orEmpty() }.distinct()
             val key = slot.key.replace(':', '-') + "-" + System.currentTimeMillis()
-            NoticeStore.save(
-                context, key,
-                NoticePage.of(
-                    library, result.notice, title, timeNow(context), buttons, route,
-                    fixedPosts = own.mapNotNull { (kind, value) -> value.post?.let { kind to it } }.toMap(),
-                    linked = serverPosts(context, ticked),
-                ),
+            val page = NoticePage.of(
+                library, result.notice, title, timeNow(context), buttons, route,
+                fixedPosts = own.mapNotNull { (kind, value) -> value.post?.let { kind to it } }.toMap(),
+                linked = serverPosts(context, ticked),
             )
+            NoticeStore.save(context, key, page)
             NoticeStore.saveHistory(context, result.history)
-            message(key, title, result.notice)
+            message(key, title, result.notice).copy(share = ShareText.notice(page))
         } catch (e: java.io.IOException) {
             Log.e(TAG, "the sections could not be prepared", e)
             null
@@ -120,9 +129,13 @@ object Notices {
     /**
      * Title, sections and the button that opens the reading window; the tap opens it too. The window is an
      * activity started by the user's own tap and nothing else: the app never opens it by itself. [keep] leaves the
-     * notification in place after reading, for one that still waits for an answer.
+     * notification in place after reading, for one that still waits for an answer. After «عرض المنشور» come the
+     * notification's own [actions], then «مشاركة» when there is still room for it.
      */
-    fun builder(context: Context, channel: String, id: Int, message: NoticeMessage, keep: Boolean = false): NotificationCompat.Builder {
+    fun builder(
+        context: Context, channel: String, id: Int, message: NoticeMessage, keep: Boolean = false,
+        actions: List<NotificationCompat.Action> = emptyList(),
+    ): NotificationCompat.Builder {
         val read = read(context, id, message.key, keep)
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
@@ -132,6 +145,16 @@ object Notices {
             .setAutoCancel(!keep)
             .setContentIntent(read)
             .addAction(R.drawable.ic_notification, READ_LABEL, read)
+            .apply { (actions + listOfNotNull(share(context, id, message))).take(MAX_BUTTONS - 1).forEach { addAction(it) } }
+    }
+
+    /** Opens the phone's own share list, not the app. */
+    private fun share(context: Context, id: Int, message: NoticeMessage): NotificationCompat.Action? {
+        val text = message.share?.takeIf { it.length <= MAX_SHARED_LETTERS } ?: return null
+        val list = PendingIntent.getActivity(
+            context, id, TextSharing.chooser(text), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Action(R.drawable.ic_notification, TextSharing.SHARE, list)
     }
 
     /** Each section starts with its short name in bold, on its own line. */

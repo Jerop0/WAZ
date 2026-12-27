@@ -61,12 +61,15 @@ object AdhanNotifier {
         id: Int = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay()),
         message: NoticeMessage,
     ): Notification {
-        val builder = Notices.builder(context, channel, id, message)
+        val builder = Notices.builder(
+            context, channel, id, message,
+            actions = listOfNotNull(stop?.let { NotificationCompat.Action(0, "إيقاف الأذان", it) }),
+        )
             .setPriority(if (channel == CHANNEL_TONE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(stop == null)
         if (stop != null) {
-            builder.addAction(0, "إيقاف الأذان", stop).setDeleteIntent(stop).setOngoing(true)
+            builder.setDeleteIntent(stop).setOngoing(true)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         }
         return builder.build()

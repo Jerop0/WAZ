@@ -74,14 +74,16 @@ object HadithProvenance {
 
     fun referenceLabel(h: HadithEntity): String? = parallel(h)?.let { "أصله في صحيح ${it.source}" }
 
+    /** The book, its chapter and the number of the hadith in it. */
+    fun sourceOf(h: HadithEntity): String = buildString {
+        append(h.collectionAr)
+        h.bookAr?.takeIf { it.isNotBlank() }?.let { append(" — ").append(it) }
+        h.chapterAr?.takeIf { it.isNotBlank() }?.let { append(" — ").append(it) }
+        h.numberAr?.takeIf { it.isNotBlank() }?.let { append(" (").append(it).append(")") }
+    }
+
     fun lines(h: HadithEntity): List<ProvenanceLine> = buildList {
-        val source = buildString {
-            append(h.collectionAr)
-            h.bookAr?.takeIf { it.isNotBlank() }?.let { append(" — ").append(it) }
-            h.chapterAr?.takeIf { it.isNotBlank() }?.let { append(" — ").append(it) }
-            h.numberAr?.takeIf { it.isNotBlank() }?.let { append(" (").append(it).append(")") }
-        }
-        add(ProvenanceLine("المصدر", source))
+        add(ProvenanceLine("المصدر", sourceOf(h)))
         h.narratorAr?.takeIf { it.isNotBlank() }?.let { add(ProvenanceLine("الراوي", it)) }
         val report = parallel(h)
         if (report != null) {

@@ -75,12 +75,13 @@ object FastingNotifier {
             },
             route = "fasting",
         ) ?: NoticeMessage("none", title, text, listOf(label(alert.kind) to text))
-        val builder = Notices.builder(context, CHANNEL, id, message.copy(body = text), keep = alert.kind == FastingAlertKind.EVE)
+        val asks = alert.kind == FastingAlertKind.EVE
+        val answers = if (!asks) emptyList() else listOf(
+            NotificationCompat.Action(0, "ناوي أصوم", answer(context, alert, id, intend = true)),
+            NotificationCompat.Action(0, "ليس الآن", answer(context, alert, id, intend = false)),
+        )
+        val builder = Notices.builder(context, CHANNEL, id, message.copy(body = text), keep = asks, actions = answers)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-        if (alert.kind == FastingAlertKind.EVE) {
-            builder.addAction(0, "ناوي أصوم", answer(context, alert, id, intend = true))
-            builder.addAction(0, "ليس الآن", answer(context, alert, id, intend = false))
-        }
         return try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
             true

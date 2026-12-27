@@ -1,5 +1,8 @@
 package com.wadhakkir.feature.library.ui
 
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -159,6 +162,7 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
                     }
                 }
             }
+            CopyShareRow(it.titleAr) { ShareText.post(it, WorshipLibraryStore.library.value) }
             Text(if (uploaded != null) "فيديو" else itemKindLabel(it), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
             if (related.isNotEmpty()) {
                 Text("منشورات ذات صلة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)

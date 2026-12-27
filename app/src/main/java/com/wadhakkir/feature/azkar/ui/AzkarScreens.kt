@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.azkar.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -262,6 +264,7 @@ fun AzkarSectionScreen(
                     done = counts[i] ?: 0,
                     onIncrement = { viewModel.increment(i, section.items[i].count) },
                     onReset = { viewModel.resetItem(i) },
+                    chapter = section.title.takeIf { sectionId != AzkarProvenance.FAVORITES_ID },
                 )
             }
             if (onOpenSection != null && (neighbours.first != null || neighbours.second != null)) {
@@ -317,6 +320,7 @@ private fun AzkarItemCard(
     onReset: () -> Unit,
     favorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
+    chapter: String? = null,
 ) {
     val complete = done >= item.count
     WaCard {
@@ -367,6 +371,7 @@ private fun AzkarItemCard(
             Text(it, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
         }
         AzkarExplanation(item, benefit, meaning, ayat)
+        CopyShareRow("هذا الذكر") { ShareText.dhikr(item, chapter, benefit, ayat) }
     }
 }
 
@@ -384,10 +389,9 @@ private fun ChapterGuideCard(occasion: String?, meaning: String, source: String?
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(meaning, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
         Spacer(Modifier.height(WaTheme.spacing.xs))
-        Text(
-            "شرح تربوي للباب، وليس من نص الكتاب ولا حديثًا" + (source?.let { " — $it" } ?: ""),
-            style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
-        )
+        val origin = "شرح تربوي للباب، وليس من نص الكتاب ولا حديثًا" + (source?.let { " — $it" } ?: "")
+        Text(origin, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+        CopyShareRow("المعنى والفائدة") { ShareText.of("المعنى والفائدة", meaning, listOf(origin)) }
     }
 }
 
@@ -409,11 +413,7 @@ fun AzkarExplanation(item: AzkarItem, benefit: AdhkarBenefit?, meaning: String?,
         Text(LABEL_VERIFIED_BENEFIT, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Text("«${benefit.benefitAr}»", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
         Text(
-            buildString {
-                append(benefit.collectionAr).append(" (").append(benefit.hadithNumber).append(")")
-                benefit.narratorAr?.let { append("، عن ").append(it) }
-                append(" — ").append(benefit.gradingAr).append("، ").append(benefit.graderAr)
-            },
+            benefit.citationAr,
             style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
         )
     }

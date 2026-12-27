@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.worship.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -173,6 +175,7 @@ private fun FullPost(item: WorshipItem, onOpenItem: (String) -> Unit) {
             Text("• ${s.citation}" + (s.grade?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
         }
     }
+    CopyShareRow(item.title) { ShareText.worship(item) }
     if (item.related.isNotEmpty()) {
         Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
             TextButton(onClick = { onOpenItem(item.related.first()) }) { Text("محتوى مرتبط") }

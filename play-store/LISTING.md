@@ -25,6 +25,7 @@ Full description, Arabic
 • القرآن الكريم والأحاديث، ومنشور في الصباح ومنشور في المساء
 • التاريخ الهجري وعداد رمضان: في التطبيق، وعلى شاشة الهاتف، وعلى شاشة القفل
 • رمضان وصيام التطوع
+• نسخ النص ومشاركته: لكل منشور وذكر وحديث وآية وإشعار، مع مصدره
 
 بلا إعلانات، وبلا حساب، وبلا تتبّع. يعمل دون إنترنت، ويحتاج إليه لتنزيل المحتوى الجديد فقط. ولا يرسل التطبيق موقعك ولا سجلك إلى خادمنا.
 
@@ -43,6 +44,7 @@ Before each prayer you get a short reminder: an intention, a benefit of prayer, 
 • Intentions, morning, evening and sleep adhkar, the Quran and hadith, and a post in the morning and in the evening
 • Hijri date and Ramadan countdown: in the app, as a home screen widget and on the lock screen
 • Ramadan and voluntary fasting
+• Copy and share the text of every post, dhikr, hadith, ayah and notification, with its source
 
 No ads, no account, no tracking. Works offline and needs the internet only for new content. The app never sends your location or records to our server.
 

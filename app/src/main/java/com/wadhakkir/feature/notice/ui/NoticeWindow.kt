@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.notice.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -87,6 +89,7 @@ private fun PageBody(page: NoticePage, onOpenApp: (String) -> Unit) {
     Column {
         Text(page.title, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(page.time, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+        CopyShareRow("الإشعار كاملًا", Modifier.testTag("notice_share_all")) { ShareText.notice(page) }
     }
     page.sections.forEach { SectionText(it) }
     if (page.buttons.isNotEmpty()) {
@@ -121,7 +124,10 @@ private fun Title(text: String) {
 @Composable
 private fun SectionText(section: PageSection) {
     Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-        Text(section.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(section.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).semantics { heading() })
+            CopyShareRow(section.label) { ShareText.section(section) }
+        }
         Text(section.text, style = WaReadingStyle, color = WaTheme.colors.textPrimary)
         if (section.lineNo > 0) {
             Text("سطر ${WaDates.formatNumber(section.lineNo.toLong())}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
@@ -135,6 +141,7 @@ private fun PostText(label: String?, post: PagePost) {
         if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.accent)
         Text(post.title, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
         PostBody(post)
+        CopyShareRow(post.title) { ShareText.post(post) }
     }
 }
 
@@ -156,5 +163,6 @@ private fun RelatedPost(post: PagePost) {
                 .padding(vertical = WaTheme.spacing.sm).testTag("notice_related"),
         )
         if (open) PostBody(post)
+        CopyShareRow(post.title) { ShareText.post(post) }
     }
 }

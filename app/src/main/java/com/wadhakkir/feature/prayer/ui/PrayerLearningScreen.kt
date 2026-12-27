@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.prayer.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,6 +109,9 @@ fun PrayerLearningCategoryScreen(repository: PrayerLearningRepository, categoryI
                         }
                         Spacer(Modifier.size(WaTheme.spacing.md))
                         Text(lesson.items[i], style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                    }
+                    CopyShareRow(lesson.items[i]) {
+                        ShareText.of(lesson.title, lesson.items[i], listOf(listOf(lesson.source, lesson.school).filter { it.isNotBlank() }.joinToString(" — ")))
                     }
                 }
             }

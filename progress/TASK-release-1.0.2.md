@@ -8,7 +8,7 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 | 2 | Release check on an emulator | WRITTEN; first run with the signed build |
 | 3 | Signing key | TODO (none on the VPS; GitHub is asked first) |
 | 4 | Four secrets in GitHub | TODO |
-| 4b | «نسخ» and «مشاركة» for every post, text and notification | IN PROGRESS |
+| 4b | «نسخ» and «مشاركة» for every post, text and notification | WRITTEN; waiting for CI |
 | 5 | Signed build | TODO |
 | 6 | Check the files | TODO |
 | 7 | Backup and report | TODO |
@@ -23,6 +23,14 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
   cold, and fails on a crash, an ANR, a lost process or an error in the app's own log. It was tried here with a stand-in for
   `adb` (one good run and four kinds of failure). The job has no secrets.
 - `gh` on the VPS is another program, so the official one is in `/opt/github-cli` (checksum verified).
+- **Copy and share.** `ShareText` is the only place that writes a shared text. `Notices.builder` alone decides the buttons of a
+  notification: «عرض المنشور», then its own buttons, then «مشاركة» if fewer than three. So there is no «مشاركة» in the tray
+  after Fajr and Asr and on the fasting question; it is in the window.
+- Two gaps in the stored posts, filled in the shared text: 80 names of Allah have a post without their ayah (it now also stands
+  in the post inside the reading window), and library posts in المنشورات are stored without their sources.
+- A web address inside a dashboard post is the only thing left out of a shared text. The app's own simple explanation of a
+  dhikr («المعنى») is not shared: it is marked as not reviewed. A dhikr or hadith without a verified grade says so.
+- No button on goals, tasks, «حاسب نفسك», the user's own dhikr list, the Quran plan, or the Ramadan checklist and notes.
 
 ## Work log
 

@@ -104,6 +104,10 @@ data class NoticePage(
             com.wadhakkir.feature.worship.domain.LineType.DHIKR,
         )
 
+        /** The ayah of a name, when its post does not quote it. A name whose ayah waits for a review is switched off, and has none. */
+        fun ayahBeside(item: WorshipItem): String? = item.line?.takeIf { item.isName && it.on }?.ayah
+            ?.takeIf { it.isNotBlank() && it.substringAfter('﴿').substringBefore('﴾') !in item.fullPost }
+
         fun post(item: WorshipItem): PagePost = PagePost(
             id = item.id,
             title = item.title,
@@ -111,6 +115,7 @@ data class NoticePage(
                 item.arabicText.takeIf { it.isNotBlank() && it !in item.fullPost },
                 item.count.takeIf { it > 1 }?.let { "العدد: " + WaDates.formatNumber(it.toLong()) + if (item.countNote.isBlank()) "" else " (${item.countNote})" },
                 item.fullPost,
+                ayahBeside(item),
                 item.action.takeIf { it.isNotBlank() && it !in item.fullPost }?.let { "تطبيق عملي: $it" },
             ).joinToString("\n\n"),
             sources = item.sources.map { s -> s.citation + (s.grade?.let { " — $it" } ?: "") }.filter { it.isNotBlank() }.distinct(),

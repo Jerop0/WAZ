@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.today
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,6 +68,8 @@ import com.wadhakkir.feature.accountability.data.isDone
 import com.wadhakkir.feature.content.data.Ayah
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import kotlinx.coroutines.launch
+
+private const val EDITORIAL = "تذكير تحريري — ليس قرآنًا ولا حديثًا."
 
 /** غايتنا كلنا — the shared ultimate purpose of every Muslim. Static; never an editor, a
  *  personal goal, or a rotation. */
@@ -340,6 +344,7 @@ private fun AyahCard(ayah: Ayah, saved: Boolean, onToggleSave: () -> Unit, onOpe
             Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
             Text(" اقرأ في السياق")
         }
+        CopyShareRow("آية اليوم") { ShareText.ayah(ayah) }
     }
 }
 
@@ -356,6 +361,7 @@ private fun HadithCard(hadith: HadithEntity?, onOpenHadith: () -> Unit) {
             val meta = listOfNotNull(hadith.collectionAr, hadith.numberAr, hadith.gradeAr).joinToString(" · ")
             if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
             TextButton(onClick = onOpenHadith) { Text("اقرأ الحديث كاملًا") }
+            CopyShareRow("حديث اليوم") { ShareText.hadith(hadith) }
         }
     }
 }
@@ -375,7 +381,8 @@ private fun ReminderCard(text: String) {
         Text("تذكير اليوم", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(text, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-        Text("تذكير تحريري — ليس قرآنًا ولا حديثًا.", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+        Text(EDITORIAL, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+        CopyShareRow("تذكير اليوم") { ShareText.of(null, text, listOf(EDITORIAL)) }
     }
 }
 

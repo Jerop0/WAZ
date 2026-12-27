@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.fasting.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -124,6 +126,7 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
                     Spacer(Modifier.height(WaTheme.spacing.sm))
                     Text("نصائح عملية", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.textSecondary)
                     PRACTICAL.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary) }
+                    CopyShareRow("نصائح عملية") { ShareText.of("نصائح عملية للصائم", bullets(PRACTICAL)) }
                 }
             }
             item(key = "intentions") {
@@ -131,6 +134,7 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
                     SectionHeader("نوايا تستحضرها")
                     Hint("معانٍ تستحضرها في قلبك، وليست ألفاظًا يلزم قولها.")
                     FastingMessages.intentions.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary) }
+                    CopyShareRow("نوايا الصيام") { ShareText.of("نوايا تستحضرها في الصيام", bullets(FastingMessages.intentions)) }
                 }
             }
             item(key = "forbidden") { SourcesCard("أيام لا تُصام", of("FORBIDDEN")) }
@@ -138,12 +142,15 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
                 WaCard {
                     SectionHeader("استعد لرمضان من الآن")
                     PREPARATION.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary) }
+                    CopyShareRow("الاستعداد لرمضان") { ShareText.of("استعد لرمضان من الآن", bullets(PREPARATION)) }
                     TextButton(onClick = onOpenRamadan) { Text("خطتي لرمضان") }
                 }
             }
         }
     }
 }
+
+private fun bullets(lines: List<String>): String = lines.joinToString("\n") { "• $it" }
 
 /** Practical advice, written for the app: not rulings and not hadith. */
 private val PRACTICAL = listOf(
@@ -182,6 +189,7 @@ private fun Quote(source: FastingSource) {
     Spacer(Modifier.height(WaTheme.spacing.sm))
     Text("«${source.quoteAr}»", style = WaReadingStyle, color = WaTheme.colors.textPrimary)
     Text(source.citationAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+    CopyShareRow("هذا الحديث") { ShareText.narration(source) }
 }
 
 /** Short lessons one under the other; a tap opens the evidence of one, so the page stays easy to read. */
@@ -208,6 +216,7 @@ private fun LessonsCard(title: String, about: String, lessons: List<FastingLesso
                 } else {
                     Text("الدليل", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
+                CopyShareRow(lesson.titleAr) { ShareText.lesson(lesson) }
             }
         }
         if (note.isNotBlank()) Hint(note)

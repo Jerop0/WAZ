@@ -2,6 +2,8 @@
 
 package com.wadhakkir.feature.quran.ui
 
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -373,6 +375,9 @@ fun QuranReaderScreen(viewModel: QuranReaderViewModel, onBack: () -> Unit) {
                         )
                     }
                 }
+                CopyShareRow("الآية ${WaDates.formatNumber(sel.ayah.toLong())}", Modifier.padding(horizontal = WaTheme.spacing.sm)) {
+                    ShareText.ayah(sel.text, state.surah?.nameAr.orEmpty(), sel.ayah)
+                }
             }
         }
     }
@@ -473,6 +478,9 @@ fun QuranBookmarksScreen(
                     Spacer(Modifier.height(WaTheme.spacing.xs))
                     Text(b.textAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Row(modifier = Modifier.fillMaxWidth()) {
+                        CopyShareRow("سورة ${b.surahNameAr}، الآية ${WaDates.formatNumber(b.ayah.toLong())}") {
+                            ShareText.ayah(b.textAr, b.surahNameAr, b.ayah)
+                        }
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { viewModel.remove(b.ref) }) {
                             Icon(Icons.Outlined.Bookmark, contentDescription = "إزالة", tint = WaTheme.colors.accent)
