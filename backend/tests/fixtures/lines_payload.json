@@ -1,6 +1,6 @@
 {
     "schemaVersion": 1,
-    "checksum": "bf84b271847505f07878a73f8ecd332c5dab0d9f497a18122d72ed3fc54440db",
+    "checksum": "34328b948c09b8f2419925d1d8ab2bafc652658d03ec265a92ff68766bfdce5b",
     "items": [
         {
             "id": "int_prayer_shukr",
@@ -33,7 +33,8 @@
                         "at"
                     ],
                     "prayers": [],
-                    "text": "انوِ بصلاتك شكر الله على نعمة واحدة تذكرها الآن."
+                    "text": "انوِ بصلاتك شكر الله على نعمة واحدة تذكرها الآن.",
+                    "short": "انوِ بصلاتك شكر الله على نعمه"
                 }
             }
         }
