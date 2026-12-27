@@ -168,10 +168,11 @@ final class LineDashboard
             $out .= '</div>';
         }
         $view = $this->book->preview($moment, $prayer, $turn);
-        $out .= '<div class="twopics"><div><h3>الإشعار على الهاتف</h3>' . $this->bothForms($this->notification($view, $where), $this->shortNotification($this->book->preview($moment, $prayer, $turn, null, true), $where))
+        $short = $this->book->preview($moment, $prayer, $turn, null, true);
+        $out .= '<div class="twopics"><div><h3>الإشعار على الهاتف</h3>' . $this->bothForms($this->notification($view, $where), $this->shortNotification($short, $where))
             . '<div class="actbar"><a class="btn ghost big" href="/admin/lines?' . self::h($where . '&n=' . ($turn + 1)) . '">مثال آخر</a></div>'
             . '<p class="hint">السطور تتبدّل كل يوم، ولا يرجع سطر قبل أن تنتهي مجموعته. اضغط «مثال آخر» لترى غيرها.</p></div>'
-            . '<div><h3>بعد الضغط على «عرض المنشور»</h3>' . $this->window($view) . '</div></div>';
+            . '<div><h3>بعد الضغط على «عرض المنشور»</h3>' . '<div data-formview="full">' . $this->window($view) . '</div><div data-formview="short" hidden>' . $this->window($short) . '</div></div></div>';
         $out .= $this->orderCard($moment, $prayer);
         $out .= '<div class="card"><h3>أكثر من ذلك</h3><div class="actbar"><a class="btn ghost big" href="/admin/lines/check">سطور تحتاج نظرك</a>'
             . '<a class="btn ghost big" href="/admin/lines/new?' . self::h($where) . '">اكتب سطرًا جديدًا</a></div></div>';
