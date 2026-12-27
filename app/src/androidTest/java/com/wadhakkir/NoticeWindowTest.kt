@@ -132,7 +132,7 @@ class NoticeWindowTest {
         assertEquals("عرض المنشور", n.actions.first().title.toString())
         assertEquals("the tap and the button open the same window", n.contentIntent, n.actions.first().actionIntent)
         val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
-        message.sections.forEach { (label, body) -> assertTrue(text.contains(label + "\n" + body)) }
+        message.sections.forEach { (label, body) -> assertTrue(text.contains(label + (if (message.rows) ": " else "\n") + body)) }
     }
 
     @Test
@@ -152,6 +152,62 @@ class NoticeWindowTest {
         assertEquals("a playing Adhan", listOf("عرض المنشور", "إيقاف الأذان", "مشاركة"),
             AdhanNotifier.build(context, PrayerName.FAJR, AdhanNotifier.CHANNEL_SILENT, stop = Notices.openApp(context, 79, "today"), message = message)
                 .actions.map { it.title.toString() })
+    }
+
+    /**
+     * An ayah was cut from a real notification, because the lines are higher than the app had reckoned. Here Android's own
+     * layout draws each notification at the greatest height the shade allows, and its last word must be there.
+     */
+    @Test
+    fun androidShowsEveryNotificationToItsLastWord() {
+        val library = runBlocking { com.wadhakkir.feature.worship.data.WorshipLibraryStore.current(context) }
+        AlertChannels.ensure(context)
+        val density = context.resources.displayMetrics.density
+        val dp = { n: Int -> (n * density).toInt() }
+        val width = minOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels) - dp(32)
+        val highest = dp(if (android.os.Build.VERSION.SDK_INT >= 31) 358 else 294)
+        val slots = listOf("fajr", "dhuhr", "asr", "maghrib", "isha").flatMap { p -> listOf(Moment.BEFORE, Moment.AT, Moment.AFTER).map { NoticeSlot(it, p) } } +
+            NoticeSlot(Moment.MORNING) + NoticeSlot(Moment.EVENING)
+        var stacked = 0
+        var all = 0
+        for (form in NoticeForm.entries) for (slot in slots) {
+            var history = com.wadhakkir.feature.notice.domain.NoticeHistory.EMPTY
+            for (day in 20_800L until 20_808L) {
+                val (result, message) = Notices.whole(context, "حان وقت صلاة المغرب", form) { room ->
+                    com.wadhakkir.feature.notice.domain.NoticeComposer.compose(library, slot, day, history, room, form = form)
+                }!!
+                history = result.history
+                all++
+                if (!message.rows) stacked++
+                val action = NotificationCompat.Action(0, "إيقاف الأذان", Notices.openApp(context, 90, "today"))
+                val n = Notices.builder(context, AlertChannel.PRAYER.id, 90, message.copy(key = "test-page", share = "نص"), actions = listOf(action)).build()
+                rule.runOnUiThread {
+                    val views = Notification.Builder.recoverBuilder(context, n).createBigContentView()
+                    val view = views.apply(context, android.widget.FrameLayout(context))
+                    view.measure(
+                        android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+                        android.view.View.MeasureSpec.makeMeasureSpec(highest, android.view.View.MeasureSpec.AT_MOST),
+                    )
+                    view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                    val whole = Notices.expanded(message, 1f, 1f).toString()
+                    val body = texts(view).firstOrNull { it.text.toString() == whole }
+                    assertNotNull("the text is in the notification: ${slot.key} $day", body)
+                    val last = body!!.layout.lineCount - 1
+                    val where = "$form ${slot.key} $day rows=${message.rows}: ${body.layout.lineCount} lines, ${body.layout.height} in ${body.height} of ${view.height}: ${whole.takeLast(60)}"
+                    assertEquals(where, whole.length, body.layout.getLineEnd(last))
+                    assertEquals(where, 0, (0..last).sumOf { body.layout.getEllipsisCount(it) })
+                    assertTrue(where, body.layout.height <= body.height)
+                }
+            }
+        }
+        // On a phone of an ordinary size the full form keeps its headings on their own lines.
+        if (android.os.Build.VERSION.SDK_INT >= 31) assertTrue("$stacked of $all", stacked >= slots.size * 7)
+    }
+
+    private fun texts(view: android.view.View): List<android.widget.TextView> = when (view) {
+        is android.widget.TextView -> listOf(view)
+        is android.view.ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+        else -> emptyList()
     }
 
     @Test

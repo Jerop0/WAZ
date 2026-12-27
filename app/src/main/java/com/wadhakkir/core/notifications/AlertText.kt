@@ -2,9 +2,9 @@ package com.wadhakkir.core.notifications
 
 /**
  * The room Android gives the text of an expanded notification with buttons. Android cuts by height, in the middle
- * of a sentence if it must, so the texts are chosen to fit before they are sent. Measured from the platform's own
- * layouts: about 222 dp from Android 12 and 167 dp before it, for lines of about 18.6 dp in Arabic; some room is
- * kept back because phone makers use other fonts.
+ * of a sentence if it must, so the texts are chosen to fit before they are sent. This is the estimate that chooses the
+ * lines: about 222 dp from Android 12 and 167 dp before it, in the platform's own layouts, for lines of [LINE] times the size
+ * of the text. [AlertHeight] then measures the chosen text with the phone's own font.
  */
 data class AlertRoom(
     /** Lines of body text that fit. */
@@ -21,8 +21,10 @@ data class AlertRoom(
     companion object {
         /** The short name above a section is written smaller than the text. */
         const val HEADING = 0.8f
-        val MODERN = AlertRoom(lines = 11f, letters = 46)
-        val BEFORE_ANDROID_12 = AlertRoom(lines = 9.2f, letters = 56, textScale = 0.9f)
+        /** Height of a line beside the size of its text. The Arabic font of Android alone takes 1.67, and an ayah was cut. */
+        const val LINE = 1.45f
+        val MODERN = AlertRoom(lines = 10.6f, letters = 46)
+        val BEFORE_ANDROID_12 = AlertRoom(lines = 9f, letters = 56, textScale = 0.9f)
 
         fun of(sdk: Int, fontScale: Float): AlertRoom = (if (sdk >= 31) MODERN else BEFORE_ANDROID_12).forFontScale(fontScale)
     }

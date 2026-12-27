@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.notice.data
 
+import com.wadhakkir.core.notifications.AlertHeight
+import android.text.style.LineHeightSpan
 import com.wadhakkir.feature.notice.domain.NoticeForm
 import com.wadhakkir.feature.share.ui.TextSharing
 import com.wadhakkir.feature.share.domain.ShareText
@@ -44,7 +46,7 @@ import kotlinx.coroutines.sync.withLock
  */
 data class NoticeMessage(
     val key: String, val title: String, val body: String, val sections: List<Pair<String, String>>, val share: String? = null,
-    /** The form «مختصر»: each section is one row, its name beside its text. */
+    /** Each section starts beside its name: the form «مختصر», or a full text that needs the room of the headings. */
     val rows: Boolean = false,
 )
 
@@ -56,6 +58,8 @@ object Notices {
     const val MAX_BUTTONS = 3
     /** A post longer than a small book chapter is shared from the window: it must not travel inside the notification. */
     private const val MAX_SHARED_LETTERS = 50_000
+    /** Below this many lines there is no room for three whole sections. */
+    private const val LEAST_LINES = 5f
     private val lock = Mutex()
 
     /** The text a post brings into the notification in place of a library line, with the post behind it. */
@@ -81,10 +85,10 @@ object Notices {
             val session = "$day:${slot.prayer}:"
             val prefer = prefs.getString("prayer_name", null)
                 ?.takeIf { slot.moment == Moment.AT && it.startsWith(session) }?.removePrefix(session)
-            val result = NoticeComposer.compose(
-                library, slot, day, NoticeStore.history(context), room(context), prefer,
-                own.mapValues { NoticeComposer.Fixed(it.value.label, it.value.text) }, form,
-            ) ?: return@withLock null
+            val history = NoticeStore.history(context)
+            val (result, shown) = whole(context, title, form) { room ->
+                NoticeComposer.compose(library, slot, day, history, room, prefer, own.mapValues { NoticeComposer.Fixed(it.value.label, it.value.text) }, form)
+            } ?: return@withLock null
             if (slot.moment == Moment.BEFORE) {
                 prefs.edit().putString("prayer_name", result.nameId?.let { session + it }).apply()
             }
@@ -97,7 +101,7 @@ object Notices {
             )
             NoticeStore.save(context, key, page)
             NoticeStore.saveHistory(context, result.history)
-            message(key, title, result.notice, form).copy(share = ShareText.notice(page))
+            shown.copy(key = key, share = ShareText.notice(page))
         } catch (e: java.io.IOException) {
             Log.e(TAG, "the sections could not be prepared", e)
             null
@@ -107,12 +111,38 @@ object Notices {
         }
     }
 
-    private fun message(key: String, title: String, notice: Notice, form: NoticeForm): NoticeMessage =
-        if (form == NoticeForm.SHORT && notice.short.isNotEmpty()) {
-            NoticeMessage(key, title, notice.short.first().text, notice.short.map { it.label to it.text }, rows = true)
-        } else {
-            NoticeMessage(key, title, notice.body, notice.shown.map { it.label to it.text })
+    /**
+     * The lines, and a message whose every word is visible on this phone. Android would cut the end, which is the ayah, so
+     * the text is measured first: with the headings on their own lines; then beside their texts; then with fewer or
+     * shorter lines; and when the user's text is too large for any of it, the short form.
+     */
+    internal fun whole(
+        context: Context, title: String, form: NoticeForm, choose: (AlertRoom) -> NoticeComposer.Result?,
+    ): Pair<NoticeComposer.Result, NoticeMessage>? {
+        val start = room(context)
+        val scale = start.textScale
+        fun visible(message: NoticeMessage) = AlertHeight.fits(context, expanded(message, scale, AlertHeight.textPx(context)))
+        val first = choose(start) ?: return null
+        var lines = start.lines
+        var result = first
+        while (true) {
+            val current = result
+            val notice = current.notice
+            if (form == NoticeForm.SHORT && notice.short.isNotEmpty()) return current to short(title, notice)
+            val full = NoticeMessage("", title, notice.body, notice.shown.map { it.label to it.text })
+            if (visible(full)) return current to full
+            val beside = full.copy(rows = true)
+            if (visible(beside)) return current to beside
+            lines -= 1f
+            if (lines < LEAST_LINES) break
+            result = choose(start.copy(lines = lines)) ?: break
         }
+        val notice = first.notice
+        return first to if (notice.short.isNotEmpty()) short(title, notice) else NoticeMessage("", title, notice.body, notice.shown.map { it.label to it.text }, rows = true)
+    }
+
+    private fun short(title: String, notice: Notice) =
+        NoticeMessage("", title, notice.short.first().text, notice.short.map { it.label to it.text }, rows = true)
 
     private fun room(context: Context): AlertRoom = AlertRoom.of(Build.VERSION.SDK_INT, context.resources.configuration.fontScale)
 
@@ -149,7 +179,7 @@ object Notices {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(message.title)
             .setContentText(message.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, room(context).textScale)))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, room(context).textScale, AlertHeight.textPx(context))))
             .setAutoCancel(!keep)
             .setContentIntent(read)
             .addAction(R.drawable.ic_notification, READ_LABEL, read)
@@ -165,30 +195,30 @@ object Notices {
         return NotificationCompat.Action(R.drawable.ic_notification, TextSharing.SHARE, list)
     }
 
-    /** Each section starts with its short name in bold: on its own line, or beside the text in the short form. */
-    fun expanded(message: NoticeMessage, textScale: Float): CharSequence {
+    /**
+     * Each section starts with its short name in bold, on its own line or, with [NoticeMessage.rows], beside its text.
+     * [textPx] is the phone's text size: the lines are set closer than the Arabic font alone would put them.
+     */
+    fun expanded(message: NoticeMessage, textScale: Float, textPx: Float): CharSequence {
         val text = SpannableStringBuilder()
-        if (message.rows) {
-            message.sections.forEachIndexed { i, (label, body) ->
-                if (i > 0) text.append('\n')
-                val start = text.length
-                text.append("$label:")
-                text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                text.append(" $body")
-            }
-            if (textScale != 1f) text.setSpan(RelativeSizeSpan(textScale), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            return text
+        fun add(part: String, size: Float, bold: Boolean) {
+            val start = text.length
+            text.append(part)
+            fun span(what: Any) = text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (bold) span(StyleSpan(Typeface.BOLD))
+            if (size != 1f) span(RelativeSizeSpan(size))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * size * AlertRoom.LINE).toInt().coerceAtLeast(1)))
         }
         message.sections.forEachIndexed { i, (label, body) ->
-            if (i > 0) text.append('\n')
-            val start = text.length
-            text.append(label)
-            text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text.setSpan(RelativeSizeSpan(AlertRoom.HEADING * textScale), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text.append('\n')
-            val from = text.length
-            text.append(body)
-            if (textScale != 1f) text.setSpan(RelativeSizeSpan(textScale), from, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            // The line break belongs to the line it ends: in the larger size it would make a heading as high as a text.
+            val end = if (i < message.sections.lastIndex) "\n" else ""
+            if (message.rows) {
+                add("$label:", textScale, bold = true)
+                add(" $body$end", textScale, bold = false)
+            } else {
+                add("$label\n", AlertRoom.HEADING * textScale, bold = true)
+                add("$body$end", textScale, bold = false)
+            }
         }
         return text
     }

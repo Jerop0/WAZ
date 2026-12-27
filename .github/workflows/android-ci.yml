@@ -244,7 +244,7 @@ jobs:
           profile: pixel_3
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest
+          script: ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord
 
       - name: Upload report
         if: always()

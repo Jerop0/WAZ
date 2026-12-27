@@ -5,6 +5,7 @@ All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 ## 1.0.2 (versionCode 5)
 - Prayer times corrected: each time was computed for the sun of a later day (up to 21 minutes late in Cairo).
 - Notifications in three to five short sections, and «عرض المنشور»: the full text over the current screen.
+- Each notification is measured with the phone's own font before it is sent, so that Android never cuts its last line, the ayah.
 - «شكل الإشعارات»: «مختصر», three rows, or «كامل», chosen in the setup or in the settings. The window is always full.
 - «نسخ» and «مشاركة» for every post, hadith, dhikr, name, ayah and notification: the whole text with its source.
 - Hijri date and Ramadan countdown in the app, as a widget and on the lock screen.
