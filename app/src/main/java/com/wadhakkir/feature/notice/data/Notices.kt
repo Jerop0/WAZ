@@ -13,7 +13,6 @@ import android.net.Uri
 import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -120,8 +119,7 @@ object Notices {
         context: Context, title: String, form: NoticeForm, choose: (AlertRoom) -> NoticeComposer.Result?,
     ): Pair<NoticeComposer.Result, NoticeMessage>? {
         val start = room(context)
-        val scale = start.textScale
-        fun visible(message: NoticeMessage) = AlertHeight.fits(context, expanded(message, scale, AlertHeight.textPx(context)))
+        fun visible(message: NoticeMessage) = AlertHeight.fits(context, expanded(message, AlertHeight.textPx(context)))
         val first = choose(start) ?: return null
         var lines = start.lines
         var result = first
@@ -179,7 +177,7 @@ object Notices {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(message.title)
             .setContentText(message.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, room(context).textScale, AlertHeight.textPx(context))))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, AlertHeight.textPx(context))))
             .setAutoCancel(!keep)
             .setContentIntent(read)
             .addAction(R.drawable.ic_notification, READ_LABEL, read)
@@ -197,27 +195,27 @@ object Notices {
 
     /**
      * Each section starts with its short name in bold, on its own line or, with [NoticeMessage.rows], beside its text.
-     * [textPx] is the phone's text size: the lines are set closer than the Arabic font alone would put them.
+     * [textPx] is the phone's text size: the lines are set closer than the Arabic font alone would put them. The size of the
+     * letters is left alone: Android drops such spans from a notification, so the text would be measured smaller than drawn.
      */
-    fun expanded(message: NoticeMessage, textScale: Float, textPx: Float): CharSequence {
+    fun expanded(message: NoticeMessage, textPx: Float): CharSequence {
         val text = SpannableStringBuilder()
-        fun add(part: String, size: Float, bold: Boolean) {
+        fun add(part: String, height: Float, bold: Boolean) {
             val start = text.length
             text.append(part)
             fun span(what: Any) = text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (bold) span(StyleSpan(Typeface.BOLD))
-            if (size != 1f) span(RelativeSizeSpan(size))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * size * AlertRoom.LINE / AlertHeight.SPACING).toInt().coerceAtLeast(1)))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * height * AlertRoom.LINE / AlertHeight.SPACING).toInt().coerceAtLeast(1)))
         }
         message.sections.forEachIndexed { i, (label, body) ->
-            // The line break belongs to the line it ends: in the larger size it would make a heading as high as a text.
+            // The line break belongs to the line it ends.
             val end = if (i < message.sections.lastIndex) "\n" else ""
             if (message.rows) {
-                add("$label:", textScale, bold = true)
-                add(" $body$end", textScale, bold = false)
+                add("$label:", 1f, bold = true)
+                add(" $body$end", 1f, bold = false)
             } else {
-                add("$label\n", AlertRoom.HEADING * textScale, bold = true)
-                add("$body$end", textScale, bold = false)
+                add("$label\n", AlertRoom.HEADING, bold = true)
+                add("$body$end", 1f, bold = false)
             }
         }
         return text

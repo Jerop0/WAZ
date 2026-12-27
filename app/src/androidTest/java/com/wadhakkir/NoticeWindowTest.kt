@@ -189,7 +189,7 @@ class NoticeWindowTest {
                         android.view.View.MeasureSpec.makeMeasureSpec(highest, android.view.View.MeasureSpec.AT_MOST),
                     )
                     view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-                    val whole = Notices.expanded(message, 1f, 1f).toString()
+                    val whole = Notices.expanded(message, 1f).toString()
                     val body = texts(view).firstOrNull { it.text.toString() == whole }
                     assertNotNull("the text is in the notification: ${slot.key} $day", body)
                     val last = body!!.layout.lineCount - 1

@@ -11,20 +11,18 @@ data class AlertRoom(
     val lines: Float,
     /** Letters in one line, vowel marks not counted. */
     val letters: Int,
-    /** Size of the body text beside the phone's own: a little smaller on older phones, whose notifications are shorter. */
-    val textScale: Float = 1f,
 ) {
     /** The same notification when the user enlarged the phone's text. */
     fun forFontScale(scale: Float): AlertRoom =
         if (scale <= 1f) this else copy(lines = lines / scale, letters = (letters / scale).toInt().coerceAtLeast(16))
 
     companion object {
-        /** The short name above a section is written smaller than the text. */
+        /** The line of the short name above a section is lower than a line of text. Android ignores a smaller letter size here. */
         const val HEADING = 0.8f
         /** Height of a line beside the size of its text. The Arabic font of Android alone takes 1.67, and an ayah was cut. */
         const val LINE = 1.36f
         val MODERN = AlertRoom(lines = 10.45f, letters = 46)
-        val BEFORE_ANDROID_12 = AlertRoom(lines = 9.2f, letters = 56, textScale = 0.9f)
+        val BEFORE_ANDROID_12 = AlertRoom(lines = 10f, letters = 50) // with the names beside the texts, see Notices.whole
 
         fun of(sdk: Int, fontScale: Float): AlertRoom = (if (sdk >= 31) MODERN else BEFORE_ANDROID_12).forFontScale(fontScale)
     }
