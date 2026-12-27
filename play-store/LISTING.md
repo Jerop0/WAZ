@@ -12,37 +12,43 @@ Full description, Arabic
 
 وَذَكِّر تطبيق للتذكير، لا للمواقيت فقط.
 
-قبل كل صلاة يصلك تذكير كامل: نية، وتهيؤ للوقوف بين يدي الله، واسم من أسماء الله الحسنى بمعناه، وآية يمكنك أن تقرأها في صلاتك. وبعد الصلاة تصلك نية أخرى مع الأذكار، وفائدة من فوائد الذكر من كلام ابن القيم وغيره من أهل العلم.
+قبل كل صلاة يصلك تذكير قصير: نية، وفائدة عن الصلاة، واسم من أسماء الله الحسنى بمعناه وآيته. وبعد الصلاة تصلك نية أخرى مع ذكر من أذكار الصلاة، وكلمة عن فضل الذكر من كلام ابن القيم وغيره من أهل العلم. اضغط «عرض المنشور» لتقرأ التذكير كاملًا.
 
-• الأذان للصلوات الخمس، مع تنبيه الشروق وقيام الليل والثلث الأخير
-• الموقع تلقائيًا أو باختيار مدينتك، مع عدة طرق للحساب وتصحيح يدوي لكل صلاة
-• إعدادات مستقلة لكل صلاة: الأذان، والتذكير قبلها، والتذكير بعدها
+• الأذان عند دخول وقت الصلوات الخمس: أذان كامل أو نغمة قصيرة أو إشعار صامت
+• مواقيت الصلاة تُحسب تلقائيًا من موقعك التقريبي أو من المدينة التي تختارها
+• صفحة المواقيت تعرض أيضًا الشروق ومنتصف الليل وبداية الثلث الأخير
+• لكل صلاة على حدة: شغّل الأذان أو التذكير قبلها أو بعدها أو أوقفه
+• اختر كيف ننبّهك قبل الأذان وهاتفك صامت: بلا صوت، أو اهتزاز، أو نغمة قصيرة
 • تسعة وتسعون اسمًا من أسماء الله الحسنى بمعانيها وأدلتها
 • نوايا للصلاة والعمل واليوم
 • أذكار الصباح والمساء والنوم وبعد الصلاة
-• القرآن الكريم والأحاديث ومنشورات إيمانية
+• القرآن الكريم والأحاديث، ومنشور في الصباح ومنشور في المساء
+• التاريخ الهجري وعداد رمضان: في التطبيق، وعلى شاشة الهاتف، وعلى شاشة القفل
 • رمضان وصيام التطوع
 
-بلا إعلانات، وبلا حساب، وبلا تتبّع. يعمل دون إنترنت، ويبقى موقعك وسجلك على جهازك.
+بلا إعلانات، وبلا حساب، وبلا تتبّع. يعمل دون إنترنت، ويحتاج إليه لتنزيل المحتوى الجديد فقط. ولا يرسل التطبيق موقعك ولا سجلك إلى خادمنا.
 
 Full description, English
 
 WaZaker is a reminder app, not only a prayer clock. It is in Arabic.
 
-Before each prayer you get a full reminder: an intention, how to prepare, a Name of Allah with its meaning, and an ayah you can recite in the prayer. After it you get another intention, the adhkar, and a benefit of dhikr in the words of Ibn al-Qayyim and other scholars.
+Before each prayer you get a short reminder: an intention, a benefit of prayer, and a Name of Allah with its meaning and its ayah. After it you get another intention, a dhikr, and words on the virtue of dhikr from Ibn al-Qayyim and other scholars. Tap the button on the notification to read all of it.
 
-• Adhan for the five prayers, with alerts for sunrise, night prayer and the last third of the night
-• Automatic location or manual city, several calculation methods, and a manual correction for each prayer
-• Separate settings for each prayer
+• Adhan at the time of the five prayers: a full recording, a short tone or a silent notification
+• Prayer times calculated automatically from your approximate location or the city you choose
+• The prayer page also shows sunrise, midnight and the start of the last third of the night
+• Turn the Adhan and the reminders before and after on or off for each prayer
+• Choose how to be told before the Adhan while the phone is silent: no sound, vibration or a short tone
 • Ninety-nine Names of Allah with meanings and evidence
-• Intentions, morning, evening and sleep adhkar, the Quran, hadith and posts
+• Intentions, morning, evening and sleep adhkar, the Quran and hadith, and a post in the morning and in the evening
+• Hijri date and Ramadan countdown: in the app, as a home screen widget and on the lock screen
 • Ramadan and voluntary fasting
 
-No ads, no account, no tracking. Works offline. Your location and records stay on your phone.
+No ads, no account, no tracking. Works offline and needs the internet only for new content. The app never sends your location or records to our server.
 
 Category: Lifestyle. Free. Contact email and website: the owner's.
 
 Graphics
 - App icon: `graphics/icon-512.png`
 - Feature graphic: `graphics/feature-graphic-1024x500.png`
-- Phone screenshots: take at least 4 on a real phone from the signed APK (setup, prayer times, an open long notification, the names of Allah). Do not use drawings.
+- Phone screenshots: take at least 4 on a real phone from the signed APK (setup, prayer times, the reading window of a notification, the names of Allah). Do not use drawings.

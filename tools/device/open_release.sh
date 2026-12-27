@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Installs a signed release APK on the connected emulator, opens it, and fails when it crashes or stops answering.
+# Used by .github/workflows/android-release.yml.   usage: open_release.sh <file.apk>
+set -euo pipefail
+APK="$1"
+PKG=com.wadhakkir
+OUT=open-report
+mkdir -p "$OUT"
+
+running() { adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true; }
+
+fail() {
+  adb logcat -d > "$OUT/logcat.txt" || true
+  # The log of a run needs a sign-in; an annotation does not. The first lines name the cause.
+  { grep -A 12 -E "FATAL EXCEPTION|ANR in $PKG|>>> $PKG|E (Wa[A-Za-z]*|AzkarRepository) *:" "$OUT/logcat.txt" || true; } |
+    head -40 | cut -c1-300 | sed 's/%/%25/g' | awk -v t="$1" '{ s = s "%0A" $0 } END { print "::error title=Release APK::" t s }'
+  exit 1
+}
+
+# Start the app, or send the running one to a page ($1), exactly as a notification button does.
+open_app() {
+  local extra=()
+  if [ -n "${1:-}" ]; then extra=(--es open_route "$1"); fi
+  adb shell am start -W --activity-single-top --activity-clear-top -n "$PKG/.MainActivity" ${extra[@]+"${extra[@]}"} | tee "$OUT/start.txt"
+  if ! grep -q "Status: ok" "$OUT/start.txt"; then fail "the app did not start"; fi
+}
+
+# The same process must still be there, in front, with nothing reported against it.
+check() {
+  local where="$1"
+  # Files, not pipes: with pipefail, "adb | grep -q" can report "not found" for a line that is there.
+  adb logcat -d -b crash > "$OUT/crash.txt"
+  adb logcat -d > "$OUT/logcat.txt"
+  adb shell dumpsys activity activities > "$OUT/activities.txt"
+  if grep -q "$PKG" "$OUT/crash.txt"; then fail "crash: $where"; fi
+  if grep -q "ANR in $PKG" "$OUT/logcat.txt"; then fail "not responding: $where"; fi
+  if [ -z "$PID" ] || [ "$(running)" != "$PID" ]; then fail "the process ended: $where"; fi
+  if ! grep -qE "ResumedActivity.*$PKG/" "$OUT/activities.txt"; then fail "the app is not in front: $where"; fi
+  adb exec-out screencap -p > "$OUT/$where.png"
+  echo "ok: $where"
+}
+
+adb install "$APK"
+adb logcat -b all -c || true
+
+open_app
+sleep 30
+PID="$(running)"
+check 01-first-start
+
+n=1
+for page in today worship_hub posts ramadan settings prayer_tracker adhan_settings notifications quran_surahs adhkar hadith_list fasting focus; do
+  n=$((n + 1))
+  open_app "$page"
+  sleep 4
+  check "$(printf '%02d' "$n")-$page"
+done
+
+# 1.0.0 crashed only when it was opened again, so a second cold start is part of the check.
+adb shell am force-stop "$PKG"
+open_app
+sleep 15
+PID="$(running)"
+check 20-second-start
+
+# Work beside the screen (alarms, bundled content) logs a failure instead of closing the app.
+if grep -E " E (Wa[A-Za-z]*|AzkarRepository) *:" "$OUT/logcat.txt"; then fail "an error in the app's own log"; fi
+echo "The release APK opened twice and showed every page without a crash."
