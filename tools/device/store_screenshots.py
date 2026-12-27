@@ -117,11 +117,17 @@ for extra in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged fa
 # A city by hand, without the location permission.
 page("prayer_tracker")
 tap("يدوي", exact=True)
+sh("settings put secure stylus_handwriting_enabled 0")
 tap("ابحث عن مدينتك")
+time.sleep(2)
 sh("input text cairo")
 time.sleep(2)
-tap("القاهرة، مصر")
-sh("input keyevent 4") if "mInputShown=true" in sh("dumpsys input_method") else None
+if "mInputShown=true" in sh("dumpsys input_method"):
+    sh("input keyevent 4")  # the keyboard lies over the list
+    time.sleep(2)
+if not tap("القاهرة الجديدة، مصر"):
+    shot("check-city")
+    print("on the screen:", " | ".join(t for t, _, _ in nodes()))
 page("adhan_settings")
 tap("التذكير قبل الصلاة وبعدها")
 if find("تنبيه الأذان عند دخول الوقت", wait=3) is None:
