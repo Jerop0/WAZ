@@ -19,7 +19,7 @@ object AlertHeight {
     /** Room for the text beside the header, the title and the buttons, in dp: 202 and 161 in Android's layouts, a little kept back. */
     private val roomDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 199f else 158f
     /** What the shade, the icon and the margins take from the width of the screen, in dp. */
-    private val besideDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 102f else 52f
+    private val besideDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 104f else 68f
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
