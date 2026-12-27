@@ -53,6 +53,9 @@ object WaDates {
 
     fun formatNumber(n: Long): String = NumberFormat.getIntegerInstance(arabic).format(n)
 
+    /** A year is written without a thousands mark: ١٤٤٨, not ١٬٤٤٨. */
+    fun formatYear(year: Int): String = NumberFormat.getIntegerInstance(arabic).apply { isGroupingUsed = false }.format(year.toLong())
+
     /** "يوم" / "يومين" / "N أيام" / "N يومًا" — Arabic count agreement for days. */
     fun daysPhrase(n: Long): String = when {
         n == 1L -> "يوم"

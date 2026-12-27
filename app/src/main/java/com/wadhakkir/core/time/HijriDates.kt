@@ -31,7 +31,7 @@ data class HijriDate(
 
     /** e.g. "21 جمادى الآخرة 1448 هـ" (Arabic-Indic digits). */
     val formattedAr: String
-        get() = "${WaDates.formatNumber(day.toLong())} $monthNameAr ${WaDates.formatNumber(year.toLong())} هـ"
+        get() = "${WaDates.formatNumber(day.toLong())} $monthNameAr ${WaDates.formatYear(year)} هـ"
 }
 
 /** One cell in the month grid. */

@@ -52,7 +52,7 @@ fun PrayerTodayCard(state: TodayWorshipState, onToggle: (PrayerName) -> Unit, on
             !state.locationConfigured -> {
                 Text("حدّد مدينتك لعرض المواقيت", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
                 Text(
-                    "اختر مدينة من القائمة، أو استخدم موقعك التقريبي مرة واحدة.",
+                    "اختر مدينة من القائمة، أو استخدم موقعك التقريبي.",
                     style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
                 )
                 Spacer(Modifier.height(WaTheme.spacing.sm))

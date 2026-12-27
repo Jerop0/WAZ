@@ -9,7 +9,7 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 | 3 | Signing key | DONE |
 | 4 | Four secrets in GitHub | DONE |
 | 4b | «نسخ» and «مشاركة» for every post, text and notification | CI VERIFIED (run 52112840805) |
-| 4c | Short and long notifications (`TASK-short-long-share.md`) | IN PROGRESS |
+| 4c | Short and long notifications (`TASK-short-long-share.md`) | CI VERIFIED, dashboard deployed |
 | 5 | Signed build | TODO |
 | 6 | Check the files | TODO |
 | 7 | Backup and report | TODO |
@@ -41,3 +41,7 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
   `play-store/create-upload-key.sh` in `~/wadhakkir-signing` (mode 700) and the four secrets were set from their files.
 - `60cb670` (tasks 1 and 2): Android CI run 52112161898 and Backend tests run 52112161885 passed.
 - The owner gave the publisher name and the contact email for the privacy page.
+- First Android Release run 52120749848 on `a8689d4`: the bundle and the APK were built and signed. The signed APK opened twice and
+  showed 15 pages without a crash, but the job failed: the check took the tag `WakeLock` of Google's services for the app's own.
+  It now reads only the log of the app's processes (tried on that same log, with and without a real error in it).
+- The pictures of that run showed the Hijri year as «١٬٤٤٨»; fixed, with two sentences about the location that did not match the policy.

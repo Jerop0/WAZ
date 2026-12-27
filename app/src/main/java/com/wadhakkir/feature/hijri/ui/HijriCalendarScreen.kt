@@ -164,7 +164,7 @@ private fun MonthHeader(month: HijriMonth, onPrevious: () -> Unit, onNext: () ->
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(month.monthNameAr, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
             Text(
-                "${WaDates.formatNumber(month.year.toLong())} هـ",
+                "${WaDates.formatYear(month.year)} هـ",
                 style = MaterialTheme.typography.bodyMedium,
                 color = WaTheme.colors.textSecondary,
             )

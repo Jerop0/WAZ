@@ -4,13 +4,13 @@ Source request: the owner's prompt of 2026-12-27, before the signed build of `TA
 
 | No. | Task | Status |
 |---|---|---|
-| 1 | Short notification: 3 lines | WRITTEN; waiting for CI |
+| 1 | Short notification: 3 lines | CI VERIFIED (`a8689d4`, run 52118530538) |
 | 2 | Short text for every line | DONE: 173 lines have one, 103 are listed for the owner |
-| 3 | Setting «شكل الإشعارات» with the difference shown | WRITTEN; waiting for CI |
-| 4 | The same choice at the first opening | WRITTEN; waiting for CI |
-| 5 | Dashboard: short text and both previews | WRITTEN; waiting for CI |
+| 3 | Setting «شكل الإشعارات» with the difference shown | CI VERIFIED (`a8689d4`, run 52118530538) |
+| 4 | The same choice at the first opening | CI VERIFIED (`a8689d4`, run 52118530538) |
+| 5 | Dashboard: short text and both previews | DEPLOYED, release `20261227141119` |
 | 6 | «نسخ» and «مشاركة» everywhere | CI VERIFIED (`05a999f`, run 52112840805) |
-| 7 | Tests, one commit, Actions green, deploy, report | IN PROGRESS |
+| 7 | Tests, one commit, Actions green, deploy, report | DONE; five commits, because CI and the first look at the page found things to fix |
 
 ## Decisions
 
@@ -43,3 +43,13 @@ After the prayer is the smallest group: a third row there comes back after about
 - The only change in the bundled library is the added short texts (compared item by item with the one before).
 - Android CI run 52114748964 on `a62fdf8` failed in one test of copying: the test read the clipboard before its window had the
   focus. The test now waits for it; the app's code was the same as in the green run before it.
+- CI found that an intention could come back the next day in the short form after Maghrib, when a long ayah left little room.
+  Fixed in `a8689d4`: only the older half of the used lines is offered.
+- Deployed 2026-12-27: release `20261227141119`, previous `20261227132334` kept, backup
+  `/srv/wadhakkir/backups/20261227T141117Z-before-short-long`. No table changed, `/lines` still answers that nothing differs from the
+  app, `/worship` and `/ramadan` answer as before.
+
+## Needs a real phone (not verified)
+
+That each row really takes one line with the phone's own font; copy and share to WhatsApp from a post, from the window and from
+a notification; the sound and the lock screen in the short form.

@@ -176,7 +176,7 @@ fun RamadanHubScreen(
                     is RamadanPhase.Preparing -> CountdownCard(phase, state.region)
                     is RamadanPhase.Active -> ActiveCard(phase, state.items, onOpenQuran, onOpenAdhkar, onOpenPrayer, onOpenPosts, state.region)
                     is RamadanPhase.After -> WaCard {
-                        Text("انتهى رمضان ${WaDates.formatNumber(phase.season.hijriYear.toLong())}هـ.", style = MaterialTheme.typography.titleMedium)
+                        Text("انتهى رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ.", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "سيظهر العدّ التنازلي لرمضان القادم عند نشر موعده المتوقع. ما أعددته محفوظ أدناه.",
                             style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
@@ -295,12 +295,12 @@ private fun CountdownCard(phase: RamadanPhase.Preparing, region: RamadanRegion?)
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            "على أول أيام رمضان ${WaDates.formatNumber(phase.season.hijriYear.toLong())}هـ: " + WaDates.formatDayFull(phase.season.start.toEpochDay()),
+            "على أول أيام رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ: " + WaDates.formatDayFull(phase.season.start.toEpochDay()),
             style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            "١ رمضان ${WaDates.formatNumber(phase.season.hijriYear.toLong())}هـ" + (region?.let { " · ${it.nameAr}" } ?: ""),
+            "١ رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ" + (region?.let { " · ${it.nameAr}" } ?: ""),
             style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
@@ -321,7 +321,7 @@ private fun ActiveCard(
 ) {
     WaCard {
         Text(
-            "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان ${WaDates.formatNumber(phase.season.hijriYear.toLong())}هـ",
+            "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ",
             style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary,
         )
         Text(WaDates.formatDayFull(phase.season.start.plusDays((phase.day - 1).toLong()).toEpochDay()), style = MaterialTheme.typography.bodyMedium)

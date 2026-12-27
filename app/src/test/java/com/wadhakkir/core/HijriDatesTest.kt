@@ -72,4 +72,10 @@ class HijriDatesTest {
             assertEquals(d.gregorian.dayOfWeek == java.time.DayOfWeek.FRIDAY, d.isFriday)
         }
     }
+
+    @Test
+    fun aYearHasNoThousandsMark() {
+        assertEquals("١٤٤٨", com.wadhakkir.core.time.WaDates.formatYear(1448))
+        assertTrue(HijriDates.from(LocalDate.of(2026, 12, 27), 0).formattedAr.endsWith(" ١٤٤٨ هـ"))
+    }
 }

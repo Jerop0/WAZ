@@ -12,7 +12,7 @@ running() { adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true; }
 fail() {
   adb logcat -d > "$OUT/logcat.txt" || true
   # The log of a run needs a sign-in; an annotation does not. The first lines name the cause.
-  { grep -A 12 -E "FATAL EXCEPTION|ANR in $PKG|>>> $PKG|E (Wa[A-Za-z]*|AzkarRepository) *:" "$OUT/logcat.txt" || true; } |
+  { grep -A 12 -E "FATAL EXCEPTION|ANR in $PKG|>>> $PKG|[0-9] E (Wa(App|Seed|Main|Prayer|Adhan|Notice|Notifications|Setup|Day|Fasting|DailyPost|Reminder)|AzkarRepository) *:" "$OUT/logcat.txt" || true; } |
     head -40 | cut -c1-300 | sed 's/%/%25/g' | awk -v t="$1" '{ s = s "%0A" $0 } END { print "::error title=Release APK::" t s }'
   exit 1
 }
@@ -68,5 +68,10 @@ PID="$(running)"
 check 20-second-start
 
 # Work beside the screen (alarms, bundled content) logs a failure instead of closing the app.
-if grep -E " E (Wa[A-Za-z]*|AzkarRepository) *:" "$OUT/logcat.txt"; then fail "an error in the app's own log"; fi
+# Only the app's own processes: another program's tag may start with the same letters (WakeLock of Google's services).
+for pid in $(grep -oE "Start proc [0-9]+:$PKG/" "$OUT/logcat.txt" | grep -oE "[0-9]+" | sort -u); do
+  OWN="${OWN:+$OWN|}$pid"
+done
+if [ -z "${OWN:-}" ]; then fail "the app's own log was not found"; fi
+if grep -E "^[^ ]+ +[^ ]+ +($OWN) +[0-9]+ E (Wa[A-Za-z]*|AzkarRepository) *:" "$OUT/logcat.txt"; then fail "an error in the app's own log"; fi
 echo "The release APK opened twice and showed every page without a crash."
