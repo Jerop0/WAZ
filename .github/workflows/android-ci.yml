@@ -179,7 +179,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          # A slow emulator puts "Pixel Launcher isn't responding" over the app, which then loses the focus: the copy
+          # test may not read the clipboard. The failures of the app itself are still reported by the tests.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            ./gradlew --no-daemon connectedDebugAndroidTest
 
       - name: Upload instrumented test report
         if: always()

@@ -40,6 +40,9 @@ check() {
   echo "ok: $where"
 }
 
+# Messages about other programs (a slow launcher) must not lie over the pictures; crashes are read from the log.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null || true
 adb install "$APK"
 adb logcat -b all -c || true
 
