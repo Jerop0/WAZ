@@ -1,0 +1,56 @@
+name: Store screenshots
+
+# Pictures for Google Play from the signed APK of an Android Release run, on an emulator. Also checks that this APK sends its
+# real notifications around a prayer. No signing secret is used, and nothing is published.
+on:
+  workflow_dispatch:
+    inputs:
+      release_run:
+        description: The number of the Android Release run that holds the APK
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pictures:
+    name: Pictures of the signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: wadhakkir-release
+          path: dist
+          run-id: ${{ inputs.release_run }}
+          github-token: ${{ github.token }}
+
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take the pictures
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tools/device/store_screenshots.py dist/*.apk pictures
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: pictures
+          if-no-files-found: ignore
