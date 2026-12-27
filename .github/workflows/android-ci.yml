@@ -51,7 +51,10 @@ jobs:
       - name: Download the build plugins and libraries
         run: |
           for try in 1 2 3 4; do
-            if ./gradlew --no-daemon -q :app:dependencies --configuration debugRuntimeClasspath > /dev/null; then exit 0; fi
+            # The unit tests have a library of their own, which was once refused with "429 Too Many Requests" (run 52166918720).
+            if ./gradlew --no-daemon -q :app:dependencies --configuration debugRuntimeClasspath > /dev/null &&
+              ./gradlew --no-daemon -q :app:dependencies --configuration debugUnitTestRuntimeClasspath > /dev/null &&
+              ./gradlew --no-daemon -q :app:dependencies --configuration debugUnitTestCompileClasspath > /dev/null; then exit 0; fi
             echo "::warning::Download attempt $try failed."
             if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
           done
@@ -61,10 +64,16 @@ jobs:
       - name: Compile the app and its tests
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --continue :app:compileDebugKotlin :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin 2>&1 | tee compile.log && exit 0
+          for try in 1 2 3 4; do
+            ./gradlew --no-daemon --continue :app:compileDebugKotlin :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin 2>&1 | tee compile.log && exit 0
+            # Tried again only when a repository did not answer. An error in the code fails at once.
+            if grep -q "^e: " compile.log || ! grep -qE "Could not (GET|HEAD) '" compile.log; then break; fi
+            echo "::warning::A library could not be downloaded, attempt $try."
+            if [ "$try" -lt 4 ]; then sleep $((try * 45)); fi
+          done
           python3 - <<'PY'
           lines = [l.strip() for l in open("compile.log", errors="replace")]
-          bad = list(dict.fromkeys(l for l in lines if l.startswith("e: ") or "error:" in l or "ERROR" in l)) or lines[-40:]
+          bad = list(dict.fromkeys(l for l in lines if l.startswith("e: ") or "error:" in l or "ERROR" in l or "Could not GET" in l or "Could not HEAD" in l)) or lines[-40:]
           for i in range(0, min(len(bad), 60), 12):
               text = "%0A".join(l.replace("%", "%25")[-300:] for l in bad[i:i + 12])
               print(f"::error title=Compile errors {i // 12 + 1}::{text}")

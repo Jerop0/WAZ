@@ -41,6 +41,16 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      # A repository that does not answer for a moment must not fail a signed build. Only the downloads are tried again.
+      - name: Download the build plugins and libraries
+        run: |
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > /dev/null; then exit 0; fi
+            echo "::warning::Download attempt $try failed."
+            if [ "$try" -lt 4 ]; then sleep $((try * 30)); fi
+          done
+          exit 1
+
       # Needs the four signing secrets: WAZ_KEYSTORE_BASE64 (the upload keystore, base64),
       # WAZ_KEYSTORE_PASSWORD, WAZ_KEY_ALIAS, WAZ_KEY_PASSWORD. See play-store/OWNER_GUIDE_AR.md.
       - name: Build the signed bundle (AAB) and APK
