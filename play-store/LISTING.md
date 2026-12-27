@@ -48,7 +48,7 @@ Before each prayer you get a short reminder: an intention, a benefit of prayer, 
 
 No ads, no account, no tracking. Works offline and needs the internet only for new content. The app never sends your location or records to our server.
 
-Category: Lifestyle. Free. Contact email and website: the owner's.
+Category: Lifestyle. Free. Contact email: support@ancientssecrets.com. Website: the owner's.
 
 Graphics
 - App icon: `graphics/icon-512.png`

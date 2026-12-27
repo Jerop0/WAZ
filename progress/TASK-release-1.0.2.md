@@ -4,10 +4,10 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 
 | No. | Task | Status |
 |---|---|---|
-| 1 | Privacy page and Google Play texts match 1.0.2 | TEXTS DONE; the page waits for the company name and email |
+| 1 | Privacy page and Google Play texts match 1.0.2 | TEXTS DONE; page ready to deploy |
 | 2 | Release check on an emulator | WRITTEN; first run with the signed build |
-| 3 | Signing key | TODO (none on the VPS; GitHub is asked first) |
-| 4 | Four secrets in GitHub | TODO |
+| 3 | Signing key | DONE |
+| 4 | Four secrets in GitHub | DONE |
 | 4b | «نسخ» and «مشاركة» for every post, text and notification | WRITTEN; waiting for CI |
 | 5 | Signed build | TODO |
 | 6 | Check the files | TODO |
@@ -36,3 +36,7 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 
 - 2026-12-27: no `*.jks` or `wadhakkir-signing` under /root, /home, /srv/wadhakkir, /WAZ, /etc or /opt, except Android debug keys.
 - The in-app settings text says the approximate location «لا يدخل في النسخ الاحتياطي». True for the coordinates; the city name can be.
+- GitHub sign-in by the owner; no Actions secret, environment or earlier release run existed. The key was then created with
+  `play-store/create-upload-key.sh` in `~/wadhakkir-signing` (mode 700) and the four secrets were set from their files.
+- `60cb670` (tasks 1 and 2): Android CI run 52112161898 and Backend tests run 52112161885 passed.
+- The owner gave the publisher name and the contact email for the privacy page.
