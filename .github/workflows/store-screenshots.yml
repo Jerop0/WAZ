@@ -8,6 +8,11 @@ on:
       release_run:
         description: The number of the Android Release run that holds the APK
         required: true
+      what:
+        description: Pictures of the store, or the videos of the foreground services
+        type: choice
+        options: [screenshots, videos]
+        default: screenshots
 
 permissions:
   contents: read
@@ -45,12 +50,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/device/store_screenshots.py dist/*.apk pictures
+          script: python3 tools/device/store_${{ inputs.what }}.py dist/*.apk pictures
 
       - name: Upload the pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: store-screenshots
+          name: store-${{ inputs.what }}
           path: pictures
           if-no-files-found: ignore

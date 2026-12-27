@@ -1,0 +1,154 @@
+"""Drives a release APK on an emulator the way a person does: taps on what is written on the screen, and a clock that is
+moved. Shared by store_screenshots.py and store_videos.py; both are called with <file.apk> <out folder>."""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PKG = "com.wadhakkir"
+APK, OUT = sys.argv[1], Path(sys.argv[2])
+OUT.mkdir(parents=True, exist_ok=True)
+problems = []
+
+
+def adb(*args, check=False):
+    r = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    if check and r.returncode:
+        raise SystemExit(f"adb {args[0]} failed: {r.stderr.decode(errors='replace')}")
+    return r.stdout
+
+
+def sh(cmd):
+    return adb("shell", cmd).decode(errors="replace")
+
+
+def nodes():
+    """Everything written on the screen: (text, x, y)."""
+    for _ in range(4):
+        raw = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
+        m = re.search(r"<hierarchy.*</hierarchy>", raw, re.S)
+        if m:
+            out = []
+            for n in ET.fromstring(m.group(0)).iter("node"):
+                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+                for text in {n.get("text"), n.get("content-desc")} - {""}:
+                    out.append((text, (x1 + x2) // 2, (y1 + y2) // 2))
+            return out
+        time.sleep(2)
+    return []
+
+
+def find(text, exact=False, wait=15):
+    end = time.time() + wait
+    while True:
+        for t, x, y in nodes():
+            if t == text or (not exact and text in t):
+                return x, y
+        if time.time() > end:
+            return None
+        time.sleep(1)
+
+
+def tap(text, exact=False, wait=15):
+    at = find(text, exact, wait)
+    if at is None:
+        problems.append(f"not on the screen: {text}")
+        return False
+    sh(f"input tap {at[0]} {at[1]}")
+    time.sleep(1.5)
+    return True
+
+
+def page(route):
+    sh(f"am start -W --activity-single-top --activity-clear-top -n {PKG}/.MainActivity --es open_route '{route}'")
+    time.sleep(4)
+
+
+def shot(name):
+    (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap -p"))
+    print("picture:", name)
+
+
+def swipe(up=900):
+    sh(f"input swipe 540 1500 540 {1500 - up} 500")
+    time.sleep(1.5)
+
+
+def clock(epoch):
+    """Sets the clock and lets the running app hear of it, as when a user changes the time."""
+    sh(f"date @{epoch}")
+    sh("am broadcast -a android.intent.action.TIME_SET")
+    time.sleep(4)
+
+
+def wait_notification(words, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        dump = sh("dumpsys notification --noredact")
+        mine = [r for r in dump.split("NotificationRecord(") if f"pkg={PKG}" in r[:300]]
+        if any(words in r for r in mine):
+            return True
+        time.sleep(3)
+    return False
+
+
+def prepare(demo=True):
+    """A clean Cairo phone with the app installed and its alerts allowed."""
+    adb("wait-for-device")
+    adb("root")
+    time.sleep(3)
+    adb("wait-for-device")
+    sh("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
+    sh("wm size 1080x1920; wm density 420; settings put global auto_time 0; settings put global auto_time_zone 0")
+    sh("cmd alarm set-timezone Africa/Cairo")
+    print("zone:", sh("getprop persist.sys.timezone").strip(), "| root:", sh("id -u").strip())
+    adb("install", APK, check=True)
+    sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS; appops set {PKG} SCHEDULE_EXACT_ALARM allow; dumpsys deviceidle whitelist +{PKG}")
+    for extra in () if not demo else ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
+                  "network -e mobile hide", "notifications -e visible false"):
+        sh("settings put global sysui_demo_allowed 1")
+        sh(f"am broadcast -a com.android.systemui.demo -e command {extra}")
+
+
+def choose_city():
+    # A city by hand, without the location permission.
+    page("prayer_tracker")
+    tap("يدوي", exact=True)
+    sh("settings put secure stylus_handwriting_enabled 0")
+    tap("ابحث عن مدينتك")
+    time.sleep(2)
+    sh("input text cairo")
+    time.sleep(2)
+    if "mInputShown=true" in sh("dumpsys input_method"):
+        sh("input keyevent 4")  # the keyboard lies over the list
+        time.sleep(2)
+    if not tap("القاهرة، مصر", exact=True):
+        shot("check-city")
+        print("on the screen:", " | ".join(t for t, _, _ in nodes()))
+
+
+def time_of_asr():
+    """HH:MM as the prayer page writes it, and the same moment as seconds since 1970."""
+    # The time of Asr as the page writes it: the first time below its name.
+    digits = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    seen = nodes()
+    asr_y = next((y for t, x, y in seen if t == "العصر"), None)
+    times = [(abs(y - asr_y), t.translate(digits)) for t, x, y in seen if re.fullmatch(r"\d\d:\d\d", t.translate(digits))] if asr_y else []
+    asr = min(times)[1] if times else None
+    if asr is None:
+        return None, 0
+    day = sh("date +%Y-%m-%d").strip()
+    return asr, int(sh(f"date -d '{day} {asr}:00' +%s").strip() or 0)
+
+
+def finish():
+    crash = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
+    (OUT / "crash.txt").write_text(crash)
+    (OUT / "logcat.txt").write_bytes(adb("logcat", "-d"))
+    if PKG in crash:
+        problems.append("the app crashed")
+    for p in problems:
+        print(f"::error title=Emulator::{p}")
+    raise SystemExit(1 if problems else 0)
