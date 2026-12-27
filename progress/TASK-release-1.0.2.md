@@ -10,9 +10,9 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 | 4 | Four secrets in GitHub | DONE |
 | 4b | «نسخ» and «مشاركة» for every post, text and notification | CI VERIFIED (run 52112840805) |
 | 4c | Short and long notifications (`TASK-short-long-share.md`) | CI VERIFIED, dashboard deployed |
-| 5 | Signed build | DONE; run 52123612288 on `59e2994` |
+| 5 | Signed build | DONE; final run 52168643517 on `cd5c741` |
 | 6 | Check the files | DONE |
-| 7 | Backup and report | REPORTED; waits for the owner's copy of the key |
+| 7 | Backup and report | DONE; the owner has his copy of the key, `github-secrets` deleted from the VPS |
 
 ## Decisions
 
@@ -47,7 +47,7 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 - The pictures of that run showed the Hijri year as «١٬٤٤٨»; fixed, with two sentences about the location that did not match the policy.
 - Android CI run on `59e2994` passed, then Android Release run 52123612288 on the same commit: signed build and emulator check green.
 
-## The files (artifact `wadhakkir-release` of run 52123612288)
+## The files of run 52123612288 (replaced, see the end)
 
 | File | Bytes | SHA-256 |
 |---|---|---|
@@ -62,3 +62,23 @@ address is https://wazaker.amporia.net; the permissions are those of the manifes
 ## Not verified
 
 Any real phone. The emulator check opens the pages; it does not send a notification, play the Adhan or restart the phone.
+
+## The final build: Android Release run 52168643517 on `cd5c741`
+
+| File | SHA-256 |
+|---|---|
+| wadhakkir-1.0.2.aab | baae59d42d45b7208805bd894266929230d68022d8af90f897e9ad69c0678ff6 |
+| wadhakkir-1.0.2.apk | f2ec38a0eec514fb5afb91a3981febf4a5cb9cc1694566fcb3c0d411d47c0ea6 |
+| mapping-1.0.2.txt | 097a19df64f87294f59a7d6699af27c07e79c9401d4bc4b27310f3824a8b3db2 |
+
+It replaces the builds of 59e2994 and 800d12c, which must not be uploaded:
+
+- **An ayah was cut** at the end of a full notification. Android leaves 202 dp for the text (161 before Android 12), adds 20 % between the
+  lines and drops smaller letter sizes; the app had reckoned with more room. Now the lines are set closer, each text is
+  measured with the phone's font, and a text without room gets its names beside the texts, then fewer lines, then the short
+  form. `androidShowsEveryNotificationToItsLastWord` draws 272 notifications with Android's own layout on API 34 and API 29.
+- 37 large cities had no English name ("Cairo" found only New Cairo).
+- `store-screenshots.yml` took the Play pictures and the two service videos from this APK, and saw its real reminder before Asr, the
+  alert at Asr, the reading window, the full Adhan with its stop button and a focus session.
+- Run 52166918720 failed because Maven answered 429 for a test library; the downloads are now tried again.
+- Dashboard: release `20261227210349` (the preview's room follows the app), backup `20261227T210348Z-before-preview-room`.
