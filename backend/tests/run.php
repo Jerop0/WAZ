@@ -2422,7 +2422,7 @@ test('lines: the preview follows the rules of the app at every prayer', function
                         check(array_intersect($line['quote']['links'], $ids) || (in_array('dhikr', $line['quote']['links'], true) && in_array('الذكر وفائدته', array_column($s, 'label'), true)), 'a quote is linked');
                     }
                 }
-                check($size <= 10.6001, "$moment $prayer $turn fits: $size");
+                check($size <= 10.4501, "$moment $prayer $turn fits: $size");
             }
         }
     }

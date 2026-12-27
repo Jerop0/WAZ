@@ -207,7 +207,7 @@ object Notices {
             fun span(what: Any) = text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (bold) span(StyleSpan(Typeface.BOLD))
             if (size != 1f) span(RelativeSizeSpan(size))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * size * AlertRoom.LINE).toInt().coerceAtLeast(1)))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * size * AlertRoom.LINE / AlertHeight.SPACING).toInt().coerceAtLeast(1)))
         }
         message.sections.forEachIndexed { i, (label, body) ->
             // The line break belongs to the line it ends: in the larger size it would make a heading as high as a text.

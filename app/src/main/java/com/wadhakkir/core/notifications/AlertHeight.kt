@@ -14,8 +14,10 @@ import android.util.TypedValue
 object AlertHeight {
     /** The size of the body text of a notification, the same on every version the app supports. */
     private const val TEXT_SP = 14f
-    /** Room for the text beside the header, the title and the buttons, in dp; a little is kept back. */
-    private val roomDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 219f else 164f
+    /** The text of a notification is drawn with this space between its lines, on top of the height of each. */
+    const val SPACING = 1.2f
+    /** Room for the text beside the header, the title and the buttons, in dp: 202 and 161 in Android's layouts, a little kept back. */
+    private val roomDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 199f else 158f
     /** What the shade, the icon and the margins take from the width of the screen, in dp. */
     private val besideDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 102f else 52f
 
@@ -30,6 +32,7 @@ object AlertHeight {
         }
         val width = (screen - besideDp * metrics.density).toInt().coerceAtLeast(1)
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setLineSpacing(0f, SPACING)
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
             .build()
         return layout.height <= roomDp * metrics.density

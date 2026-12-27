@@ -30,7 +30,7 @@ final class LineBook
     public const INTENTION_CATEGORIES = ['prayer_intentions', 'after_prayer_intentions', 'work_intentions', 'daily_intentions'];
 
     // The room of a notification on a current phone, as in the app (AlertRoom.MODERN).
-    public const ROOM = 10.6;
+    public const ROOM = 10.45;
     public const LETTERS = 46;
     public const HEADING = 0.8;
     private const FIRST_OWN_NUMBER = 1001;
