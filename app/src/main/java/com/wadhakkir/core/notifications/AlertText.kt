@@ -34,6 +34,11 @@ object AlertText {
     private val SPACES = Regex("\\s+")
     private val SENTENCE_END = Regex("(?<=[.!?؟])\\s+")
 
+    /** Letters in one row of the short form, the row's label included. The dashboard and tools/content use the same number. */
+    const val ROW = 46
+
+    fun fitsRow(label: String, text: String): Boolean = letters("$label: $text") <= ROW
+
     private fun letters(text: String): Int = MARKS.replace(text, "").trim().length
 
     /** How many lines [text] takes when a line holds [perLine] letters. */

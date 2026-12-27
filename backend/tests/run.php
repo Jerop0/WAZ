@@ -2431,6 +2431,64 @@ test('lines: the preview follows the rules of the app at every prayer', function
     check(preg_match('#<a class="nsec" href="/admin/lines/\d+\?m=after&amp;p=maghrib"#', $page) === 1, 'a tap on a line opens it');
 });
 
+test('lines: the short form has three rows at every moment, each on one row, and takes the lines of the full form when it can', function () use ($app) {
+    $book = withLines($app);
+    $same = 0;
+    foreach (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', ''] as $prayer) {
+        foreach ($prayer === '' ? ['morning', 'evening'] : ['before', 'at', 'after'] as $moment) {
+            foreach ($book->shortCounts($moment, $prayer) as $label => $n) {
+                check($n >= 2, "$moment $prayer: $label has $n short texts");
+            }
+            for ($turn = 0; $turn < 25; $turn++) {
+                $full = $book->preview($moment, $prayer, $turn);
+                $view = $book->preview($moment, $prayer, $turn, null, true);
+                same(['النية', 'الاسم', ['morning' => 'اليوم', 'evening' => 'الليلة'][$moment] ?? 'الصلاة'], array_column($view['short'], 'label'), "$moment $prayer $turn");
+                foreach ($view['short'] as $r) {
+                    check(Wadhakkir\LineBook::letters($r['label'] . ': ' . $r['text']) <= 46 && strpos($r['text'], '﴿') === false && strpos($r['text'], '…') === false, $r['text']);
+                    check(in_array($r['no'], array_column($view['sections'], 'no'), true), 'a row is one of the sections');
+                }
+                if (count($full['short']) === 3) {
+                    $same++;
+                    same($full, $view, 'the same lines');
+                }
+            }
+        }
+    }
+    check($same > 100, "the same lines $same times");
+    $page = dash($app, 'GET', '/admin/lines', [], ['p' => 'asr', 'm' => 'at'])->body;
+    check(strpos($page, 'data-form="short"') !== false && strpos($page, 'data-formview="short"') !== false && strpos($page, '>النية:</b>') !== false, 'the switch and both pictures');
+});
+
+test('lines: the short text is edited beside its line, follows its publishing rule, and an older stored line gets the one of the app', function () use ($app) {
+    withLines($app);
+    $no = lineOf($app, 'int_prayer_asr')['no'];
+    $page = dash($app, 'GET', "/admin/lines/$no")->body;
+    check(strpos($page, 'النص المختصر') !== false && strpos($page, 'data-left') !== false && strpos($page, 'data-live-short') !== false, 'the field, the count and the picture');
+    dash($app, 'POST', "/admin/lines/$no", ['short' => 'انوِ صلاة العصر في وقتها', 'action' => 'publish'] + lineForm($app, $no));
+    same('انوِ صلاة العصر في وقتها', phoneLines($app)['items'][0]['extra']['line']['short'], 'the owner publishes the short text of an intention');
+    dash($app, 'POST', "/admin/lines/$no", ['short' => str_repeat('كلمة ', 12), 'action' => 'publish'] + lineForm($app, $no));
+    same('انوِ صلاة العصر في وقتها', phoneLines($app)['items'][0]['extra']['line']['short'], 'a text longer than its row stays a draft');
+    // A hadith: its short text waits for a named review like the hadith itself.
+    $h = lineOf($app, 'pb_001_river')['no'];
+    dash($app, 'POST', "/admin/lines/$h", ['short' => 'نص مختصر جديد', 'action' => 'publish'] + lineForm($app, $h));
+    check(!in_array('pb_001_river', array_column(phoneLines($app)['items'], 'id'), true), 'not published without a review');
+    // An ayah is never typed, and a name keeps its name.
+    $n = lineOf($app, 'name_razzaq')['no'];
+    dash($app, 'POST', "/admin/lines/$n", ['short' => 'كثير الرزق', 'action' => 'draft'] + lineForm($app, $n));
+    same('الرزاق، كثير الرزق', lineOf($app, 'name_razzaq')['work']['extra']['line']['short'], 'refused without the name');
+    // Rows stored before the short form existed.
+    $row = $app->editorial->row('int_prayer_huda');
+    $old = $row['data'];
+    unset($old['extra']['line']['short']);
+    $app->editorial->save('int_prayer_huda', $old, null, (int) $row['version']);
+    $l = lineOf($app, 'int_prayer_huda');
+    same($l['live'], $l['work'], 'the same as in the app');
+    check($l['dirty'] === false, 'and not taken for an edit');
+    $short = array_map(function ($i) { return $i['line']['id']; }, $app->lines->problems()['short']['items']);
+    check(in_array('ap_istighfar', $short, true) && !in_array('int_prayer_huda', $short, true) && !in_array('db_farah', $short, true), 'the lines without a short text are listed, never a scholar\'s words');
+    check(strpos(dash($app, 'GET', '/admin/lines/check')->body, 'سطر بلا نص مختصر') !== false);
+});
+
 test('lines: the order of the sections, for one prayer or for all, never below three', function () use ($app) {
     withLines($app);
     $all = array_keys(Wadhakkir\LineBook::SECTIONS);

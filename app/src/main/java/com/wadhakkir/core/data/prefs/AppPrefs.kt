@@ -1,5 +1,6 @@
 package com.wadhakkir.core.data.prefs
 
+import com.wadhakkir.feature.notice.domain.NoticeForm
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -43,6 +44,8 @@ data class AppSettings(
     val notificationPermissionAsked: Boolean = false,
     /** The user dismissed the background-reminder hint; the settings screen still shows the real state. */
     val backgroundHintDismissed: Boolean = false,
+    /** «مختصر» or «كامل». Whoever never chose, also after an update, keeps «كامل». */
+    val noticeForm: NoticeForm = NoticeForm.FULL,
 )
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
@@ -61,6 +64,7 @@ class AppPrefs(context: Context) {
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val NOTIF_WELCOME_SEEN = booleanPreferencesKey("notification_welcome_seen")
         val NOTIF_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
+        val NOTICE_FORM = stringPreferencesKey("notice_form")
         val BACKGROUND_HINT_DISMISSED = booleanPreferencesKey("background_hint_dismissed")
     }
 
@@ -77,6 +81,7 @@ class AppPrefs(context: Context) {
             notificationWelcomeSeen = p[Keys.NOTIF_WELCOME_SEEN] ?: false,
             notificationPermissionAsked = p[Keys.NOTIF_PERMISSION_ASKED] ?: false,
             backgroundHintDismissed = p[Keys.BACKGROUND_HINT_DISMISSED] ?: false,
+            noticeForm = NoticeForm.entries.firstOrNull { it.name == p[Keys.NOTICE_FORM] } ?: NoticeForm.FULL,
         )
     }
 
@@ -91,5 +96,6 @@ class AppPrefs(context: Context) {
     suspend fun setNotificationsEnabled(enabled: Boolean) { store.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled } }
     suspend fun setNotificationWelcomeSeen(seen: Boolean) { store.edit { it[Keys.NOTIF_WELCOME_SEEN] = seen } }
     suspend fun setNotificationPermissionAsked(asked: Boolean) { store.edit { it[Keys.NOTIF_PERMISSION_ASKED] = asked } }
+    suspend fun setNoticeForm(form: NoticeForm) { store.edit { it[Keys.NOTICE_FORM] = form.name } }
     suspend fun setBackgroundHintDismissed(v: Boolean) { store.edit { it[Keys.BACKGROUND_HINT_DISMISSED] = v } }
 }

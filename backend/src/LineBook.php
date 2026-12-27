@@ -82,8 +82,54 @@ final class LineBook
             'practicalAction' => (string) $d['practical_action'], 'arabicText' => (string) $d['arabic_text'],
             'count' => (int) $d['count'], 'countNote' => (string) $d['count_note'],
             'relatedItems' => array_values((array) $d['related_items']), 'sources' => $sources,
-            'extra' => ['line' => $d['extra']['line'] ?? self::bundled()[$id]['extra']['line'] ?? ['no' => 0, 'type' => '', 'on' => false, 'moments' => [], 'prayers' => [], 'text' => '']],
+            'extra' => ['line' => self::withShort($id, $d['extra']['line'] ?? self::bundled()[$id]['extra']['line'] ?? ['no' => 0, 'type' => '', 'on' => false, 'moments' => [], 'prayers' => [], 'text' => ''])],
         ];
+    }
+
+    /**
+     * Lines stored before the short form existed have no short text of their own: the one bundled in the app goes with
+     * the text it was made from. A stored one, also an emptied one, always wins.
+     */
+    private static function withShort(string $id, array $line): array
+    {
+        $own = self::bundled()[$id]['extra']['line'] ?? null;
+        if ($own === null) {
+            return $line;
+        }
+        if (!isset($line['short']) && isset($own['short']) && $line['text'] === $own['text']) {
+            $line['short'] = $own['short'];
+        }
+        foreach (['prayer', 'life'] as $k) {
+            if (isset($line['name']) && !isset($line['name'][$k . 'Short']) && isset($own['name'][$k . 'Short']) && $line['name'][$k] === $own['name'][$k]) {
+                $line['name'][$k . 'Short'] = $own['name'][$k . 'Short'];
+            }
+        }
+        return $line;
+    }
+
+    // ---- «مختصر»: three rows, each on one line of the phone --------------------------------------
+
+    public static function letters(string $text): int
+    {
+        return mb_strlen(trim((string) preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{065F}\x{0670}\x{06D6}-\x{06ED}\x{0640}]/u', '', $text)), 'UTF-8');
+    }
+
+    /** The name at the start of the row a line of this type takes. */
+    public static function rowLabel(string $type, string $moment = 'at'): string
+    {
+        return ['niyyah' => 'النية', 'name' => 'الاسم'][$type] ?? (['morning' => 'اليوم', 'evening' => 'الليلة'][$moment] ?? 'الصلاة');
+    }
+
+    public static function fitsRow(string $type, string $short, string $moment = 'at'): bool
+    {
+        return self::letters(self::rowLabel($type, $moment) . ': ' . $short) <= self::LETTERS;
+    }
+
+    /** The short text a phone can use, or ''. A scholar's words are shown whole or not at all. */
+    public static function short(array $line, string $moment = 'at'): string
+    {
+        $s = trim((string) ($line['short'] ?? ''));
+        return $s !== '' && $line['type'] !== 'qawl' && self::fitsRow($line['type'], $s, $moment) ? $s : '';
     }
 
     /**
@@ -177,8 +223,7 @@ final class LineBook
     {
         $n = 0;
         foreach (explode("\n", $text) as $line) {
-            $letters = mb_strlen(trim((string) preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{065F}\x{0670}\x{06D6}-\x{06ED}\x{0640}]/u', '', $line)), 'UTF-8');
-            $n += max(1, (int) ceil($letters / self::LETTERS));
+            $n += max(1, (int) ceil(self::letters($line) / self::LETTERS));
         }
         return $n;
     }
@@ -222,9 +267,23 @@ final class LineBook
      * line shown in its own section with the text being edited.
      *
      * @param array<string,mixed>|null $edited a public item
-     * @return array{title:string,sections:array<int,array<string,mixed>>,related:array<int,array{title:string,text:string}>}
+     * With [short] the lines are the ones the form «مختصر» would take; `short` holds its three rows, or fewer when a
+     * line has no short text.
+     *
+     * @return array{title:string,sections:array<int,array<string,mixed>>,short:array<int,array<string,mixed>>,related:array<int,array{title:string,text:string}>}
      */
-    public function preview(string $moment, string $prayer, int $turn = 0, ?array $edited = null): array
+    public function preview(string $moment, string $prayer, int $turn = 0, ?array $edited = null, bool $short = false): array
+    {
+        $view = $this->build($moment, $prayer, $turn, $edited, false);
+        if ($short && count($view['short']) < 3) {
+            // As in the app: only when a chosen line has no short text is the next one that has it taken.
+            $other = $this->build($moment, $prayer, $turn, $edited, true);
+            return count($other['short']) === 3 ? $other : $view;
+        }
+        return $view;
+    }
+
+    private function build(string $moment, string $prayer, int $turn, ?array $edited, bool $shortOnly): array
     {
         $mine = $edited['extra']['line'] ?? null;
         $mineSection = $mine === null ? '' : ($mine['type'] === 'dhikr' ? 'faidah' : $mine['type']);
@@ -237,6 +296,10 @@ final class LineBook
                 continue;
             }
             $pools[$s] = array_map(function ($l) { return ['id' => $l['id'], 'no' => $l['no'], 'item' => $l['live']]; }, $this->candidates($s, $moment, $prayer));
+            if ($shortOnly) {
+                $with = array_values(array_filter($pools[$s], function ($c) use ($moment) { return self::short($c['item']['extra']['line'], $moment) !== ''; }));
+                $pools[$s] = $with ?: $pools[$s];
+            }
             $n = count($pools[$s]);
             if ($n) {
                 $k = ($turn * ($s === 'name' ? 7 : 1)) % $n;
@@ -269,7 +332,7 @@ final class LineBook
         if ($quote !== null) {
             $sections['qawl'] = $this->section('qawl', $quote['item'], $quote['no']);
         }
-        $extra = $mineSection === 'moment' ? $this->section('moment', $edited, (int) $mine['no']) : $this->momentLine($picked['name'] ?? null, $moment, $prayer, $turn);
+        $extra = $mineSection === 'moment' ? $this->section('moment', $edited, (int) $mine['no']) : $this->momentLine($picked['name'] ?? null, $moment, $prayer, $turn, $shortOnly);
         if ($extra !== null) {
             $sections['moment'] = $extra;
         }
@@ -284,14 +347,39 @@ final class LineBook
                 $ordered[$i]['edited'] = $s['id'] === $edited['id'];
             }
         }
-        return ['title' => self::title($moment, $prayer), 'sections' => self::fitting($ordered), 'related' => $this->related(array_column($picked, 'item'))];
+        return ['title' => self::title($moment, $prayer), 'sections' => self::fitting($ordered), 'short' => self::shortRows($sections, $moment, $edited['id'] ?? null), 'related' => $this->related(array_column($picked, 'item'))];
+    }
+
+    /** @param array<string,array<string,mixed>> $sections by section @return array<int,array<string,mixed>> */
+    private static function shortRows(array $sections, string $moment, ?string $edited): array
+    {
+        $row = function (string $s) use ($sections, $moment, $edited): ?array {
+            $x = $sections[$s] ?? null;
+            if ($x === null || ($s === 'moment' && !in_array($moment, ['morning', 'evening'], true) && $x['about'] === 'today')) {
+                return null;
+            }
+            $line = $x['post']['extra']['line'];
+            $type = $x['part'] === 'text' ? $line['type'] : 'moment';
+            $text = $x['part'] === 'text' ? self::short($line, $moment) : (string) ($line['name'][$x['part'] . 'Short'] ?? '');
+            $mine = $x['id'] === $edited && $x['part'] === 'text';
+            if (!$mine && ($text === '' || !self::fitsRow($type, $text, $moment))) {
+                return null;
+            }
+            return ['section' => $s, 'no' => $x['no'], 'label' => self::rowLabel($type, $moment), 'text' => $mine ? trim((string) ($line['short'] ?? '')) : $text, 'edited' => $mine];
+        };
+        $third = in_array($moment, ['morning', 'evening'], true) ? [$row('moment'), $row('faidah')] : [$row('faidah'), $row('moment')];
+        // The line being edited is the one to look at, whatever comes first on the phone.
+        if ($third[1] !== null && $third[1]['edited']) {
+            $third = array_reverse($third);
+        }
+        return array_values(array_filter([$row('niyyah'), $row('name'), $third[0] ?? $third[1]]));
     }
 
     private function section(string $s, array $item, int $no): array
     {
         $line = $item['extra']['line'];
         $label = $s === 'moment' ? (self::LABELS[$line['label'] ?? 'today'] ?? 'عمل اليوم') : ($line['type'] === 'dhikr' ? 'الذكر وفائدته' : self::TYPES[$line['type']]);
-        return ['section' => $s, 'id' => $item['id'], 'no' => $no, 'label' => $label, 'text' => self::text($line), 'post' => $item, 'part' => 'text', 'edited' => false, 'shown' => true];
+        return ['section' => $s, 'id' => $item['id'], 'no' => $no, 'label' => $label, 'text' => self::text($line), 'post' => $item, 'part' => 'text', 'about' => $line['label'] ?? 'today', 'edited' => false, 'shown' => true];
     }
 
     private function linkedQuote(array $picked, string $moment, string $prayer, int $turn): ?array
@@ -305,19 +393,25 @@ final class LineBook
         return $list ? ['item' => $list[$turn % count($list)]['live'], 'no' => $list[$turn % count($list)]['no']] : null;
     }
 
-    private function momentLine(?array $name, string $moment, string $prayer, int $turn): ?array
+    private function momentLine(?array $name, string $moment, string $prayer, int $turn, bool $shortOnly = false): ?array
     {
-        $own = function (string $text, string $moments, string $label) use ($name, $moment): ?array {
+        $usable = function (string $short, string $label) use ($moment, $prayer, $shortOnly): bool {
+            return !$shortOnly || ($short !== '' && self::fitsRow('moment', $short, $moment) && ($prayer === '' || $label !== 'today'));
+        };
+        $own = function (string $text, string $moments, string $label) use ($name, $moment, $usable): ?array {
             $n = $name['item']['extra']['line']['name'] ?? [];
-            if (($n[$text] ?? '') === '' || !in_array($moment, (array) ($n[$moments] ?? []), true)) {
+            if (!$usable((string) ($n[$text . 'Short'] ?? ''), $label) || ($n[$text] ?? '') === '' || !in_array($moment, (array) ($n[$moments] ?? []), true)) {
                 return null;
             }
             return ['section' => 'moment', 'id' => $name['id'], 'no' => $name['no'], 'label' => self::LABELS[$label] ?? 'عمل اليوم', 'text' => $n[$text],
-                'post' => $name['item'], 'part' => $text, 'edited' => false, 'shown' => true];
+                'post' => $name['item'], 'part' => $text, 'about' => $label, 'edited' => false, 'shown' => true];
         };
         $prayerLine = $name === null ? null : $own('prayer', 'prayerMoments', (string) ($name['item']['extra']['line']['name']['prayerLabel'] ?? 'praying'));
         $life = $name === null || in_array($prayer, ['maghrib', 'isha'], true) ? null : $own('life', 'lifeMoments', 'today');
-        $list = $this->candidates('moment', $moment, $prayer);
+        $list = array_values(array_filter($this->candidates('moment', $moment, $prayer), function ($l) use ($usable) {
+            $line = $l['live']['extra']['line'];
+            return $usable((string) ($line['short'] ?? ''), (string) ($line['label'] ?? 'today'));
+        }));
         $line = $list ? $this->section('moment', $list[$turn % count($list)]['live'], $list[$turn % count($list)]['no']) : null;
         if ($moment === 'at') {
             return $prayerLine ?? $line;
@@ -513,7 +607,7 @@ final class LineBook
         $l = $item['extra']['line'];
         $q = $l['quote'] ?? [];
         unset($q['links']);
-        return [$item['title'], $item['fullPost'], $item['arabicText'], $item['sources'], $l['type'] === 'name' ? $l['text'] : [$l['text'], $item['practicalAction']], $l['name']['ayah'] ?? '', $q, $l['type'] === 'qawl' ? 'scholar' : $item['contentType']];
+        return [$item['title'], $item['fullPost'], $item['arabicText'], $item['sources'], $l['short'] ?? '', $l['type'] === 'name' ? $l['text'] : [$l['text'], $item['practicalAction']], $l['name']['ayah'] ?? '', $q, $l['type'] === 'qawl' ? 'scholar' : $item['contentType']];
     }
 
     /** True when the owner may publish this himself. */
@@ -578,6 +672,9 @@ final class LineBook
         if (self::rows(self::text($l['work']['extra']['line'])) > self::mostRows($l['work']['extra']['line']['type'])) {
             throw new ValidationError('السطر محفوظ كمسودة. هو أطول من مساحة الإشعار، فاختصره ثم انشره.');
         }
+        if (self::tooLong($l['work']['extra']['line'])) {
+            throw new ValidationError('السطر محفوظ كمسودة. نصه المختصر أطول من سطر واحد، فاختصره أو اتركه فارغًا ثم انشره.');
+        }
         $row = $this->ed->row($id);
         $reviewed = Editorial::isReviewed($row['data']);
         if (!$reviewed && !$this->ownerMayPublish($l)) {
@@ -591,6 +688,22 @@ final class LineBook
             }
         });
         $this->forget();
+    }
+
+    /** A short text that does not fit its row at one of its moments. */
+    public static function tooLong(array $line): bool
+    {
+        foreach ($line['type'] === 'qawl' || trim((string) ($line['short'] ?? '')) === '' ? [] : ((array) $line['moments'] ?: ['at']) as $m) {
+            if (!self::fitsRow($line['type'], trim((string) $line['short']), $m)) {
+                return true;
+            }
+        }
+        foreach (['prayer', 'life'] as $k) {
+            if (!self::fitsRow('moment', (string) ($line['name'][$k . 'Short'] ?? ''))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** «رجوع إلى النص السابق»: the old text becomes the current one, and reaches the phones when it may. @return bool published */
@@ -624,7 +737,7 @@ final class LineBook
         if (!isset(self::TYPES[$type]) || ($type === 'name') !== ($line['type'] === 'name')) {
             throw new ValidationError('اختر نوع السطر.');
         }
-        foreach (['text', 'meaning', 'prayer', 'life', 'quote'] as $key) {
+        foreach (['text', 'meaning', 'prayer', 'life', 'quote', 'short', 'prayer_short', 'life_short'] as $key) {
             if (preg_match('/[﴿﴾\x{06D6}-\x{06ED}]/u', $clean($key))) {
                 throw new ValidationError('لا تكتب الآية بيدك. اختر السورة ورقم الآية، ويضعها النظام من نص المصحف في التطبيق.');
             }
@@ -665,8 +778,19 @@ final class LineBook
         if ($d['full_post'] === '') {
             $d['full_post'] = $d['extra']['line']['text'];
         }
+        // The short text. A line that never had one gets no empty field, so that it stays exactly as it was.
+        $was = $id !== null ? self::publicItem($id, $old ?? $d)['extra']['line'] : [];
+        unset($d['extra']['line']['short']);
+        $short = isset($form['short']) ? $clean('short') : (string) ($was['short'] ?? '');
+        if ($type !== 'qawl' && ($short !== '' || isset($was['short']))) {
+            $name = (string) ($d['extra']['name'] ?? $d['title']);
+            if ($type === 'name' && $short !== '' && strpos($short, $name) !== 0) {
+                throw new ValidationError('ابدأ النص المختصر بالاسم نفسه، مثل: الرزاق، كثير الرزق.');
+            }
+            $d['extra']['line']['short'] = Validation::text($short, 'النص المختصر', 0, 120);
+        }
         // Always the same order of keys, so that an untouched line is never taken for a changed one.
-        $d['extra']['line'] = array_replace(array_intersect_key(array_flip(['no', 'type', 'on', 'moments', 'prayers', 'label', 'why', 'name', 'quote', 'posts', 'text']), $d['extra']['line']), $d['extra']['line']);
+        $d['extra']['line'] = array_replace(array_intersect_key(array_flip(['no', 'type', 'on', 'moments', 'prayers', 'label', 'why', 'name', 'quote', 'posts', 'text', 'short']), $d['extra']['line']), $d['extra']['line']);
         // The review: written by hand only, and it does not outlive a change of the text it was made on.
         $reviewer = $clean('reviewer');
         $date = $clean('reviewed_at');
@@ -787,13 +911,20 @@ final class LineBook
         $n['meaning'] = $meaning;
         $n['prayer'] = $clean('prayer');
         $n['life'] = $clean('life');
-        unset($n['prayerMoments'], $n['prayerLabel'], $n['lifeMoments']);
+        $shorts = ['prayerShort' => $n['prayerShort'] ?? null, 'lifeShort' => $n['lifeShort'] ?? null];
+        unset($n['prayerMoments'], $n['prayerLabel'], $n['lifeMoments'], $n['prayerShort'], $n['lifeShort']);
         if ($n['prayer'] !== '') {
             $n['prayerMoments'] = $list('prayer_moments', array_keys(self::MOMENTS)) ?: ['at'];
             $n['prayerLabel'] = isset(self::LABELS[$form['prayer_label'] ?? '']) ? (string) $form['prayer_label'] : 'praying';
         }
         if ($n['life'] !== '') {
             $n['lifeMoments'] = $list('life_moments', array_keys(self::MOMENTS)) ?: ['after', 'morning'];
+        }
+        foreach (['prayer', 'life'] as $k) {
+            $short = isset($form[$k . '_short']) ? $clean($k . '_short') : (string) $shorts[$k . 'Short'];
+            if ($short !== '' || $shorts[$k . 'Short'] !== null) {
+                $n[$k . 'Short'] = Validation::text($n[$k] !== '' ? $short : '', 'النص المختصر', 0, 120);
+            }
         }
         $line['name'] = $n;
         $line['text'] = $name . ' — ' . $meaning;
@@ -906,6 +1037,7 @@ final class LineBook
             'ayah' => ['title' => 'آية لا يرد فيها الاسم', 'items' => []],
             'hadith' => ['title' => 'حديث بلا مصدر', 'items' => []],
             'empty' => ['title' => 'وقت لم يبق له سطور كافية', 'items' => []],
+            'short' => ['title' => 'سطر بلا نص مختصر', 'items' => []],
             'off' => ['title' => 'سطور موقوفة تنتظر قرارك', 'items' => []],
         ];
         $seen = [];
@@ -933,6 +1065,11 @@ final class LineBook
             if ($rows > self::mostRows($line['type'])) {
                 $add('long', 'يأخذ ' . TemplateRenderer::digits($rows) . ' أسطر، والحد ' . TemplateRenderer::digits(self::mostRows($line['type'])) . '.');
             }
+            if (self::tooLong($line)) {
+                $add('short', 'نصه المختصر أطول من سطر واحد، فلا يظهر في الشكل «مختصر».');
+            } elseif ($line['type'] !== 'qawl' && trim((string) ($line['short'] ?? '')) === '') {
+                $add('short', 'يظهر في الشكل «كامل» فقط، حتى تكتب له نصًا مختصرًا كامل المعنى.');
+            }
             $key = self::skeleton($text);
             if (isset($seen[$key])) {
                 $add('twice', 'النص نفسه في سطر ' . TemplateRenderer::digits($seen[$key]) . '.');
@@ -954,6 +1091,26 @@ final class LineBook
                     if ($n < 2) {
                         $out['empty']['items'][] = ['line' => null, 'why' => self::title($m, $p) . ': «' . self::SECTIONS[$s] . '» ' . ($n ? 'له سطر واحد فقط، فيتكرر كل يوم.' : 'ليس له أي سطر.')];
                     }
+                }
+                foreach ($this->shortCounts($m, $p) as $label => $n) {
+                    if ($n < 2) {
+                        $out['empty']['items'][] = ['line' => null, 'why' => self::title($m, $p) . '، في الشكل «مختصر»: «' . $label . '» ' . ($n ? 'له نص مختصر واحد فقط، فيتكرر كل يوم.' : 'ليس له أي نص مختصر.')];
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** How many lines can fill each row of the short form at this moment. @return array<string,int> by the row's label */
+    public function shortCounts(string $moment, string $prayer): array
+    {
+        $out = [self::rowLabel('niyyah') => 0, self::rowLabel('name') => 0, self::rowLabel('moment', $moment) => 0];
+        foreach (['niyyah', 'name', 'faidah', 'moment'] as $s) {
+            foreach ($this->candidates($s, $moment, $prayer) as $l) {
+                $line = $l['live']['extra']['line'];
+                if (self::short($line, $moment) !== '' && !($s === 'moment' && $prayer !== '' && ($line['label'] ?? 'today') === 'today')) {
+                    $out[self::rowLabel($s, $moment)]++;
                 }
             }
         }

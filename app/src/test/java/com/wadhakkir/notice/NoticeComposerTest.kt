@@ -1,5 +1,7 @@
 package com.wadhakkir.notice
 
+import com.wadhakkir.feature.notice.domain.NoticeSample
+import com.wadhakkir.feature.notice.domain.NoticeForm
 import com.wadhakkir.core.notifications.AlertRoom
 import com.wadhakkir.core.notifications.AlertText
 import com.wadhakkir.feature.notice.domain.Notice
@@ -246,6 +248,133 @@ class NoticeComposerTest {
         assertEquals(SectionKind.INTENTION, merged.layout.order(Moment.AFTER, "fajr").first())
         assertTrue(runCatching { LineUpdates.parse("""{"schemaVersion":2,"items":[],"off":[]}""") }.isFailure)
         assertEquals("no answer yet: the bundled lines", library, library.mergedWith(null))
+    }
+
+    // ---- «مختصر» --------------------------------------------------------------------------------
+
+    private fun one(slot: NoticeSlot, day: Long, history: NoticeHistory, form: NoticeForm, name: String? = null, fixed: Map<SectionKind, NoticeComposer.Fixed> = emptyMap()) =
+        NoticeComposer.compose(library, slot, day, history, AlertRoom.MODERN, name, fixed, form)!!
+
+    /** A month in one form, as [send] does for the full one. */
+    private fun month(form: NoticeForm): List<Sent> {
+        var history = NoticeHistory.EMPTY
+        var name: String? = null
+        return (FIRST_DAY until FIRST_DAY + 30).flatMap { d ->
+            day.map { slot ->
+                val r = one(slot, d, history, form, name.takeIf { slot.moment == Moment.AT })
+                Sent(slot, d, r.notice, history).also { history = r.history; name = r.nameId.takeIf { slot.moment == Moment.BEFORE } }
+            }
+        }
+    }
+
+    @Test
+    fun theShortFormIsAlwaysThreeRowsInOrderAndEachFitsOneRow() {
+        for (s in month(NoticeForm.SHORT)) {
+            val third = when (s.slot.moment) { Moment.MORNING -> "اليوم"; Moment.EVENING -> "الليلة"; else -> "الصلاة" }
+            assertEquals("${s.slot.key} ${s.day}", listOf("النية", "الاسم", third), s.notice.short.map { it.label })
+            for (row in s.notice.short) {
+                assertTrue("${row.label}: ${row.text}", AlertText.fitsRow(row.label, row.text))
+                assertFalse(row.text, "…" in row.text || "﴿" in row.text || "\n" in row.text)
+            }
+            assertTrue("the window keeps every section, the name with its ayah", s.notice.sections.size in 3..5 &&
+                s.notice.sections.single { it.kind == SectionKind.NAME }.text.contains("﴿"))
+        }
+    }
+
+    /** The rows are the chosen lines and nothing else, and the third is about this prayer. */
+    @Test
+    fun theShortRowsComeFromTheSectionsOfTheSameNotification() {
+        for (s in month(NoticeForm.SHORT)) {
+            val lines = s.notice.sections.map { library.items.getValue(it.itemId!!).line!! }
+            val texts = lines.flatMap { l -> listOfNotNull(l.short, l.prayerAdvice?.short, l.lifeAdvice?.short.takeIf { s.slot.prayer == null }) }
+            for (row in s.notice.short) assertTrue("${s.slot.key}: ${row.text}", row.text in texts)
+            assertTrue(lines.all { it.type != LineType.QUOTE || it.short.isEmpty() })
+        }
+    }
+
+    @Test
+    fun bothFormsUseTheSameLinesAndTheSameHistory() {
+        var same = 0
+        for (s in month) {
+            val name = s.notice.sections.single { it.kind == SectionKind.NAME }.itemId.takeIf { s.slot.moment == Moment.AT }
+            val full = one(s.slot, s.day, s.before, NoticeForm.FULL, name)
+            val short = one(s.slot, s.day, s.before, NoticeForm.SHORT, name)
+            if (full.notice.short.isEmpty()) continue // a chosen line has no short text: only then the next one that has is taken
+            same++
+            assertEquals(full, short)
+        }
+        assertTrue("$same", same > 100)
+    }
+
+    @Test
+    fun theShortFormDoesNotRepeatFromOneDayToTheNext() {
+        for ((_, days) in month(NoticeForm.SHORT).groupBy { it.slot }) for ((a, b) in days.zipWithNext()) {
+            assertFalse("${a.slot.key} ${a.day}", a.notice.short == b.notice.short)
+            assertFalse("the intention of ${a.slot.key}", a.notice.short[0] == b.notice.short[0])
+            if (a.slot.moment != Moment.AT) assertFalse("the name of ${a.slot.key}", a.notice.short[1] == b.notice.short[1])
+        }
+    }
+
+    /** A short text is our own words, or the whole line, or our own title or step: never a piece of what is not ours. */
+    @Test
+    fun noAyahHadithOrScholarsWordsAreShortened() {
+        val own = setOf("suggested_intention", "practical_advice")
+        var checked = 0
+        for (item in library.items.values) {
+            val line = item.line?.takeIf { it.short.isNotEmpty() } ?: continue
+            if (line.type == LineType.NAME) {
+                val meaning = line.short.removePrefix(item.title + "، ")
+                assertTrue(line.short, line.text.startsWith(item.title + " — " + meaning))
+                assertTrue("a whole clause: ${line.short}", line.text.removePrefix(item.title + " — " + meaning).first() in "،؛.")
+            } else if (item.contentType !in own) {
+                checked++
+                assertTrue("سطر ${line.no}: ${line.short}", line.short == line.text.trim().trimEnd('.') || line.short == item.title || line.short in item.action)
+            } else {
+                assertTrue("سطر ${line.no}: ${line.short}", line.text.startsWith(line.short) || line.short == item.title || line.short in item.action)
+            }
+        }
+        assertTrue("$checked", checked > 30)
+    }
+
+    @Test
+    fun theFastingQuestionStaysWholeInTheShortForm() {
+        val question = "إحنا في العشر الأوائل من ذي الحجة، والعمل الصالح فيها له فضل كبير. تحب تصوم بكرة؟"
+        val fixed = mapOf(
+            SectionKind.INTENTION to NoticeComposer.Fixed("النية", "أصوم ابتغاء رضا الله وحده."),
+            SectionKind.BENEFIT to NoticeComposer.Fixed("الفائدة", "«كلام»"), SectionKind.MOMENT to NoticeComposer.Fixed("صيام الغد", question),
+        )
+        val short = one(NoticeSlot(Moment.EVENING, tag = "fasting"), FIRST_DAY, NoticeHistory.EMPTY, NoticeForm.SHORT, fixed = fixed).notice.short
+        assertEquals(listOf("النية", "الاسم", "صيام الغد"), short.map { it.label })
+        assertEquals(question, short.last().text)
+    }
+
+    /** A morning post has its title above: the rows beside it are the intention, the name and one thing to do. */
+    @Test
+    fun aMorningPostKeepsThreeRows() {
+        val fixed = mapOf(SectionKind.BENEFIT to NoticeComposer.Fixed("المنشور", "أول المنشور."))
+        for (d in 0L until 20L) {
+            val n = one(NoticeSlot(Moment.MORNING), FIRST_DAY + d, NoticeHistory.EMPTY, NoticeForm.SHORT, fixed = fixed).notice
+            assertEquals(listOf("النية", "الاسم", "اليوم"), n.short.map { it.label })
+            assertFalse(n.short.any { "المنشور" in it.text })
+        }
+    }
+
+    @Test
+    fun aLineThatLostItsShortTextFallsBackToTheFullForm() {
+        val none = library.copy(items = library.items.mapValues { (_, i) -> i.copy(line = i.line?.copy(short = "")) })
+        val n = NoticeComposer.compose(none, NoticeSlot(Moment.AT, "asr"), FIRST_DAY, NoticeHistory.EMPTY, AlertRoom.MODERN, form = NoticeForm.SHORT)!!.notice
+        assertTrue(n.short.isEmpty() && n.shown.size >= 3)
+        val long = library.copy(items = library.items.mapValues { (_, i) -> i.copy(line = i.line?.copy(short = "كلمة ".repeat(12).trim())) })
+        assertTrue("too long for a row: never cut, never shown", NoticeComposer.compose(long, NoticeSlot(Moment.AT, "asr"), FIRST_DAY, NoticeHistory.EMPTY, AlertRoom.MODERN, form = NoticeForm.SHORT)!!.notice.short.isEmpty())
+    }
+
+    /** The owner's own example. */
+    @Test
+    fun theTwoCardsShowTheSameLines() {
+        val n = NoticeSample.of(library)!!
+        assertEquals(listOf("النية: انوِ المحافظة على العصر", "الاسم: الرزاق، كثير الرزق", "الصلاة: وجهك إلى الكعبة، وقلبك إلى رب الكعبة"), n.short.map { "${it.label}: ${it.text}" })
+        assertEquals(listOf("النية", "الفائدة", "الاسم والآية"), n.sections.map { it.label })
+        assertTrue(n.sections.last().text.contains("ٱلرَّزَّاقُ"))
     }
 
     companion object {

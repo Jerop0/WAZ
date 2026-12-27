@@ -104,6 +104,7 @@ class AdhanPlaybackService : Service() {
             return NoticeMessage(
                 intent.getStringExtra("key") ?: return null, intent.getStringExtra("title") ?: return null,
                 intent.getStringExtra("body") ?: return null, labels.zip(texts), intent.getStringExtra("share"),
+                intent.getBooleanExtra("rows", false),
             )
         }
 
@@ -113,7 +114,7 @@ class AdhanPlaybackService : Service() {
                 context,
                 Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name)
                     .putExtra("key", message.key).putExtra("title", message.title).putExtra("body", message.body)
-                    .putExtra("share", message.share)
+                    .putExtra("share", message.share).putExtra("rows", message.rows)
                     .putExtra("labels", message.sections.map { it.first }.toTypedArray())
                     .putExtra("texts", message.sections.map { it.second }.toTypedArray()),
             )

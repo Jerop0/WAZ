@@ -54,6 +54,10 @@ for page in today worship_hub posts ramadan settings prayer_tracker adhan_settin
   open_app "$page"
   sleep 4
   check "$(printf '%02d' "$n")-$page"
+  # The two cards of «شكل الإشعارات» are further down: pictures for the owner.
+  if [ "$page" = notifications ]; then
+    for part in b c; do adb shell input swipe 540 1700 540 700 600; sleep 2; check "$(printf '%02d' "$n")-$page-$part"; done
+  fi
 done
 
 # 1.0.0 crashed only when it was opened again, so a second cold start is part of the check.

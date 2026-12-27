@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import quran_source as QS  # noqa: E402
+import short_texts as ST  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT = ROOT / "content" / "ar"
@@ -268,6 +269,10 @@ def line_of(rec: dict, no: int) -> dict:
             line["moments"] = ["before", "at", "after", "morning", "evening"]
     else:
         line["text"] = rec["notification_short"]
+    # A quote has no short text: a scholar's words are shown whole or not at all.
+    short = ST.short_of(rec, line) if kind not in ("", "qawl") else ""
+    if short:
+        line["short"] = short
     return line
 
 
@@ -284,6 +289,10 @@ def name_of(rec: dict) -> dict:
         out["life"] = life
         # «اليوم»: in the morning, or after a prayer while the day is still on (the app leaves out Maghrib and Isha).
         out["lifeMoments"] = ["evening"] if i in EVENING_LIFE else ["after", "morning"]
+    for key, table in (("prayer", ST.NAME_PRAYER), ("life", ST.NAME_LIFE)):
+        short = ST.advice_of(table, rec, out[key])
+        if short:
+            out[key + "Short"] = short
     return out
 
 
@@ -307,14 +316,21 @@ def review(recs: list[dict]) -> str:
         full = fold(r.get("arabic_text") or "")
         if r["line"]["type"] == "dhikr" and r["line"]["on"] and len(full) > len(fold(r["line"]["text"])) + 25:
             out.append(f"- سطر {r['line']['no']} — {r['line']['text']}")
-    return "\n".join(out) + "\n"
+    names = {"niyyah": "نوايا", "name": "أسماء الله الحسنى", "faidah": "فوائد", "dhikr": "أذكار", "moment": "سطور الوقت"}
+    without = [r for r in recs if r["line"]["on"] and r["line"]["type"] in names and not r["line"].get("short")]
+    out += ["", f"## سطور بلا نص مختصر ({len(without)})", "",
+            "تظهر في الشكل «كامل» فقط. لا يُختصر حديث ولا آية ولا كلام عالم. لتظهر في «مختصر» يُكتب لها نص مختصر كامل المعنى من اللوحة.", ""]
+    for kind, title in names.items():
+        rows = [r for r in without if r["line"]["type"] == kind]
+        out += [f"### {title} ({len(rows)})", ""] + [f"- سطر {r['line']['no']} — {r['line']['text']}" for r in rows] + [""]
+    return "\n".join(out).rstrip("\n") + "\n"
 
 
 def main() -> int:
     files = load()
     recs = [r for rows in files.values() for r in rows]
     ids = {r["id"] for r in recs}
-    for group in (INTENTION_TEXT, ACTION_TEXT, ITEM, OFF, PRAYER_LINE, QUOTE_LINKS):
+    for group in (INTENTION_TEXT, ACTION_TEXT, ITEM, OFF, PRAYER_LINE, QUOTE_LINKS, ST.SHORT, ST.NAME_NOT_ENOUGH, ST.NAME_PRAYER, ST.NAME_LIFE):
         assert set(group) <= ids, set(group) - ids
     no = numbers([r["id"] for r in recs])
     for r in recs:

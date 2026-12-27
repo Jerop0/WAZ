@@ -168,7 +168,7 @@ final class LineDashboard
             $out .= '</div>';
         }
         $view = $this->book->preview($moment, $prayer, $turn);
-        $out .= '<div class="twopics"><div><h3>الإشعار على الهاتف</h3>' . $this->notification($view, $where)
+        $out .= '<div class="twopics"><div><h3>الإشعار على الهاتف</h3>' . $this->bothForms($this->notification($view, $where), $this->shortNotification($this->book->preview($moment, $prayer, $turn, null, true), $where))
             . '<div class="actbar"><a class="btn ghost big" href="/admin/lines?' . self::h($where . '&n=' . ($turn + 1)) . '">مثال آخر</a></div>'
             . '<p class="hint">السطور تتبدّل كل يوم، ولا يرجع سطر قبل أن تنتهي مجموعته. اضغط «مثال آخر» لترى غيرها.</p></div>'
             . '<div><h3>بعد الضغط على «عرض المنشور»</h3>' . $this->window($view) . '</div></div>';
@@ -200,6 +200,25 @@ final class LineDashboard
             }
         }
         return $o . '</p>';
+    }
+
+    /** The switch «مختصر» / «كامل» over the two pictures. */
+    private function bothForms(string $full, string $short): string
+    {
+        return '<div class="bigchips formswitch" data-formswitch role="group" aria-label="شكل الإشعار"><button type="button" class="bigchip" data-form="short" aria-pressed="false">مختصر</button>'
+            . '<button type="button" class="bigchip on" data-form="full" aria-pressed="true">كامل</button></div><div data-formview="full">' . $full . '</div><div data-formview="short" hidden>' . $short . '</div>';
+    }
+
+    /** The three rows of the form «مختصر». A line without a short text is said, not hidden. */
+    private function shortNotification(array $view, ?string $where): string
+    {
+        $o = '<div class="notif phone"><div class="nhead"><span class="napp">وَذَكِّر</span><span>· الآن</span></div><b class="ntitle">' . self::h($view['title']) . '</b>';
+        foreach ($view['short'] as $r) {
+            $inner = '<b class="nlabel inline">' . self::h($r['label']) . ':</b> <span class="ntext"' . ($r['edited'] ? ' data-live-short' : '') . '>' . self::h($r['text'] !== '' ? $r['text'] : '…') . '</span>';
+            $o .= $where !== null && !$r['edited'] ? '<a class="nrow" href="/admin/lines/' . $r['no'] . '?' . self::h($where) . '">' . $inner . '</a>' : '<div class="nrow' . ($r['edited'] ? ' edited' : '') . '">' . $inner . '</div>';
+        }
+        $o .= '<div class="nact"><span>عرض المنشور</span></div></div>';
+        return $o . (count($view['short']) < 3 ? '<p class="hint">في هذا الإشعار سطر بلا نص مختصر، فيختار الهاتف السطر التالي الذي له نص مختصر.</p>' : '');
     }
 
     /** The reading window that a tap opens. */
@@ -407,7 +426,10 @@ final class LineDashboard
             }
         }
         $view = $this->book->preview($moment, $prayer, 0, $item);
-        $preview = '<div class="sticky"><h3>الإشعار على الهاتف</h3>' . $this->notification($view, null, true) . '<p class="err" data-toolong hidden></p>'
+        $full = $this->notification($view, null, true) . '<p class="err" data-toolong hidden></p>';
+        $short = $line['type'] === 'qawl' ? '<p class="hint">كلام العلماء يظهر في الشكل «كامل» وفي نافذة «عرض المنشور» فقط، لأنه لا يُختصر.</p>'
+            : $this->shortNotification($this->book->preview($moment, $prayer, 0, $item, true), null);
+        $preview = '<div class="sticky"><h3>الإشعار على الهاتف</h3>' . $this->bothForms($full, $short)
             . '<details><summary>النافذة بعد الضغط على «عرض المنشور»</summary>' . $this->window($view) . '</details></div>';
         $row = $isNew ? null : $this->ed->row($l['id']);
         $data = $row['data'] ?? [];
@@ -446,6 +468,13 @@ final class LineDashboard
         return $o . '</div>';
     }
 
+    /** «النص المختصر» under a full text, with the letters that are left in the row. */
+    private static function shortField(string $name, string $value, string $label, string $hint, bool $live): string
+    {
+        return '<label>النص المختصر (للشكل «مختصر»)<input name="' . $name . '" maxlength="120" value="' . self::h($value) . '" data-short="' . self::h($label) . '"' . ($live ? ' data-short-live' : '') . '>'
+            . '<span class="hint" data-left></span><span class="hint">' . $hint . '</span></label>';
+    }
+
     private function textFields(array $item): string
     {
         $line = $item['extra']['line'];
@@ -464,6 +493,7 @@ final class LineDashboard
         $types = LineBook::TYPES;
         unset($types['name'], $types['qawl']);
         $o = '<label>النص<textarea name="text" rows="3" maxlength="200" required data-live-text class="linetext">' . "\n" . self::h($line['text']) . '</textarea><span class="hint" data-count></span></label>'
+            . self::shortField('short', (string) ($line['short'] ?? ''), LineBook::rowLabel($line['type'], $line['moments'][0] ?? 'at'), 'سطر واحد كامل المعنى. لا تختصر آية ولا حديثًا ولا كلام عالم. إن تركته فارغًا ظهر السطر في الشكل «كامل» فقط.', true)
             . '<label>نوع السطر' . self::select('type', $types, $line['type'], ' data-linetype') . '</label>'
             . '<label data-only="moment"' . ($line['type'] === 'moment' ? '' : ' hidden') . '>العنوان فوق السطر' . self::select('label', LineBook::LABELS, (string) ($line['label'] ?? 'today'), ' data-label') . '</label>'
             . '<fieldset class="choice"><legend>المصدر</legend><label>من أين هذا الكلام؟' . self::select('origin', LineBook::ORIGINS, $origin, ' data-origin') . '</label>'
@@ -492,10 +522,12 @@ final class LineDashboard
         $n = $line['name'];
         $at = QuranText::find((string) $n['ayah']);
         $o = '<label>معنى الاسم<textarea name="meaning" rows="2" maxlength="300" required data-live-text class="linetext">' . "\n" . self::h($n['meaning']) . '</textarea><span class="hint" data-count></span></label>'
+            . self::shortField('short', (string) ($line['short'] ?? ''), LineBook::rowLabel('name'), 'الاسم ومعه أول معناه، مثل: الرزاق، كثير الرزق. الآية تبقى معه في نافذة «عرض المنشور».', true)
             . '<fieldset class="choice"><legend>آية الاسم</legend>' . $this->ayahFields($at[0] ?? 0, $at !== null ? self::n($at[1]) : '')
             . '<p class="ayahnow" data-ayah>' . self::h($n['ayah'] !== '' ? $n['ayah'] : 'لا توجد آية لهذا الاسم بعد.') . '</p></fieldset>';
         foreach ([['prayer', 'سطره في الصلاة', 'مثل: قل «سبحان ربي العظيم» ببطء، واستحضر عظمته.', $n['prayerMoments'] ?? ['at']], ['life', 'سطره في الحياة اليومية', 'مثل: ارحم اليوم من تقدر على رحمته.', $n['lifeMoments'] ?? ['after', 'morning']]] as [$key, $label, $hint, $moments]) {
             $o .= '<fieldset class="choice"><legend>' . $label . '</legend><label>النص (اتركه فارغًا إن لم يناسب هذا الاسم)<textarea name="' . $key . '" rows="2" maxlength="200" class="linetext">' . "\n" . self::h($n[$key] ?? '') . '</textarea><span class="hint">' . $hint . '</span></label>'
+                . self::shortField($key . '_short', (string) ($n[$key . 'Short'] ?? ''), LineBook::rowLabel('moment'), 'اختياري.', false)
                 . ($key === 'prayer' ? '<label>العنوان فوقه' . self::select('prayer_label', LineBook::LABELS, (string) ($n['prayerLabel'] ?? 'praying')) . '</label>' : '')
                 . '<span class="flabel">متى يظهر؟</span>' . self::checks($key . '_moments', LineBook::MOMENTS, $moments) . '</fieldset>';
         }

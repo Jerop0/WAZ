@@ -17,6 +17,7 @@ Full description, Arabic
 • الأذان عند دخول وقت الصلوات الخمس: أذان كامل أو نغمة قصيرة أو إشعار صامت
 • مواقيت الصلاة تُحسب تلقائيًا من موقعك التقريبي أو من المدينة التي تختارها
 • صفحة المواقيت تعرض أيضًا الشروق ومنتصف الليل وبداية الثلث الأخير
+• شكلان للإشعار: «مختصر» من ٣ أسطر تقرؤها في لحظة، أو «كامل» مع الفائدة والآية
 • لكل صلاة على حدة: شغّل الأذان أو التذكير قبلها أو بعدها أو أوقفه
 • اختر كيف ننبّهك قبل الأذان وهاتفك صامت: بلا صوت، أو اهتزاز، أو نغمة قصيرة
 • تسعة وتسعون اسمًا من أسماء الله الحسنى بمعانيها وأدلتها
@@ -38,6 +39,7 @@ Before each prayer you get a short reminder: an intention, a benefit of prayer, 
 • Adhan at the time of the five prayers: a full recording, a short tone or a silent notification
 • Prayer times calculated automatically from your approximate location or the city you choose
 • The prayer page also shows sunrise, midnight and the start of the last third of the night
+• Two forms of notification: short, three lines read at a glance, or full, with the benefit and the ayah
 • Turn the Adhan and the reminders before and after on or off for each prayer
 • Choose how to be told before the Adhan while the phone is silent: no sound, vibration or a short tone
 • Ninety-nine Names of Allah with meanings and evidence

@@ -4,11 +4,12 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 
 | No. | Task | Status |
 |---|---|---|
-| 1 | Privacy page and Google Play texts match 1.0.2 | TEXTS DONE; page ready to deploy |
+| 1 | Privacy page and Google Play texts match 1.0.2 | DONE; deployed 2026-12-27, release `20261227132334` |
 | 2 | Release check on an emulator | WRITTEN; first run with the signed build |
 | 3 | Signing key | DONE |
 | 4 | Four secrets in GitHub | DONE |
-| 4b | «نسخ» and «مشاركة» for every post, text and notification | WRITTEN; waiting for CI |
+| 4b | «نسخ» and «مشاركة» for every post, text and notification | CI VERIFIED (run 52112840805) |
+| 4c | Short and long notifications (`TASK-short-long-share.md`) | IN PROGRESS |
 | 5 | Signed build | TODO |
 | 6 | Check the files | TODO |
 | 7 | Backup and report | TODO |

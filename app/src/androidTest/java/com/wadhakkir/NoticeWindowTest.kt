@@ -1,5 +1,17 @@
 package com.wadhakkir
 
+import kotlinx.coroutines.flow.first
+import com.wadhakkir.feature.notice.ui.NoticeFormCards
+import com.wadhakkir.feature.notice.domain.NoticeForm
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import com.wadhakkir.feature.share.ui.TextSharing
 import com.wadhakkir.feature.share.domain.ShareText
 import com.wadhakkir.feature.prayer.domain.PrayerName
@@ -160,13 +172,53 @@ class NoticeWindowTest {
         assertEquals(6, rule.onAllNodesWithTag("copy_text").fetchSemanticsNodes().size)
         assertEquals(6, rule.onAllNodesWithTag("share_text").fetchSemanticsNodes().size)
         rule.onNodeWithContentDescription("نسخ: الإشعار كاملًا").performScrollTo().assertHeightIsAtLeast(40.dp).performClick()
-        assertEquals(ShareText.notice(page), copied())
+        copied(ShareText.notice(page))
         rule.onNodeWithContentDescription("نسخ: السنة الراتبة").performScrollTo().performClick()
-        assertEquals("السنة الراتبة\nسطر الوقت\n\nمن تطبيق وَذَكِّر", copied())
+        copied("السنة الراتبة\nسطر الوقت\n\nمن تطبيق وَذَكِّر")
     }
 
-    private fun copied(): String = rule.runOnIdle {
-        context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+    /** Android lets only the window in front read the clipboard, and gives the focus a moment after the click. */
+    private fun copied(expected: String) {
+        fun now() = rule.runOnIdle { context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }
+        rule.waitUntil("the clipboard holds: $expected", 15_000) { now() == expected }
+    }
+
+    @Test
+    fun theShortFormSendsThreeRowsAndItsWindowAndShareAreFull(): Unit = runBlocking {
+        val prefs = (context as WaDhakkirApp).container.appPrefs
+        assertEquals("who never chose keeps the full form", NoticeForm.FULL, prefs.settings.first().noticeForm)
+        try {
+            prefs.setNoticeForm(NoticeForm.SHORT)
+            assertEquals("a new reader of the same store, as after a restart", NoticeForm.SHORT, com.wadhakkir.core.data.prefs.AppPrefs(context).settings.first().noticeForm)
+            for (slot in listOf(NoticeSlot(Moment.AT, "asr"), NoticeSlot(Moment.AFTER, "fajr"), NoticeSlot(Moment.EVENING))) {
+                val message = Notices.compose(context, slot, "حان وقت صلاة العصر")!!
+                assertTrue(message.rows)
+                assertEquals(3, message.sections.size)
+                val n = Notices.builder(context, AlertChannel.PRAYER.id, 81, message).build()
+                assertEquals(message.sections.joinToString("\n") { (label, text) -> "$label: $text" }, n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+                assertEquals("عرض المنشور", n.actions.first().title.toString())
+                val saved = NoticeStore.load(context, message.key)!!
+                assertTrue("the ayah is in the window and in the shared text", saved.sections.any { "﴿" in it.text } && "﴿" in message.share!!)
+                assertEquals(ShareText.notice(saved), message.share)
+            }
+        } finally {
+            prefs.setNoticeForm(NoticeForm.FULL)
+        }
+    }
+
+    @Test
+    fun oneTapChoosesTheFormAndTheMarkShowsIt() {
+        runBlocking { com.wadhakkir.feature.worship.data.WorshipLibraryStore.restore(context) }
+        var form by androidx.compose.runtime.mutableStateOf(NoticeForm.FULL)
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                WaDhakkirTheme(darkTheme = false) { Column(Modifier.verticalScroll(rememberScrollState())) { NoticeFormCards(form, { form = it }) } }
+            }
+        }
+        rule.onNodeWithTag("form_FULL").performScrollTo().assertIsSelected()
+        rule.onNodeWithTag("form_SHORT").performScrollTo().assertIsNotSelected().performClick()
+        rule.onNodeWithTag("form_SHORT").assertIsSelected().assertTextContains("النية: انوِ المحافظة على العصر")
+        rule.onNodeWithTag("form_FULL").performScrollTo().assertIsNotSelected()
     }
 
     @Test

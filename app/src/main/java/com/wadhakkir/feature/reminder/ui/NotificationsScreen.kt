@@ -1,5 +1,7 @@
 package com.wadhakkir.feature.reminder.ui
 
+import com.wadhakkir.feature.notice.ui.NoticeFormCards
+import com.wadhakkir.feature.notice.domain.NoticeForm
 import android.Manifest
 import android.app.Application
 import android.os.Build
@@ -74,6 +76,7 @@ enum class NotificationStatus { ENABLED, NEEDS_PERMISSION, NEEDS_EXACT_ALARM, OF
 
 data class NotificationsUiState(
     val masterEnabled: Boolean = true,
+    val noticeForm: NoticeForm = NoticeForm.FULL,
     val systemNotificationsEnabled: Boolean = true,
     val channelsEnabled: Boolean = true,
     val notificationPermissionAsked: Boolean = false,
@@ -130,6 +133,7 @@ class NotificationsViewModel(
     ) { app, wifi, auto, media, system ->
         NotificationsUiState(
             masterEnabled = app.notificationsEnabled,
+            noticeForm = app.noticeForm,
             notificationPermissionAsked = app.notificationPermissionAsked,
             systemNotificationsEnabled = system.notificationsAllowed,
             channelsEnabled = system.channelsEnabled,
@@ -155,6 +159,9 @@ class NotificationsViewModel(
         NotificationGate.masterEnabled = enabled
         notificationCoordinator.reconcile()
     }
+
+    /** Read when the next notification is made; nothing has to be armed again. */
+    fun setNoticeForm(form: NoticeForm) = launchUpdate { appPrefs.setNoticeForm(form) }
 
     fun setWifiOnlyMedia(enabled: Boolean) = launchUpdate { syncPrefs.setWifiOnlyMedia(enabled) }
 
@@ -248,6 +255,12 @@ fun NotificationsScreen(viewModel: NotificationsViewModel, onBack: () -> Unit, o
                         enabled = true,
                         onCheckedChange = viewModel::setMaster,
                     )
+                }
+            }
+            item(key = "form") {
+                Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+                    SectionHeader("شكل الإشعارات")
+                    NoticeFormCards(state.noticeForm, viewModel::setNoticeForm)
                 }
             }
             item(key = "what") { WhatArrivesCard(onOpenPrayerAlerts, onOpenFasting) }

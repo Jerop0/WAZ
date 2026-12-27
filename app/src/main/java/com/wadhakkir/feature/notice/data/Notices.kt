@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.notice.data
 
+import com.wadhakkir.feature.notice.domain.NoticeForm
 import com.wadhakkir.feature.share.ui.TextSharing
 import com.wadhakkir.feature.share.domain.ShareText
 import android.app.PendingIntent
@@ -43,6 +44,8 @@ import kotlinx.coroutines.sync.withLock
  */
 data class NoticeMessage(
     val key: String, val title: String, val body: String, val sections: List<Pair<String, String>>, val share: String? = null,
+    /** The form «مختصر»: each section is one row, its name beside its text. */
+    val rows: Boolean = false,
 )
 
 /** Builds every notification of the app in one shape: three to five sections, and «عرض المنشور». */
@@ -74,12 +77,13 @@ object Notices {
             val library = WorshipLibraryStore.current(context)
             val day = WaDates.todayEpochDay()
             val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
+            val form = container(context)?.appPrefs?.settings?.first()?.noticeForm ?: NoticeForm.FULL
             val session = "$day:${slot.prayer}:"
             val prefer = prefs.getString("prayer_name", null)
                 ?.takeIf { slot.moment == Moment.AT && it.startsWith(session) }?.removePrefix(session)
             val result = NoticeComposer.compose(
                 library, slot, day, NoticeStore.history(context), room(context), prefer,
-                own.mapValues { NoticeComposer.Fixed(it.value.label, it.value.text) },
+                own.mapValues { NoticeComposer.Fixed(it.value.label, it.value.text) }, form,
             ) ?: return@withLock null
             if (slot.moment == Moment.BEFORE) {
                 prefs.edit().putString("prayer_name", result.nameId?.let { session + it }).apply()
@@ -93,7 +97,7 @@ object Notices {
             )
             NoticeStore.save(context, key, page)
             NoticeStore.saveHistory(context, result.history)
-            message(key, title, result.notice).copy(share = ShareText.notice(page))
+            message(key, title, result.notice, form).copy(share = ShareText.notice(page))
         } catch (e: java.io.IOException) {
             Log.e(TAG, "the sections could not be prepared", e)
             null
@@ -103,8 +107,12 @@ object Notices {
         }
     }
 
-    private fun message(key: String, title: String, notice: Notice) =
-        NoticeMessage(key, title, notice.body, notice.shown.map { it.label to it.text })
+    private fun message(key: String, title: String, notice: Notice, form: NoticeForm): NoticeMessage =
+        if (form == NoticeForm.SHORT && notice.short.isNotEmpty()) {
+            NoticeMessage(key, title, notice.short.first().text, notice.short.map { it.label to it.text }, rows = true)
+        } else {
+            NoticeMessage(key, title, notice.body, notice.shown.map { it.label to it.text })
+        }
 
     private fun room(context: Context): AlertRoom = AlertRoom.of(Build.VERSION.SDK_INT, context.resources.configuration.fontScale)
 
@@ -157,9 +165,20 @@ object Notices {
         return NotificationCompat.Action(R.drawable.ic_notification, TextSharing.SHARE, list)
     }
 
-    /** Each section starts with its short name in bold, on its own line. */
+    /** Each section starts with its short name in bold: on its own line, or beside the text in the short form. */
     fun expanded(message: NoticeMessage, textScale: Float): CharSequence {
         val text = SpannableStringBuilder()
+        if (message.rows) {
+            message.sections.forEachIndexed { i, (label, body) ->
+                if (i > 0) text.append('\n')
+                val start = text.length
+                text.append("$label:")
+                text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text.append(" $body")
+            }
+            if (textScale != 1f) text.setSpan(RelativeSizeSpan(textScale), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            return text
+        }
         message.sections.forEachIndexed { i, (label, body) ->
             if (i > 0) text.append('\n')
             val start = text.length

@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.setup
 
+import com.wadhakkir.feature.notice.domain.NoticeForm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
@@ -32,6 +33,7 @@ enum class SetupStep(val titleAr: String) {
     WELCOME("مرحبًا بك في وَذَكِّر"),
     LOCATION("موقعك"),
     PRAYERS("تنبيهات الصلاة"),
+    FORM("كيف تحب إشعاراتك؟"),
     SOUND("الصوت"),
     PERMISSIONS("ليصلك الأذان في وقته"),
     LOOK("المظهر والوقت"),
@@ -103,6 +105,7 @@ class SetupViewModel(
     fun setAdvance(minutes: Int) = save { locationPrefs.setAdvanceMinutes(minutes) }
     fun setAfter(minutes: Int) = save { locationPrefs.setAfterMinutes(minutes) }
     fun setQuietAlert(choice: QuietAlert) = save { locationPrefs.setQuietAlert(choice) }
+    fun setNoticeForm(form: NoticeForm) = save { appPrefs.setNoticeForm(form) }
     fun setTheme(mode: ThemeMode) = save { appPrefs.setThemeMode(mode) }
     fun setUse24h(v: Boolean) = save { appPrefs.setUse24hTime(v) }
     fun permissionAsked() = save { appPrefs.setNotificationPermissionAsked(true) }

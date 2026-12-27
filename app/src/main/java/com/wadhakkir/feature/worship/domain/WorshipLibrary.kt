@@ -33,8 +33,8 @@ enum class MomentLabel(val key: String, val labelAr: String) {
     }
 }
 
-/** A line of a name that belongs to the prayer or to the day, with the moments it may appear at. */
-data class NameAdvice(val text: String, val moments: Set<Moment>, val label: MomentLabel)
+/** A line of a name that belongs to the prayer or to the day, with the moments it may appear at. [short] as in [Line.short]. */
+data class NameAdvice(val text: String, val moments: Set<Moment>, val label: MomentLabel, val short: String = "")
 
 /**
  * Who said a quote, where, and what it speaks of. [links] are the ids it may stand beside; [DHIKR] means any
@@ -65,6 +65,8 @@ data class Line(
     val quote: Quote? = null,
     /** Posts from the dashboard that the editor linked to this line (server ids). */
     val posts: List<String> = emptyList(),
+    /** Its text for the form «مختصر», one row of the phone. Empty: the line appears in «كامل» only. */
+    val short: String = "",
 ) {
     /** The one check that keeps a line of one prayer away from another. [prayer] is null in the morning and evening. */
     fun fits(moment: Moment, prayer: String?): Boolean =
@@ -193,11 +195,13 @@ data class WorshipLibrary(val items: Map<String, WorshipItem>, val layout: Notic
                     Quote(it.optString("by"), it.optString("book"), it.optString("page"), it.optString("about"), it.optJSONArray("links").strings().toSet())
                 },
                 posts = o.optJSONArray("posts").strings(),
+                short = o.optString("short").trim(),
             )
         }
 
         private fun advice(name: JSONObject?, text: String, moments: String, label: MomentLabel): NameAdvice? =
-            name?.optString(text)?.takeIf { it.isNotBlank() }?.let { NameAdvice(it, moments(name.optJSONArray(moments)), label) }
+            name?.optString(text)?.takeIf { it.isNotBlank() }
+                ?.let { NameAdvice(it, moments(name.optJSONArray(moments)), label, name.optString(text + "Short").trim()) }
 
         private fun moments(keys: JSONArray?): Set<Moment> =
             keys.strings().mapNotNull { k -> Moment.entries.firstOrNull { it.key == k } }.toSet()

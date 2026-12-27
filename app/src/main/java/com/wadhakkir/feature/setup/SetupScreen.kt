@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.setup
 
+import com.wadhakkir.feature.notice.ui.NoticeFormCards
 import android.Manifest
 import android.media.RingtoneManager
 import android.os.Build
@@ -96,6 +97,11 @@ fun SetupScreen(viewModel: SetupViewModel, onDone: () -> Unit) {
                     onPick = { viewModel.pickCity(it, false) }, onDevice = { viewModel.pickCity(it, true) },
                 )
                 SetupStep.PRAYERS -> PrayersPage(state, viewModel)
+                SetupStep.FORM -> {
+                    NoticeFormCards(state.app.noticeForm, viewModel::setNoticeForm)
+                    Text("يمكنك تغيير هذا لاحقًا من: الإعدادات ← الإشعارات.", style = MaterialTheme.typography.bodySmall,
+                        color = WaTheme.colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
                 SetupStep.PERMISSIONS -> PermissionsPage(viewModel::permissionAsked)
                 SetupStep.SOUND -> SoundPage(state, viewModel)
                 SetupStep.LOOK -> LookPage(state, viewModel)

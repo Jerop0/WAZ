@@ -1,5 +1,7 @@
 package com.wadhakkir
 
+import androidx.compose.ui.test.performScrollTo
+import com.wadhakkir.feature.notice.domain.NoticeForm
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -52,6 +54,7 @@ class ReopenAfterSetupTest {
     fun reset(): Unit = runBlocking {
         container.appPrefs.setOnboardingCompleted(false)
         container.appPrefs.setNotificationWelcomeSeen(false)
+        container.appPrefs.setNoticeForm(NoticeForm.FULL)
         container.prayerLocationPrefs.clear()
         container.adhanPrefs.setEnabled(false)
         container.dayDisplay.update(DaySettings())
@@ -67,6 +70,10 @@ class ReopenAfterSetupTest {
                 waitForText(step.titleAr)
                 // The alerts page switches the usual alerts on by itself once a city is known.
                 if (step == SetupStep.PRAYERS) rule.waitUntil(10_000) { runBlocking { container.prayerLocationPrefs.location.first().remindersEnabled } }
+                if (step == SetupStep.FORM) {
+                    rule.onNodeWithTag("form_SHORT").performScrollTo().performClick()
+                    rule.waitUntil(10_000) { runBlocking { container.appPrefs.settings.first().noticeForm == NoticeForm.SHORT } }
+                }
                 rule.onNodeWithTag("setup_next").performClick()
             }
             waitForText("المواقيت والتنبيهات") // Today, with this city's prayer times

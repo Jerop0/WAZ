@@ -28,10 +28,20 @@ data class NoticeSlot(
 /** One section: its short name, its text, and the library item behind it (null for a post or a fixed text). */
 data class NoticeSection(val kind: SectionKind, val label: String, val text: String, val itemId: String? = null, val lineNo: Int = 0)
 
+/** How the user wants the notification itself; the reading window is the same for both. */
+enum class NoticeForm(val labelAr: String, val aboutAr: String) {
+    SHORT("مختصر", "٣ أسطر: النية والاسم والصلاة، تقرؤها في لحظة"),
+    FULL("كامل", "من ٣ إلى ٥ أقسام: مع الفائدة والآية"),
+}
+
+/** One row of the short form: a name and a text beside it. */
+data class ShortRow(val label: String, val text: String)
+
 /**
  * Three to five sections. [shown] of them fit in the notification itself; the reading window shows all of them.
+ * [short] are the three rows of the form «مختصر», made from these same sections; empty when one of them has no short text.
  */
-data class Notice(val sections: List<NoticeSection>, val shown: List<NoticeSection>) {
+data class Notice(val sections: List<NoticeSection>, val shown: List<NoticeSection>, val short: List<ShortRow> = emptyList()) {
     init {
         require(sections.size in MIN..MAX && shown.size in MIN..MAX) { "a notification has $MIN to $MAX sections" }
     }
@@ -42,6 +52,7 @@ data class Notice(val sections: List<NoticeSection>, val shown: List<NoticeSecti
     companion object {
         const val MIN = 3
         const val MAX = 5
+        const val SHORT_ROWS = 3
     }
 }
 
@@ -73,6 +84,9 @@ data class NoticeHistory(val used: Map<String, List<String>> = emptyMap(), val d
  * the evening); the name of Allah with its own ayah; a scholar's words, only when linked to one of these; and one
  * optional line for the moment. The first three are always there. A line is offered only at its own moments and
  * prayers ([Line.fits]), and nothing is written to fill an empty place.
+ *
+ * Both forms share this choice and its history, so changing the form neither repeats a line nor changes what comes
+ * next. Only when a chosen line has no short text does the short form take the next line that has one.
  */
 object NoticeComposer {
     private const val OPTIONAL_REST_DAYS = 3L
@@ -94,30 +108,75 @@ object NoticeComposer {
         /** The name of the reminder before the prayer goes with the user into that prayer. */
         preferName: String? = null,
         fixed: Map<SectionKind, Fixed> = emptyMap(),
+        form: NoticeForm = NoticeForm.FULL,
     ): Result? {
         val chosen = order(library.layout, slot)
-        return build(library, slot, epochDay, history, room, preferName, fixed, chosen)
-            // Closed sections left too little to say: the order of the app itself, never fewer than three sections.
-            ?: build(library, slot, epochDay, history, room, preferName, fixed, SectionKind.entries)
+        fun of(order: List<SectionKind>, shortOnly: Boolean) = build(library, slot, epochDay, history, room, preferName, fixed, order, shortOnly)
+        // Closed sections left too little to say: the order of the app itself, never fewer than three sections.
+        val full = of(chosen, false) ?: of(SectionKind.entries, false)
+        if (form == NoticeForm.FULL || full == null || full.notice.short.isNotEmpty()) return full
+        return listOf(chosen, SectionKind.entries).firstNotNullOfOrNull { order -> of(order, true)?.takeIf { it.notice.short.isNotEmpty() } }
+            ?: full // nothing short enough was left: the full form says more, and nothing is ever cut
     }
 
     /** The dashboard orders the prayers, the morning and the evening; a notification with its own [NoticeSlot.tag] keeps the usual order. */
     private fun order(layout: NoticeLayout, slot: NoticeSlot): List<SectionKind> =
         if (slot.tag.isEmpty()) layout.order(slot.moment, slot.prayer) else SectionKind.entries
 
-    private class Option(val item: WorshipItem?, val section: NoticeSection, val lines: Int)
+    /** [short] is its text for the short form, [about] what a line for the moment speaks of. */
+    private class Option(val item: WorshipItem?, val section: NoticeSection, val lines: Int, val short: String = "", val about: MomentLabel? = null)
+
+    /** A line for the moment, or the advice of the name shown. */
+    private class Pick(val item: WorshipItem, val label: MomentLabel, val text: String, val short: String)
+
+    /** The third row speaks of the prayer itself: advice for the day is not about it. */
+    private val ABOUT_PRAYER = setOf(MomentLabel.PREPARE, MomentLabel.PRAYING, MomentLabel.AFTER, MomentLabel.SUNNAH)
+    const val INTENTION_ROW = "النية"
+    const val NAME_ROW = "الاسم"
+
+    private fun thirdLabel(slot: NoticeSlot): String = when {
+        slot.prayer != null -> "الصلاة"
+        slot.moment == Moment.MORNING -> "اليوم"
+        else -> "الليلة"
+    }
+
+    /** The short text of [line] for its row; empty when it has none, or when the dashboard sent one that is too long. */
+    private fun shortOf(line: Line, slot: NoticeSlot): String = when (line.type) {
+        LineType.INTENTION -> rowText(INTENTION_ROW, line.short)
+        LineType.NAME -> rowText(NAME_ROW, line.short)
+        LineType.QUOTE -> "" // a scholar's words are shown whole or not at all
+        else -> rowText(thirdLabel(slot), line.short)
+    }
+
+    private fun rowText(label: String, short: String): String = short.takeIf { it.isNotBlank() && AlertText.fitsRow(label, it) }.orEmpty()
+
+    /** Exactly three rows, or none. */
+    private fun shortRows(picked: Map<SectionKind, Option>, slot: NoticeSlot, fixed: Map<SectionKind, Fixed>): List<ShortRow> {
+        fun row(kind: SectionKind, label: String): ShortRow? =
+            (fixed[kind]?.takeIf { kind in picked }?.text ?: picked[kind]?.short)?.takeIf { it.isNotBlank() }?.let { ShortRow(label, it) }
+        val moment = picked[SectionKind.MOMENT]?.takeIf { slot.prayer == null || it.about in ABOUT_PRAYER }
+            ?.short?.takeIf { it.isNotBlank() }?.let { ShortRow(thirdLabel(slot), it) }
+        // A post or a narration in this place has its own title above, and is read in the window.
+        val benefit = if (SectionKind.BENEFIT in fixed) null else row(SectionKind.BENEFIT, thirdLabel(slot))
+        val third = fixed[SectionKind.MOMENT]?.let { ShortRow(it.label, it.text) } ?: if (slot.prayer != null) benefit ?: moment else moment ?: benefit
+        val rows = listOfNotNull(row(SectionKind.INTENTION, INTENTION_ROW), row(SectionKind.NAME, NAME_ROW), third)
+        return if (rows.size == Notice.SHORT_ROWS) rows else emptyList()
+    }
 
     private fun build(
         library: WorshipLibrary, slot: NoticeSlot, epochDay: Long, history: NoticeHistory, room: AlertRoom,
         preferName: String?, fixed: Map<SectionKind, Fixed>, order: List<SectionKind>,
+        /** Only lines with a short text, where there are any. */
+        shortOnly: Boolean,
     ): Result? {
-        fun option(kind: SectionKind, label: String, text: String, item: WorshipItem?) =
-            Option(item, NoticeSection(kind, label, text, item?.id, item?.line?.no ?: 0), AlertText.linesOf(text, room.letters))
+        fun option(kind: SectionKind, label: String, text: String, item: WorshipItem?, short: String = "", about: MomentLabel? = null) =
+            Option(item, NoticeSection(kind, label, text, item?.id, item?.line?.no ?: 0), AlertText.linesOf(text, room.letters), short, about)
 
         val mainKinds = listOf(SectionKind.NAME, SectionKind.INTENTION, SectionKind.BENEFIT).filter { it in order }
         val groups = mainKinds.associateWith { kind ->
             fixed[kind]?.let { listOf(option(kind, it.label, it.text, null)) }
-                ?: candidates(library, slot, kind, epochDay).mapNotNull { item -> item.line?.let { option(kind, labelOf(it), textOf(it), item) } }
+                ?: candidates(library, slot, kind, epochDay).mapNotNull { item -> item.line?.let { option(kind, labelOf(it), textOf(it), item, shortOf(it, slot)) } }
+                    .let { all -> if (shortOnly) all.filter { it.short.isNotEmpty() }.ifEmpty { all } else all }
         }.filterValues { it.isNotEmpty() }
 
         // A reminder's own text always stays, so the other sections are chosen for the room beside it.
@@ -131,15 +190,15 @@ object NoticeComposer {
                 ?.let { picked[SectionKind.QUOTE] = option(SectionKind.QUOTE, LineType.QUOTE.labelAr, it.line?.text.orEmpty(), it) }
         }
         if (SectionKind.MOMENT in order) {
-            val line = reminder ?: momentLine(library, slot, nameItem, epochDay, history)
-                ?.let { (item, label, text) -> option(SectionKind.MOMENT, label.labelAr, text, item) }
+            val line = reminder ?: momentLine(library, slot, nameItem, epochDay, history, shortOnly)
+                ?.let { option(SectionKind.MOMENT, it.label.labelAr, it.text, it.item, rowText(thirdLabel(slot), it.short), it.label) }
             if (line != null) picked[SectionKind.MOMENT] = line
         }
         if (picked.size < Notice.MIN) return null
 
         val sections = order.mapNotNull { picked[it] }
         val shown = fitting(sections, room, keep = main.keys + fixed.keys)
-        val notice = Notice(sections.map { it.section }, shown.map { it.section })
+        val notice = Notice(sections.map { it.section }, shown.map { it.section }, shortRows(picked, slot, fixed))
         return Result(notice, record(history, picked, slot, epochDay), nameItem?.id)
     }
 
@@ -225,16 +284,18 @@ object NoticeComposer {
 
     /** Preparing before the prayer, the name's own line in it, the Sunnah after it, or one thing to do today. */
     private fun momentLine(
-        library: WorshipLibrary, slot: NoticeSlot, name: WorshipItem?, epochDay: Long, history: NoticeHistory,
-    ): Triple<WorshipItem, MomentLabel, String>? {
+        library: WorshipLibrary, slot: NoticeSlot, name: WorshipItem?, epochDay: Long, history: NoticeHistory, shortOnly: Boolean,
+    ): Pick? {
+        fun usable(short: String, label: MomentLabel) =
+            !shortOnly || rowText(thirdLabel(slot), short).isNotEmpty() && (slot.prayer == null || label in ABOUT_PRAYER)
         fun rested(id: String) = history.days["$id@${slot.key}"]?.let { epochDay - it >= OPTIONAL_REST_DAYS } ?: true
-        fun of(advice: NameAdvice?): Triple<WorshipItem, MomentLabel, String>? =
-            if (name != null && advice != null && slot.moment in advice.moments) Triple(name, advice.label, advice.text) else null
+        fun of(advice: NameAdvice?): Pick? =
+            if (name != null && advice != null && slot.moment in advice.moments && usable(advice.short, advice.label)) Pick(name, advice.label, advice.text, advice.short) else null
 
         val own = of(name?.line?.prayerAdvice)
-        val group = candidates(library, slot, SectionKind.MOMENT, epochDay).filter { rested(it.id) }
+        val group = candidates(library, slot, SectionKind.MOMENT, epochDay).filter { rested(it.id) && it.line?.let { l -> usable(l.short, l.label) } == true }
         val line = history.inTurn(groupKey(slot, SectionKind.MOMENT), group, { it.id }, compareBy<WorshipItem> { stableHash(it.id + slot.key) })
-            .firstOrNull()?.let { item -> item.line?.let { Triple(item, it.label, it.text) } }
+            .firstOrNull()?.let { item -> item.line?.let { Pick(item, it.label, it.text, it.short) } }
         val today = of(name?.line?.lifeAdvice)?.takeIf { slot.prayer == null || slot.prayer in DAY_ONLY }
         return when (slot.moment) {
             Moment.AT -> own ?: line
