@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emulator import OUT, adb, choose_city, clock, find, finish, page, prepare, problems, sh, swipe, tap, time_of_asr, wait_notification  # noqa: E402
+from emulator import OUT, PKG, adb, choose_city, clock, find, finish, page, prepare, problems, sh, swipe, tap, time_of_asr, wait_notification  # noqa: E402
 
 
 class Recording:
@@ -36,6 +36,26 @@ class Recording:
             problems.append(f"no video: {self.name}")
 
 
+def only_ours():
+    """The emulator's own notifications lie above ours and take the taps: they are put away for the recording."""
+    for key in sh("cmd notification list").splitlines():
+        if key.strip() and f"|{PKG}|" not in key:
+            sh(f"cmd notification snooze --for 3600000 '{key.strip()}'")
+
+
+def tap_beside_a_countdown(text, wait=6):
+    """Android reads the screen only while nothing on it moves, so the app stands still for the moment of looking."""
+    pid = sh(f"pidof {PKG}").strip()
+    sh(f"kill -STOP {pid}")
+    at = find(text, exact=True, wait=wait)
+    sh(f"kill -CONT {pid}")
+    time.sleep(1)
+    if at is not None:
+        sh(f"input tap {at[0]} {at[1]}")
+        time.sleep(2)
+    return at is not None
+
+
 prepare(demo=False)
 choose_city()
 page("prayer_tracker")
@@ -58,6 +78,7 @@ if asr:
         clock(at - 8)
         if wait_notification("إيقاف الأذان", 60):
             print("the full Adhan is playing")
+            only_ours()
             sh("cmd statusbar expand-notifications")
             time.sleep(6)
             if find("إيقاف الأذان", wait=3) is None:
@@ -80,15 +101,18 @@ with Recording("focus"):
         swipe(600)
     tap("ابدأ التركيز", exact=True)
     time.sleep(4)
+    only_ours()
     sh("input keyevent 3")
     time.sleep(1)
     sh("cmd statusbar expand-notifications")
     time.sleep(5)
-    if find("إنهاء", exact=True, wait=3) is None:
-        tap("Expand", exact=True, wait=3)
     if "FocusForegroundService" not in sh("dumpsys activity services com.wadhakkir"):
         problems.append("the focus session has no service")
-    tap("إنهاء", exact=True, wait=5)
+    if not tap_beside_a_countdown("إنهاء", wait=3):
+        tap_beside_a_countdown("Expand")
+        time.sleep(2)
+        if not tap_beside_a_countdown("إنهاء"):
+            problems.append("no button «إنهاء» in the focus notification")
     time.sleep(4)
     sh("cmd statusbar collapse")
     if "FocusForegroundService" in sh("dumpsys activity services com.wadhakkir"):
