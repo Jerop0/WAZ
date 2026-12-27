@@ -9,6 +9,7 @@ All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 - «نسخ» and «مشاركة» for every post, hadith, dhikr, name, ayah and notification: the whole text with its source.
 - Hijri date and Ramadan countdown in the app, as a widget and on the lock screen.
 - The reminder before the Adhan can vibrate or sound while the phone is silent.
+- Every city is found by its English name too: 37 large ones, Makkah, Riyadh and Cairo among them, were not.
 - Removed: the sunrise, night and last-third alerts, the choice of calculation method and the manual corrections.
 
 ## 1.0.1 (versionCode 4)

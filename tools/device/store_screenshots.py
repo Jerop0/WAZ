@@ -125,7 +125,7 @@ time.sleep(2)
 if "mInputShown=true" in sh("dumpsys input_method"):
     sh("input keyevent 4")  # the keyboard lies over the list
     time.sleep(2)
-if not tap("القاهرة الجديدة، مصر"):
+if not tap("القاهرة، مصر", exact=True):
     shot("check-city")
     print("on the screen:", " | ".join(t for t, _, _ in nodes()))
 page("adhan_settings")
@@ -179,8 +179,7 @@ if asr:
         sh("cmd statusbar expand-notifications")
         time.sleep(3)
         shot("check-reminder-before")
-        if find("عرض المنشور", wait=4) is None:
-            tap("Expand", wait=3)
+        tap("Expand", exact=True, wait=5)
         shot("check-reminder-open")
         if tap("عرض المنشور", wait=5):
             time.sleep(3)
@@ -191,12 +190,28 @@ if asr:
         sh("cmd statusbar collapse")
     else:
         problems.append("no reminder before Asr")
+    # The alert at the prayer time in the short form: three rows.
+    page("notifications")
+    for _ in range(4):
+        if find("مختصر", exact=True, wait=2):
+            break
+        swipe(500)
+    tap("مختصر", exact=True)
+    sh("input keyevent 3")
     clock(at - 25)
     if wait_notification("حان وقت صلاة العصر", 90):
         print("the alert at Asr came")
         sh("cmd statusbar expand-notifications")
         time.sleep(3)
-        shot("check-adhan")
+        for _ in range(2):  # the older reminder may still be open above it
+            if find("النية:", wait=3):
+                break
+            tap("Expand", exact=True, wait=3)
+        shot("check-adhan-short")
+        rows = [t for t, _, _ in nodes() if "النية:" in t and "الاسم:" in t and "الصلاة:" in t]
+        print("the short form:", rows[0].replace("\n", " / ") if rows else None)
+        if not rows:
+            problems.append("the alert at Asr was not in the short form")
         sh("cmd statusbar collapse")
     else:
         problems.append("no alert at Asr")

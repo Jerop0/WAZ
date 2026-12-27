@@ -31,6 +31,14 @@ class CitiesTest {
         assertTrue(Cities.search(all, "zzzz").isEmpty())
     }
 
+    /** The large cities written by hand had no English name: "Cairo" found only New Cairo. */
+    @Test fun everyCityIsFoundByItsEnglishName() {
+        assertTrue(all.filter { it.nameEn.isBlank() }.map { it.nameAr }.toString(), all.none { it.nameEn.isBlank() })
+        for ((en, ar) in mapOf("cairo" to "القاهرة", "Mecca" to "مكة المكرمة", "Riyadh" to "الرياض", "dubai" to "دبي", "london" to "لندن")) {
+            assertTrue(en, Cities.search(all, en).take(3).any { it.nameAr == ar })
+        }
+    }
+
     @Test fun aDeviceFixKeepsItsOwnPointAndTakesTheNearestName() {
         val cairo = Cities.fromFix(all, 30.05, 31.24)
         assertEquals("مصر", cairo.countryAr)
