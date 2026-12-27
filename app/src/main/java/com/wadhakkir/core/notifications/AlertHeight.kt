@@ -3,6 +3,7 @@ package com.wadhakkir.core.notifications
 import android.content.Context
 import android.graphics.Typeface
 import android.os.Build
+import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.TypedValue
@@ -16,10 +17,11 @@ object AlertHeight {
     private const val TEXT_SP = 14f
     /** The text of a notification is drawn with this space between its lines, on top of the height of each. */
     const val SPACING = 1.2f
-    /** Room for the text beside the header, the title and the buttons, in dp: 202 and 161 in Android's layouts, a little kept back. */
-    private val roomDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 199f else 158f
+    /** Room for the text beside the header, the title and the buttons, in dp: 202 and 161 in Android's layouts, a little kept back
+     * (more before Android 12, which breaks a line a few letters earlier and draws it a little higher than measured here). */
+    private val roomDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 199f else 152f
     /** What the shade, the icon and the margins take from the width of the screen, in dp. */
-    private val besideDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 104f else 68f
+    private val besideDp: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 104f else 90f
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
@@ -37,6 +39,7 @@ object AlertHeight {
         val width = (screen - besideDp * metrics.density).toInt().coerceAtLeast(1)
         return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
             .setLineSpacing(0f, SPACING)
+            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY) // as a text view does
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
             .build()
     }
