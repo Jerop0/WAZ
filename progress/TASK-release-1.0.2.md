@@ -5,14 +5,14 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
 | No. | Task | Status |
 |---|---|---|
 | 1 | Privacy page and Google Play texts match 1.0.2 | DONE; deployed 2026-12-27, release `20261227132334` |
-| 2 | Release check on an emulator | WRITTEN; first run with the signed build |
+| 2 | Release check on an emulator | DONE; passed in run 52123612288 |
 | 3 | Signing key | DONE |
 | 4 | Four secrets in GitHub | DONE |
 | 4b | «نسخ» and «مشاركة» for every post, text and notification | CI VERIFIED (run 52112840805) |
 | 4c | Short and long notifications (`TASK-short-long-share.md`) | CI VERIFIED, dashboard deployed |
-| 5 | Signed build | TODO |
-| 6 | Check the files | TODO |
-| 7 | Backup and report | TODO |
+| 5 | Signed build | DONE; run 52123612288 on `59e2994` |
+| 6 | Check the files | DONE |
+| 7 | Backup and report | REPORTED; waits for the owner's copy of the key |
 
 ## Decisions
 
@@ -45,3 +45,20 @@ Source request: the owner's prompt of 2026-12-27 and its addition of the same da
   showed 15 pages without a crash, but the job failed: the check took the tag `WakeLock` of Google's services for the app's own.
   It now reads only the log of the app's processes (tried on that same log, with and without a real error in it).
 - The pictures of that run showed the Hijri year as «١٬٤٤٨»; fixed, with two sentences about the location that did not match the policy.
+- Android CI run on `59e2994` passed, then Android Release run 52123612288 on the same commit: signed build and emulator check green.
+
+## The files (artifact `wadhakkir-release` of run 52123612288)
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| wadhakkir-1.0.2.aab | 17393822 | 80c5cce69e2ccf305a5c820aa23220c8bbe8adaa4f2f53b2e67f2fba09a497ff |
+| wadhakkir-1.0.2.apk | 13198110 | c07a366029b406db9f0a0d9831afd3381533dc3c4032fe2b12f781724c517d34 |
+| mapping-1.0.2.txt | 64638114 | 0f9594bc25dffcdc30866e981551507d1abd30709bbe6884db616fa4e433f81a |
+
+Checked: package `com.wadhakkir`, 1.0.2 (5), target 36, not debuggable; both signed with the key in `~/wadhakkir-signing`; the API
+address is https://wazaker.amporia.net; the permissions are those of the manifest plus AndroidX's own
+`com.wadhakkir.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, without `SYSTEM_ALERT_WINDOW`.
+
+## Not verified
+
+Any real phone. The emulator check opens the pages; it does not send a notification, play the Adhan or restart the phone.
