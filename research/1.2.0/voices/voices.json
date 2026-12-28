@@ -1,0 +1,106 @@
+{
+ "source": "Audio: everyayah.com. Word times: https://github.com/cpfair/quran-align release 2016-11-24, CC BY 4.0, by Colin Fair; reshaped only.",
+ "format": "\"surah:ayah\": [start1,end1,start2,end2,...] in milliseconds inside the ayah file, one pair for every word",
+ "voices": [
+  {
+   "id": "Husary_64kbps",
+   "name": "محمود خليل الحصري",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Husary_64kbps/SSSAAA.mp3",
+   "word_times": "Husary_64kbps.json.gz",
+   "ayat_with_word_times": 6204,
+   "ayat_whole_only": 32
+  },
+  {
+   "id": "Husary_Muallim_128kbps",
+   "name": "محمود خليل الحصري",
+   "style": "المصحف المعلّم",
+   "audio": "https://everyayah.com/data/Husary_Muallim_128kbps/SSSAAA.mp3",
+   "word_times": "Husary_Muallim_128kbps.json.gz",
+   "ayat_with_word_times": 6182,
+   "ayat_whole_only": 54
+  },
+  {
+   "id": "Minshawy_Murattal_128kbps",
+   "name": "محمد صديق المنشاوي",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Minshawy_Murattal_128kbps/SSSAAA.mp3",
+   "word_times": "Minshawy_Murattal_128kbps.json.gz",
+   "ayat_with_word_times": 6187,
+   "ayat_whole_only": 49
+  },
+  {
+   "id": "Abdul_Basit_Murattal_64kbps",
+   "name": "عبد الباسط عبد الصمد",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Abdul_Basit_Murattal_64kbps/SSSAAA.mp3",
+   "word_times": "Abdul_Basit_Murattal_64kbps.json.gz",
+   "ayat_with_word_times": 6188,
+   "ayat_whole_only": 48
+  },
+  {
+   "id": "Alafasy_128kbps",
+   "name": "مشاري راشد العفاسي",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Alafasy_128kbps/SSSAAA.mp3",
+   "word_times": "Alafasy_128kbps.json.gz",
+   "ayat_with_word_times": 6195,
+   "ayat_whole_only": 41
+  },
+  {
+   "id": "Abdul_Basit_Mujawwad_128kbps",
+   "name": "عبد الباسط عبد الصمد",
+   "style": "مجوّد",
+   "audio": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps/SSSAAA.mp3",
+   "word_times": "Abdul_Basit_Mujawwad_128kbps.json.gz",
+   "ayat_with_word_times": 5580,
+   "ayat_whole_only": 656
+  },
+  {
+   "id": "Minshawy_Mujawwad_192kbps",
+   "name": "محمد صديق المنشاوي",
+   "style": "مجوّد",
+   "audio": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps/SSSAAA.mp3",
+   "word_times": "Minshawy_Mujawwad_192kbps.json.gz",
+   "ayat_with_word_times": 5688,
+   "ayat_whole_only": 548
+  },
+  {
+   "id": "Mohammad_al_Tablaway_128kbps",
+   "name": "محمد محمود الطبلاوي",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Mohammad_al_Tablaway_128kbps/SSSAAA.mp3",
+   "word_times": "Mohammad_al_Tablaway_128kbps.json.gz",
+   "ayat_with_word_times": 6162,
+   "ayat_whole_only": 74
+  },
+  {
+   "id": "Saood_ash-Shuraym_128kbps",
+   "name": "سعود الشريم",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Saood_ash-Shuraym_128kbps/SSSAAA.mp3",
+   "word_times": "Saood_ash-Shuraym_128kbps.json.gz",
+   "ayat_with_word_times": 6192,
+   "ayat_whole_only": 44
+  },
+  {
+   "id": "Abu_Bakr_Ash-Shaatree_128kbps",
+   "name": "أبو بكر الشاطري",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Abu_Bakr_Ash-Shaatree_128kbps/SSSAAA.mp3",
+   "word_times": "Abu_Bakr_Ash-Shaatree_128kbps.json.gz",
+   "ayat_with_word_times": 6189,
+   "ayat_whole_only": 47
+  },
+  {
+   "id": "Hani_Rifai_192kbps",
+   "name": "هاني الرفاعي",
+   "style": "مرتل",
+   "audio": "https://everyayah.com/data/Hani_Rifai_192kbps/SSSAAA.mp3",
+   "word_times": "Hani_Rifai_192kbps.json.gz",
+   "ayat_with_word_times": 6185,
+   "ayat_whole_only": 51
+  }
+ ],
+ "note": "Some audio files were replaced on everyayah.com after the times were measured (seen: Shaatree 10:100, 17:111, 59:18; Rifai 16:101; Minshawy Mujawwad 1:1). Rule: when the last time is later than the length of the file, follow the whole ayah and offer no word sound."
+}
