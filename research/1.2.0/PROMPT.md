@@ -45,11 +45,12 @@ Everything is in `wazaker-1.2.0.zip`; the same files are on GitHub under `resear
 | 12 | Sharing | TODO |
 | 13 | Pause signs and المراجع | TODO |
 | 14 | Dashboard, privacy page, licences | TODO |
-| 15 | Tests, pictures, release | TODO |
+| 15 | Tests, pictures, release (last, after 16) | TODO |
+| 16 | Five tabs, the القرآن tab and the new home | TODO |
 
 ## 1. خط «حفص» for every ayah
 
-The owner chose the King Fahd Complex's font on 28 December. It replaces `madina_quran.ttf` everywhere an ayah is drawn as text: cards,
+(1.1.0 already has this font and text: check the points below and go on.) The owner chose the King Fahd Complex's font on 28 December. It replaces `madina_quran.ttf` everywhere an ayah is drawn as text: cards,
 notification window, names, fasting, search results, shared pictures, and the ayah inside the boxes. Headings, buttons, hadith and
 tafsir keep `wazaker_naskh.ttf`.
 
@@ -92,7 +93,8 @@ owner's phone. Every page has 15 rows, pages 1 and 2 have 8.
   the bars. Turn pages like a book, right to left.
 - A tablet or an open fold: two pages side by side, the odd page on the right. A turned phone: the same, and both scroll down together.
 - Paper: كريمي (first choice), أبيض, ليلي. Colours in `design/colors_quran.json`. At night the header picture is drawn a little darker (82 %).
-- Bottom bar: المصحف، الختمة، الفهرس، علاماتي، المزيد. The screen stays on while reading. The last place is saved by itself.
+- While a page is open the five main tabs are hidden and one bar of reading buttons takes their place: استمع، فاصل، الفهرس، الخط، المزيد. On top: back to القرآن,
+  the place, search. Never two bars at the bottom; while a voice plays, the player (picture 7) takes the place of this bar. The screen stays on while reading. The last place is saved by itself.
 
 ## 4. The boxes (pictures 4, 5 and 6)
 
@@ -170,7 +172,8 @@ breaks a letter, colour the whole word's part up to the next joint or leave it b
 
 ## 9. Index and search (picture 9)
 
-- السور، الأجزاء with أحزاب and أرباع، الصفحات، فواصلي، تعليقاتي. «تابع من حيث وقفت» on top.
+- The index is the القرآن tab itself (task 16): السور، الأجزاء with أحزاب and أرباع، الصفحات, each surah with a listen button. فواصلي، تعليقاتي and coloured words
+  are together in «علاماتي».
 - One field finds: a word with or without tashkeel, a surah, «٢:٢٥٥», a page, a root, Arabic written in English letters («alhamd»), and English
   words through the English translation. A microphone uses the phone's own voice typing (RecognizerIntent), so no new permission.
 - Results: the ayah in Hafs with the word coloured, and the count. All of it offline except English.
@@ -213,13 +216,41 @@ Ayah as a picture (paper or night, the green frame, surah and number, a small «
   search; the server's cache and its matching of words.
 - On the test device: page 350 has 13 lines of text, the first ends «تَذَكَّرُونَ ١» and the last starts «ٱلصَّٰدِقِينَ ٩». Walk all 604 pages at three screen
   widths and fail if one word is cut or two words touch. Look at pages 1, 2, 69, 110, 187, 350, 507 and 604; night; a tablet; no internet; a source that is down.
-- Attach screenshots of the 11 screens to the run, so the owner can compare them with `design/screens`.
+- Attach screenshots of the 13 screens to the run, so the owner can compare them with `design/screens`.
 - Version 1.2.0, the next versionCode. Signed build through the existing workflow. Never upload to Google Play.
 - This is the first version that reaches phones by itself, through the updater of 1.1.0 (task 18 of its prompt; build it now if 1.1.0 went out without it).
   Publish it to the channel «جرّبها على هاتفي أولًا» only. Tell the owner it is on his phone and what to try. He presses «أرسلها للجميع» in the dashboard
   himself when he is happy. The update from 1.1.0 keeps his last page, bookmarks, wird, city and settings: test it.
 - Report in Egyptian Arabic, short: what is done, what is not, app size before and after, the screenshots, and what needs a real phone: sound with the
   screen off, a call during recitation, the Adhan during recitation, turning pages on an old phone.
+
+## 16. Five tabs, the القرآن tab and the new home (pictures 9, 12 and 13)
+
+The owner approved these pictures on 28 December.
+
+**The main bar.** اليوم، القرآن، عبادتي، المنشورات، رمضان. Add `QURAN` second in `TopDestination`; five is the most Android advises, so nothing more goes there. The
+chosen tab has a soft pill behind its icon. Old links into the reader and the wird keep working. القرآن leaves عبادتي only as a list row, not its place in the wird.
+
+**The القرآن tab.** Title, search, reading settings. The card «تابع القراءة» with a ring for today's wird and one button «اقرأ». Four buttons: الختمة، الاستماع، الحفظ، علاماتي.
+Then the index. Someone who never read sees «ابدأ من الفاتحة». The tab uses the paper colours; at night the night ones.
+
+**The home**, from top to bottom:
+
+1. *The prayer panel.* Keep `NextPrayer`, `LineOfTheDay` and `DayPath` of 1.1.0: the owner prefers the straight line, each dot above its prayer. New: a coloured panel
+   behind them with round lower corners; after Maghrib until Fajr a moon in place of the sun and the night colour (`home` in `colors_quran.json`); the city beside ☰.
+   The date still opens the Hijri calendar, ☰ still opens «المزيد», the panel the prayer times. Without a city: today's «أين تصلي؟».
+2. *The hint about blocked notifications*, only when there is one, as today.
+3. *One card with what fits the hour*, with `ornament_strip` repeated along its top (18 dp high): the wird part of this hour if it is not finished («وقتها الآن: أذكار المساء»,
+   «ابدأ» or «أكمل»), else «تابع القراءة». The minutes («نحو ٧ دقائق») only if you measure them from the text's length; otherwise leave them out. Never two cards.
+4. *«يومك»*: the four real parts of `WirdPart` as circles that fill: أذكار الصباح، ورد القرآن، أذكار المساء، أذكار النوم. The adhkar fill from their counters, the Quran from today's
+   pages. A finished one is full with «تمّت». A touch opens it. It replaces the line «وردك اليوم». No streaks, no blame, no red.
+5. *نيتك اليوم*, the fasting card on its days, then آية اليوم / حديث اليوم, as today.
+
+In Ramadan the rest of 1.1.0's Ramadan home rules stay. Only drawing, no pictures, except the strip (a few KB). With very large letters the circles go two by two.
+TalkBack reads each circle as one sentence: «ورد القرآن، صفحتان من أربع».
+
+Tests: the card's choice at each hour with each part done or not; all four done; no city; the last minute before midnight; five tabs at a 320 dp width and 200 % letters with no name cut;
+the back button from a page to القرآن, then to اليوم.
 
 ## Where each «سورة» feature went
 

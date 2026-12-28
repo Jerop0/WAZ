@@ -33,5 +33,17 @@
   "hi": "#173B42",
   "word": "#FFC96B"
  },
- "note": "ring = ayah numbers; hi = behind the chosen ayah; word = the chosen or recited word; gold = the basmala on page 2"
+ "note": "ring = ayah numbers; hi = behind the chosen ayah; word = the chosen or recited word; gold = the basmala on page 2",
+ "home": {
+  "day_light": "#E3EFEB",
+  "day_dark": "#12303A",
+  "night_light": "#DDE6EF",
+  "night_dark": "#10293A",
+  "moon_dark": "#FFE3A3",
+  "moon_light": "#46608A",
+  "tab_chosen_light": "#D5E9E3",
+  "tab_chosen_dark": "#1C4148",
+  "tab_chosen_paper": "#DDE9DF",
+  "note": "the prayer panel: day = Fajr to Maghrib, night = Maghrib to Fajr; the other home colours are those of 1.1.0"
+ }
 }
