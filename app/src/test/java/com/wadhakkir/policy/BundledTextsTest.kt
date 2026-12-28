@@ -28,8 +28,8 @@ class BundledTextsTest {
     }
 
     private companion object {
-        /** The page of each hadith on the site, kept in the file for checking and never read by the app. */
-        val FOR_CHECKING = Regex("\"url\"\\s*:\\s*\"[^\"]*\"")
+        /** The page of each hadith or chapter on the site, kept in the file for checking and never read by the app. */
+        val FOR_CHECKING = Regex("\"(url|chapterApi)\"\\s*:\\s*\"[^\"]*\"")
         val NAMED_BY_THE_OWNER = setOf("HadithSearchScreen.kt", "SettingsScreen.kt")
     }
 }

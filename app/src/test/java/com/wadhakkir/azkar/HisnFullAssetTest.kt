@@ -212,7 +212,8 @@ class HisnFullAssetTest {
         val arr = JSONArray(file("benefits.json").readText())
         val second = org.json.JSONObject(listOf("../content/second_sources.json", "content/second_sources.json").map(::File).first { it.isFile }.readText()).getJSONObject("adhkar_benefits")
         val rows = (0 until arr.length()).map { arr.getJSONObject(it) }
-        assertEquals(22, rows.map { it.getString("adhkarId") }.toSet().size)
+        // Two virtues (dhikr 26 and 86) stood only in al-Tirmidhi: the owner had them switched off in 1.1.0.
+        assertEquals(20, rows.map { it.getString("adhkarId") }.toSet().size)
         rows.forEach { o ->
             val single = o.getString("adhkarId") in setOf("hisn-91", "hisn-100") // accepted before the rule; queued
             assertEquals(o.getString("id"), single, !o.getBoolean("secondSourceChecked"))

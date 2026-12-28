@@ -54,7 +54,8 @@ def alarms():
 prepare(demo=False)
 
 # 1.0.2: its own first opening is skipped, and the city chosen on its prayer page.
-page("today")
+sh(START)
+time.sleep(6)
 for words in ("تخطَّ الإعداد الآن", "تخطي"):
     at = find(words, exact=True, wait=6)
     if at:

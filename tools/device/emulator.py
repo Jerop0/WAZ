@@ -117,8 +117,10 @@ def prepare(demo=True):
 
 def first_opening():
     """The four steps of the first opening: Cairo from the list, everything else as it is offered."""
-    page("today")
-    if not tap("القاهرة", exact=True):
+    # Without a page to open: a link would go past the first opening.
+    sh(f"am start -W -n {PKG}/com.wadhakkir.MainActivity")
+    time.sleep(6)
+    if not tap("القاهرة", exact=True, wait=40):
         shot("check-city")
     for _ in range(3):
         tap("التالي", exact=True)

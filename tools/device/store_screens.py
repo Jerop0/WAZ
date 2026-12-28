@@ -7,15 +7,16 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emulator import find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
+from emulator import PKG, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
 
 prepare()
 sh("wm size 1080x2337; wm density 443")
 sh("cmd uimode night yes")
 
 # The four steps of the first opening, then the same choices for all pictures.
-page("today")
-tap("القاهرة", exact=True)
+sh(f"am start -W -n {PKG}/com.wadhakkir.MainActivity")
+time.sleep(6)
+tap("القاهرة", exact=True, wait=40)
 shot("dark-setup-1")
 for n in (2, 3, 4):
     tap("التالي", exact=True)

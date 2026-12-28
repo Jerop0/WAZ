@@ -195,6 +195,19 @@ jobs:
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
             ./gradlew --no-daemon connectedDirectDebugAndroidTest
 
+      # Test logs need a sign-in; annotations do not, so the failing device tests are named there.
+      - name: Name failing device tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True):
+              for tc in ET.parse(f).getroot().iter("testcase"):
+                  for bad in tc.findall("failure") + tc.findall("error"):
+                      msg = (bad.get("message") or bad.text or "").strip().replace("%", "%25").replace("\n", " ")[:700]
+                      print(f"::error title=Device test failed::{tc.get('classname')}.{tc.get('name')}: {msg}")
+          PY
+
       - name: Upload instrumented test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -254,6 +267,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord
+
+      # Test logs need a sign-in; annotations do not, so the failing device tests are named there.
+      - name: Name failing device tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True):
+              for tc in ET.parse(f).getroot().iter("testcase"):
+                  for bad in tc.findall("failure") + tc.findall("error"):
+                      msg = (bad.get("message") or bad.text or "").strip().replace("%", "%25").replace("\n", " ")[:700]
+                      print(f"::error title=Device test failed::{tc.get('classname')}.{tc.get('name')}: {msg}")
+          PY
 
       - name: Upload report
         if: always()
