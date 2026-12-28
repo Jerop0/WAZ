@@ -1,0 +1,35 @@
+{
+ "dark": {
+  "background": "#0F171E",
+  "card": "#172231",
+  "border": "#2A3A4E",
+  "text": "#EEF2F6",
+  "text2": "#9FB0C2",
+  "accent": "#6AA9E9",
+  "onAccent": "#0B1622",
+  "label": "#4CC3A2",
+  "sun": "#F2B544",
+  "soft": "#1E3044",
+  "ring": "#9FB0C2"
+ },
+ "light": {
+  "background": "#F6F5F1",
+  "card": "#FFFFFF",
+  "border": "#E3E0D8",
+  "text": "#1D2528",
+  "text2": "#5E686B",
+  "accent": "#0E6B5E",
+  "onAccent": "#FFFFFF",
+  "label": "#0E6B5E",
+  "sun": "#D9930B",
+  "soft": "#E9EFEC",
+  "ring": "#5E686B"
+ },
+ "use": {
+  "accent": "buttons, links, chosen tab, progress",
+  "label": "the small title of a card",
+  "soft": "behind an icon, a chosen chip, the chosen tab",
+  "sun": "only the sun and the moon",
+  "ring": "ayah number outside the Mushaf page; in the Mushaf it is gold"
+ }
+}
