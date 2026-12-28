@@ -205,21 +205,21 @@ class DatabaseMigrationTest {
         )
         val w = helper.writableDatabase
         val cols = "(id, section, topicId, type, titleAr, publishedAtMs, sortOrder, notifyEligible, remoteId, status)"
-        w.execSQL("INSERT INTO content_item $cols VALUES (1003, 'POSTS', 'death_hereafter', 'VIDEO', 'الموت والآخرة', 0, 3, 0, 'bf187714', 'PUBLISHED')")
-        w.execSQL("INSERT INTO content_item $cols VALUES (1004, 'POSTS', 'death_hereafter', 'VIDEO', 'الاستعداد للموت', 0, 4, 0, NULL, 'ARCHIVED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (3003, 'POSTS', 'death_hereafter', 'VIDEO', 'الموت والآخرة', 0, 3, 0, 'bf187714', 'PUBLISHED')")
+        w.execSQL("INSERT INTO content_item $cols VALUES (3004, 'POSTS', 'death_hereafter', 'VIDEO', 'الاستعداد للموت', 0, 4, 0, NULL, 'ARCHIVED')")
         w.execSQL("INSERT INTO content_item $cols VALUES (1006, 'POSTS', 'repentance_istighfar', 'ARTICLE', 'لا تؤجل التوبة', 0, 6, 0, NULL, 'PUBLISHED')")
         helper.close()
 
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             val dao = db.contentLibraryDao()
-            val video = dao.getItem(1003)!!
+            val video = dao.getItem(3003)!!
             assertTrue(video.notifyEligible)
             assertEquals("bf187714", video.remoteId)
             assertEquals("الموت والآخرة", video.titleAr)
-            assertFalse(dao.getItem(1004)!!.notifyEligible) // archived stays hidden
+            assertFalse(dao.getItem(3004)!!.notifyEligible) // archived stays hidden
             assertFalse(dao.getItem(1006)!!.notifyEligible) // an article opt-out is the user's choice
-            assertEquals(listOf(1003L), dao.notifyEligibleItems().map { it.id })
+            assertEquals(listOf(3003L), dao.notifyEligibleItems().map { it.id })
             assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
@@ -451,6 +451,8 @@ class DatabaseMigrationTest {
         w.execSQL("INSERT INTO ramadan_plan (hijriYear, intention, notes, updatedAtMs) VALUES (1448, 'نيتي', 'ملاحظة', 1)")
         w.execSQL("INSERT INTO quran_bookmark (ref, surah, ayah, surahNameAr, textAr, savedAtMs) VALUES ('2:255', 2, 255, 'البقرة', 'نص', 7)")
         assertTrue("collectionAr" in columns("hadith"))
+        // A star on a post that goes, and one on a post that stays.
+        w.execSQL("INSERT INTO post_favorite (postKey, createdAtMs) VALUES ('local-1003', 1), ('local-1001', 2)")
         w.execSQL("INSERT INTO hadith (id, collectionAr, numberAr, textAr, verificationStatus) VALUES (1, 'الأربعون النووية', '1', 'x', 'UNVERIFIED'), (2, 'كتاب آخر', '1', 'y', 'UNVERIFIED')")
         helper.close()
 
@@ -462,6 +464,8 @@ class DatabaseMigrationTest {
             assertEquals(1, count("SELECT COUNT(*) FROM focus_session"))
             assertEquals(1, count("SELECT COUNT(*) FROM hadith"))
             assertEquals(0, count("SELECT COUNT(*) FROM hadith WHERE collectionAr LIKE 'الأربعون%'"))
+            assertEquals(0, count("SELECT COUNT(*) FROM content_item WHERE id IN (1003, 1004)"))
+            assertEquals(listOf("local-1001"), db.contentLibraryDao().observeFavoriteKeys().first())
             assertEquals("نيتي", db.ramadanDao().observePlan(1448).first()?.intention)
             assertEquals(1, db.quranBookmarkDao().observeAll().first().size)
         } finally {

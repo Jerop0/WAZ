@@ -144,7 +144,7 @@ class TodayWorshipCardsTest {
     fun beforeRamadanTheDaysLeftAndThePlan() {
         ramadan(ramadan.copy(phase = RamadanPhase.Preparing(season.copy(confirmed = false), 46)))
         rule.onNodeWithText("٤٦", substring = true, useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("موعد متوقع", substring = true, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("· موعد متوقع", substring = true, useUnmergedTree = true).assertExists()
         rule.onNodeWithText("أضف خطوة").performScrollTo().assertExists()
         assertFalse(exists("ramadan_count") || exists("ramadan_closing"))
     }

@@ -621,7 +621,7 @@ val MIGRATION_28_29 = object : Migration(28, 29) {
         db.execSQL("DELETE FROM `hadith` WHERE `collectionAr` IN ('الأربعون النووية', 'الأربعون القدسية')")
         for (id in com.wadhakkir.feature.content.data.RetiredPosts.BUNDLED_VIDEOS) {
             val serverId = com.wadhakkir.feature.content.data.LegacyPostIds.serverIdOf(id)
-            db.execSQL("DELETE FROM `post_favorite` WHERE `postId` IN (?, ?)", arrayOf<Any>("local-$id", serverId))
+            db.execSQL("DELETE FROM `post_favorite` WHERE `postKey` IN (?, ?)", arrayOf<Any>("local-$id", serverId))
             db.execSQL("DELETE FROM `content_item` WHERE `id` = ? OR `remoteId` = ?", arrayOf<Any>(id, serverId))
         }
     }
