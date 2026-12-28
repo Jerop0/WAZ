@@ -27,10 +27,13 @@ class QuranVoiceTest {
         val layout = MushafLayout(QuranFile.parse(File(assets, QuranFile.ASSET).readText()), File(assets, MushafLayout.ASSET).readText())
         val times = WordTimes.parse(File(assets, "quran/voices/${Reciters.FIRST}.json").readText())
         assertEquals(6205, times.count)
+        var short = 0
         for (s in 1..114) for (a in 1..index.suraAyahCounts[s - 1]) times.of(s, a)?.let { t ->
             assertEquals("$s:$a", layout.wordCount(s, a), t.words)
-            for (w in 1..t.words) assertTrue("$s:$a:$w", t.start(w) < t.end(w) && (w == 1 || t.start(w) >= t.end(w - 1)))
+            for (w in 1..t.words) assertTrue("$s:$a:$w", t.start(w) <= t.end(w) && (w == 1 || t.start(w) >= t.end(w - 1)))
+            short += (1..t.words).count { !t.canPlay(it) }
         }
+        assertEquals("words too short to be offered alone", 22, short)
     }
 
     @Test

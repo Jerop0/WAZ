@@ -1,5 +1,6 @@
 package com.wadhakkir.quran
 
+import com.wadhakkir.core.text.AyahText
 import com.wadhakkir.feature.quran.data.QuranFile
 import com.wadhakkir.feature.quran.domain.MadinahPageIndex
 import com.wadhakkir.feature.quran.mushaf.MushafFit
@@ -46,7 +47,7 @@ class MushafLayoutTest {
     fun page350IsThePageOfThePrint() {
         val lines = pages[349].lines
         assertEquals(13, lines.size)
-        assertTrue(lines.first().words.joinToString(" ") { it.drawn }.endsWith("\u00A0١"))
+        assertTrue(lines.first().words.joinToString(" ") { it.drawn }.endsWith(AyahText.numbered("", 1)))
         assertEquals(9, lines.last().words.first().number)
     }
 

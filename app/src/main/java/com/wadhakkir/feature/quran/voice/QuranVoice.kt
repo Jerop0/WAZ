@@ -125,7 +125,7 @@ class QuranVoice private constructor(context: Context) {
     /** One word, cut out of its ayah. [slowly]: from the teaching recitation. [onNone]: this recitation has no time for it. */
     fun word(surah: Int, ayah: Int, word: Int, slowly: Boolean, onNone: () -> Unit) = launchStart { b ->
         val voice = if (slowly) store.reciters().first { it.id == Reciters.TEACHER } else reciter()
-        val at = store.wordTimes(voice)?.of(surah, ayah)?.takeIf { it.words == b.layout.wordCount(surah, ayah) }
+        val at = store.wordTimes(voice)?.of(surah, ayah)?.takeIf { it.words == b.layout.wordCount(surah, ayah) && it.canPlay(word) }
         if (at == null) { onNone(); return@launchStart }
         wholeLeft = 0
         times = null

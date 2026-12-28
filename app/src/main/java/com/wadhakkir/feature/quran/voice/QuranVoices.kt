@@ -44,13 +44,19 @@ class AyahTimes(private val at: IntArray) {
     fun start(word: Int): Int = at[2 * word - 2]
     fun end(word: Int): Int = at[2 * word - 1]
 
+    /** A few words were measured as no time at all, or too short to be heard: they are lit with the ayah and not offered alone. */
+    fun canPlay(word: Int): Boolean = word in 1..words && end(word) - start(word) >= SHORTEST
+
     /** The word that is heard at [ms], or was heard last. Null before the first. */
     fun wordAt(ms: Long): Int? = (words downTo 1).firstOrNull { ms >= start(it) }
 
     /** Some files were replaced after they were measured. Then only the whole ayah is lit, and no word is played alone. */
     fun fits(durationMs: Long, wordCount: Int): Boolean = words == wordCount && end <= durationMs + SLACK
 
-    private companion object { const val SLACK = 60 }
+    private companion object {
+        const val SLACK = 60
+        const val SHORTEST = 60
+    }
 }
 
 /** The times of one recitation: «surah:ayah» to its words. An ayah that is missing has none. */

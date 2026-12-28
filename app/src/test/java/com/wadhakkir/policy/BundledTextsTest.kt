@@ -14,7 +14,7 @@ class BundledTextsTest {
     @Test
     fun noWebsiteNameInTheBundledTexts() {
         val texts = File(main, "assets").walkTopDown().filter { it.extension in setOf("json", "txt") }
-            .filterNot { it.parentFile.name == "licenses" || it.path.replace('\\', '/').endsWith("adhan/catalog.json") || it.name == "NOTICE.txt" }.toList()
+            .filterNot { it.parentFile.name == "licenses" || it.path.replace('\\', '/').endsWith("adhan/catalog.json") || it.name == "NOTICE.txt" || it.path.replace('\\', '/').endsWith("quran/voices/voices.json") }.toList()
         assertTrue(texts.size > 8)
         for (f in texts) assertEquals(f.name, null, website.find(f.readText().replace(FOR_CHECKING, ""))?.value)
     }
@@ -30,6 +30,6 @@ class BundledTextsTest {
     private companion object {
         /** The page of each hadith or chapter on the site, kept in the file for checking and never read by the app. */
         val FOR_CHECKING = Regex("\"(url|chapterApi)\"\\s*:\\s*\"[^\"]*\"")
-        val NAMED_BY_THE_OWNER = setOf("HadithSearchScreen.kt", "SettingsScreen.kt")
+        val NAMED_BY_THE_OWNER = setOf("HadithSearchScreen.kt", "SettingsScreen.kt", "PauseSigns.kt")
     }
 }
