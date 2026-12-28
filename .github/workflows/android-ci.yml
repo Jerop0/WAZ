@@ -50,13 +50,13 @@ jobs:
       # (run 51657701692). Only the downloads are tried again; builds and tests still run once.
       - name: Download the build plugins and libraries
         run: |
-          for try in 1 2 3 4; do
+          for try in 1 2 3 4 5 6; do
             # The unit tests have a library of their own, which was once refused with "429 Too Many Requests" (run 52166918720).
             if ./gradlew --no-daemon -q :app:dependencies --configuration directDebugRuntimeClasspath > /dev/null 2> gradle-says.txt &&
               ./gradlew --no-daemon -q :app:dependencies --configuration directDebugUnitTestRuntimeClasspath > /dev/null 2> gradle-says.txt &&
               ./gradlew --no-daemon -q :app:dependencies --configuration directDebugUnitTestCompileClasspath > /dev/null 2> gradle-says.txt; then exit 0; fi
             echo "::warning::Download attempt $try failed: $(grep -v '^$' gradle-says.txt | head -25 | cut -c1-300 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
-            if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
+            if [ "$try" -lt 6 ]; then sleep $((try * 25)); fi
           done
           exit 1
 
@@ -172,10 +172,10 @@ jobs:
       # (run 51657701692). Only the downloads are tried again; builds and tests still run once.
       - name: Download the build plugins and libraries
         run: |
-          for try in 1 2 3 4; do
+          for try in 1 2 3 4 5 6; do
             if ./gradlew --no-daemon -q :app:dependencies --configuration directDebugAndroidTestRuntimeClasspath > /dev/null 2> gradle-says.txt; then exit 0; fi
             echo "::warning::Download attempt $try failed: $(grep -v '^$' gradle-says.txt | head -25 | cut -c1-300 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
-            if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
+            if [ "$try" -lt 6 ]; then sleep $((try * 25)); fi
           done
           exit 1
 
@@ -256,10 +256,10 @@ jobs:
       # (run 51657701692). Only the downloads are tried again; builds and tests still run once.
       - name: Download the build plugins and libraries
         run: |
-          for try in 1 2 3 4; do
+          for try in 1 2 3 4 5 6; do
             if ./gradlew --no-daemon -q :app:dependencies --configuration directDebugAndroidTestRuntimeClasspath > /dev/null 2> gradle-says.txt; then exit 0; fi
             echo "::warning::Download attempt $try failed: $(grep -v '^$' gradle-says.txt | head -25 | cut -c1-300 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
-            if [ "$try" -lt 4 ]; then sleep $((try * 20)); fi
+            if [ "$try" -lt 6 ]; then sleep $((try * 25)); fi
           done
           exit 1
 
@@ -329,7 +329,7 @@ jobs:
         run: |
           chmod +x ./gradlew
           mkdir -p round
-          for try in 1 2 3 4; do
+          for try in 1 2 3 4 5 6; do
             if ./gradlew --no-daemon -q :app:dependencies --configuration directDebugRuntimeClasspath > /dev/null 2> gradle-says.txt; then break; fi
             sleep $((try * 20))
           done

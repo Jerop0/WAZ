@@ -20,6 +20,7 @@ import com.wadhakkir.feature.quran.marks.MarkPlace
 import com.wadhakkir.feature.quran.marks.MarkScope
 import com.wadhakkir.feature.quran.marks.NoteDialog
 import com.wadhakkir.feature.quran.marks.QuranMarksRepository
+import com.wadhakkir.feature.quran.marks.labelAr
 import com.wadhakkir.feature.quran.share.AyahShareDialog
 import com.wadhakkir.feature.quran.share.SharedAyat
 import kotlinx.coroutines.launch

@@ -84,7 +84,7 @@ class CoreFlowsUiTest {
         rule.onNodeWithTag("today_wird").performScrollTo().assertExists()
 
         tap("tab_quran")
-        step("the Quran opens", 40_000) { tagExists("quran_continue") && tagExists("quran_plan") }
+        step("the Quran opens", 40_000) { tagExists("quran_continue") && tagExists("quran_khatma") }
         tap("tab_posts")
         step("the posts open") { tagExists("posts") }
         tap("posts_search")
