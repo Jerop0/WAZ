@@ -1,0 +1,29 @@
+{
+ "background": "#F6F5F1",
+ "card": "#FFFFFF",
+ "border": "#E3E0D8",
+ "text": "#1D2528",
+ "text2": "#5E686B",
+ "accent": "#0E6B5E",
+ "onAccent": "#FFFFFF",
+ "label": "#0E6B5E",
+ "sun": "#D9930B",
+ "soft": "#E9EFEC",
+ "ring": "#5E686B",
+ "notApproved": {
+  "background": "#FBF0DC",
+  "text": "#8A5400"
+ },
+ "mistake": {
+  "background": "#FBE7E3",
+  "text": "#9C2F22"
+ },
+ "approved": {
+  "background": "#E3F0EB",
+  "text": "#0E6B5E"
+ },
+ "shown": {
+  "background": "#ECECE8",
+  "text": "#545C5F"
+ }
+}
