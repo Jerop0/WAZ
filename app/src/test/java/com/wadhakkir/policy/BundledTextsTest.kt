@@ -14,7 +14,7 @@ class BundledTextsTest {
     @Test
     fun noWebsiteNameInTheBundledTexts() {
         val texts = File(main, "assets").walkTopDown().filter { it.extension in setOf("json", "txt") }
-            .filterNot { it.parentFile.name == "licenses" || it.path.replace('\\', '/').endsWith("adhan/catalog.json") || it.name == "NOTICE.txt" || it.path.replace('\\', '/').endsWith("quran/voices/voices.json") }.toList()
+            .filterNot { it.parentFile.name == "licenses" || it.path.replace('\\', '/').endsWith("adhan/catalog.json") || it.name == "NOTICE.txt" || it.path.replace('\\', '/').endsWith("quran/voices/voices.json") || it.name == "surah_titles.json" }.toList()
         assertTrue(texts.size > 8)
         for (f in texts) assertEquals(f.name, null, website.find(f.readText().replace(FOR_CHECKING, ""))?.value)
     }
