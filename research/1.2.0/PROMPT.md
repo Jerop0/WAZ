@@ -24,7 +24,8 @@ Everything is in `wazaker-1.2.0.zip`; the same files are on GitHub under `resear
 - Never write, shorten or change an ayah, a tafsir, a hadith or a scholar's words. Show each text whole, exactly as its source sends it,
   with the name of its book under it. A source that does not answer shows «تعذّر التحميل، حاول مرة أخرى», never another text in its place.
 - Database changes only add. Keep the reader's last place, bookmarks, daily plan and notes. No destructive migration.
-- The app may grow by 4 MB at most in the Play bundle. No page pictures inside it.
+- The app must stay light: the installed file grows by 4 MB at most, in both builds. No sound of the Quran and no page inside it except pages 1 and 2.
+  In the `direct` APK keep the library for arm64-v8a and armeabi-v7a only, compressed. Report the size before and after.
 - Create progress/TASK-1.2.0.md with this table and update it after every task.
 
 | No. | Task | Status |
@@ -81,8 +82,11 @@ https://github.com/quran-ws/quran-engine (docs/API.md, docs/DATA.md, packages/an
   (letters), `NNN.words.json` (words). Hashes of all files are in its VERSION.json.
 - Put them on our server outside the web root, as edition `qws-hafs-1441-v0.9.0`, through the existing `backend/src/MushafPackage.php`
   route (add the three file types, gzip, immutable cache). The backup address is `https://cdn.quran.ws/qvp/v0.9.0/`.
-- The app fetches a page when it is opened, about 80 KB, checks its sha256, and keeps it. Fetch two pages ahead and two behind. A button
-  «نزّل المصحف كله للقراءة بلا إنترنت» shows the size first (about 48 MB), works in the background, and can stop and continue.
+- The owner's decision: **only the Mushaf is offline; sound, tafsir and the rest are live.** After the first opening the app brings the whole
+  printed Mushaf by itself, once, on Wi-Fi, quietly and in pieces: 604 pages, 49 MB. It stops for low storage or low battery and continues later. In
+  «الخط والصفحة» a line says «المصحف محفوظ كاملًا» or how much is left, with a button to finish it on any network and one to delete it.
+- Until a page has arrived it is fetched when it is opened (81 KB, two ahead and two behind). Check each file's sha256. Keep the files zipped on the
+  phone and open them in memory: unzipped they would take 101 MB.
 - Ship pages 1 and 2 inside the app, so the Mushaf always opens.
 - No internet and no saved page: open today's text reader for that page (now in Hafs) with one quiet line that says why.
 - Everything of the library stays behind one interface of ours, on a background thread. Close pages that left the screen. If the library cannot load on
@@ -159,7 +163,8 @@ fetches the page's ayat when the page opens.
 - الحصري المعلّم and any second recitation show their style: مرتل، مجوّد، معلّم.
 - كرّر: from-to, times per ayah, times for the whole, a pause of the ayah's length. Speed ×0.75, ×1, ×1.25. توقف بعد: ayah, page, surah, 15, 30, 60 minutes.
 - Media3 session: keeps playing with the screen off, buttons on the lock screen, stops for calls and for the Adhan, and does not start again by
-  itself after the Adhan. Download by surah with its size, on Wi-Fi first; delete in one touch.
+  itself after the Adhan. Sound is always live: play it from the internet and keep at most 50 MB of
+  what was just heard, cleared by itself. Nothing is saved for offline unless the person presses «احفظ السورة», which shows its size first; delete in one touch.
 
 ## 7. Memorising and self-test
 
