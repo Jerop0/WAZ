@@ -25,9 +25,20 @@ Bukhari is "site number, well-known number", Muslim is "well-known number, site 
 - `wa_takbir.ogg`: the first two takbirs of the app's own general Adhan (Islamic Center Malmö, CC BY 3.0; 0 to 9.9 s, quieter,
   faded). It needs the same credit as that recording. Cut by measuring the pauses; a person must listen before release.
 
+### One more full Adhan, checked
+
+https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg (page: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg)
+
+- Licence on the page: CC0 1.0, "Own work", author Adam-synagda, 29 April 2022. 154 s, SHA-256
+  35fe06b08fe80505c550c33fed8a783fa9901ddc81ac884958b4be048f5b2a79.
+- Speech recognition heard the parts in order: takbir, the two testimonies twice, hayya ala al-salah, hayya ala al-falah, takbir,
+  la ilaha illa Allah. It did not hear "al-salatu khayrun min al-nawm", so it is for the four prayers, not for Fajr. A person must listen.
+- It is loud (-8.8 LUFS). Bring it to about -20 LUFS before use.
+- File:Azan.ogg (CC BY-SA 4.0 by another project's word) could not be opened, so it is not checked.
+
 ## logo/
 
-Six ideas as SVG, `all_six.png` side by side with small sizes, and `make_logos.py`. Letter shapes come from Scheherazade New (SIL OFL).
+Ideas only: the owner has not chosen one, so the app does not use them yet. Six ideas as SVG, `all_six.png` side by side with small sizes, and `make_logos.py`. Letter shapes come from Scheherazade New (SIL OFL).
 
 ## Fonts (checked with the app's own Quran text on 2026-12-28)
 
