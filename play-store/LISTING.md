@@ -5,54 +5,51 @@ App name (30 max)
 - en: `WaZaker: Adhan & Dhikr`
 
 Short description (80 max)
-- ar: `نية واسم من أسماء الله وآية قبل كل صلاة، وأذكار وفوائدها بعدها، مع الأذان.`
-- en: `An intention, a Name of Allah and an ayah before each prayer, dhikr after it.`
+- ar: `تذكير هادئ بالصلاة والنية، وأذكار وقرآن وأحاديث صحيحة، بلا إعلانات.`
+- en: `Calm reminders for prayer and intention, with dhikr, Quran and sahih hadith.`
 
 Full description, Arabic
 
-وَذَكِّر تطبيق للتذكير، لا للمواقيت فقط.
+وَذَكِّر تطبيق للتذكير، لا للمواقيت فقط، وهو هادئ من أول يوم: تنبيه قبل الصلاة وتنبيه عند وقتها، وكلاهما بدون صوت حتى تختار أنت.
 
-قبل كل صلاة يصلك تذكير قصير: نية، وفائدة عن الصلاة، واسم من أسماء الله الحسنى بمعناه وآيته. وبعد الصلاة تصلك نية أخرى مع ذكر من أذكار الصلاة، وكلمة عن فضل الذكر من كلام ابن القيم وغيره من أهل العلم. اضغط «عرض المنشور» لتقرأ التذكير كاملًا.
+في كل تذكير نية، وفائدة عن الصلاة، واسم من أسماء الله الحسنى بمعناه وآيته. اضغط «عرض المنشور» لتقرأ النص كاملًا فوق ما كنت فيه.
 
-• الأذان عند دخول وقت الصلوات الخمس: أذان كامل أو نغمة قصيرة أو إشعار صامت
-• مواقيت الصلاة تُحسب تلقائيًا من موقعك التقريبي أو من المدينة التي تختارها
-• صفحة المواقيت تعرض أيضًا الشروق ومنتصف الليل وبداية الثلث الأخير
-• شكلان للإشعار: «مختصر» من ٣ أسطر تقرؤها في لحظة، أو «كامل» مع الفائدة والآية
-• لكل صلاة على حدة: شغّل الأذان أو التذكير قبلها أو بعدها أو أوقفه
-• اختر كيف ننبّهك قبل الأذان وهاتفك صامت: بلا صوت، أو اهتزاز، أو نغمة قصيرة
-• تسعة وتسعون اسمًا من أسماء الله الحسنى بمعانيها وأدلتها
-• نوايا للصلاة والعمل واليوم
-• أذكار الصباح والمساء والنوم وبعد الصلاة
-• القرآن الكريم والأحاديث، ومنشور في الصباح ومنشور في المساء
-• التاريخ الهجري وعداد رمضان: في التطبيق، وعلى شاشة الهاتف، وعلى شاشة القفل
-• رمضان وصيام التطوع
-• نسخ النص ومشاركته: لكل منشور وذكر وحديث وآية وإشعار، مع مصدره
+• أنت تختار عدد التنبيهات: هادئ، أو معتاد، أو مخصص لكل صلاة وحدها
+• وأنت تختار الصوت: بدون صوت، أو اهتزاز، أو نغمة هادئة، أو «الله أكبر الله أكبر»، أو الأذان كاملًا مع زر لإيقافه، أو صوت من هاتفك
+• مواقيت الصلاة تُحسب من موقعك التقريبي أو من المدينة التي تختارها، ومعها الشروق ومنتصف الليل والثلث الأخير
+• القرآن الكريم كاملًا بخط «حفص» من مجمع الملك فهد، بلا إنترنت
+• ٨٠ حديثًا من صحيح البخاري وصحيح مسلم، بكتابها ورقمها
+• البحث في كتب السنة، و«هل يصح؟»: أحكام العلماء كما قالوها (يحتاج إلى الإنترنت)
+• أذكار الصباح والمساء والنوم وبعد الصلاة: ذكر واحد في كل صفحة، والعدّ بلمسة
+• تسعة وتسعون اسمًا من أسماء الله الحسنى بمعانيها وأدلتها، ونوايا للصلاة والعمل واليوم
+• رمضان: خطتك قبله، والوقت الباقي للإفطار والسحور فيه، وصيام التطوع
+• التاريخ الهجري في التطبيق وعلى شاشة الهاتف
+• وضع داكن وفاتح، ونص كبير، ونسخ كل نص ومشاركته مع مصدره
 
-بلا إعلانات، وبلا حساب، وبلا تتبّع. يعمل دون إنترنت، ويحتاج إليه لتنزيل المحتوى الجديد فقط. ولا يرسل التطبيق موقعك ولا سجلك إلى خادمنا.
+بلا إعلانات، وبلا حساب، وبلا تتبّع. يعمل دون إنترنت، ويحتاج إليه للمحتوى الجديد وللبحث في الأحاديث فقط. ولا يرسل التطبيق موقعك ولا سجلك إلى أحد.
 
 Full description, English
 
-WaZaker is a reminder app, not only a prayer clock. It is in Arabic.
+WaZaker is a reminder app, not only a prayer clock, and it is calm from the first day: one notification before the prayer and one at its time, both without a sound until you choose one. It is in Arabic.
 
-Before each prayer you get a short reminder: an intention, a benefit of prayer, and a Name of Allah with its meaning and its ayah. After it you get another intention, a dhikr, and words on the virtue of dhikr from Ibn al-Qayyim and other scholars. Tap the button on the notification to read all of it.
+Each reminder has an intention, a benefit of prayer, and a Name of Allah with its meaning and its ayah. Tap the button on the notification to read all of it.
 
-• Adhan at the time of the five prayers: a full recording, a short tone or a silent notification
-• Prayer times calculated automatically from your approximate location or the city you choose
-• The prayer page also shows sunrise, midnight and the start of the last third of the night
-• Two forms of notification: short, three lines read at a glance, or full, with the benefit and the ayah
-• Turn the Adhan and the reminders before and after on or off for each prayer
-• Choose how to be told before the Adhan while the phone is silent: no sound, vibration or a short tone
-• Ninety-nine Names of Allah with meanings and evidence
-• Intentions, morning, evening and sleep adhkar, the Quran and hadith, and a post in the morning and in the evening
-• Hijri date and Ramadan countdown: in the app, as a home screen widget and on the lock screen
-• Ramadan and voluntary fasting
-• Copy and share the text of every post, dhikr, hadith, ayah and notification, with its source
+• You choose how many: calm, usual, or each prayer on its own
+• You choose the sound: none, vibration, a calm tone, the first words of the Adhan, the whole Adhan with a stop button, or a sound from your phone
+• Prayer times from your approximate location or the city you choose, with sunrise, midnight and the last third of the night
+• The whole Quran in the Hafs font of the King Fahd Complex, offline
+• 80 hadiths from Sahih al-Bukhari and Sahih Muslim, with their numbers
+• Search the books of hadith, and read what scholars said about a saying, in their own words (needs the internet)
+• Morning, evening, sleep and after-prayer adhkar: one on each page, counted with a tap
+• Ninety-nine Names of Allah with meanings and evidence, and intentions
+• Ramadan: your plan before it, the time left to iftar and suhur during it, and voluntary fasting
+• Hijri date in the app and on the home screen, dark and light, large text
 
-No ads, no account, no tracking. Works offline and needs the internet only for new content. The app never sends your location or records to our server.
+No ads, no account, no tracking. Works offline and needs the internet only for new content and for the hadith search. The app never sends your location or your records to anyone.
 
 Category: Lifestyle. Free. Contact email: support@ancientssecrets.com. Website: the owner's.
 
 Graphics
 - App icon: `graphics/icon-512.png`
 - Feature graphic: `graphics/feature-graphic-1024x500.png`
-- Phone screenshots: take at least 4 on a real phone from the signed APK (setup, prayer times, the reading window of a notification, the names of Allah). Do not use drawings.
+- Phone screenshots: at least 4, from the signed APK: the workflow «Store screenshots» takes them, or a real phone. Do not use drawings.

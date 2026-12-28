@@ -3,13 +3,12 @@ package com.wadhakkir.core.notifications
 import android.content.Context
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.hijri.data.DayDisplay
-import com.wadhakkir.feature.prayer.data.AdhanNotifier
+import com.wadhakkir.feature.prayer.data.AdhanPrefs
 import com.wadhakkir.feature.prayer.data.AdhanScheduler
-import com.wadhakkir.feature.prayer.data.PrayerNotifier
+import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
+import com.wadhakkir.feature.prayer.data.SoundFiles
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
-import com.wadhakkir.feature.reminder.data.ReminderNotifier
-import com.wadhakkir.feature.reminder.data.ReminderRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -23,9 +22,9 @@ import kotlinx.coroutines.withContext
 class NotificationCoordinator(
     context: Context,
     private val appPrefs: AppPrefs,
-    private val reminderRepository: ReminderRepository,
     private val reminderScheduler: ReminderAlarmScheduler,
-    private val reminderNotifier: ReminderNotifier,
+    private val adhanPrefs: AdhanPrefs,
+    private val locationPrefs: PrayerLocationPrefs,
     private val prayerScheduler: PrayerReminderScheduler,
     private val adhanScheduler: AdhanScheduler,
     private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
@@ -37,10 +36,12 @@ class NotificationCoordinator(
     suspend fun reconcile() = withContext(Dispatchers.IO) {
         reconcileMutex.withLock {
             NotificationGate.masterEnabled = appPrefs.settings.first().notificationsEnabled
-            reminderNotifier.ensureChannels()
-            PrayerNotifier(appContext).ensureChannel()
-            AdhanNotifier.ensureChannels(appContext)
-            com.wadhakkir.feature.fasting.data.FastingNotifier.ensureChannel(appContext)
+            AlertChannels.ensure(appContext)
+            isolate("sound channels") {
+                val sounds = adhanPrefs.settings.first()
+                AlertChannels.ensurePrayer(appContext, sounds, locationPrefs.location.first().quietAlert)
+                SoundFiles.keepOnly(appContext, sounds.files)
+            }
 
             // Each scheduler keeps its own saved on/off settings and cancels itself when disabled.
             // The families are independent: one failing is logged with its stack trace and must
@@ -51,14 +52,6 @@ class NotificationCoordinator(
             isolate("fasting") { fastingScheduler.scheduleNext() }
             isolate("day line") { dayDisplay.refresh() }
         }
-    }
-
-    /** First-launch activation: unmute notifications, enable general reminders, and schedule now. */
-    suspend fun enableGeneralReminders() = withContext(Dispatchers.IO) {
-        appPrefs.setNotificationsEnabled(true)
-        NotificationGate.masterEnabled = true
-        reminderRepository.updateSettings { it.copy(enabled = true) }
-        reconcile()
     }
 
     private inline fun isolate(family: String, block: () -> Unit) {

@@ -6,7 +6,11 @@ import android.content.Context
 import android.content.Intent
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.data.prefs.AppPrefs
+import com.wadhakkir.feature.reminder.domain.DailyPost
 import com.wadhakkir.feature.reminder.domain.DailyPosts
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
 
 /**
@@ -15,6 +19,7 @@ import java.time.ZoneId
  */
 class ReminderAlarmScheduler(context: Context) {
     private val appContext = context.applicationContext
+    private val prefs = AppPrefs(appContext)
     private val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     @Synchronized
@@ -23,7 +28,11 @@ class ReminderAlarmScheduler(context: Context) {
             cancel()
             return
         }
-        val atMs = DailyPosts.next(System.currentTimeMillis(), zone).atMs
+        val atMs = DailyPosts.next(System.currentTimeMillis(), zone, runBlocking { chosen() })?.atMs
+        if (atMs == null) {
+            cancel()
+            return
+        }
         val alarm = pendingIntent(atMs)
         if (canScheduleExactAlarms()) {
             try {
@@ -34,6 +43,10 @@ class ReminderAlarmScheduler(context: Context) {
             }
         }
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm)
+    }
+
+    suspend fun chosen(): Set<DailyPost> = prefs.settings.first().let { s ->
+        setOfNotNull(DailyPost.MORNING.takeIf { s.morningPost }, DailyPost.EVENING.takeIf { s.eveningPost })
     }
 
     fun cancel() = alarmManager.cancel(pendingIntent(0L))

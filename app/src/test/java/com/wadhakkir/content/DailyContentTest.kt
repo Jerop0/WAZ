@@ -36,7 +36,6 @@ class DailyContentTest {
         ContentCatalog.ayat.forEach { a ->
             assertTrue("surah in range", a.surahNumber in 1..114)
             assertTrue("ayah positive", a.ayahStart >= 1 && a.ayahEnd >= a.ayahStart)
-            assertTrue("text present", a.textAr.isNotBlank())
         }
     }
 
@@ -49,7 +48,7 @@ class DailyContentTest {
 
     @Test
     fun customCatalogs_areUsable() {
-        val one = listOf(Ayah(1, "الفاتحة", 1, textAr = "x"))
+        val one = listOf(Ayah(1, "الفاتحة", 1))
         assertEquals("1:1", DailyContent.ayahFor(5, one).ref)
         val refl = listOf(AkhirahReflection("a"), AkhirahReflection("b"))
         assertEquals("b", DailyContent.reflectionFor(3, refl).textAr)

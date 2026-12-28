@@ -4,7 +4,6 @@ import com.wadhakkir.core.text.ArabicTextNormalizer
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -61,14 +60,12 @@ class ArabicTextNormalizerTest {
     }
 
     @Test
-    fun everyBundledHadithLosesItsMarkupAndKeepsEveryLetterAndHaraka() {
-        val file = listOf("src/main/assets/hadith/hadith.json", "app/src/main/assets/hadith/hadith.json").map(::File).first { it.isFile }
+    fun everyBundledHadithKeepsEveryLetterAndHaraka() {
+        val file = listOf("src/main/assets/hadith/hadith_80.json", "app/src/main/assets/hadith/hadith_80.json").map(::File).first { it.isFile }
         val arr = JSONArray(file.readText())
-        var hadMarkup = 0
         for (i in 0 until arr.length()) {
             val raw = arr.getJSONObject(i).getString("textAr")
             val clean = n(raw)
-            if (raw.contains("<br", ignoreCase = true)) hadMarkup++
             assertFalse("tag left in hadith $i", Regex("<[/!]?[A-Za-z][^<>]*>").containsMatchIn(clean))
             assertFalse("entity left in hadith $i", Regex("&[a-zA-Z#0-9]+;").containsMatchIn(clean))
             // Only markup and whitespace may change: all other characters stay, in order.
@@ -76,6 +73,5 @@ class ArabicTextNormalizerTest {
             assertEquals("wording changed in hadith $i", expected, clean.filterNot { it.isWhitespace() })
             assertEquals(clean, n(clean))
         }
-        assertTrue("the asset is known to contain <br>", hadMarkup > 0)
     }
 }

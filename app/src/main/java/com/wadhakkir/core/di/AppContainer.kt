@@ -12,8 +12,6 @@ import com.wadhakkir.core.notifications.NotificationCoordinator
 import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
 import com.wadhakkir.feature.content.data.ContentRepository
-import com.wadhakkir.feature.focus.data.FocusRepository
-import com.wadhakkir.feature.focus.platform.AndroidFocusServiceController
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.accountability.data.AccountabilityRepository
 import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
@@ -74,11 +72,6 @@ class AppContainer(context: Context) {
     val taskRepository: TaskRepository = TaskRepository(database.taskDao())
 
     val contentRepository: ContentRepository = ContentRepository(database.contentDao())
-
-    val focusRepository: FocusRepository = FocusRepository(
-        dao = database.focusDao(),
-        serviceController = AndroidFocusServiceController(context.applicationContext),
-    )
 
     val availabilityRepository: AvailabilityRepository = AvailabilityRepository(database.availabilityDao())
 
@@ -192,9 +185,15 @@ class AppContainer(context: Context) {
         isConnected = { isConnectedNetwork(context.applicationContext) },
     )
 
+    private val fastingPrefs = com.wadhakkir.feature.fasting.data.FastingPrefs(context)
+
+    /** Every choice about the alerts goes through here, from the settings and from the first opening. */
+    val alertChoices: com.wadhakkir.feature.alerts.AlertChoices =
+        com.wadhakkir.feature.alerts.AlertChoices(appPrefs, adhanPrefs, prayerLocationPrefs, fastingPrefs)
+
     val fastingRepository: com.wadhakkir.feature.fasting.data.FastingRepository =
         com.wadhakkir.feature.fasting.data.FastingRepository(
-            context, com.wadhakkir.feature.fasting.data.FastingPrefs(context), ramadanRepository,
+            context, fastingPrefs, ramadanRepository,
         ) { appPrefs.settings.first().hijriAdjustment }
 
     val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler =
@@ -206,9 +205,9 @@ class AppContainer(context: Context) {
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,
         appPrefs = appPrefs,
-        reminderRepository = reminderRepository,
         reminderScheduler = reminderAlarmScheduler,
-        reminderNotifier = reminderNotifier,
+        adhanPrefs = adhanPrefs,
+        locationPrefs = prayerLocationPrefs,
         prayerScheduler = prayerReminderScheduler,
         adhanScheduler = adhanScheduler,
         fastingScheduler = fastingScheduler,

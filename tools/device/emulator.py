@@ -1,5 +1,5 @@
 """Drives a release APK on an emulator the way a person does: taps on what is written on the screen, and a clock that is
-moved. Shared by store_screenshots.py and store_videos.py; both are called with <file.apk> <out folder>."""
+moved. Shared by the scripts beside it; all are called with <file.apk> <out folder> first."""
 import re
 import subprocess
 import sys
@@ -22,6 +22,9 @@ def adb(*args, check=False):
 
 def sh(cmd):
     return adb("shell", cmd).decode(errors="replace")
+
+
+digits = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
 def nodes():
@@ -62,7 +65,7 @@ def tap(text, exact=False, wait=15):
 
 
 def page(route):
-    sh(f"am start -W --activity-single-top --activity-clear-top -n {PKG}/.MainActivity --es open_route '{route}'")
+    sh(f"am start -W --activity-single-top --activity-clear-top -n {PKG}/com.wadhakkir.MainActivity --es open_route '{route}'")
     time.sleep(4)
 
 
@@ -112,33 +115,29 @@ def prepare(demo=True):
         sh(f"am broadcast -a com.android.systemui.demo -e command {extra}")
 
 
-def choose_city():
-    # A city by hand, without the location permission.
-    page("prayer_tracker")
-    tap("يدوي", exact=True)
-    sh("settings put secure stylus_handwriting_enabled 0")
-    tap("ابحث عن مدينتك")
-    time.sleep(2)
-    sh("input text cairo")
-    time.sleep(2)
-    if "mInputShown=true" in sh("dumpsys input_method"):
-        sh("input keyevent 4")  # the keyboard lies over the list
-        time.sleep(2)
-    if not tap("القاهرة، مصر", exact=True):
+def first_opening():
+    """The four steps of the first opening: Cairo from the list, everything else as it is offered."""
+    page("today")
+    if not tap("القاهرة", exact=True):
         shot("check-city")
-        print("on the screen:", " | ".join(t for t, _, _ in nodes()))
+    for _ in range(3):
+        tap("التالي", exact=True)
+    if not tap("ادخل إلى التطبيق", exact=True, wait=6):
+        problems.pop()
+        tap("ليس الآن", exact=True)
+    time.sleep(3)
 
 
 def time_of_asr():
-    """HH:MM as the prayer page writes it, and the same moment as seconds since 1970."""
-    # The time of Asr as the page writes it: the first time below its name.
-    digits = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    """HH:MM as the prayer page writes it (twelve hours), and the same moment as seconds since 1970."""
     seen = nodes()
     asr_y = next((y for t, x, y in seen if t == "العصر"), None)
-    times = [(abs(y - asr_y), t.translate(digits)) for t, x, y in seen if re.fullmatch(r"\d\d:\d\d", t.translate(digits))] if asr_y else []
+    times = [(abs(y - asr_y), t.translate(digits)) for t, x, y in seen if re.fullmatch(r"\d{1,2}:\d\d", t.translate(digits))] if asr_y else []
     asr = min(times)[1] if times else None
     if asr is None:
         return None, 0
+    hour, minute = map(int, asr.split(":"))
+    asr = f"{hour + 12 if hour < 12 else hour}:{minute:02d}"  # Asr is always in the afternoon
     day = sh("date +%Y-%m-%d").strip()
     return asr, int(sh(f"date -d '{day} {asr}:00' +%s").strip() or 0)
 

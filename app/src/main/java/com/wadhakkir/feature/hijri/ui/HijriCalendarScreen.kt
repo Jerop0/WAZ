@@ -14,20 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -36,6 +32,7 @@ import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.HijriDate
@@ -43,14 +40,14 @@ import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.HijriDay
 import com.wadhakkir.core.time.HijriMonth
 import com.wadhakkir.core.time.WaDates
+import java.time.DayOfWeek
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.MutableStateFlow
-import java.time.DayOfWeek
-import java.time.LocalDate
 
 /** Column order for the week — Arabic calendars start on Saturday; Friday is last. */
 private val weekOrder = listOf(
@@ -112,14 +109,12 @@ fun HijriCalendarScreen(viewModel: HijriCalendarViewModel, onBack: () -> Unit) {
         title = "التقويم الهجري",
         onBack = onBack,
         actions = {
-            IconButton(onClick = { viewModel.goToToday() }) {
-                Icon(Icons.Outlined.Today, contentDescription = "الانتقال إلى اليوم")
-            }
+            TextButton(onClick = { viewModel.goToToday() }) { Text("اليوم", style = MaterialTheme.typography.bodyMedium) }
         },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
+                .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             TodayBanner(state.today)
@@ -157,9 +152,9 @@ private fun TodayBanner(today: HijriDate) {
 @Composable
 private fun MonthHeader(month: HijriMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        // AutoMirrored arrows flip under RTL: "previous" points right, "next" points left.
+        // In a right-to-left month the previous one is on the right.
         IconButton(onClick = onPrevious) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "الشهر السابق")
+            Icon(WaIcons.Back, contentDescription = "الشهر السابق")
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(month.monthNameAr, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
@@ -170,7 +165,7 @@ private fun MonthHeader(month: HijriMonth, onPrevious: () -> Unit, onNext: () ->
             )
         }
         IconButton(onClick = onNext) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "الشهر التالي")
+            Icon(WaIcons.Forward, contentDescription = "الشهر التالي")
         }
     }
 }
@@ -223,7 +218,6 @@ private fun DayCell(day: HijriDay) {
             Text(
                 WaDates.formatNumber(day.hijriDay.toLong()),
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                 color = hijriColor,
             )
             Text(
@@ -238,15 +232,15 @@ private fun DayCell(day: HijriDay) {
 @Composable
 private fun ConventionNote(adjustment: Int) {
     val adjText = when {
-        adjustment > 0 -> "التعديل الحالي: +${WaDates.formatNumber(adjustment.toLong())} يوم."
-        adjustment < 0 -> "التعديل الحالي: −${WaDates.formatNumber((-adjustment).toLong())} يوم."
+        adjustment > 0 -> "التعديل الحالي: زيادة ${WaDates.daysPhrase(adjustment.toLong())}."
+        adjustment < 0 -> "التعديل الحالي: نقص ${WaDates.daysPhrase((-adjustment).toLong())}."
         else -> "لا يوجد تعديل."
     }
     WaCard {
         SectionHeader("عن الحساب")
         Spacer(Modifier.height(WaTheme.spacing.xs))
         Text(
-            "يُحسب التاريخ وفق تقويم أم القرى (Umm al-Qura) محليًّا على جهازك دون إنترنت. " +
+            "يُحسب التاريخ وفق تقويم أم القرى محليًّا على جهازك دون إنترنت. " +
                 "قد يختلف إعلان رؤية الهلال محليًّا بيوم؛ يمكنك ضبط ذلك من الإعدادات. $adjText",
             style = MaterialTheme.typography.bodySmall,
             color = WaTheme.colors.textSecondary,

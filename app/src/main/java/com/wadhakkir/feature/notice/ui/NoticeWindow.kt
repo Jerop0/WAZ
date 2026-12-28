@@ -1,7 +1,5 @@
 package com.wadhakkir.feature.notice.ui
 
-import com.wadhakkir.feature.share.domain.ShareText
-import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,13 +35,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
-import com.wadhakkir.core.designsystem.component.WaSecondaryButton
+import com.wadhakkir.core.designsystem.component.WaQuietButton
+import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.notice.domain.NoticePage
 import com.wadhakkir.feature.notice.domain.PagePost
 import com.wadhakkir.feature.notice.domain.PageSection
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 
 /** Most of the screen, over a dimmed background; a tap on the background closes it. [page] is null when it is gone. */
 @Composable
@@ -60,7 +60,7 @@ fun NoticeWindow(page: NoticePage?, onClose: () -> Unit, onOpenApp: (String) -> 
             modifier = Modifier.safeDrawingPadding().padding(horizontal = WaTheme.spacing.md).widthIn(max = 640.dp)
                 .fillMaxWidth().fillMaxHeight(0.88f).testTag("notice_window"),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.background,
         ) {
             Column {
                 Column(
@@ -76,7 +76,7 @@ fun NoticeWindow(page: NoticePage?, onClose: () -> Unit, onOpenApp: (String) -> 
                 HorizontalDivider(color = WaTheme.colors.border)
                 Row(Modifier.fillMaxWidth().padding(WaTheme.spacing.md), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
                     WaPrimaryButton("إغلاق", onClick = onClose, modifier = Modifier.weight(1f).testTag("notice_close"))
-                    WaSecondaryButton("فتح التطبيق", onClick = { onOpenApp(page?.route ?: "today") }, modifier = Modifier.weight(1f).testTag("notice_open_app"))
+                    WaQuietButton("فتح التطبيق", onClick = { onOpenApp(page?.route ?: "today") }, modifier = Modifier.weight(1f).testTag("notice_open_app"))
                 }
             }
         }
@@ -94,7 +94,7 @@ private fun PageBody(page: NoticePage, onOpenApp: (String) -> Unit) {
     page.sections.forEach { SectionText(it) }
     if (page.buttons.isNotEmpty()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-            page.buttons.forEach { b -> OutlinedButton(onClick = { onOpenApp(b.route) }) { Text(b.label) } }
+            page.buttons.forEach { b -> WaQuietButton(b.label, onClick = { onOpenApp(b.route) }) }
         }
     }
     val posts = page.sections.filter { it.post != null }.distinctBy { it.post?.id }
@@ -128,7 +128,7 @@ private fun SectionText(section: PageSection) {
             Text(section.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).semantics { heading() })
             CopyShareRow(section.label) { ShareText.section(section) }
         }
-        Text(section.text, style = WaReadingStyle, color = WaTheme.colors.textPrimary)
+        WaReadingText(section.text)
         if (section.lineNo > 0) {
             Text("سطر ${WaDates.formatNumber(section.lineNo.toLong())}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
         }
@@ -147,7 +147,7 @@ private fun PostText(label: String?, post: PagePost) {
 
 @Composable
 private fun PostBody(post: PagePost) {
-    Text(post.text, style = WaReadingStyle, color = WaTheme.colors.textPrimary)
+    WaReadingText(post.text)
     post.sources.forEach { Text("المصدر: $it", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary) }
 }
 
@@ -157,8 +157,8 @@ private fun RelatedPost(post: PagePost) {
     var open by rememberSaveable(post.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
         Text(
-            (if (open) "− " else "+ ") + post.title,
-            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+            post.title,
+            style = MaterialTheme.typography.titleMedium, color = if (open) WaTheme.colors.textPrimary else WaTheme.colors.accent,
             modifier = Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "إخفاء المنشور" else "قراءة المنشور") { open = !open }
                 .padding(vertical = WaTheme.spacing.sm).testTag("notice_related"),
         )

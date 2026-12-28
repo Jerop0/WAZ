@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wadhakkir.feature.hijri.data.DaySettings
 import com.wadhakkir.feature.prayer.data.City
+import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.setup.SetupStep
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -56,7 +57,7 @@ class ReopenAfterSetupTest {
         container.appPrefs.setNotificationWelcomeSeen(false)
         container.appPrefs.setNoticeForm(NoticeForm.FULL)
         container.prayerLocationPrefs.clear()
-        container.adhanPrefs.setEnabled(false)
+        container.adhanPrefs.clear()
         container.dayDisplay.update(DaySettings())
         container.reminderRepository.updateSettings { it.copy(enabled = false) }
     }
@@ -68,19 +69,17 @@ class ReopenAfterSetupTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             SetupStep.entries.forEach { step ->
                 waitForText(step.titleAr)
-                // The alerts page switches the usual alerts on by itself once a city is known.
-                if (step == SetupStep.PRAYERS) rule.waitUntil(10_000) { runBlocking { container.prayerLocationPrefs.location.first().remindersEnabled } }
-                if (step == SetupStep.FORM) {
+                if (step == SetupStep.ALERTS) {
                     rule.onNodeWithTag("form_SHORT").performScrollTo().performClick()
                     rule.waitUntil(10_000) { runBlocking { container.appPrefs.settings.first().noticeForm == NoticeForm.SHORT } }
                 }
                 rule.onNodeWithTag("setup_next").performClick()
             }
-            waitForText("المواقيت والتنبيهات") // Today, with this city's prayer times
+            waitForText("الصلاة القادمة") // Today, with this city's prayer times
         }
         repeat(2) {
             ActivityScenario.launch(MainActivity::class.java).use {
-                waitForText("المواقيت والتنبيهات")
+                waitForText("الصلاة القادمة")
                 assertTrue(rule.onAllNodesWithTag("setup_next").fetchSemanticsNodes().isEmpty())
             }
         }
@@ -88,8 +87,8 @@ class ReopenAfterSetupTest {
 
     @Test
     fun everyAlarmIsArmedOnThisAndroidVersion(): Unit = runBlocking {
-        container.prayerLocationPrefs.setRemindersEnabled(true)
-        container.adhanPrefs.setEnabled(true)
+        container.prayerLocationPrefs.setBefore(PrayerName.entries.toSet())
+        container.adhanPrefs.setPrayers(PrayerName.entries.toSet())
         container.dayDisplay.update(DaySettings(lockScreen = true))
         assertNotNull(container.prayerReminderScheduler.nextReminderMs(System.currentTimeMillis()))
         assertNotNull(container.adhanScheduler.nextDue(System.currentTimeMillis()))

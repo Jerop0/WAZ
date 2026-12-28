@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The copy that comes from us and not from a store: it installs its own new versions. Google Play allows neither of these
+     permissions for that, so they exist only here; a test opens the manifest of the play build and fails if either is in it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <application>
+        <receiver
+            android:name="com.wadhakkir.update.InstallAnswer"
+            android:exported="false" />
+    </application>
+</manifest>

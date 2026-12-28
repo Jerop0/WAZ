@@ -1,94 +1,60 @@
 package com.wadhakkir.core.designsystem.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.wadhakkir.R
 
 /**
- * Typography — IBM Plex Sans Arabic (SIL Open Font License 1.1; license shipped in
- * assets/licenses/IBMPlexSansArabic-OFL.txt). Every text style routes through
- * [WaUiFontFamily], so screens never pick fonts themselves.
- *
- * Quranic text must NOT use this UI font; it uses [WaQuranFontFamily] in the Quran reader.
+ * All text of the app except ayat: WaZaker Naskh, made from the Madina mushaf font with a wider word space, and with the
+ * numbers, punctuation and Latin letters of Scheherazade New. It has one weight and the app uses no other: importance is
+ * shown with size, colour and space. Licences: assets/licenses.
  */
-val WaUiFontFamily: FontFamily = FontFamily(
-    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
-    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
-    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
-    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
-)
+val WaUiFontFamily: FontFamily = FontFamily(Font(R.font.wazaker_naskh, FontWeight.Normal))
 
-/**
- * Quran typeface: Amiri Quran (SIL Open Font License 1.1; license in assets/licenses/AmiriQuran-OFL.txt).
- * It carries the Uthmani glyph set of the bundled Hafs text. Used ONLY for Quran text in the reader.
- */
-val WaQuranFontFamily: FontFamily = FontFamily(
-    Font(R.font.amiri_quran_regular, FontWeight.Normal),
-)
+/** Ayat only: the Hafs font of the King Fahd Complex, unmodified, with the Complex's own text for it (QuranFile). */
+val WaQuranFontFamily: FontFamily = FontFamily(Font(R.font.hafs_20, FontWeight.Normal))
 
-/**
- * Quran reading style. Generous line height plus the font's own padding so the high Uthmani marks
- * (shadda + vowel, small alef, sajda/waqf signs) are never clipped on the first or last line.
- */
+/** Half of the extra height above and half below, and never cut at the first or last line, so no vowel mark is lost. */
+private val EvenLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/** [line] is the height of a line beside the size of its letters. It is not in sp, so it grows with the phone's text size. */
 @Suppress("DEPRECATION")
-val WaQuranReadingStyle: TextStyle = TextStyle(
-    fontFamily = WaQuranFontFamily,
-    fontWeight = FontWeight.Normal,
-    fontSize = 26.sp,
-    lineHeight = 54.sp,
-    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = true),
+private fun naskh(size: Int, line: Double, family: FontFamily = WaUiFontFamily) = TextStyle(
+    fontFamily = family, fontWeight = FontWeight.Normal, fontSize = size.sp, lineHeight = line.em, letterSpacing = 0.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false), lineHeightStyle = EvenLines,
 )
 
-/**
- * Latin brand typography — Inter (SIL OFL 1.1; license at assets/licenses/Inter-OFL.txt).
- * Used specifically for the Latin WaZaker wordmark, tagline and any English brand surface.
- * Arabic UI text continues to use [WaUiFontFamily]; this is not a global font swap.
- */
-val WaLatinFontFamily: FontFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold),
-)
-
-/** Brand wordmark style used on splash / onboarding / about screens for the Latin "WaZaker". */
-val WaLatinWordmark: TextStyle = TextStyle(
-    fontFamily = WaLatinFontFamily,
-    fontWeight = FontWeight.Bold,
-    fontSize = 28.sp,
-    lineHeight = 34.sp,
-    letterSpacing = 2.sp,
-)
-
-/** Brand tagline style for the Latin "Remember your purpose, and protect your time." */
-val WaLatinTagline: TextStyle = TextStyle(
-    fontFamily = WaLatinFontFamily,
-    fontWeight = FontWeight.Normal,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
-    letterSpacing = 0.4.sp,
-)
-
+/** The sizes of design 1.1.0. Nothing is smaller than 16 sp. */
 val WaTypography = Typography(
-    displayLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 52.sp),
-    headlineLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 40.sp),
-    headlineMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 34.sp),
-    headlineSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 30.sp),
-    titleLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 30.sp),
-    titleMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 26.sp),
-    titleSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp),
-    bodyLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 26.sp),
-    bodyMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 22.sp),
-    bodySmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 22.sp),
-    labelLarge = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 22.sp),
-    labelSmall = TextStyle(fontFamily = WaUiFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 22.sp),
+    displayLarge = naskh(72, 1.15),
+    displayMedium = naskh(56, 1.15),
+    displaySmall = naskh(50, 1.35),
+    headlineLarge = naskh(36, 1.4),
+    headlineMedium = naskh(34, 1.35),
+    headlineSmall = naskh(29, 1.4),
+    titleLarge = naskh(24, 1.6),
+    titleMedium = naskh(21, 1.55),
+    titleSmall = naskh(20, 1.55),
+    bodyLarge = naskh(20, 1.55),
+    bodyMedium = naskh(19, 1.55),
+    bodySmall = naskh(18, 1.5),
+    labelLarge = naskh(20, 1.5),
+    labelMedium = naskh(18, 1.5),
+    labelSmall = naskh(17, 1.5),
 )
 
-val WaReadingStyle = TextStyle(
-    fontFamily = WaUiFontFamily, fontWeight = FontWeight.Normal,
-    fontSize = 21.sp, lineHeight = 38.sp,
-)
+/** Long text with vowel marks: the lines are far enough apart for the marks above one and the tails of the other. */
+val WaReadingStyle: TextStyle = naskh(22, 1.8)
+
+/** A hadith or a dhikr that is alone on the page. */
+val WaFocusReadingStyle: TextStyle = naskh(31, 1.8)
+
+/** An ayah. */
+val WaQuranReadingStyle: TextStyle = naskh(30, 1.95, WaQuranFontFamily)

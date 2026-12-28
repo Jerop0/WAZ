@@ -1,20 +1,8 @@
-Qur'an text — attribution and license
-======================================
+quran_hafs20.json: the text of the Holy Quran (Hafs, Uthmanic script) made by the King Fahd Glorious Quran Printing Complex for its
+font KFGQPC HAFS, version 20. Source: Quran_text.csv in https://quranenc.com/downloads/assets/Hafs_20.zip. Only the container changed
+(CSV to JSON: sura -> list of ayat). Not one sign of the text was changed. The font is app/src/main/res/font/hafs_20.ttf, unmodified.
 
-quran_uthmani.json — the Uthmani (Hafs) Qur'an text published by the Tanzil Project (https://tanzil.net),
-as redistributed by the Al Quran Cloud API (https://alquran.cloud, edition "quran-uthmani"), from which it
-was obtained (tools/build_quran_assets.py). 114 suras, 6236 ayat.
-Tanzil Qur'an text — Copyright (C) 2007-2024 Tanzil Project. Terms: keep the text intact, do not modify
-any Qur'an character, keep this attribution and link back to Tanzil (https://tanzil.net/docs/download).
-WADHAKKIR stores and displays the text verbatim. The only display rule: in this dataset ayah 1 of every
-sura except al-Fatiha and at-Tawbah begins with the basmala; the reader shows that basmala once as the
-sura heading and ayah 1 after it (the stored text is unchanged).
+Older texts of the app (posts, notifications) quote the Uthmani text of the Tanzil Project (tanzil.net, CC BY 3.0). In the app these
+quotations are found in the file above and drawn from it.
 
-madinah_page_index.json — Madinah Mushaf page references (604 pages, Hafs): first ayah of every page,
-sura and juz start pages. Derived from and verified against the official King Fahd Glorious Quran
-Printing Complex page images (docs/MUSHAF_VERIFICATION.md). Used for page numbers and navigation only;
-no page images are shipped in the app.
-
-surahs.json — the 114 sura names, revelation places and ayah counts.
-
-Font: Amiri Quran (SIL Open Font License 1.1), license in assets/licenses/AmiriQuran-OFL.txt.
+surahs.json: names, numbers of ayat and place of revelation. madinah_page_index.json: the pages of the Madinah Mushaf (1441 print).

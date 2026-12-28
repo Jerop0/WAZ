@@ -5,19 +5,22 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
-import com.wadhakkir.feature.prayer.domain.AdhanSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.SoundChoice
+import com.wadhakkir.feature.prayer.domain.SoundMoment
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.adhanStore: DataStore<Preferences> by preferencesDataStore(name = "adhan_prefs")
 
-/** The user's Adhan choices, in their own store so no existing reminder setting is touched. */
+/** Which prayer times are announced, and the sounds of the prayer alerts. */
 class AdhanPrefs(context: Context) {
     private val appContext = context.applicationContext
     private val store = appContext.adhanStore
@@ -25,9 +28,20 @@ class AdhanPrefs(context: Context) {
     private object Keys {
         val ENABLED = booleanPreferencesKey("enabled")
         val PRAYERS = stringSetPreferencesKey("prayers")
-        val SOUND = stringPreferencesKey("sound")
         val RECORDING = stringPreferencesKey("recording")
+        val VOLUME = floatPreferencesKey("adhan_volume")
+        val CUSTOM = booleanPreferencesKey("custom")
+
+        /**
+         * New keys of 1.1.0. The sound that an older version saved is not read, so whoever updates starts without a sound,
+         * as the owner decided on 2026-12-28.
+         */
+        fun sound(moment: SoundMoment, prayer: PrayerName? = null) =
+            stringPreferencesKey("sound_${moment.key}" + (prayer?.let { "_${it.name}" } ?: ""))
     }
+
+    private fun own(p: Preferences, moment: SoundMoment): Map<PrayerName, SoundChoice> =
+        PrayerName.entries.mapNotNull { prayer -> p[Keys.sound(moment, prayer)]?.let { prayer to SoundChoice.parse(it) } }.toMap()
 
     val settings: Flow<AdhanSettings> = store.data.map { p ->
         val defaults = AdhanSettings()
@@ -35,22 +49,49 @@ class AdhanPrefs(context: Context) {
             enabled = p[Keys.ENABLED] ?: defaults.enabled,
             prayers = p[Keys.PRAYERS]?.mapNotNull { name -> PrayerName.entries.firstOrNull { it.name == name } }?.toSet()
                 ?: defaults.prayers,
-            sound = AdhanSound.entries.firstOrNull { it.name == p[Keys.SOUND] } ?: defaults.sound,
+            at = SoundChoice.parse(p[Keys.sound(SoundMoment.AT)]),
+            before = SoundChoice.parse(p[Keys.sound(SoundMoment.BEFORE)]),
+            atSounds = own(p, SoundMoment.AT),
+            beforeSounds = own(p, SoundMoment.BEFORE),
             recordingId = p[Keys.RECORDING],
+            adhanVolume = (p[Keys.VOLUME] ?: defaults.adhanVolume).coerceIn(AdhanSettings.MIN_VOLUME, 1f),
+            custom = p[Keys.CUSTOM] ?: defaults.custom,
         )
     }
 
+    /** False only when an older version saved that the Adhan is off; null when nothing was ever saved. */
+    suspend fun savedEnabled(): Boolean? = store.data.first()[Keys.ENABLED]
+
     suspend fun setEnabled(enabled: Boolean) { store.edit { it[Keys.ENABLED] = enabled } }
-    suspend fun setSound(sound: AdhanSound) { store.edit { it[Keys.SOUND] = sound.name } }
+    suspend fun setCustom(custom: Boolean) { store.edit { it[Keys.CUSTOM] = custom } }
     suspend fun setRecording(id: String) { store.edit { it[Keys.RECORDING] = id } }
-    suspend fun setPrayer(prayer: PrayerName, on: Boolean) {
+    suspend fun setVolume(volume: Float) { store.edit { it[Keys.VOLUME] = volume.coerceIn(AdhanSettings.MIN_VOLUME, 1f) } }
+
+    /** [prayer] null: the sound of every prayer, and the prayers that had their own go back to it. */
+    suspend fun setSound(moment: SoundMoment, choice: SoundChoice, prayer: PrayerName? = null) {
         store.edit { p ->
-            val current = p[Keys.PRAYERS] ?: PrayerName.entries.map { it.name }.toSet()
-            p[Keys.PRAYERS] = if (on) current + prayer.name else current - prayer.name
+            p[Keys.sound(moment, prayer)] = choice.stored
+            if (prayer == null) PrayerName.entries.forEach { p.remove(Keys.sound(moment, it)) }
         }
     }
 
-    /** Bundled recordings. Empty until the owner supplies a licensed file; a damaged file counts as empty. */
+    suspend fun setPrayers(on: Set<PrayerName>) {
+        store.edit { p ->
+            p[Keys.PRAYERS] = on.map { it.name }.toSet()
+            p[Keys.ENABLED] = on.isNotEmpty()
+        }
+    }
+
+    suspend fun setPrayer(prayer: PrayerName, on: Boolean) {
+        val now = settings.first().on
+        setPrayers(if (on) now + prayer else now - prayer)
+    }
+
+    /** Back to a new install. Used by the device tests. */
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun clear() { store.edit { it.clear() } }
+
+    /** Bundled recordings. A damaged file counts as empty. */
     val catalog: AdhanCatalog by lazy {
         runCatching {
             AdhanCatalog.parse(appContext.assets.open(AdhanCatalog.ASSET_PATH).bufferedReader().use { it.readText() })

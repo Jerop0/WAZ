@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
  *
  * - A resource belongs to an optional goal/purpose.
  * - Daily target is 5/10/15/30 minutes.
- * - Actual study time is recorded via focus sessions linked to the resource.
  * - External completion cannot be verified, so the UI asks for confirmation.
  */
 class LearningResourceRepository(

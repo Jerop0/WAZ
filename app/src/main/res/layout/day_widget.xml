@@ -9,6 +9,13 @@
     android:orientation="vertical"
     android:padding="12dp">
 
+    <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_brand_mark" />
+
     <TextView
         android:id="@+id/day_first"
         android:layout_width="wrap_content"
@@ -16,8 +23,7 @@
         android:gravity="center"
         android:text="@string/day_widget_name"
         android:textColor="@color/day_widget_text"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:textSize="18sp" />
 
     <TextView
         android:id="@+id/day_second"
@@ -25,6 +31,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:gravity="center"
-        android:textColor="@color/day_widget_text"
-        android:textSize="15sp" />
+        android:textColor="@color/day_widget_text2"
+        android:textSize="16sp" />
 </LinearLayout>

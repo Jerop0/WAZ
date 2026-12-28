@@ -1,29 +1,28 @@
 package com.wadhakkir.feature.ramadan.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,39 +34,69 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCheckRow
+import com.wadhakkir.core.designsystem.component.WaChip
+import com.wadhakkir.core.designsystem.component.WaConfirmDialog
 import com.wadhakkir.core.designsystem.component.WaDatePickerDialog
-import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaLinkRow
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.content.data.ContentItemEntity
+import com.wadhakkir.feature.content.data.ContentLibraryRepository
+import com.wadhakkir.feature.content.data.UnifiedFeed
+import com.wadhakkir.feature.fasting.data.FastingGuide
+import com.wadhakkir.feature.library.ui.ContentItemCard
+import com.wadhakkir.feature.prayer.data.PrayerLocation
+import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.ramadan.data.RamadanPlanEntity
 import com.wadhakkir.feature.ramadan.data.RamadanPrepItemEntity
 import com.wadhakkir.feature.ramadan.data.RamadanRepository
 import com.wadhakkir.feature.ramadan.domain.RamadanCalendar
 import com.wadhakkir.feature.ramadan.domain.RamadanDates
+import com.wadhakkir.feature.ramadan.domain.RamadanDay
+import com.wadhakkir.feature.ramadan.domain.RamadanDeed
 import com.wadhakkir.feature.ramadan.domain.RamadanPhase
 import com.wadhakkir.feature.ramadan.domain.RamadanRegion
-import com.wadhakkir.feature.content.data.ContentItemEntity
-import com.wadhakkir.feature.content.data.UnifiedFeed
+import com.wadhakkir.feature.ramadan.domain.RamadanSeason
+import com.wadhakkir.feature.tasks.domain.TaskSchedule
+import com.wadhakkir.feature.today.IntentionPrompt
+import com.wadhakkir.feature.today.intentionOf
+import com.wadhakkir.feature.today.minuteClock
+import com.wadhakkir.feature.today.timesOf
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -77,41 +106,73 @@ data class RamadanHubState(
     val phase: RamadanPhase = RamadanPhase.Unknown,
     val items: List<RamadanPrepItemEntity> = emptyList(),
     val plan: RamadanPlanEntity? = null,
+    /** The local day, for the marks of «يومي». */
+    val today: Long = 0,
+    val deeds: Map<Long, Set<RamadanDeed>> = emptyMap(),
+    /** The month that ended a short while ago. */
+    val ended: RamadanSeason? = null,
+    val nowMinute: Int = 0,
+    val times: Map<PrayerName, Int> = emptyMap(),
+    val tomorrow: Map<PrayerName, Int> = emptyMap(),
+    val use24h: Boolean = false,
+    val intention: IntentionPrompt? = null,
+    val secrets: Int = 0,
+    val rules: Int = 0,
+    val loading: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RamadanHubViewModel(private val repo: RamadanRepository, content: com.wadhakkir.feature.content.data.ContentLibraryRepository) : ViewModel() {
-    /** Every fasting and Ramadan post lives here, and not among the other posts. */
-    val posts: StateFlow<List<ContentItemEntity>> =
-        content.itemsByTopicIn(UnifiedFeed.POSTS_FEED, UnifiedFeed.RAMADAN_TOPIC)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+class RamadanHubViewModel(
+    private val repo: RamadanRepository,
+    content: ContentLibraryRepository,
+    prayers: PrayerRepository,
+    location: Flow<PrayerLocation>,
+    settings: Flow<AppSettings>,
+    guide: () -> FastingGuide,
+) : ViewModel() {
+    private data class Day(val epochDay: Long, val minute: Int)
+    private data class Dates(val dates: RamadanDates, val region: RamadanRegion?, val phase: RamadanPhase, val ended: RamadanSeason?)
+    private data class Times(val today: Map<PrayerName, Int>, val tomorrow: Map<PrayerName, Int>, val use24h: Boolean)
 
-    /** Ticks every minute and on resume, so the day count turns over at local midnight. */
-    private val now = MutableStateFlow(System.currentTimeMillis())
+    private val clock = minuteClock()
 
-    init {
-        viewModelScope.launch {
-            while (true) {
-                delay(60_000)
-                now.value = System.currentTimeMillis()
-            }
+    private val season = combine(repo.dates, repo.regionId, clock) { dates, regionId, t ->
+        val region = dates.region(regionId)
+        val today = region?.let { RamadanCalendar.today(it, t) } ?: LocalDate.now()
+        Dates(dates, region, RamadanCalendar.phase(region, today), RamadanCalendar.justEnded(region, today))
+    }.distinctUntilChanged()
+
+    private val own = season.flatMapLatest { d ->
+        val year = RamadanCalendar.planYear(d.phase)
+        if (year == null) flowOf(d to (emptyList<RamadanPrepItemEntity>() to null))
+        else combine(repo.items(year), repo.plan(year)) { items, plan -> d to (items to plan) }
+    }
+
+    private val localDay: Flow<Long> = com.wadhakkir.feature.today.localDay()
+
+    private val times = localDay.flatMapLatest { d ->
+        combine(location, prayers.observeToday(d), prayers.observeToday(d + 1), settings) { l, today, tomorrow, s ->
+            if (l.isConfigured) Times(timesOf(today), timesOf(tomorrow), s.use24hTime) else Times(emptyMap(), emptyMap(), s.use24hTime)
         }
     }
 
-    fun onResume() { now.value = System.currentTimeMillis() }
+    private val intention = localDay.flatMapLatest { intentionOf(content, it) }
 
-    val state: StateFlow<RamadanHubState> = combine(repo.dates, repo.regionId, now) { dates, regionId, t ->
-        val region = dates.region(regionId)
-        Triple(dates, region, RamadanCalendar.phase(region, region?.let { RamadanCalendar.today(it, t) } ?: java.time.LocalDate.now()))
-    }.flatMapLatest { (dates, region, phase) ->
-        val year = RamadanCalendar.planYear(phase)
-        if (year == null) flowOf(RamadanHubState(dates, region, phase))
-        else combine(repo.items(year), repo.plan(year)) { items, plan -> RamadanHubState(dates, region, phase, items, plan) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RamadanHubState())
+    val state: StateFlow<RamadanHubState> = combine(own, times, intention, repo.deeds, clock) { (d, mine), t, i, deeds, now ->
+        val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+        val lessons = guide()
+        RamadanHubState(
+            dates = d.dates, region = d.region, phase = d.phase, items = mine.first, plan = mine.second, ended = d.ended,
+            today = local.toLocalDate().toEpochDay(), nowMinute = local.hour * 60 + local.minute, deeds = deeds,
+            times = t.today, tomorrow = t.tomorrow, use24h = t.use24h, intention = i,
+            secrets = lessons.secrets.size, rules = lessons.rules.size, loading = false,
+        )
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RamadanHubState())
 
     private fun year(): Int? = RamadanCalendar.planYear(state.value.phase)
 
     fun setRegion(id: String) = repo.setRegion(id)
+    fun setDeed(deed: RamadanDeed, done: Boolean) = repo.setDeed(state.value.today, deed, done)
     fun add(title: String, details: String?, target: Long?) { val y = year() ?: return; viewModelScope.launch { repo.addItem(y, title, details, target) } }
     fun update(item: RamadanPrepItemEntity) { viewModelScope.launch { repo.updateItem(item) } }
     fun setDone(item: RamadanPrepItemEntity, done: Boolean) { viewModelScope.launch { repo.setDone(item, done) } }
@@ -120,293 +181,301 @@ class RamadanHubViewModel(private val repo: RamadanRepository, content: com.wadh
     fun savePlan(intention: String, notes: String) { val y = year() ?: return; viewModelScope.launch { repo.savePlan(y, intention, notes) } }
 }
 
-/** «2 يومان», «5 أيام», «62 يومًا» with Arabic digits. */
-fun daysLabel(n: Int): String = when {
-    n == 1 -> "يوم واحد"
-    n == 2 -> "يومان"
-    n in 3..10 -> WaDates.formatNumber(n.toLong()) + " أيام"
-    else -> WaDates.formatNumber(n.toLong()) + " يومًا"
-}
+data class RamadanActions(
+    val onSecrets: () -> Unit = {},
+    val onRules: () -> Unit = {},
+    val onPosts: () -> Unit = {},
+    val onCity: () -> Unit = {},
+    val onIntention: (Long) -> Unit = {},
+    val onRegion: (String) -> Unit = {},
+    val onDeed: (RamadanDeed, Boolean) -> Unit = { _, _ -> },
+    val onDone: (RamadanPrepItemEntity, Boolean) -> Unit = { _, _ -> },
+    val onAdd: (String, String?, Long?) -> Unit = { _, _, _ -> },
+    val onUpdate: (RamadanPrepItemEntity) -> Unit = {},
+    val onDelete: (RamadanPrepItemEntity) -> Unit = {},
+    val onMove: (RamadanPrepItemEntity, Int) -> Unit = { _, _ -> },
+    val onSavePlan: (String, String) -> Unit = { _, _ -> },
+)
 
-/**
- * The seasonal hub: «الاستعداد لرمضان» before the month (countdown + «ماذا أعددت لرمضان؟»), «رمضان»
- * during it (today's day and the user's own plan). The plan is private, kept on the device, and is a
- * personal plan — never a score of anyone's worship.
- */
 @Composable
-fun RamadanHubScreen(
-    viewModel: RamadanHubViewModel,
-    onOpenQuran: () -> Unit,
-    onOpenAdhkar: () -> Unit,
-    onOpenPrayer: () -> Unit,
-    onOpenPosts: () -> Unit,
-    onOpenMore: () -> Unit,
-    onOpenPost: (Long) -> Unit,
-    onOpenFasting: () -> Unit,
-) {
-    val posts by viewModel.posts.collectAsStateWithLifecycle()
+fun RamadanHubScreen(viewModel: RamadanHubViewModel, actions: RamadanActions) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
-    var editing by remember { mutableStateOf<RamadanPrepItemEntity?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var suggesting by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<RamadanPrepItemEntity?>(null) }
-    val phase = state.phase
-
-    WaScreen(
-        title = RamadanCalendar.title(phase),
-        actions = { IconButton(onClick = onOpenMore) { Icon(Icons.Outlined.GridView, contentDescription = "المزيد") } },
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
-            if (state.dates.regions.size > 1) {
-                item(key = "regions") {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-                        state.dates.regions.forEach { r ->
-                            FilterChip(selected = r.id == state.region?.id, onClick = { viewModel.setRegion(r.id) }, label = { Text(r.nameAr) })
-                        }
-                    }
-                }
-            }
-            item(key = "status") {
-                when (phase) {
-                    is RamadanPhase.Preparing -> CountdownCard(phase, state.region)
-                    is RamadanPhase.Active -> ActiveCard(phase, state.items, onOpenQuran, onOpenAdhkar, onOpenPrayer, onOpenPosts, state.region)
-                    is RamadanPhase.After -> WaCard {
-                        Text("انتهى رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ.", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "سيظهر العدّ التنازلي لرمضان القادم عند نشر موعده المتوقع. ما أعددته محفوظ أدناه.",
-                            style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-                        )
-                    }
-                    RamadanPhase.Unknown -> WaCard {
-                        Text("لا يوجد موعد لرمضان لهذه المنطقة بعد.", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-            item(key = "guide") {
-                WaCard {
-                    Text("تعلّم قبل أن تصوم", style = MaterialTheme.typography.titleLarge)
-                    Text("معاني الصيام التي تعيشها، وما تحتاج أن تعرفه من أحكامه مع الدليل.",
-                        style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-                        WaPrimaryButton(text = "أسرار الصيام", onClick = onOpenFasting)
-                        WaSecondaryButton(text = "قواعد الصيام", onClick = onOpenFasting)
-                    }
-                }
-            }
-            if (posts.isNotEmpty()) {
-                item(key = "posts_title") { Text("منشورات الاستعداد لرمضان", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary) }
-                items(posts, key = { "post-" + it.id }) { post ->
-                    com.wadhakkir.feature.library.ui.ContentItemCard(post, onClick = { onOpenPost(post.id) })
-                }
-            }
-            if (phase is RamadanPhase.Preparing) {
-                item(key = "fasting") { FastingPracticeCard() }
-            }
-            if (RamadanCalendar.planYear(phase) != null) {
-                item(key = "prep_header") {
-                    Column {
-                        Text("ماذا أعددت لرمضان؟", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
-                        val done = state.items.count { it.done }
-                        if (state.items.isNotEmpty()) {
-                            Text(
-                                "${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(state.items.size.toLong())} خطوات أعددتها",
-                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Text(
-                            "خطة شخصية اختيارية تُحفظ على جهازك فقط. الاقتراحات أفكار للتخطيط، وليست شروطًا لصحة الصيام.",
-                            style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-                        )
-                        Spacer(Modifier.height(WaTheme.spacing.sm))
-                        Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-                            WaPrimaryButton(text = "إضافة خطوة", onClick = { adding = true })
-                            WaSecondaryButton(text = "اقتراحات", onClick = { suggesting = true })
-                        }
-                    }
-                }
-                items(state.items, key = { it.id }) { item ->
-                    PrepItemRow(
-                        item = item,
-                        first = item == state.items.first(), last = item == state.items.last(),
-                        onDone = { viewModel.setDone(item, it) },
-                        onEdit = { editing = item },
-                        onDelete = { deleting = item },
-                        onMove = { viewModel.move(item, it) },
-                    )
-                }
-                item(key = "plan") { PlanCard(state.plan, viewModel::savePlan) }
-            }
-        }
-    }
-
-    if (adding || editing != null) {
-        ItemDialog(
-            initial = editing,
-            onDismiss = { adding = false; editing = null },
-            onSave = { title, details, target ->
-                val e = editing
-                if (e != null) viewModel.update(e.copy(title = title, details = details, targetEpochDay = target)) else viewModel.add(title, details, target)
-                adding = false; editing = null
-            },
-        )
-    }
-    if (suggesting) {
-        val existing = state.items.map { it.title }.toSet()
-        SuggestionsDialog(
-            options = RamadanCalendar.SUGGESTIONS.filter { it !in existing },
-            onDismiss = { suggesting = false },
-            onAdd = { picked -> picked.forEach { viewModel.add(it, null, null) }; suggesting = false },
-        )
-    }
-    deleting?.let { item ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("حذف الخطوة") },
-            text = { Text("حذف «${item.title}» من خطتك؟") },
-            confirmButton = { TextButton(onClick = { viewModel.delete(item); deleting = null }) { Text("حذف") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("إلغاء") } },
-        )
-    }
-}
-
-@Composable
-private fun AuthorityNote(region: RamadanRegion?, confirmed: Boolean) {
-    val authority = region?.authorityAr ?: "الجهة الرسمية في بلدك"
-    Text(
-        if (confirmed) "أُعلن الموعد رسميًا من $authority."
-        else "الموعد متوقع، وقد يتغير بحسب إعلان رؤية الهلال الرسمي من $authority. الحساب الفلكي وحده لا يُثبت بداية الشهر.",
-        style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+    RamadanHubContent(
+        state,
+        actions.copy(
+            onRegion = viewModel::setRegion, onDeed = viewModel::setDeed, onDone = viewModel::setDone, onAdd = viewModel::add, onUpdate = viewModel::update,
+            onDelete = viewModel::delete, onMove = viewModel::move, onSavePlan = viewModel::savePlan,
+        ),
     )
 }
 
+/**
+ * «رمضان»: the days left and the plan before the month, the day and its marks during it, a short closing after it. The plan
+ * and the marks are the user's own and stay on the phone; nothing here is a score.
+ */
 @Composable
-private fun CountdownCard(phase: RamadanPhase.Preparing, region: RamadanRegion?) {
-    WaCard {
-        AssistChip(onClick = {}, label = { Text(if (phase.season.confirmed) RamadanCalendar.LABEL_CONFIRMED else RamadanCalendar.LABEL_EXPECTED) })
-        Text(
-            "باقٍ " + daysLabel(phase.daysLeft),
-            style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            "على أول أيام رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ: " + WaDates.formatDayFull(phase.season.start.toEpochDay()),
-            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            "١ رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ" + (region?.let { " · ${it.nameAr}" } ?: ""),
-            style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        AuthorityNote(region, phase.season.confirmed)
-    }
-}
-
-@Composable
-private fun ActiveCard(
-    phase: RamadanPhase.Active,
-    items: List<RamadanPrepItemEntity>,
-    onOpenQuran: () -> Unit,
-    onOpenAdhkar: () -> Unit,
-    onOpenPrayer: () -> Unit,
-    onOpenPosts: () -> Unit,
-    region: RamadanRegion?,
-) {
-    WaCard {
-        Text(
-            "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان ${WaDates.formatYear(phase.season.hijriYear)}هـ",
-            style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary,
-        )
-        Text(WaDates.formatDayFull(phase.season.start.plusDays((phase.day - 1).toLong()).toEpochDay()), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-            AssistChip(onClick = onOpenQuran, label = { Text("القرآن") })
-            AssistChip(onClick = onOpenAdhkar, label = { Text("الأذكار") })
-            AssistChip(onClick = onOpenPrayer, label = { Text("الصلاة") })
-            AssistChip(onClick = onOpenPosts, label = { Text("المنشورات") })
-        }
-        val open = items.filter { !it.done }.take(5)
-        if (open.isNotEmpty()) {
-            Spacer(Modifier.height(WaTheme.spacing.sm))
-            Text("خطتي اليوم", style = MaterialTheme.typography.titleSmall)
-            open.forEach { Text("• ${it.title}", style = MaterialTheme.typography.bodyMedium) }
-        }
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        AuthorityNote(region, phase.season.confirmed)
-    }
-}
-
-@Composable
-private fun PrepItemRow(
-    item: RamadanPrepItemEntity,
-    first: Boolean,
-    last: Boolean,
-    onDone: (Boolean) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onMove: (Int) -> Unit,
-) {
-    WaCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = item.done, onCheckedChange = onDone)
-            Column(Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.bodyLarge, color = if (item.done) WaTheme.colors.textSecondary else WaTheme.colors.textPrimary)
-                item.details?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary) }
-                item.targetEpochDay?.let { Text("الموعد: " + WaDates.formatDayShort(it), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent) }
+fun RamadanHubContent(state: RamadanHubState, actions: RamadanActions = RamadanActions()) {
+    val phase = state.phase
+    val title = if (phase is RamadanPhase.Active) "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان" else RamadanCalendar.title(phase)
+    WaScreen(title = title) { padding ->
+        if (state.loading) return@WaScreen
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter).testTag("ramadan"),
+        ) {
+            when (phase) {
+                is RamadanPhase.Active -> {
+                    During(phase, state, actions)
+                    Plan(state, actions)
+                }
+                is RamadanPhase.Preparing -> {
+                    state.ended?.let { Closing(it, state) }
+                    Before(phase)
+                    Plan(state, actions)
+                }
+                is RamadanPhase.After -> {
+                    Closing(phase.season, state)
+                    WaHint("يبدأ العدّ لرمضان القادم حين يُنشر موعده. خطتك وملاحظاتك محفوظة هنا.", Modifier.padding(vertical = 12.dp))
+                    Plan(state, actions)
+                }
+                RamadanPhase.Unknown -> WaHint("لا يوجد موعد لرمضان لهذه المنطقة بعد.", Modifier.padding(vertical = 12.dp))
             }
-            IconButton(onClick = { onMove(-1) }, enabled = !first) { Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = "تحريك لأعلى") }
-            IconButton(onClick = { onMove(1) }, enabled = !last) { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "تحريك لأسفل") }
-            IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, contentDescription = "تعديل") }
-            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "حذف") }
+            WaHint("تعلّم قبل أن تصوم", Modifier.padding(top = 16.dp))
+            WaLinkRow("أسرار الصيام", value = countOf(state.secrets), onClick = actions.onSecrets)
+            WaLinkRow("قواعد الصيام", value = countOf(state.rules), onClick = actions.onRules)
+            WaLinkRow("منشورات رمضان", onClick = actions.onPosts)
+            Place(state, actions)
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+private fun countOf(n: Int): String? = if (n > 0) WaDates.formatNumber(n.toLong()) else null
+
+@Composable
+private fun Before(phase: RamadanPhase.Preparing) {
+    val (number, words) = RamadanDay.left(phase.daysLeft)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("ramadan_left")) {
+            // Three digits, or a word, still fit beside the crescent.
+            Text(number, style = if (number.length > 2) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge, color = WaTheme.colors.textPrimary)
+            Text(words, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+            Text(
+                WaDates.formatShortDate(phase.season.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()) + " · " +
+                    if (phase.season.confirmed) "أُعلن رسميًا" else RamadanCalendar.LABEL_EXPECTED,
+                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
+            )
+        }
+        Icon(WaIcons.Crescent, contentDescription = null, tint = WaTheme.colors.sun, modifier = Modifier.size(112.dp))
+    }
+    HorizontalDivider(color = WaTheme.colors.border)
+}
+
+@Composable
+private fun During(phase: RamadanPhase.Active, state: RamadanHubState, actions: RamadanActions) {
+    val length = phase.season.end?.let { (it.toEpochDay() - phase.season.start.toEpochDay()).toInt() + 1 } ?: 30
+    MonthLine(phase.day, length)
+    RamadanDay.lastTen(phase.day, RamadanDay.night(phase.day, state.nowMinute, state.times))?.let {
+        Text(it, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.accent, modifier = Modifier.padding(top = 14.dp).semantics { heading() }.testTag("last_ten"))
+    }
+    val count = RamadanDay.count(state.nowMinute, state.times, state.tomorrow, lastDay = phase.day >= length)
+    if (state.times.isEmpty()) {
+        WaHint("حدّد مدينتك لترى وقت السحور والإفطار.", Modifier.padding(top = 16.dp))
+        TextButton(onClick = actions.onCity) { Text("حدّد مدينتك", style = MaterialTheme.typography.labelLarge) }
+    } else {
+        if (count != null) {
+            Column(Modifier.padding(top = 16.dp).semantics(mergeDescendants = true) {}.testTag("ramadan_count")) {
+                Text(count.labelAr, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+                Text(count.words, style = MaterialTheme.typography.displaySmall, color = if (count.toIftar) WaTheme.colors.next else WaTheme.colors.textPrimary)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // After Maghrib the suhur that is still ahead is tomorrow's.
+            val past = state.nowMinute >= (state.times[PrayerName.MAGHRIB] ?: Int.MAX_VALUE)
+            val suhur = if (past) state.tomorrow[PrayerName.FAJR] ?: state.times[PrayerName.FAJR] else state.times[PrayerName.FAJR]
+            Time("السحور حتى", suhur, state.use24h, WaTheme.colors.textPrimary, Modifier.weight(1f))
+            Time("الإفطار", state.times[PrayerName.MAGHRIB], state.use24h, WaTheme.colors.next, Modifier.weight(1f))
+            Time("العشاء والتراويح", state.times[PrayerName.ISHA], state.use24h, WaTheme.colors.textPrimary, Modifier.weight(1f))
+        }
+    }
+    HorizontalDivider(color = WaTheme.colors.border)
+    val marks = state.deeds[state.today].orEmpty()
+    Heading("يومي", marks.size, RamadanDeed.entries.size)
+    RamadanDeed.entries.forEach { d ->
+        WaCheckRow(RamadanDay.labelOf(d, phase.day), d in marks, Modifier.testTag("deed_${d.name}")) { actions.onDeed(d, it) }
+    }
+    state.intention?.let { i ->
+        val open = i.itemId
+        Column(Modifier.fillMaxWidth().then(if (open == null) Modifier else Modifier.clickable(onClickLabel = "قراءة المنشور") { actions.onIntention(open) }).padding(vertical = 12.dp)) {
+            WaHint("نيتك اليوم")
+            Text(i.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+        }
+    }
+}
+
+/** The days of the month from right to left: the past ones, today, and what is left. */
+@Composable
+private fun MonthLine(day: Int, length: Int) {
+    val past = WaTheme.colors.accent
+    val left = WaTheme.colors.border
+    val today = WaTheme.colors.sun
+    val words = "اليوم ${WaDates.formatNumber(day.toLong())} من ${WaDates.formatNumber(length.toLong())}"
+    Canvas(Modifier.fillMaxWidth().height(20.dp).semantics { contentDescription = words }) {
+        val step = size.width / length
+        for (i in 1..length) {
+            val at = Offset(size.width - step * (i - 0.5f), size.height / 2)
+            drawCircle(if (i < day) past else if (i == day) today else left, (if (i == day) 6.5f else 3.6f).dp.toPx(), at)
         }
     }
 }
 
 @Composable
-private fun PlanCard(plan: RamadanPlanEntity?, onSave: (String, String) -> Unit) {
-    var intention by remember(plan) { mutableStateOf(plan?.intention.orEmpty()) }
-    var notes by remember(plan) { mutableStateOf(plan?.notes.orEmpty()) }
-    WaCard {
-        Text("نيتي وخطتي لرمضان", style = MaterialTheme.typography.titleMedium)
+private fun Time(label: String, minute: Int?, use24h: Boolean, color: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        Text(minute?.let { TaskSchedule.formatClock(it, use24h) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = color)
+    }
+}
+
+/** What the user marked in the month that ended, said as plain facts, and only the lines that were marked at all. */
+@Composable
+private fun Closing(season: RamadanSeason, state: RamadanHubState) {
+    val days = season.start.toEpochDay()..season.lastDay.toEpochDay()
+    val done = RamadanDeed.entries.map { d -> d to state.deeds.count { (day, set) -> day in days && d in set } }.filter { it.second > 0 }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("ramadan_closing")) {
+        Text("انتهى رمضان ${WaDates.formatYear(season.hijriYear)}. تقبّل الله منا ومنك.", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+        if (done.isNotEmpty()) WaHint("ما علّمته في أيامه:", Modifier.padding(top = 8.dp))
+        done.forEach { (d, n) -> Text(RamadanDay.closingOf(d) + " " + RamadanDay.inDays(n), style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
+    }
+    HorizontalDivider(color = WaTheme.colors.border)
+}
+
+@Composable
+private fun Heading(title: String, done: Int, total: Int) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(title, Modifier.weight(1f))
+        if (total > 0) WaHint("${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())}")
+    }
+}
+
+/** «خطتي»: the steps of this season, its suggestions, and the user's own intention and notes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Plan(state: RamadanHubState, actions: RamadanActions) {
+    var editing by remember { mutableStateOf<RamadanPrepItemEntity?>(null) }
+    var deleting by remember { mutableStateOf<RamadanPrepItemEntity?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var suggesting by rememberSaveable { mutableStateOf(false) }
+    var notes by rememberSaveable { mutableStateOf(false) }
+
+    Heading("خطتي", state.items.count { it.done }, state.items.size)
+    if (state.items.isEmpty()) WaHint("خطوات تكتبها لنفسك، وتبقى على هاتفك وحده.", Modifier.padding(vertical = 6.dp))
+    state.items.forEachIndexed { i, item ->
+        val about = listOfNotNull(item.details, item.targetEpochDay?.let { "الموعد: " + WaDates.formatDayShort(it) }).joinToString(" · ").ifEmpty { null }
+        WaCheckRow(item.title, item.done, about = about, trailing = { StepMenu(item, i > 0, i < state.items.lastIndex, actions, { editing = item }, { deleting = item }) }) {
+            actions.onDone(item, it)
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { adding = true }, modifier = Modifier.testTag("add_step")) { Text("أضف خطوة", style = MaterialTheme.typography.bodyMedium) }
+        TextButton(onClick = { suggesting = true }) { Text("اقتراحات", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary) }
+        TextButton(onClick = { notes = !notes }, modifier = Modifier.testTag("ramadan_notes")) { Text("نيتي وملاحظاتي", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary) }
+    }
+    if (notes) Notes(state.plan, actions.onSavePlan)
+
+    val now = editing
+    if (adding || now != null) {
+        StepDialog(now, onDismiss = { adding = false; editing = null }) { title, details, target ->
+            if (now != null) actions.onUpdate(now.copy(title = title, details = details, targetEpochDay = target)) else actions.onAdd(title, details, target)
+            adding = false
+            editing = null
+        }
+    }
+    if (suggesting) {
+        val existing = state.items.map { it.title }.toSet()
+        SuggestionsDialog(RamadanCalendar.SUGGESTIONS.filter { it !in existing }, onDismiss = { suggesting = false }) { picked ->
+            picked.forEach { actions.onAdd(it, null, null) }
+            suggesting = false
+        }
+    }
+    deleting?.let { item ->
+        WaConfirmDialog(
+            "حذف الخطوة", "حذف «${item.title}» من خطتك؟", "حذف", destructive = true,
+            onConfirm = { actions.onDelete(item); deleting = null }, onDismiss = { deleting = null },
+        )
+    }
+}
+
+@Composable
+private fun StepMenu(item: RamadanPrepItemEntity, canRise: Boolean, canFall: Boolean, actions: RamadanActions, onEdit: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(WaIcons.More, contentDescription = "خيارات: ${item.title}", tint = WaTheme.colors.textSecondary) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            @Composable
+            fun choice(label: String, onClick: () -> Unit) =
+                DropdownMenuItem(text = { Text(label, style = MaterialTheme.typography.bodyMedium) }, onClick = { open = false; onClick() })
+            choice("تعديل", onEdit)
+            if (canRise) choice("إلى أعلى") { actions.onMove(item, -1) }
+            if (canFall) choice("إلى أسفل") { actions.onMove(item, 1) }
+            choice("حذف", onDelete)
+        }
+    }
+}
+
+@Composable
+private fun Notes(plan: RamadanPlanEntity?, onSave: (String, String) -> Unit) {
+    var intention by rememberSaveable(plan) { mutableStateOf(plan?.intention.orEmpty()) }
+    var notes by rememberSaveable(plan) { mutableStateOf(plan?.notes.orEmpty()) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(value = intention, onValueChange = { intention = it }, label = { Text("نيتي") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("ملاحظاتي") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(WaTheme.spacing.xs))
-        WaSecondaryButton(text = "حفظ", onClick = { onSave(intention.trim(), notes.trim()) })
+        WaSecondaryButton("حفظ", onClick = { onSave(intention.trim(), notes.trim()) })
+    }
+    HorizontalDivider(color = WaTheme.colors.border)
+}
+
+/** Whose announcement the dates follow, and the choice between the regions. */
+@Composable
+private fun Place(state: RamadanHubState, actions: RamadanActions) {
+    val region = state.region ?: return
+    val confirmed = when (val p = state.phase) {
+        is RamadanPhase.Preparing -> p.season.confirmed
+        is RamadanPhase.Active -> p.season.confirmed
+        else -> return
+    }
+    WaHint(
+        if (confirmed) "أُعلن الموعد رسميًا من ${region.authorityAr}."
+        else "الموعد متوقع، وقد يتغير بحسب إعلان رؤية الهلال الرسمي من ${region.authorityAr}. الحساب الفلكي وحده لا يُثبت بداية الشهر.",
+        Modifier.padding(top = 16.dp),
+    )
+    if (state.dates.regions.size > 1) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.dates.regions.forEach { r -> WaChip(r.nameAr, r.id == region.id) { actions.onRegion(r.id) } }
+        }
     }
 }
 
 @Composable
-private fun ItemDialog(initial: RamadanPrepItemEntity?, onDismiss: () -> Unit, onSave: (String, String?, Long?) -> Unit) {
-    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
-    var details by remember { mutableStateOf(initial?.details.orEmpty()) }
-    var target by remember { mutableStateOf(initial?.targetEpochDay) }
+private fun StepDialog(initial: RamadanPrepItemEntity?, onDismiss: () -> Unit, onSave: (String, String?, Long?) -> Unit) {
+    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
+    var details by rememberSaveable { mutableStateOf(initial?.details.orEmpty()) }
+    var target by rememberSaveable { mutableStateOf(initial?.targetEpochDay) }
     var picking by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "خطوة جديدة" else "تعديل الخطوة") },
+        title = { Text(if (initial == null) "خطوة جديدة" else "تعديل الخطوة", style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("الخطوة") }, singleLine = true)
                 OutlinedTextField(value = details, onValueChange = { details = it }, label = { Text("تفاصيل (اختياري)") })
-                TextButton(onClick = { picking = true }) {
-                    Text(target?.let { "الموعد: " + WaDates.formatDayShort(it) } ?: "تحديد موعد (اختياري)")
-                }
+                TextButton(onClick = { picking = true }) { Text(target?.let { "الموعد: " + WaDates.formatDayShort(it) } ?: "حدّد موعدًا (اختياري)") }
                 if (target != null) TextButton(onClick = { target = null }) { Text("إزالة الموعد") }
             }
         },
         confirmButton = { TextButton(onClick = { onSave(title, details.ifBlank { null }, target) }, enabled = title.isNotBlank()) { Text("حفظ") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
     )
-    if (picking) {
-        WaDatePickerDialog(initialEpochDay = target, onConfirm = { target = it; picking = false }, onDismiss = { picking = false })
-    }
+    if (picking) WaDatePickerDialog(initialEpochDay = target, onConfirm = { target = it; picking = false }, onDismiss = { picking = false })
 }
 
 @Composable
@@ -414,21 +483,33 @@ private fun SuggestionsDialog(options: List<String>, onDismiss: () -> Unit, onAd
     val picked = remember { mutableStateListOf<String>() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("اقتراحات للاستعداد") },
+        title = { Text("اقتراحات للاستعداد", style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column {
-                if (options.isEmpty()) Text("أضفت كل الاقتراحات.")
-                options.forEach { o ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
-                        if (o in picked) picked.remove(o) else picked.add(o)
-                    }) {
-                        Checkbox(checked = o in picked, onCheckedChange = { if (it) picked.add(o) else picked.remove(o) })
-                        Text(o, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                WaHint(if (options.isEmpty()) "أضفت كل الاقتراحات." else "أفكار للتخطيط، وليست شروطًا لصحة الصيام.")
+                options.forEach { o -> WaCheckRow(o, o in picked) { if (it) picked.add(o) else picked.remove(o) } }
             }
         },
         confirmButton = { TextButton(onClick = { onAdd(picked.toList()) }, enabled = picked.isNotEmpty()) { Text("إضافة") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
     )
+}
+
+/** «منشورات رمضان»: every published post about fasting and Ramadan; they are not among the other posts. */
+class RamadanPostsViewModel(content: ContentLibraryRepository) : ViewModel() {
+    /** Null until the posts have been read. */
+    val posts: StateFlow<List<ContentItemEntity>?> =
+        content.itemsByTopicIn(UnifiedFeed.POSTS_FEED, UnifiedFeed.RAMADAN_TOPIC).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
+
+@Composable
+fun RamadanPostsScreen(viewModel: RamadanPostsViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
+    val posts by viewModel.posts.collectAsStateWithLifecycle()
+    WaScreen(title = "منشورات رمضان", onBack = onBack) { padding ->
+        val list = posts ?: return@WaScreen
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = WaTheme.spacing.screenGutter)) {
+            if (list.isEmpty()) item(key = "none") { WaHint("لا منشورات عن رمضان الآن.", Modifier.padding(vertical = 16.dp)) }
+            items(list, key = { it.id }) { post -> ContentItemCard(post, onClick = { onOpen(post.id) }) }
+        }
+    }
 }

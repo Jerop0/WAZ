@@ -9,9 +9,9 @@ on:
         description: The number of the Android Release run that holds the APK
         required: true
       what:
-        description: Pictures of the store, or the videos of the foreground services
+        description: Pictures of the store, or of every new screen in both themes
         type: choice
-        options: [screenshots, videos]
+        options: [screenshots, screens]
         default: screenshots
 
 permissions:

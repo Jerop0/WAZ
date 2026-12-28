@@ -30,8 +30,8 @@ data class NoticeSection(val kind: SectionKind, val label: String, val text: Str
 
 /** How the user wants the notification itself; the reading window is the same for both. */
 enum class NoticeForm(val labelAr: String, val aboutAr: String) {
-    SHORT("مختصر", "٣ أسطر: النية والاسم والصلاة، تقرؤها في لحظة"),
-    FULL("كامل", "من ٣ إلى ٥ أقسام: مع الفائدة والآية"),
+    SHORT("مختصر", "٣ أسطر، تقرؤها في لحظة"),
+    FULL("كامل", "من ٣ إلى ٥ أقسام، مع الفائدة والآية"),
 }
 
 /** One row of the short form: a name and a text beside it. */

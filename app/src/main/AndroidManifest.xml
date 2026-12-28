@@ -19,13 +19,11 @@
     <!-- Reboot / timezone recovery -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Foreground service for restriction polling and advanced reminder sessions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Only while a full Adhan recording the user chose is playing, with a visible stop action. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-    <!-- Two short pulses before the Adhan while the phone is silent, only for whoever chooses it. -->
+    <!-- Two short pulses for a prayer alert while the phone is silent, only for whoever chooses it. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
@@ -60,26 +58,22 @@
             android:taskAffinity="${applicationId}.notice"
             android:theme="@style/Theme.WaDhakkir.Notice" />
 
-        <!-- Focus Mode persistent-session foreground service (mm:ss notification + pause/resume/complete) -->
-        <service
-            android:name=".feature.focus.platform.FocusForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="focus_session" />
-        </service>
-
         <!-- Full Adhan recording at the prayer time, opt-in (see docs/ADHAN_AUDIO.md) -->
         <service
             android:name=".feature.prayer.data.AdhanPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- Focus Mode notification-action receiver -->
-        <receiver
-            android:name=".feature.focus.platform.FocusActionReceiver"
-            android:exported="false" />
+        <!-- Hands the phone's notification player the one sound file the user chose («صوت من هاتفي»), and nothing else. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.sounds"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/sound_files" />
+        </provider>
 
         <!-- Every receiver below is exported="false": the system still delivers its broadcasts to a
              non-exported receiver, while other apps cannot trigger our alarm actions. -->

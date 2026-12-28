@@ -25,12 +25,15 @@ final class EditorialDashboard
     private $pdo;
     /** @var EditorialForms */
     private $forms;
+    /** @var (callable():string)|null the card «نسخة التطبيق» of the first page */
+    private $appCard;
 
     /** Kinds the app never downloads: it reads /worship and /catalog/worship, not /catalog. */
     private const UNREAD_KINDS = ['template', 'intention', 'name', 'benefit'];
 
-    public function __construct(Editorial $ed, ContentService $content, Auth $auth, \PDO $pdo, callable $page, callable $csrf)
+    public function __construct(Editorial $ed, ContentService $content, Auth $auth, \PDO $pdo, callable $page, callable $csrf, ?callable $appCard = null)
     {
+        $this->appCard = $appCard;
         $this->ed = $ed;
         $this->forms = new EditorialForms($ed);
         $this->content = $content;
@@ -189,13 +192,16 @@ final class EditorialDashboard
         };
         $out = '<div class="bigactions"><a class="btn" href="/admin/posts/new">اكتب منشورًا جديدًا</a>'
             . '<a class="btn ghost" href="/admin/lines">عدّل سطور الإشعارات</a>' . ($admin ? '<a class="btn ghost" href="/admin/slots">اختر منشور الصباح والمساء</a>' : '') . '</div>';
+        if ($admin && $this->appCard !== null) {
+            $out .= ($this->appCard)();
+        }
         $out .= '<h3>ماذا يصل للناس اليوم؟</h3><ul class="card today">'
             . '<li><b>قبل كل صلاة</b><span>النية والتهيؤ. <a href="/admin/lines?m=before&amp;p=fajr">شاهده وعدّل سطوره</a></span></li>'
             . '<li><b>عند كل صلاة</b><span>دخول الوقت. <a href="/admin/lines?m=at&amp;p=fajr">شاهده وعدّل سطوره</a></span></li>'
             . '<li><b>بعد كل صلاة</b><span>الأذكار وفوائدها. <a href="/admin/lines?m=after&amp;p=fajr">شاهده وعدّل سطوره</a></span></li>'
             . '<li><b>٧ صباحًا</b><span>' . $this->slotToday('07:00', $published) . '</span></li>'
             . '<li><b>٩ مساءً</b><span>' . $this->slotToday('21:00', $published) . '</span></li></ul>'
-            . '<p class="hint">يصل كل تنبيه لمن فعّله في هاتفه.</p>';
+            . '<p class="hint">يصل كل تنبيه لمن فعّله في هاتفه. من جديد: قبل الصلاة وعند وقتها فقط، والباقي لمن يختاره.</p>';
         $out .= '<h3>المحتوى الآن</h3><div class="kpis">'
             . $card('منشورات ظاهرة', $published, '/admin?status=PUBLISHED')
             . $card('مسودات', $n("SELECT COUNT(*) FROM posts WHERE status = 'DRAFT'"), '/admin?status=DRAFT')

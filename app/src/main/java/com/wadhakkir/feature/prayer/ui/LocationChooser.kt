@@ -4,8 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,15 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,11 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.wadhakkir.core.designsystem.component.SectionHeader
-import com.wadhakkir.core.designsystem.component.WaCard
-import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaSearchField
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.SettingsLauncher
@@ -51,33 +50,20 @@ import com.wadhakkir.feature.prayer.data.LocationProblem
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import kotlinx.coroutines.launch
 
+/** Shown before the user types, so the most common choice is one tap away. */
+private val FIRST_CITIES = listOf("القاهرة", "الإسكندرية", "الجيزة", "المنصورة")
+private const val EGYPT = "مصر"
+
 /**
- * The place prayer times are calculated for: automatic (one approximate device fix, only when the user
- * asks) or manual (search the bundled cities, no permission). Used by the setup and by the prayer screen.
+ * The place prayer times are calculated for: one approximate fix of the phone, only when the user asks, or a search in the
+ * bundled cities without any permission. Used by the first opening and by the prayer page.
  */
 @Composable
-fun LocationChooser(location: PrayerLocation, cities: List<City>, onPick: (City) -> Unit, onDevice: (City) -> Unit) {
-    var automatic by rememberSaveable(location.fromDevice) { mutableStateOf(location.fromDevice || !location.isConfigured) }
-    WaCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.size(WaTheme.spacing.sm))
-            Column(Modifier.weight(1f)) {
-                SectionHeader("الموقع")
-                Text(
-                    if (location.isConfigured) "${location.cityAr}، ${location.countryAr}" + (if (location.fromDevice) " (تلقائي)" else "")
-                    else "حدّد موقعك لحساب مواقيت الصلاة.",
-                    style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary,
-                )
-            }
-        }
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-            FilterChip(selected = automatic, onClick = { automatic = true }, label = { Text("تلقائي") }, modifier = Modifier.testTag("location_auto"))
-            FilterChip(selected = !automatic, onClick = { automatic = false }, label = { Text("يدوي") }, modifier = Modifier.testTag("location_manual"))
-        }
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        if (automatic) DeviceFix(location, cities, onDevice) else CitySearch(cities, onPick)
+fun LocationChooser(location: PrayerLocation, cities: List<City>, onPick: (City) -> Unit, onDevice: (City) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        DeviceFix(location, cities, onDevice)
+        Spacer(Modifier.height(14.dp))
+        CitySearch(location, cities, onPick)
     }
 }
 
@@ -117,26 +103,28 @@ private fun DeviceFix(location: PrayerLocation, cities: List<City>, onDevice: (C
         if (solved) locate()
         onPauseOrDispose { }
     }
-    WaPrimaryButton(
-        text = when {
-            busy -> "جارٍ تحديد الموقع…"
-            location.fromDevice -> "تحديث موقعي"
-            else -> "تحديد موقعي تلقائيًا"
-        },
+    OutlinedButton(
         onClick = { if (DeviceLocation.allowed(context)) locate() else launcher.launch(DeviceLocation.PERMISSION) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(WaTheme.spacing.xs))
-    Text(
-        "تُحسب المواقيت تلقائيًا من موقعك التقريبي، ونحدّثه عند فتح التطبيق. يبقى على جهازك ولا يُرسل إلى أي خادم.",
-        style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-    )
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("location_auto"),
+        shape = CircleShape, border = BorderStroke(1.dp, WaTheme.colors.accent),
+    ) {
+        Icon(WaIcons.Pin, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            when {
+                busy -> "جارٍ تحديد الموقع…"
+                location.fromDevice -> "حدّث موقعي"
+                else -> "حدّد مدينتي تلقائيًا"
+            },
+            style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.accent,
+        )
+    }
     problem?.let { why ->
         Text(
             when (why) {
-                LocationProblem.DENIED -> "لم يُسمح بالموقع. اسمح به من إعدادات التطبيق، أو اختر «يدوي»."
+                LocationProblem.DENIED -> "لم يُسمح بالموقع. اسمح به من إعدادات التطبيق، أو اختر مدينتك من القائمة."
                 LocationProblem.OFF -> "الموقع متوقف في هاتفك. شغّل الموقع و«دقة الموقع»، ثم ارجع إلى هنا."
-                LocationProblem.NO_FIX -> "لم يصل الموقع بعد. تأكد من الإنترنت أو اقترب من نافذة وحاول مجددًا، أو اختر «يدوي»."
+                LocationProblem.NO_FIX -> "لم يصل الموقع بعد. تأكد من الإنترنت أو اقترب من نافذة وحاول مجددًا، أو اختر مدينتك من القائمة."
             },
             style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.warning,
         )
@@ -149,25 +137,31 @@ private fun DeviceFix(location: PrayerLocation, cities: List<City>, onDevice: (C
 }
 
 @Composable
-private fun CitySearch(cities: List<City>, onPick: (City) -> Unit) {
+private fun CitySearch(location: PrayerLocation, cities: List<City>, onPick: (City) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val found = remember(query, cities) { Cities.search(cities, query).take(60) }
-    OutlinedTextField(
-        value = query, onValueChange = { query = it }, label = { Text("ابحث عن مدينتك") },
-        singleLine = true, modifier = Modifier.fillMaxWidth().testTag("city_search"),
-    )
-    Spacer(Modifier.height(WaTheme.spacing.sm))
-    if (found.isEmpty()) {
-        Text("لم نجد هذه المدينة. اختر أقرب مدينة إليك أو استخدم «تلقائي».",
-            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+    val found = remember(query, cities, location.cityAr) {
+        if (query.isNotBlank()) Cities.search(cities, query).take(20)
+        else {
+            val chosen = cities.firstOrNull { it.nameAr == location.cityAr && it.countryAr == location.countryAr }
+            val first = FIRST_CITIES.mapNotNull { name -> cities.firstOrNull { it.nameAr == name && it.countryAr == EGYPT } }
+            (listOfNotNull(chosen) + first).distinct()
+        }
     }
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
-        items(found, key = { it.displayAr }) { city ->
-            Text(
-                city.displayAr,
-                modifier = Modifier.fillMaxWidth().clickable { onPick(city) }.padding(vertical = 12.dp),
-                style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary,
-            )
+    WaSearchField(query, "ابحث عن مدينتك", { query = it }, Modifier.testTag("city_search_box"))
+    if (found.isEmpty() && query.isNotBlank()) {
+        WaHint("لم نجد هذه المدينة. اختر أقرب مدينة إليك.", Modifier.padding(top = 12.dp))
+    }
+    Column(Modifier.fillMaxWidth().selectableGroup()) {
+        found.forEach { city ->
+            val on = city.nameAr == location.cityAr && city.countryAr == location.countryAr
+            Row(
+                Modifier.fillMaxWidth().selectable(selected = on, role = Role.RadioButton) { onPick(city) }.heightIn(min = 56.dp).padding(vertical = 6.dp).testTag("city_${city.nameAr}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(city.nameAr, style = MaterialTheme.typography.bodyLarge, color = if (on) WaTheme.colors.accent else WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                if (query.isNotBlank()) Text(city.countryAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                if (on) Icon(WaIcons.Check, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.padding(start = 12.dp).size(22.dp))
+            }
             HorizontalDivider(color = WaTheme.colors.border)
         }
     }

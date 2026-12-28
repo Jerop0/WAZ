@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-QURAN = ROOT / "app/src/main/assets/quran/quran_uthmani.json"
+QURAN = ROOT / "backend/data/quran_uthmani.json"
 SURAHS = ROOT / "app/src/main/assets/quran/surahs.json"
 
 

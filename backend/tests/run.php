@@ -32,7 +32,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE catalog_state SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -674,6 +674,124 @@ test('media metadata travels in the change feed (thumbnail + video) with verifia
 });
 
 // ---------------------------------------------------------------- hadith, topic codes, legacy import
+// ---------------------------------------------------------------- the versions of the app
+/** @return array{0:string,1:string} a file that stands for an APK, and its hash */
+function fakeApk(string $text): array
+{
+    $f = tempnam(sys_get_temp_dir(), 'apk');
+    file_put_contents($f, $text);
+    return [$f, hash('sha256', $text)];
+}
+
+function cleanAppFiles(App $app): void
+{
+    foreach ($app->releases->all() as $r) {
+        @unlink($app->releases->path($r));
+    }
+}
+
+test('app: a phone is offered a version only on its channel, and nothing once it is stopped', function () use ($app) {
+    $rel = $app->releases;
+    same(204, api($app, 'GET', '/api/v1/app/latest', ['channel' => 'all'])->status, 'nothing yet');
+    [$f, $sha] = fakeApk(random_bytes(5000));
+    try {
+        $rel->add($f, 6, '1.1.0', 26, "سطر أول\n\nسطر ثانٍ", 'TEST');
+        same(204, api($app, 'GET', '/api/v1/app/latest', ['channel' => 'all'])->status, 'not for everyone');
+        $r = api($app, 'GET', '/api/v1/app/latest', ['channel' => 'test']);
+        $d = decode($r);
+        same([6, '1.1.0', 26, 5000, $sha, ['سطر أول', 'سطر ثانٍ']], [$d['versionCode'], $d['versionName'], $d['minSdk'], $d['size'], $d['sha256'], $d['notesAr']]);
+        same('no-store', $r->headers['Cache-Control'], 'a stop must reach every phone');
+        $rel->setState(6, 'ALL');
+        same(6, decode(api($app, 'GET', '/api/v1/app/latest'))['versionCode']);
+        $path = (string) parse_url($d['url'], PHP_URL_PATH);
+        same(200, api($app, 'GET', $path)->status);
+        $rel->setState(6, 'STOPPED');
+        same(204, api($app, 'GET', '/api/v1/app/latest', ['channel' => 'test'])->status);
+        same(404, api($app, 'GET', $path)->status, 'the file goes with it');
+    } finally {
+        cleanAppFiles($app);
+        unlink($f);
+    }
+});
+
+test('app: a broken download is continued, and a wrong name finds nothing', function () use ($app) {
+    $bytes = random_bytes(4000);
+    [$f] = fakeApk($bytes);
+    try {
+        $app->releases->add($f, 7, '1.2.0', 26, '', 'TEST');
+        $path = (string) parse_url(decode(api($app, 'GET', '/api/v1/app/latest', ['channel' => 'test']))['url'], PHP_URL_PATH);
+        $r = api($app, 'GET', $path, [], ['Range' => 'bytes=1000-']);
+        same([206, 'bytes 1000-3999/4000', '3000'], [$r->status, $r->headers['Content-Range'], $r->headers['Content-Length']]);
+        same(substr($bytes, 1000), stream_get_contents($r->stream));
+        same($bytes, stream_get_contents(api($app, 'GET', $path)->stream));
+        same(416, api($app, 'GET', $path, [], ['Range' => 'bytes=4000-'])->status);
+        foreach (['/api/v1/app/file/7-00000000', '/api/v1/app/file/8-00000000', '/api/v1/app/file/../../.env', '/api/v1/app/file/7'] as $bad) {
+            same(404, api($app, 'GET', $bad)->status, $bad);
+        }
+    } finally {
+        cleanAppFiles($app);
+        unlink($f);
+    }
+});
+
+test('app: a number that is not higher, a fourth line of news, or a direct way to everyone is refused', function () use ($app) {
+    [$f] = fakeApk('one');
+    [$g] = fakeApk('two');
+    try {
+        $app->releases->add($f, 7, '1.2.0', 26, '', 'TEST');
+        foreach ([7, 6] as $code) {
+            throws(ValidationError::class, function () use ($app, $g, $code) { $app->releases->add($g, $code, '1.2.1', 26, '', 'TEST'); }, "code $code");
+        }
+        throws(ValidationError::class, function () use ($app, $g) { $app->releases->add($g, 8, '1.2.1', 26, '', 'ALL'); }, 'only the dashboard');
+        throws(ValidationError::class, function () use ($app, $g) { $app->releases->add($g, 8, '1.2.1', 26, "1\n2\n3\n4", 'TEST'); }, 'four lines');
+        same('one', file_get_contents($app->releases->path($app->releases->row(7))), 'the file is not overwritten');
+    } finally {
+        cleanAppFiles($app);
+        unlink($f);
+        unlink($g);
+    }
+});
+
+test('app: the dashboard asks before each of the three buttons, and an editor cannot press them', function () use ($app) {
+    [$f] = fakeApk('three');
+    try {
+        $app->releases->add($f, 9, '1.3.0', 26, 'قديم', 'NEW');
+        signIn($app);
+        check(strpos(dash($app, 'GET', '/admin/home')->body, 'href="/admin/app"') !== false, 'the card on the first page');
+        $page = dash($app, 'GET', '/admin/app')->body;
+        check(strpos($page, 'جرّبها على هاتفي أولًا') !== false && strpos($page, 'أرسلها للجميع') === false, 'his phone comes first');
+        foreach (['test' => 'TEST', 'all' => 'ALL', 'stop' => 'STOPPED'] as $action => $state) {
+            $before = $app->releases->row(9)['state'];
+            check(strpos(dash($app, 'GET', "/admin/app/9/$action")->body, '؟</h2>') !== false, "$action asks");
+            same($before, $app->releases->row(9)['state'], 'asking changes nothing');
+            same(303, dash($app, 'POST', "/admin/app/9/$action")->status);
+            same($state, $app->releases->row(9)['state']);
+        }
+        dash($app, 'POST', '/admin/app/9/notes', ['notes' => "أ\nب"]);
+        same("أ\nب", $app->releases->row(9)['notes_ar']);
+        signIn($app, 'editor', 'editor@example.org');
+        same(403, dash($app, 'POST', '/admin/app/9/all')->status);
+        same('STOPPED', $app->releases->row(9)['state']);
+    } finally {
+        cleanAppFiles($app);
+        unlink($f);
+    }
+});
+
+test('hadith: the 80 replace the two retired collections, which are archived and not deleted, and a second run changes nothing', function () use ($app) {
+    $c = $app->content;
+    $old = $c->saveHadith(null, ['collection' => 'الأربعون القدسية', 'text' => 'نص قديم للحديث'], null);
+    $c->publishHadith($old, null);
+    $rows = json_decode((string) file_get_contents(__DIR__ . '/../data/hadith_80.json'), true);
+    same(['archived' => 1, 'added' => 80], $c->replaceHadithLibrary($rows, false), 'dry run');
+    same('PUBLISHED', $c->hadithRow($old)['status'], 'a dry run changes nothing');
+    same(['archived' => 1, 'added' => 80], $c->replaceHadithLibrary($rows, true));
+    same('ARCHIVED', $c->hadithRow($old)['status']);
+    $texts = $app->pdo->query("SELECT text FROM hadith WHERE status = 'PUBLISHED' ORDER BY sort_order")->fetchAll(PDO::FETCH_COLUMN);
+    same(array_column($rows, 'textAr'), $texts, 'letter by letter');
+    same(['archived' => 0, 'added' => 0], $c->replaceHadithLibrary($rows, true));
+});
+
 test('topic code is generated automatically and never has to be typed', function () use ($app) {
     $t = $app->content->saveTopic(['title' => 'موضوع جديد', 'section' => 'POSTS'], null, true);
     check((bool) preg_match('/^topic_[0-9a-f]{32}$/', $t['topic_id']), 'generated uuid-style code');
@@ -698,13 +816,13 @@ test('hadith: publish raises revision with a checksum, archive writes a tombston
     throws(ValidationError::class, function () use ($c) { $c->saveHadith(null, ['collection' => 'x', 'text' => 'قصير'], null); }, 'short');
 });
 
-test('legacy import loads every bundled post and hadith once, with legacy ids for app adoption', function () use ($app) {
+test('legacy import loads every post without a bundled video and every hadith once, with legacy ids for app adoption', function () use ($app) {
     $out = shell_exec('WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath']) . ' php ' . escapeshellarg(__DIR__ . '/../bin/import-legacy.php') . ' --assets=' . escapeshellarg(__DIR__ . '/../../app/src/main/assets') . ' 2>&1');
-    check(strpos((string) $out, '"posts":23') !== false && strpos((string) $out, '"hadith":82') !== false, 'first run imports everything: ' . $out);
+    check(strpos((string) $out, '"posts":21') !== false && strpos((string) $out, '"hadith":82') !== false, 'first run imports everything: ' . $out);
     $again = shell_exec('WADHAKKIR_ENV=' . escapeshellarg($GLOBALS['envPath']) . ' php ' . escapeshellarg(__DIR__ . '/../bin/import-legacy.php') . ' --assets=' . escapeshellarg(__DIR__ . '/../../app/src/main/assets') . ' 2>&1');
     check(strpos((string) $again, '"posts":0') !== false && strpos((string) $again, '"hadith":0') !== false, 'second run imports nothing: ' . $again);
-    same(23, (int) $app->pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'PUBLISHED'")->fetchColumn());
-    same(23, (int) $app->pdo->query('SELECT COUNT(DISTINCT legacy_local_id) FROM posts')->fetchColumn());
+    same(21, (int) $app->pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'PUBLISHED'")->fetchColumn());
+    same(21, (int) $app->pdo->query('SELECT COUNT(DISTINCT legacy_local_id) FROM posts')->fetchColumn());
     $p = $app->content->changesSince(0, 500);
     $legacy = array_filter($p['changes'], function ($ch) { return $ch['entityType'] === 'post' && ($ch['payload']['legacyLocalId'] ?? null) === 1001; });
     same(1, count($legacy), 'post 1001 carries its legacy id');

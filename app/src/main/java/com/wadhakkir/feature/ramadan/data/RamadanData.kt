@@ -12,6 +12,7 @@ import androidx.room.Transaction
 import com.wadhakkir.feature.content.sync.ContentApiConfig
 import com.wadhakkir.feature.ramadan.domain.RamadanCalendar
 import com.wadhakkir.feature.ramadan.domain.RamadanDates
+import com.wadhakkir.feature.ramadan.domain.RamadanDeed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,6 +136,23 @@ class RamadanRepository(context: Context, private val dao: RamadanDao) {
         }.getOrDefault(false)
     }
 
+    /** What was ticked in «يومي», by local day. Kept on this phone after the month, for its closing page. */
+    private val _deeds = MutableStateFlow(readDeeds())
+    val deeds: StateFlow<Map<Long, Set<RamadanDeed>>> = _deeds
+
+    private fun readDeeds(): Map<Long, Set<RamadanDeed>> = prefs.getStringSet(KEY_DEEDS, null).orEmpty().mapNotNull { row ->
+        val day = row.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+        day to row.substringAfter(':').split(',').mapNotNull { n -> RamadanDeed.entries.firstOrNull { it.name == n } }.toSet()
+    }.toMap()
+
+    fun setDeed(epochDay: Long, deed: RamadanDeed, done: Boolean) {
+        val marks = _deeds.value[epochDay].orEmpty()
+        // One Ramadan is kept: days of an older one leave when a new day is marked.
+        val next = (_deeds.value + (epochDay to if (done) marks + deed else marks - deed)).filterKeys { it > epochDay - KEPT_DAYS }
+        prefs.edit().putStringSet(KEY_DEEDS, next.map { (d, set) -> "$d:" + set.joinToString(",") { it.name } }.toSet()).apply()
+        _deeds.value = next
+    }
+
     fun items(year: Int): Flow<List<RamadanPrepItemEntity>> = dao.observeItems(year)
     fun plan(year: Int): Flow<RamadanPlanEntity?> = dao.observePlan(year)
 
@@ -159,5 +177,7 @@ class RamadanRepository(context: Context, private val dao: RamadanDao) {
     private companion object {
         const val ASSET = "ramadan/ramadan_dates.json"
         const val KEY_REGION = "region"
+        const val KEY_DEEDS = "daily_marks"
+        const val KEPT_DAYS = 100L
     }
 }

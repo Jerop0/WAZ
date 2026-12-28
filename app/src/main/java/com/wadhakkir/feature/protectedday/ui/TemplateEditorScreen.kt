@@ -100,7 +100,7 @@ fun TemplateEditorScreen(viewModel: TemplateEditorViewModel, onBack: () -> Unit)
         if (state.loading) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xxl),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "intro") {

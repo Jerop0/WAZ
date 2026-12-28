@@ -48,15 +48,15 @@ class ContentRepository(
     fun observeSavedRefs(): Flow<Set<String>> = dao.observeSavedRefs().map { it.toSet() }
 
     /** Save or un-save an ayah. Returns true if it is saved afterwards. */
-    suspend fun toggleSaved(ayah: Ayah): Boolean {
+    suspend fun toggleSaved(ayah: Ayah, textAr: String): Boolean {
         if (dao.count(ayah.ref) > 0) {
             dao.delete(ayah.ref); return false
         }
         dao.insert(
             SavedAyahEntity(
                 ref = ayah.ref, surahNumber = ayah.surahNumber, surahNameAr = ayah.surahNameAr,
-                ayahStart = ayah.ayahStart, ayahEnd = ayah.ayahEnd, textAr = ayah.textAr,
-                source = ayah.source, savedAtMs = clock(),
+                ayahStart = ayah.ayahStart, ayahEnd = ayah.ayahEnd, textAr = textAr,
+                source = "نص عثماني برواية حفص عن عاصم", savedAtMs = clock(),
             ),
         )
         return true

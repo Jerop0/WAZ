@@ -66,6 +66,7 @@ object ContentChangePlanner {
                         val p = change.payload as? RemotePost
                             ?: throw InvalidChangeSetException("post ${change.entityId}: missing payload")
                         requirePost(change, p)
+                        if (com.wadhakkir.feature.content.data.RetiredPosts.isRetired(p.postId)) continue
                         // A bundled row (no remote id yet) with the same legacy id is adopted, never duplicated.
                         val before = current(p.postId)
                             ?: p.legacyLocalId?.let { legacyItems[it] }?.takeIf { it.remoteId == null }

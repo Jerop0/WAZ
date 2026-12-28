@@ -100,7 +100,7 @@ fun MyTimeScreen(
         if (state.loading) { WaLoading(Modifier.fillMaxSize().padding(padding)); return@WaScreen }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = 96.dp),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             // Week navigation (in RTL, "previous" sits on the right, as Arabic reads).
@@ -132,7 +132,7 @@ fun MyTimeScreen(
                 }
             }
             item(key = "availability") {
-                fun fmtHour(h: Int) = if (use24h) "%02d:00".format(h % 24) else {
+                fun fmtHour(h: Int) = if (use24h) WaDates.digits("%02d:00".format(h % 24)) else {
                     val hh = if (h % 12 == 0) 12 else h % 12; "${WaDates.formatNumber(hh.toLong())} ${if (h < 12 || h == 24) "ص" else "م"}"
                 }
                 WaCard(Modifier.clickable(onClick = onEditAvailability)) {

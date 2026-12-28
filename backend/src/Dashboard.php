@@ -30,6 +30,11 @@ final class Dashboard
     private $editorial;
     /** @var LineDashboard|null */
     private $lines;
+    /** @var AppDashboard|null */
+    private $appPage = null;
+
+    /** design/brand/wazaker_icon.svg */
+    private const MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwMTM5NTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNDIyMkYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0idXJsKCNnKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTgpIj48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDcuNCA0MjAuMSkgc2NhbGUoMC4yMzg5IC0wLjIzODkpIiBkPSJNNzk5IDI4OVE3OTkgMjQ5IDc4MS4wIDE5NS4wUTc2MyAxNDEgNzQwIDEyNVE2MjMgNDYgNTA1LjAgMTcuMFEzODcgLTEyIDI2NCAtMTJRMTkxIC0xMiAxNTAuNSAtOC4wUTExMCAtNCAxMTAgOVExMTAgMTMgMTEzLjUgNDQuNVExMTcgNzYgMTIyLjAgMTE1LjBRMTI3IDE1NCAxMzIuNSAxODMuNVExMzggMjEzIDE0MiAyMTNRMTQ5IDIxMyAxOTcuMCAyMDcuNVEyNDUgMjAyIDI4MyAyMDJRMzM1IDIwMiA0MDUuMCAyMTEuNVE0NzUgMjIxIDU0NC41IDIzNy4wUTYxNCAyNTMgNjY2LjAgMjcyLjVRNzE4IDI5MiA3MzQgMzEyUTcyNiAzODIgNjgxLjUgNDQwLjVRNjM3IDQ5OSA1NzQuMCA1NDMuNVE1MTEgNTg4IDQ0Ni4wIDYxNi41UTM4MSA2NDUgMzMyIDY1NFEzMjMgNjU5IDMyMyA2NzFRMzIzIDY4MyAzMzAuNSA3MTQuNVEzMzggNzQ2IDM0OC4wIDc4MS4wUTM1OCA4MTYgMzY3LjUgODQxLjVRMzc3IDg2NyAzODAgODY3UTM4OCA4NjcgMzk0IDg2NFE1MjcgODIwIDYxNy4wIDcyNi4wUTcwNyA2MzIgNzUzLjAgNTE2LjBRNzk5IDQwMCA3OTkgMjg5WiIgZmlsbD0iI0Y3RkJGQSIvPjxjaXJjbGUgY3g9IjI2MiIgY3k9IjEyOCIgcj0iNDIiIGZpbGw9IiNGRkMxNDUiLz48cGF0aCBkPSJNMjAwLjAgMTI4LjBMMTgyLjAgMTI4LjAiIHN0cm9rZT0iI0ZGQzE0NSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjA4LjMgOTcuMEwxOTIuNyA4OC4wIiBzdHJva2U9IiNGRkMxNDUiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTIzMS4wIDc0LjNMMjIyLjAgNTguNyIgc3Ryb2tlPSIjRkZDMTQ1IiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yNjIuMCA2Ni4wTDI2Mi4wIDQ4LjAiIHN0cm9rZT0iI0ZGQzE0NSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjkzLjAgNzQuM0wzMDIuMCA1OC43IiBzdHJva2U9IiNGRkMxNDUiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTMxNS43IDk3LjBMMzMxLjMgODguMCIgc3Ryb2tlPSIjRkZDMTQ1IiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zMjQuMCAxMjguMEwzNDIuMCAxMjguMCIgc3Ryb2tlPSIjRkZDMTQ1IiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L3N2Zz4=';
 
     /** Search inside a list, insert a placeholder in the field above, show only the inputs of the chosen option. */
     private const FORM_SCRIPT = <<<'JS'
@@ -162,8 +167,13 @@ final class Dashboard
 
 JS;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null)
     {
+        if ($releases !== null) {
+            $this->appPage = new AppDashboard($releases,
+                function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
+                function (): string { return $this->csrf(); });
+        }
         if ($editorial !== null && $lines !== null) {
             $this->lines = new LineDashboard($lines, $editorial, $content, $auth,
                 function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
@@ -172,7 +182,8 @@ JS;
         if ($editorial !== null) {
             $this->editorial = new EditorialDashboard($editorial, $content, $auth, $lifecycle->pdo(),
                 function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
-                function (): string { return $this->csrf(); });
+                function (): string { return $this->csrf(); },
+                $this->appPage === null ? null : [$this->appPage, 'card']);
         }
         $this->life = $lifecycle;
         $this->uploads = $uploads;
@@ -252,6 +263,9 @@ JS;
             if ($r !== null) {
                 return $r;
             }
+        }
+        if ($this->appPage !== null && ($path === '/admin/app' || strpos($path, '/admin/app/') === 0)) {
+            return $this->auth->can('admin') ? $this->appPage->route($req, $path) : $this->forbidden();
         }
         if (preg_match('#^/admin/(slots|bulk|tasks)$#', $path, $m)) {
             return $this->auth->can('admin') ? $this->libraryPage($m[1], $req, $uid) : $this->forbidden();
@@ -1449,8 +1463,8 @@ JS;
             $menu = '<nav aria-label="القائمة">' . $menu . '</nav>';
             $this->script = self::FORM_SCRIPT . $this->script;
         }
-        // Palette from the app's design tokens (navy #013956, teal accent #7FD1C1).
-        $css = ':root{--navy:#013956;--navy2:#0b4a6b;--accent:#7fd1c1;--accent2:#2f9e8a;--bg:#f4f7f9;--card:#fff;--line:#dfe7ec;--text:#12303f;--muted:#5f7684;--danger:#b3261e}'
+        // The colours of the app, light (docs/DESIGN_SYSTEM.md).
+        $css = ':root{--navy:#0b2a36;--navy2:#0f6f64;--accent:#7fd1c1;--accent2:#0f6f64;--bg:#fbfcfa;--card:#fff;--line:#dae5e2;--text:#0b2a36;--muted:#48636d;--danger:#b3261e}'
             . '*{box-sizing:border-box}body{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}'
             . 'header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}header h1{margin:0;font-size:1.05rem;font-weight:700}header .brand{color:var(--accent)}'
             . 'nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}'
@@ -1533,8 +1547,8 @@ JS;
             . '.posts li label.check{margin:0}.bulkbar{margin-top:12px}aside .card ul{padding-inline-start:18px;margin:6px 0}.ed textarea{min-height:0}';
         return Response::html($status,
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><style>' . $css . '</style></head><body>'
-            . '<header><h1><span class="brand">وَذَكِّر</span> · إدارة المحتوى</h1>'
+            . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><link rel="icon" href="' . self::MARK . '"><style>' . $css . '</style></head><body>'
+            . '<header><img src="' . self::MARK . '" alt="" width="32" height="32" style="border-radius:8px"><h1><span class="brand">وَذَكِّر</span> · إدارة المحتوى</h1>'
             . ($nav ? '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form>' : '') . '</header>' . $menu . '<main>' . ($heading ? '<h2>' . self::h($title) . '</h2>' : '') . $body . '</main>'
             . ($this->script !== '' ? '<script nonce="' . self::h($this->nonce) . '">' . $this->script . '</script>' : '')
             . '</body></html>');

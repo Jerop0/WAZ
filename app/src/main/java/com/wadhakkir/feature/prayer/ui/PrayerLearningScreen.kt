@@ -48,7 +48,7 @@ fun PrayerLearningScreen(onBack: () -> Unit, onOpenCategory: (String) -> Unit) {
     WaScreen(title = "تعلّم أحكام الصلاة", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
             item(key = "intro") {
@@ -82,7 +82,7 @@ fun PrayerLearningCategoryScreen(repository: PrayerLearningRepository, categoryI
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
             item(key = "head") {

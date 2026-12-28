@@ -28,6 +28,8 @@ final class App
     public $editorial;
     /** @var LineBook */
     public $lines;
+    /** @var AppReleases */
+    public $releases;
 
     public static function build(Env $env, ?PDO $pdo = null, ?MediaStorage $storage = null): self
     {
@@ -41,6 +43,7 @@ final class App
         $app->lifecycle = new ContentLifecycle($app->pdo, $app->content, $storage);
         $app->editorial = new Editorial($app->pdo, $app->content);
         $app->lines = new LineBook($app->pdo, $app->editorial, $app->content);
+        $app->releases = new AppReleases($app->pdo, $env->get('APP_FILES_DIR', dirname(rtrim($env->get('MEDIA_DIR'), '/')) . '/app-files'), $env->get('APP_PUBLIC_URL'));
         $app->media = new MediaService(
             $app->pdo,
             $storage,
@@ -69,11 +72,11 @@ final class App
 
     public function api(): Api
     {
-        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial, $this->lines);
+        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial, $this->lines, $this->releases);
     }
 
     public function dashboard(): Dashboard
     {
-        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial, $this->lines);
+        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial, $this->lines, $this->releases);
     }
 }

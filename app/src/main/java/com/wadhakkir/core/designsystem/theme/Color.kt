@@ -3,47 +3,41 @@ package com.wadhakkir.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * ATLANTIC FRESH — raw color palette.
- *
- * Do NOT reference these raw values directly in feature UI. Use the semantic
- * roles exposed via MaterialTheme.colorScheme / [WaExtendedColors] instead.
- * This keeps a single source of truth and lets the dark theme redefine roles
- * independently rather than naively inverting.
- *
- * Distribution target across the app surface: 60% white, 30% ice blue, 10% blue/aqua.
+ * The colours of version 1.1.0, one set for the dark and one for the light theme (docs/DESIGN_SYSTEM.md). These raw values
+ * are read only by the theme; a screen uses `WaTheme.colors` or `MaterialTheme.colorScheme` and never writes a colour.
  */
-internal object AtlanticPalette {
-    // 60% — Pure White family
-    val White = Color(0xFFFFFFFF)
-    val Canvas = Color(0xFFF8FAFC)
+internal class WaPalette(
+    val bg: Color,
+    val surface: Color,
+    /** Thin lines between rows, and the empty part of a progress line. */
+    val line: Color,
+    /** The edge of a control: a text field, an empty check box, a switch that is off. */
+    val strong: Color,
+    val text: Color,
+    val text2: Color,
+    val action: Color,
+    val onAction: Color,
+    /** Only for the prayer that is next, for iftar, and for «صحيح». */
+    val next: Color,
+    /** Only for the drawn sun and crescent. */
+    val sun: Color,
+    val error: Color,
+    /** The ring and the digits of an ayah number. */
+    val ring: Color,
+)
 
-    // 30% — Ice Blue family
-    val IceBlue = Color(0xFFEAF1F7)
+internal val DarkPalette = WaPalette(
+    bg = Color(0xFF0B1A22), surface = Color(0xFF12262F), line = Color(0xFF1E3540), strong = Color(0xFF6D8B96),
+    text = Color(0xFFE9F1F2), text2 = Color(0xFFA9BEC4), action = Color(0xFF7FD1C1), onAction = Color(0xFF06222C),
+    next = Color(0xFFFFC96B), sun = Color(0xFFFFC145), error = Color(0xFFFF9B8A), ring = Color(0xFFD6B25E),
+)
 
-    // 10% — Atlantic Blue + Aqua
-    val AtlanticBlue = Color(0xFF245B91)
-    val AtlanticBlueDeep = Color(0xFF1B476E)
-    val Aqua = Color(0xFF19A98F)
-    val AquaDeep = Color(0xFF12806D)
+internal val LightPalette = WaPalette(
+    bg = Color(0xFFFBFCFA), surface = Color(0xFFEFF5F3), line = Color(0xFFDAE5E2), strong = Color(0xFF6B858C),
+    text = Color(0xFF0B2A36), text2 = Color(0xFF48636D), action = Color(0xFF0F6F64), onAction = Color(0xFFFFFFFF),
+    next = Color(0xFF8A5A00), sun = Color(0xFFF2A900), error = Color(0xFFB3261E), ring = Color(0xFFB08A3C),
+)
 
-    // Text / lines
-    val TextPrimary = Color(0xFF14263D)
-    val TextSecondary = Color(0xFF657386)
-    val Border = Color(0xFFE1E7EF)
-
-    // Status — WaZaker brand kit semantic colors (wazaker.tokens.json).
-    val Success = Color(0xFF22C55E)
-    val Info = Color(0xFF3B82F6)
-    val Warning = Color(0xFFF59E0B)
-    val Error = Color(0xFFEF4444)
-
-    // --- Dark theme family (designed, not inverted) ---
-    val DarkBackground = Color(0xFF0E1620)
-    val DarkSurface = Color(0xFF162231)
-    val DarkSurfaceSecondary = Color(0xFF1E2E40)
-    val DarkBlue = Color(0xFF4C8ECB)
-    val DarkAqua = Color(0xFF3FC9AC)
-    val DarkTextPrimary = Color(0xFFE7EEF6)
-    val DarkTextSecondary = Color(0xFF9DB0C4)
-    val DarkBorder = Color(0xFF2B3B4F)
-}
+/** Behind a full-screen picture or video, in both themes. */
+internal val ScrimColor = Color(0xFF000000)
+internal val OnScrimColor = Color(0xFFFFFFFF)

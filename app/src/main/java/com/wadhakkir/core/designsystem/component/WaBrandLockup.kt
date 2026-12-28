@@ -16,19 +16,11 @@ import androidx.compose.ui.unit.dp
 import com.wadhakkir.R
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
-/**
- * The approved WaZaker brand lockup — the exact supplied artwork
- * (`design/brand/source/wazaker_sunrise_road_logo.png`, Sunrise Road): turquoise arch, rising sun,
- * teal-to-blue road with its white path, Arabic `وَذَكِّر` and Latin `WaZaker`.
- *
- * This is the full complete lockup; use it on splash / onboarding / about surfaces where the
- * wordmark is readable. For icon-sized surfaces use the launcher/notification symbol derivatives
- * (`@mipmap/ic_launcher_foreground`, `@drawable/ic_notification`), never this full lockup.
- */
+/** The mark and the name «وَذَكِّر», for the pages about the app. Icons use the drawables made from the same mark. */
 @Composable
 fun WaBrandLockup(
     modifier: Modifier = Modifier,
-    logoSize: Dp = 200.dp,
+    logoSize: Dp = 96.dp,
     showTagline: Boolean = false,
 ) {
     Column(
@@ -36,11 +28,8 @@ fun WaBrandLockup(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
     ) {
-        Image(
-            painter = painterResource(R.drawable.wazaker_logo_full),
-            contentDescription = "وَذَكِّر WaZaker",
-            modifier = Modifier.size(logoSize),
-        )
+        Image(painterResource(R.drawable.ic_brand_mark), contentDescription = null, modifier = Modifier.size(logoSize))
+        Text("وَذَكِّر", style = MaterialTheme.typography.headlineLarge, color = WaTheme.colors.textPrimary)
         if (showTagline) {
             Text(
                 "ذَكِّر قلبك بالله، وجدِّد نيتك، واستعد للآخرة.",

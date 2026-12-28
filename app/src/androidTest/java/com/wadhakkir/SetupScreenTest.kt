@@ -7,12 +7,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,12 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
 import com.wadhakkir.feature.prayer.data.City
 import com.wadhakkir.feature.prayer.data.PrayerLocation
-import com.wadhakkir.feature.prayer.domain.PrayerName
-import com.wadhakkir.feature.prayer.domain.QuietAlert
-import com.wadhakkir.feature.prayer.ui.EachPrayerCard
 import com.wadhakkir.feature.prayer.ui.LocationChooser
-import com.wadhakkir.feature.prayer.ui.PrayerActions
-import com.wadhakkir.feature.prayer.ui.QuietAlertCard
 import com.wadhakkir.feature.setup.SetupScreen
 import com.wadhakkir.feature.setup.SetupStep
 import com.wadhakkir.feature.setup.SetupViewModel
@@ -39,8 +35,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The first-launch setup and the prayer settings cards on a real Compose runtime. No step here saves a
- * setting, so the other tests in the same install still start without a city.
+ * The first opening on a real Compose runtime. No step here saves a city, so the other tests in the same install still
+ * start without one.
  */
 @RunWith(AndroidJUnit4::class)
 class SetupScreenTest {
@@ -55,18 +51,43 @@ class SetupScreenTest {
         }
     }
 
+    private fun viewModel() = container.let { c ->
+        SetupViewModel(c.appPrefs, c.prayerLocationPrefs, c.alertChoices, c.adhanPrefs.catalog, c.cityRepository, c.notificationCoordinator)
+    }
+
+    private fun waitFor(text: String) = rule.waitUntil(15_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
     @Test
-    fun everyPageOpensInOrder() {
-        val c = container
-        val viewModel = SetupViewModel(
-            c.appPrefs, c.prayerLocationPrefs, c.adhanPrefs, c.cityRepository, c.notificationCoordinator,
-        )
+    fun theFourStepsOpenInOrderAndBackWorks() {
+        val viewModel = viewModel()
         show { SetupScreen(viewModel, onDone = {}) }
         SetupStep.entries.dropLast(1).forEach { step ->
-            rule.onNodeWithText(step.titleAr).assertIsDisplayed()
+            waitFor(step.titleAr)
             rule.onNodeWithTag("setup_next").performClick()
         }
-        rule.onNodeWithText(SetupStep.DONE.titleAr).assertIsDisplayed()
+        waitFor(SetupStep.DONE.titleAr)
+    }
+
+    @Test
+    fun skippingIsAlwaysPossible() {
+        val viewModel = viewModel()
+        show { SetupScreen(viewModel, onDone = {}) }
+        waitFor(SetupStep.CITY.titleAr)
+        rule.onNodeWithTag("setup_skip").performClick()
+        waitFor(SetupStep.ALERTS.titleAr)
+        rule.onNodeWithTag("setup_previous").performClick()
+        waitFor(SetupStep.CITY.titleAr)
+    }
+
+    @Test
+    fun whoUpdatesSeesOnlyTheTwoStepsAboutTheAlerts() {
+        val viewModel = viewModel()
+        show { SetupScreen(viewModel, onlyAlerts = true, onDone = {}) }
+        waitFor(SetupStep.ALERTS.titleAr)
+        rule.onNodeWithTag("setup_next").performClick()
+        waitFor(SetupStep.SOUND.titleAr)
+        rule.onNodeWithText("بدون صوت").assertIsSelected()
+        rule.onNodeWithText("تم").assertIsDisplayed()
     }
 
     @Test
@@ -78,35 +99,8 @@ class SetupScreenTest {
                 LocationChooser(PrayerLocation(), cities, onPick = { picked = it }, onDevice = {})
             }
         }
-        rule.onNodeWithTag("location_manual").performClick()
-        rule.onNodeWithTag("city_search").performTextInput("tanta")
-        rule.onNodeWithText("طنطا، مصر").performClick()
+        rule.onNodeWithTag("search_field").performTextInput("tanta")
+        rule.onNodeWithTag("city_طنطا").performScrollTo().performClick()
         rule.runOnIdle { assertEquals("طنطا", picked?.nameAr) }
-    }
-
-    @Test
-    fun onePrayerChangesOnlyItsOwnReminder() {
-        val calls = mutableListOf<String>()
-        val actions = PrayerActions(
-            onBefore = { p, on -> calls.add("before $p $on") },
-            onAfter = { p, on -> calls.add("after $p $on") },
-        )
-        show {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                EachPrayerCard(PrayerLocation(lat = 30.0, lon = 31.0, remindersEnabled = true), actions)
-            }
-        }
-        rule.onNodeWithText(PrayerName.DHUHR.labelAr).performClick()
-        rule.onNodeWithText("التذكير قبل الصلاة").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(listOf("before DHUHR false"), calls) }
-    }
-
-    @Test
-    fun theSilentPhoneChoiceIsExplainedAndSaved() {
-        var chosen by mutableStateOf(QuietAlert.NONE)
-        show { QuietAlertCard(chosen, onListen = {}, onSelect = { chosen = it }) }
-        QuietAlert.entries.forEach { rule.onNodeWithText(it.aboutAr).assertIsDisplayed() }
-        rule.onNodeWithTag("quiet_TONE").performClick()
-        rule.runOnIdle { assertEquals(QuietAlert.TONE, chosen) }
     }
 }

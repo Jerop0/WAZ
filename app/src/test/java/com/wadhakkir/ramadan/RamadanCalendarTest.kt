@@ -1,6 +1,10 @@
 package com.wadhakkir.ramadan
 
+import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.ramadan.domain.RamadanCalendar
+import com.wadhakkir.feature.ramadan.domain.RamadanCount
+import com.wadhakkir.feature.ramadan.domain.RamadanDay
+import com.wadhakkir.feature.ramadan.domain.RamadanDeed
 import com.wadhakkir.feature.ramadan.domain.RamadanPhase
 import com.wadhakkir.feature.ramadan.domain.RamadanRegion
 import com.wadhakkir.feature.ramadan.domain.RamadanSeason
@@ -102,10 +106,61 @@ class RamadanCalendarTest {
     }
 
     @Test
-    fun suggestionsAreOptionalAndProgressIsACountNotAGrade() {
+    fun suggestionsNeverBlame() {
         assertEquals(8, RamadanCalendar.SUGGESTIONS.size)
-        assertEquals("3 من 8 خطوات أعددتها", RamadanCalendar.progressLabel(3, 8))
         val shame = Regex("%|درجة|تقصير|فشل|متأخر")
         RamadanCalendar.SUGGESTIONS.forEach { assertFalse(it, shame.containsMatchIn(it)) }
+    }
+
+    private val times = mapOf(PrayerName.FAJR to 303, PrayerName.DHUHR to 730, PrayerName.ASR to 920, PrayerName.MAGHRIB to 1067, PrayerName.ISHA to 1144)
+
+    @Test
+    fun theDayCountsToIftarAndTheNightToTheEndOfSuhur() {
+        assertEquals(RamadanCount(false, 60), RamadanDay.count(243, times, times, lastDay = false))
+        assertEquals(RamadanCount(true, 764), RamadanDay.count(303, times, times, lastDay = false))
+        assertEquals("ساعتين و١٠ دقائق", RamadanDay.count(1067 - 130, times, times, lastDay = false)!!.words)
+        assertEquals(RamadanCount(false, 24 * 60 - 1067 + 301), RamadanDay.count(1067, times, times + (PrayerName.FAJR to 301), lastDay = false))
+        assertEquals("nothing is left after the last Maghrib", null, RamadanDay.count(1067, times, times, lastDay = true))
+        assertEquals("no city, no invented time", null, RamadanDay.count(500, emptyMap(), emptyMap(), lastDay = false))
+    }
+
+    @Test
+    fun theLastTenNightsBeginAfterTheTwentiethMaghrib() {
+        fun heading(day: Int, minute: Int) = RamadanDay.lastTen(day, RamadanDay.night(day, minute, times))
+        assertEquals(null, heading(20, 1066))
+        assertEquals("العشر الأواخر · ليلة ٢١", heading(20, 1067))
+        assertEquals("العشر الأواخر · ليلة ٢١", heading(21, 100))
+        assertEquals("العشر الأواخر", heading(21, 700))
+        assertEquals("العشر الأواخر", heading(30, 1100))
+    }
+
+    @Test
+    fun theDaysLeftAgreeWithTheirNumber() {
+        assertEquals("٤٦" to "يومًا على رمضان", RamadanDay.left(46))
+        assertEquals("٣" to "أيام على رمضان", RamadanDay.left(3))
+        assertEquals("١٠٠" to "يوم على رمضان", RamadanDay.left(100))
+        assertEquals("١٠٥" to "أيام على رمضان", RamadanDay.left(105))
+        assertEquals("يومان" to "على رمضان", RamadanDay.left(2))
+        assertEquals("غدًا", RamadanDay.left(1).first)
+    }
+
+    @Test
+    fun eachDayHasItsJuz() {
+        val names = (1..30).map { RamadanDay.labelOf(RamadanDeed.QURAN, it) }
+        assertEquals(30, names.toSet().size)
+        assertEquals("وردي: الجزء الأول", names[0])
+        assertEquals("وردي: الجزء الثاني عشر", names[11])
+        assertEquals("وردي: الجزء العشرون", names[19])
+        assertEquals("وردي: الجزء الحادي والعشرون", names[20])
+        assertEquals("وردي: الجزء الثلاثون", names[29])
+    }
+
+    @Test
+    fun theClosingStandsBesideTheNextCountdownForAWhile() {
+        val next = RamadanSeason(1449, LocalDate.of(2028, 1, 28), null, confirmed = false)
+        val both = egypt.copy(seasons = egypt.seasons + next)
+        assertEquals(1448, RamadanCalendar.justEnded(both, LocalDate.of(2027, 3, 15))?.hijriYear)
+        assertEquals(null, RamadanCalendar.justEnded(both, LocalDate.of(2027, 6, 1)))
+        assertTrue(RamadanCalendar.phase(both, LocalDate.of(2027, 3, 15)) is RamadanPhase.Preparing)
     }
 }

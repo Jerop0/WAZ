@@ -128,7 +128,7 @@ class NoticeWindowTest {
         val saved = NoticeStore.load(context, message!!.key)!!
         assertTrue(message.sections.size in 3..5)
         assertTrue(saved.sections.map { it.label to it.text }.containsAll(message.sections))
-        val n = Notices.builder(context, AlertChannel.PRAYER.id, 77, message).build()
+        val n = Notices.builder(context, AlertChannel.AFTER.id, 77, message).build()
         assertEquals("عرض المنشور", n.actions.first().title.toString())
         assertEquals("the tap and the button open the same window", n.contentIntent, n.actions.first().actionIntent)
         val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
@@ -142,7 +142,7 @@ class NoticeWindowTest {
         message.sections.forEach { (label, body) -> assertTrue(message.share!!.contains(label + "\n" + body)) }
         fun titles(message: NoticeMessage, vararg own: String): List<String> {
             val actions = own.map { NotificationCompat.Action(0, it, Notices.openApp(context, 78, "today")) }
-            return Notices.builder(context, AlertChannel.PRAYER.id, 78, message, actions = actions).build().actions.map { it.title.toString() }
+            return Notices.builder(context, AlertChannel.AFTER.id, 78, message, actions = actions).build().actions.map { it.title.toString() }
         }
         assertEquals(listOf("عرض المنشور", "مشاركة"), titles(message))
         assertEquals(listOf("عرض المنشور", "أذكار الصلاة", "مشاركة"), titles(message, "أذكار الصلاة"))
@@ -150,7 +150,7 @@ class NoticeWindowTest {
         assertEquals(listOf("عرض المنشور", "أذكار الصلاة", "أذكار الصباح"), titles(message, "أذكار الصلاة", "أذكار الصباح", "ورد القرآن"))
         assertEquals("only the time: nothing to share", listOf("عرض المنشور"), titles(message.copy(share = null)))
         assertEquals("a playing Adhan", listOf("عرض المنشور", "إيقاف الأذان", "مشاركة"),
-            AdhanNotifier.build(context, PrayerName.FAJR, AdhanNotifier.CHANNEL_SILENT, stop = Notices.openApp(context, 79, "today"), message = message)
+            AdhanNotifier.build(context, PrayerName.FAJR, AlertChannel.AFTER.id, stop = Notices.openApp(context, 79, "today"), message = message)
                 .actions.map { it.title.toString() })
     }
 
@@ -180,7 +180,7 @@ class NoticeWindowTest {
                 all++
                 if (!message.rows) stacked++
                 val action = NotificationCompat.Action(0, "إيقاف الأذان", Notices.openApp(context, 90, "today"))
-                val n = Notices.builder(context, AlertChannel.PRAYER.id, 90, message.copy(key = "test-page", share = "نص"), actions = listOf(action)).build()
+                val n = Notices.builder(context, AlertChannel.AFTER.id, 90, message.copy(key = "test-page", share = "نص"), actions = listOf(action)).build()
                 rule.runOnUiThread {
                     val views = Notification.Builder.recoverBuilder(context, n).createBigContentView()
                     val view = views.apply(context, android.widget.FrameLayout(context))
@@ -255,7 +255,7 @@ class NoticeWindowTest {
                 val message = Notices.compose(context, slot, "حان وقت صلاة العصر")!!
                 assertTrue(message.rows)
                 assertEquals(3, message.sections.size)
-                val n = Notices.builder(context, AlertChannel.PRAYER.id, 81, message).build()
+                val n = Notices.builder(context, AlertChannel.AFTER.id, 81, message).build()
                 assertEquals(message.sections.joinToString("\n") { (label, text) -> "$label: $text" }, n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
                 assertEquals("عرض المنشور", n.actions.first().title.toString())
                 val saved = NoticeStore.load(context, message.key)!!

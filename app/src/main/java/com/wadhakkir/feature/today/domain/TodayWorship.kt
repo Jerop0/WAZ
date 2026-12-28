@@ -31,16 +31,6 @@ object TodayWorship {
         return (onDay(today, 0L) + onDay(tomorrow, 1L)).filter { it.minutesLeft > 0 }.minByOrNull { it.minutesLeft }
     }
 
-    fun remainingAr(minutes: Int): String {
-        val hours = WaDates.formatNumber((minutes / 60).toLong())
-        val rest = WaDates.formatNumber((minutes % 60).toLong())
-        return when {
-            minutes < 60 -> "متبقٍّ $rest د"
-            minutes % 60 == 0 -> "متبقٍّ $hours س"
-            else -> "متبقٍّ $hours س و$rest د"
-        }
-    }
-
     /** The daily adhkar section that fits the hour. Uses the user's prayer times when they are known. */
     fun sectionFor(nowMinute: Int, fajr: Int?, asr: Int?): String = when {
         nowMinute < (fajr ?: DEFAULT_FAJR) || nowMinute >= NIGHT -> "sleep"
@@ -55,4 +45,43 @@ object TodayWorship {
     /** One stable choice per local day; null for an empty list. */
     fun <T> ofTheDay(items: List<T>, epochDay: Long): T? =
         if (items.isEmpty()) null else items[Math.floorMod(epochDay, items.size.toLong()).toInt()]
+
+    /** The adhkar and the Quran of one day, each done or not. The next one is what fits the hour, else the first that is left. */
+    fun wird(done: Set<WirdPart>, sectionNow: String): Wird {
+        val left = WirdPart.entries.filter { it !in done }
+        return Wird(done, left.firstOrNull { it.sectionId == sectionNow } ?: left.firstOrNull())
+    }
+}
+
+/** The four parts of the day's wird. [sectionId] is the adhkar section, null for the Quran. */
+enum class WirdPart(val sectionId: String?) { MORNING("morning"), QURAN(null), EVENING("evening"), SLEEP("sleep") }
+
+data class Wird(val done: Set<WirdPart> = emptySet(), val next: WirdPart? = WirdPart.MORNING)
+
+/** The line of the day: five prayers at equal distances, and the sun between them where the time stands now. Pure. */
+object DayPath {
+    /** Where prayer [i] stands, 0 at the start of the day and 1 at its end: the middle of its column. */
+    fun node(i: Int): Float = (2 * i + 1) / 10f
+
+    /** Null until the five times are known. */
+    fun sun(times: Map<PrayerName, Int>, nowMinute: Int): Float? {
+        val t = PrayerName.entries.map { times[it] ?: return null }
+        val passed = t.count { it <= nowMinute }
+        fun part(from: Int, to: Int) = if (to <= from) 0f else ((nowMinute - from).toFloat() / (to - from)).coerceIn(0f, 1f)
+        return when (passed) {
+            0 -> node(0) * part(0, t.first())
+            t.size -> node(t.lastIndex) + (1f - node(t.lastIndex)) * part(t.last(), 24 * 60)
+            else -> node(passed - 1) + (node(passed) - node(passed - 1)) * part(t[passed - 1], t[passed])
+        }
+    }
+
+    /** What a screen reader says for the picture. */
+    fun words(times: Map<PrayerName, Int>, nowMinute: Int): String {
+        val passed = PrayerName.entries.filter { (times[it] ?: Int.MAX_VALUE) <= nowMinute }
+        return "خط اليوم: " + when {
+            passed.isEmpty() -> "الوقت قبل الفجر"
+            passed.size == PrayerName.entries.size -> "الوقت بعد العشاء"
+            else -> "الشمس بين ${passed.last().labelAr} و${PrayerName.entries[passed.size].labelAr}"
+        }
+    }
 }

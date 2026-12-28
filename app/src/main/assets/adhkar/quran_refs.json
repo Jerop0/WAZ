@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "method": "consonant match with the bundled Tanzil text",
+ "method": "consonant match with the bundled Tanzil text. A part of an ayah also has fromWord and toWord: its words in the Quran file, counted from 0 between spaces, so the app can show the file's own text.",
  "items": [
   {
    "ref": 4,
@@ -24,7 +24,9 @@
      "to": 14,
      "whole": false,
      "alsoElsewhere": false,
-     "labelAr": "المؤمنون: 14"
+     "labelAr": "المؤمنون: 14",
+     "fromWord": 17,
+     "toWord": 21
     }
    ]
   },
@@ -79,7 +81,9 @@
      "to": 159,
      "whole": false,
      "alsoElsewhere": false,
-     "labelAr": "آل عمران: 159"
+     "labelAr": "آل عمران: 159",
+     "fromWord": 18,
+     "toWord": 26
     }
    ]
   },
@@ -202,7 +206,9 @@
      "to": 14,
      "whole": false,
      "alsoElsewhere": false,
-     "labelAr": "الزخرف: 13-14"
+     "labelAr": "الزخرف: 13-14",
+     "fromWord": 11,
+     "toWord": 24
     }
    ]
   },
@@ -215,7 +221,9 @@
      "to": 14,
      "whole": false,
      "alsoElsewhere": false,
-     "labelAr": "الزخرف: 13-14"
+     "labelAr": "الزخرف: 13-14",
+     "fromWord": 11,
+     "toWord": 24
     }
    ]
   },
@@ -228,7 +236,9 @@
      "to": 201,
      "whole": false,
      "alsoElsewhere": false,
-     "labelAr": "البقرة: 201"
+     "labelAr": "البقرة: 201",
+     "fromWord": 3,
+     "toWord": 14
     }
    ]
   },
@@ -241,7 +251,9 @@
      "to": 158,
      "whole": false,
      "alsoElsewhere": false,
-     "labelAr": "البقرة: 158"
+     "labelAr": "البقرة: 158",
+     "fromWord": 0,
+     "toWord": 6
     }
    ]
   }

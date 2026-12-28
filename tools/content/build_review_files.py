@@ -161,7 +161,7 @@ def sources_md(recs, path: Path):
     groups = {"quran": "القرآن الكريم (نص تنزيل العثماني المضمّن في التطبيق)", "hadith": "الحديث",
               "scholarly": "كتب أهل العلم (ويكي مصدر، والمكتبة الشاملة لفوائد الذكر)", "tafsir": "التفسير", "fatwa": "الفتاوى"}
     lines = ["# سجل المصادر", "",
-             "أدوات التحقق: نص القرآن من `app/src/main/assets/quran/quran_uthmani.json`؛ نص الحديث من مجموعات "
+             "أدوات التحقق: نص القرآن من `backend/data/quran_uthmani.json`؛ نص الحديث من مجموعات "
              "`fawazahmed0/hadith-api` (ملكية عامة) بالرقم المعياري؛ المصدر الثاني للحكم من الموسوعة الحديثية "
              "(hadeethenc.com)؛ تفسير السعدي من quran.com مقارنًا بـ tafsir.app؛ الفتاوى من صفحاتها في binbaz.org.sa و"
              "islamqa.info. تعذّر فتح dorar.net و sunnah.com آليًا (403).", ""]

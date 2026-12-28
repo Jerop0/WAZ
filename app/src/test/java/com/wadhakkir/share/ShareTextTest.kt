@@ -4,12 +4,12 @@ import com.wadhakkir.core.notifications.AlertRoom
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.azkar.data.AzkarJson
 import com.wadhakkir.feature.content.data.Ayah
+import com.wadhakkir.feature.content.data.DayAyah
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.LibraryPosts
 import com.wadhakkir.feature.fasting.data.FastingGuide
 import com.wadhakkir.feature.fasting.data.FastingSources
-import com.wadhakkir.feature.hadith.data.HadithEntity
-import com.wadhakkir.feature.hadith.domain.HadithProvenance
+import com.wadhakkir.feature.hadith.data.HadithSeeder
 import com.wadhakkir.feature.notice.domain.NoticeComposer
 import com.wadhakkir.feature.notice.domain.NoticeHistory
 import com.wadhakkir.feature.notice.domain.NoticePage
@@ -20,7 +20,6 @@ import com.wadhakkir.feature.share.domain.ShareText
 import com.wadhakkir.feature.worship.domain.Moment
 import com.wadhakkir.notice.NoticeComposerTest
 import java.io.File
-import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -84,15 +83,9 @@ class ShareTextTest {
 
     @Test
     fun everyHadithHasItsBookItsNumberAndWhatIsKnownOfItsGrade() {
-        val rows = JSONArray(asset("hadith/hadith.json"))
-        assertTrue(rows.length() > 70)
-        for (i in 0 until rows.length()) {
-            val o = rows.getJSONObject(i)
-            val h = HadithEntity(collectionAr = o.getString("collectionAr"), numberAr = o.getString("numberAr"), textAr = o.getString("textAr"))
-            val shared = ShareText.hadith(h)
-            check("${h.collectionAr} ${h.numberAr}", shared, h.textAr, "المصدر: ${h.collectionAr} (${h.numberAr}) — ")
-            assertTrue(shared.contains(HadithProvenance.referenceLabel(h) ?: HadithProvenance.GRADE_UNVERIFIED))
-        }
+        val rows = HadithSeeder.parse(asset(HadithSeeder.ASSET))
+        assertEquals(80, rows.size)
+        for (h in rows) check("${h.collectionAr} ${h.numberAr}", ShareText.hadith(h), h.textAr, h.collectionAr, com.wadhakkir.core.time.WaDates.digits(h.numberAr!!), "صحيح")
     }
 
     @Test
@@ -109,8 +102,8 @@ class ShareTextTest {
     @Test
     fun anAyahHasItsSurahAndNumber() {
         assertEquals("﴿قُلْ هُوَ ٱللَّهُ أَحَدٌ﴾\nالمصدر: سورة الإخلاص، الآية ١\n\nمن تطبيق وَذَكِّر", ShareText.ayah("قُلْ هُوَ ٱللَّهُ أَحَدٌ", "الإخلاص", 1))
-        val today = Ayah(surahNumber = 112, surahNameAr = "الإخلاص", ayahStart = 1, textAr = "قُلْ هُوَ ٱللَّهُ أَحَدٌ")
-        check("ayah of the day", ShareText.ayah(today), "﴿${today.textAr}﴾", "المصدر: سورة الإخلاص، الآية 1")
+        val today = DayAyah(Ayah(112, "الإخلاص", 1), listOf(1 to "قُلْ هُوَ ٱللَّهُ أَحَدٌ"))
+        check("ayah of the day", ShareText.ayah(today), "﴿${today.text}﴾", "المصدر: سورة الإخلاص، الآية ١")
     }
 
     @Test
@@ -155,7 +148,7 @@ class ShareTextTest {
     @Test
     fun theUsersOwnThingsHaveNoShareButton() {
         val features = File(main, "java/com/wadhakkir/feature")
-        val own = listOf("purpose", "tasks", "accountability", "focus", "learning", "mytime", "availability", "adhkar", "protectedday")
+        val own = listOf("purpose", "tasks", "accountability/data", "learning", "mytime", "availability", "adhkar", "protectedday")
             .flatMap { File(features, it).walkTopDown().filter { f -> f.extension == "kt" } } +
             File(features, "ramadan/ui/RamadanHub.kt") + File(features, "quran/ui/DailyQuranScreen.kt")
         assertTrue(own.size > 30)

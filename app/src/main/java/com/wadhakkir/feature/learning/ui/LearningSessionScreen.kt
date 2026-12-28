@@ -85,7 +85,6 @@ class LearningSessionViewModel(
 fun LearningSessionScreen(
     viewModel: LearningSessionViewModel,
     onBack: () -> Unit,
-    onStartFocus: (resourceId: Long, title: String, minutes: Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
@@ -97,7 +96,7 @@ fun LearningSessionScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
             item(key = "header") {
@@ -105,7 +104,7 @@ fun LearningSessionScreen(
                     Text("مصادر مرتبطة بالهدف", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
                     Spacer(Modifier.height(WaTheme.spacing.xs))
                     Text(
-                        "أضف فيديو، دورة، كتاب، ملف PDF أو موقع. ابدأ جلسة تركيز مدتها ٥/١٠/١٥/٣٠ دقيقة.",
+                        "أضف فيديو، دورة، كتاب، ملف PDF أو موقع.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = WaTheme.colors.textSecondary,
                     )
@@ -130,7 +129,6 @@ fun LearningSessionScreen(
                 val resource = state.resources[index]
                 ResourceCard(
                     resource = resource,
-                    onStart = { onStartFocus(resource.id, resource.title, resource.targetMinutes) },
                     onDelete = { resourceToDelete = resource },
                 )
             }
@@ -150,7 +148,7 @@ fun LearningSessionScreen(
     resourceToDelete?.let { r ->
         WaConfirmDialog(
             title = "حذف المصدر",
-            body = "حذف «${r.title}»؟ لن يُحذف سجلّ جلسات التركيز.",
+            body = "حذف «${r.title}»؟",
             confirmLabel = "حذف",
             destructive = true,
             onConfirm = { viewModel.delete(r.id); resourceToDelete = null },
@@ -162,7 +160,6 @@ fun LearningSessionScreen(
 @Composable
 private fun ResourceCard(
     resource: LearningResourceEntity,
-    onStart: () -> Unit,
     onDelete: () -> Unit,
 ) {
     WaCard {
@@ -196,7 +193,6 @@ private fun ResourceCard(
         }
         Spacer(Modifier.height(WaTheme.spacing.sm))
         Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-            WaPrimaryButton(text = "بدء جلسة", onClick = onStart, modifier = Modifier.weight(1f))
         }
     }
 }

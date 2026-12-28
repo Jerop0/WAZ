@@ -112,7 +112,7 @@ fun GoalRow(
  * Reusable purpose picker. Shows the hierarchy (indented, with level badges) and returns
  * the chosen goal's stable id — or null for "no parent" when [allowNone]. Callers pass
  * the candidates already filtered (e.g. valid parents only). Any feature that links to
- * a purpose (activities, focus sessions, alarms, reminders) uses this same picker.
+ * a purpose (activities, alarms, reminders) uses this same picker.
  */
 @Composable
 fun PurposePickerDialog(

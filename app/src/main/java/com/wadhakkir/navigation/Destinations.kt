@@ -1,37 +1,25 @@
 package com.wadhakkir.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
-/**
- * Bottom navigation — four destinations: اليوم, عبادتي, المنشورات, and the seasonal Ramadan hub (one
- * stable route; labelled «الاستعداد لرمضان» before the month and «رمضان» during it). حسن الخلق and
- * النية are topics inside المنشورات (Room v28), no longer separate destinations.
- * عبادتي is a hub holding الصلاة and الأذكار (each opening its own existing screen).
- * Remaining secondary tools (القرآن, الأحاديث, التركيز) and الإعدادات live under المزيد,
- * reached from the top-bar action on each tab. See docs/HANDOFF_V1_RESTRUCTURE.md §3.
- */
+/** The four pages of the bottom bar. Everything else opens from them or from «المزيد». */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
-    TODAY("today", "اليوم", Icons.Outlined.Home),
-    WORSHIP("worship_hub", "عبادتي", Icons.Outlined.Mosque),
-    POSTS("posts", "المنشورات", Icons.AutoMirrored.Outlined.MenuBook),
-    RAMADAN("ramadan", "الاستعداد لرمضان", Icons.Outlined.NightsStay),
+    TODAY("today", "اليوم", WaIcons.Home),
+    WORSHIP("worship_hub", "عبادتي", WaIcons.Mosque),
+    POSTS("posts", "المنشورات", WaIcons.Book),
+    RAMADAN("ramadan", "رمضان", WaIcons.Moon),
 }
 
 object Routes {
-    const val ONBOARDING = "onboarding?replay={replay}"
-    fun onboarding(replay: Boolean) = "onboarding?replay=$replay"
+    const val ONBOARDING = "onboarding?only={only}"
+    fun onboarding(onlyAlerts: Boolean) = "onboarding?only=$onlyAlerts"
 
     const val SETTINGS = "settings"
     const val MORE = "more"
     const val PURPOSE = "purpose"
     const val MY_TIME = "mytime"
-    const val FOCUS = "focus"
 
     const val CONTENT_DETAIL = "content/{id}"
     fun contentDetail(id: Long) = "content/$id"
@@ -39,6 +27,8 @@ object Routes {
     const val HADITH_LIST = "hadith_list"
     const val HADITH_DETAIL = "hadith/{id}"
     fun hadithDetail(id: Long) = "hadith/$id"
+    const val HADITH_SEARCH = "hadith_search"
+    const val HADITH_TYPES = "hadith_types"
 
     const val ADHKAR = "adhkar"
     const val ADHKAR_SECTION = "adhkar/{id}"
@@ -58,8 +48,15 @@ object Routes {
     const val AVAILABILITY = "availability"
     const val NOTIFICATIONS = "notifications"
     const val PRAYER_TRACKER = "prayer_tracker"
-    const val ADHAN_SETTINGS = "adhan_settings"
     const val FASTING = "fasting"
+    const val FASTING_LESSONS = "fasting/{part}"
+    fun fastingLessons(part: String) = "fasting/$part"
+    const val RAMADAN_POSTS = "ramadan_posts"
+    const val ACCOUNTABILITY = "accountability"
+    /** «كيف أستخدم التطبيق؟» */
+    const val GUIDE = "guide"
+    /** «التحديث»: only in the copy that updates itself from our server. */
+    const val UPDATES = "updates"
     const val PRAYER_LEARNING = "prayer_learning"
     const val PRAYER_LEARNING_CATEGORY = "prayer_learning/{id}"
     fun prayerLearningCategory(id: String) = "prayer_learning/$id"

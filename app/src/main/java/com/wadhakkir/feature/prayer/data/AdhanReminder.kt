@@ -2,12 +2,10 @@ package com.wadhakkir.feature.prayer.data
 
 import android.app.AlarmManager
 import android.app.Notification
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -24,9 +22,16 @@ import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.notice.data.NoticeMessage
 import com.wadhakkir.feature.notice.data.Notices
+import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AdhanDue
 import com.wadhakkir.feature.prayer.domain.AdhanPolicy
-import com.wadhakkir.feature.prayer.domain.AdhanSound
+import com.wadhakkir.feature.prayer.domain.AdhanSettings
+import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.PhoneAlert
+import com.wadhakkir.feature.prayer.domain.PrayerChannels
+import com.wadhakkir.feature.prayer.domain.QuietAlert
+import com.wadhakkir.feature.prayer.domain.SoundChoice
+import com.wadhakkir.feature.prayer.domain.SoundMoment
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
 import com.wadhakkir.feature.worship.domain.Moment
@@ -39,14 +44,10 @@ import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Notifications of the prayer time itself, in their own channels. */
+/** Notifications of the prayer time itself. The channel carries the sound the user chose, see [PrayerChannels]. */
 object AdhanNotifier {
-    val CHANNEL_TONE: String get() = AlertChannel.ADHAN.id
-    val CHANNEL_SILENT: String get() = AlertChannel.ADHAN_SILENT.id
     /** Only the playing foreground service uses this; finished and ordinary alerts get [AdhanPolicy.notificationId]. */
     const val NOTIFICATION_ID = 2101
-
-    fun ensureChannels(context: Context) = AlertChannels.ensure(context)
 
     fun canPost(context: Context, channel: String): Boolean =
         NotificationGate.masterEnabled && NotificationAccess.areNotificationsEnabled(context) &&
@@ -65,7 +66,7 @@ object AdhanNotifier {
             context, channel, id, message,
             actions = listOfNotNull(stop?.let { NotificationCompat.Action(0, "إيقاف الأذان", it) }),
         )
-            .setPriority(if (channel == CHANNEL_TONE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
+            .setPriority(if (stop == null) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(stop == null)
         if (stop != null) {
@@ -75,16 +76,43 @@ object AdhanNotifier {
         return builder.build()
     }
 
-    fun show(context: Context, prayer: PrayerName, sound: AdhanSound, message: NoticeMessage): Boolean {
-        val channel = if (sound == AdhanSound.SILENT) CHANNEL_SILENT else CHANNEL_TONE
+    fun show(context: Context, prayer: PrayerName, channel: String, message: NoticeMessage, moment: SoundMoment = SoundMoment.AT): Boolean {
         if (!canPost(context, channel)) return false
-        val id = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay())
+        val id = AdhanPolicy.notificationId(prayer, WaDates.todayEpochDay(), moment)
         return try {
             NotificationManagerCompat.from(context).notify(id, build(context, prayer, channel, id = id, message = message))
             true
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    /**
+     * Sends one of the two prayer alerts with the sound the user chose for it. The channels are brought in step with the
+     * present choices first, so the alert can never use a channel, and so a sound, of an older choice.
+     */
+    fun send(
+        app: Context, moment: SoundMoment, prayer: PrayerName, settings: AdhanSettings, catalog: AdhanCatalog, quiet: QuietAlert, message: NoticeMessage,
+    ): Boolean {
+        AlertChannels.ensure(app)
+        AlertChannels.ensurePrayer(app, settings, quiet)
+        val choice = settings.soundOf(moment, prayer)
+        val sound = AdhanPolicy.presentation(
+            choice, hasRecording = catalog.recordingFor(prayer, settings.recordingId) != null, phoneAudible = PhoneSound.isAudible(app),
+            canStartPlayback = NotificationAccess.canScheduleExactAlarms(app), fileReady = SoundFiles.isReady(app, choice),
+        )
+        // A lost file: the channel of that file has no sound, and the choice stays saved so that the settings can say so.
+        val spoken = if (sound == SoundChoice.SILENT) choice else sound
+        val alert = PhoneSound.alert(app, quiet, spoken)
+        if (sound.sound == AlertSound.ADHAN) {
+            val own = PrayerChannels.id(moment, sound)
+            // Without a visible stop control a recording must not play.
+            if (canPost(app, own) && canPost(app, AlertChannel.ADHAN_PLAYING.id) && AdhanPlaybackService.start(app, prayer, moment, message)) return true
+            return show(app, prayer, PrayerChannels.id(moment, PrayerChannels.ADHAN_FALLBACK), message, moment)
+        }
+        val shown = show(app, prayer, PhoneSound.channel(app, moment, spoken, alert), message, moment)
+        if (shown && alert == PhoneAlert.ORDINARY_AND_VIBRATE) PhoneSound.vibrate(app)
+        return shown
     }
 }
 
@@ -193,29 +221,13 @@ class AdhanReceiver : BroadcastReceiver() {
             DeliveryPolicy.isTooLate(dueMs, now, AdhanPolicy.MAX_LATE_MS) -> DeliveryOutcome.SKIPPED_LATE
             DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.ADHAN, prayer.name, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
             else -> {
-                AdhanNotifier.ensureChannels(app)
-                val recording = prefs.catalog.recordingFor(prayer, settings.recordingId)
-                val sound = AdhanPolicy.presentation(settings.sound, recording != null, phoneAudible(app), exact)
                 // The intention, the name of Allah and its ayah are shown with the call itself.
                 val message = PrayerNotice.of(app, prayer, Moment.AT, 0)
-                val shown = if (sound == AdhanSound.FULL) {
-                    // Without a visible stop control a recording must not play.
-                    AdhanNotifier.canPost(app, AdhanNotifier.CHANNEL_SILENT) && AdhanPlaybackService.start(app, prayer, message) ||
-                        AdhanNotifier.show(app, prayer, AdhanSound.TONE, message)
-                } else {
-                    AdhanNotifier.show(app, prayer, sound, message)
-                }
+                val shown = AdhanNotifier.send(app, SoundMoment.AT, prayer, settings, prefs.catalog, place.quietAlert, message)
                 if (shown) DeliveryOutcome.POSTED else DeliveryOutcome.BLOCKED
             }
         }
         log.record(DeliveryLogEntry(ReminderFamily.ADHAN, prayer.name, dueMs, now, System.currentTimeMillis(), outcome, exact))
-    }
-
-    private fun phoneAudible(app: Context): Boolean {
-        val audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val notifications = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
-            notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }
 
     private companion object {

@@ -37,7 +37,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 val due = intent.getLongExtra(EXTRA_DUE, now)
                 // An alarm that an older version set for an hourly intention belongs to no post: nothing is shown.
                 val post = DailyPosts.of(due, ZoneId.systemDefault())
-                if (NotificationGate.masterEnabled && post != null) deliver(app, notifier, scheduler, post, due, now)
+                if (NotificationGate.masterEnabled && post != null && post in scheduler.chosen()) deliver(app, notifier, scheduler, post, due, now)
             } catch (e: Exception) {
                 // A database or delivery failure must not crash the process or strand the next alarm.
                 Log.e(TAG, "the daily post could not be shown", e)

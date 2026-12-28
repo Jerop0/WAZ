@@ -2,7 +2,7 @@
 """Build app/src/main/assets/adhkar/quran_refs.json: the exact ayat quoted inside the adhkar.
 
 Every ﴿…﴾ passage of hisn_full.json is compared with the bundled Tanzil text
-(assets/quran/quran_uthmani.json). The two use different spelling, so both sides are reduced to their
+(backend/data/quran_uthmani.json). The two use different spelling, so both sides are reduced to their
 consonants (no marks, no hamza, no alef) before comparing; the stored texts are never changed. A
 passage that does not match a run of consecutive ayat is reported and gets no reference.
 
@@ -29,8 +29,12 @@ def without_long_vowels(skeleton):
     return re.sub("\u0644+", "\u0644", re.sub("[\u0648\u064a]", "", skeleton))
 
 
+# A part of an ayah: its words in the Quran file, counted from 0 between spaces.
+WORDS = {50: (17, 21), 74: (18, 26), 206: (11, 24), 207: (11, 24), 235: (3, 14), 236: (0, 6)}
+
+
 def main():
-    quran = json.load(open(os.path.join(ASSETS, "quran", "quran_uthmani.json"), encoding="utf-8"))
+    quran = json.load(open(os.path.join(ASSETS, "..", "..", "..", "..", "backend", "data", "quran_uthmani.json"), encoding="utf-8"))
     names = {s["n"]: s["name"] for s in json.load(open(os.path.join(ASSETS, "quran", "surahs.json"), encoding="utf-8"))}
     chapters = json.load(open(os.path.join(ASSETS, "adhkar", "hisn_full.json"), encoding="utf-8"))
     basmala = consonants("بسم الله الرحمن الرحيم")
@@ -77,6 +81,8 @@ def main():
             for r in refs:
                 span = f"{r['from']}" if r["from"] == r["to"] else f"{r['from']}-{r['to']}"
                 r["labelAr"] = f"{names[r['surah']]}: {span}"
+                if item["ref"] in WORDS:
+                    r["fromWord"], r["toWord"] = WORDS[item["ref"]]
             out.append({"ref": item["ref"], "ayat": refs})
     with open(os.path.join(ASSETS, "adhkar", "quran_refs.json"), "w", encoding="utf-8") as f:
         json.dump({"schemaVersion": 1, "method": "consonant match with the bundled Tanzil text", "items": out}, f, ensure_ascii=False, indent=1)

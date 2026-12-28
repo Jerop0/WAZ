@@ -1095,6 +1095,47 @@ final class ContentService
         });
     }
 
+    /** The two collections that version 1.1.0 of the app retired. */
+    public const RETIRED_COLLECTIONS = ['الأربعون النووية', 'الأربعون القدسية'];
+
+    /**
+     * Archives the retired collections and adds [$rows] (backend/data/hadith_80.json) as published hadiths.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     * @return array<string,int>
+     */
+    public function replaceHadithLibrary(array $rows, bool $apply): array
+    {
+        if (count($rows) !== 80) {
+            throw new ValidationError('hadith_80.json must hold 80 hadiths.');
+        }
+        $archived = 0;
+        $added = 0;
+        foreach (self::RETIRED_COLLECTIONS as $collection) {
+            foreach ($this->hadithList($collection) as $h) {
+                if ($h['status'] !== 'ARCHIVED') {
+                    $archived++;
+                    $apply && $this->archiveHadith((string) $h['hadith_id'], null);
+                }
+            }
+        }
+        foreach ($rows as $i => $r) {
+            $id = Uuid::fromName('hadith-80:' . ($i + 1));
+            if ($this->hadithRow($id) !== null) {
+                continue;
+            }
+            $added++;
+            if ($apply) {
+                $this->saveHadith(null, [
+                    'collection' => $r['book'], 'number_text' => (string) $r['number'], 'text' => $r['textAr'], 'grade' => 'صحيح',
+                    'narrator' => $r['narrator'], 'source' => $r['section'], 'sort_order' => $i + 1,
+                ], null, $id);
+                $this->publishHadith($id, null);
+            }
+        }
+        return ['archived' => $archived, 'added' => $added];
+    }
+
     public function archiveHadith(string $id, ?int $editorId): int
     {
         return $this->transaction(function () use ($id, $editorId): int {

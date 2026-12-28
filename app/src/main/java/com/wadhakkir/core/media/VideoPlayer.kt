@@ -27,17 +27,13 @@ import androidx.media3.ui.PlayerView
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
 /**
- * Reusable in-app video player (Media3/ExoPlayer). Plays a bundled asset by [assetPath]
- * (e.g. "videos/death_hereafter/death.mp4") — never an external site. Handles loading and
- * error states, pauses when it leaves composition, and releases the player on dispose so
- * only one video is ever active at a time.
+ * Plays an uploaded post video from its verified file on this phone, never from an address. It says when it loads or
+ * fails, pauses when the app leaves the screen, and is released with the page, so only one video is ever active.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePath: String? = null,
-    aspectRatio: Float = 16f / 9f, autoPlay: Boolean = false) {
-    // A verified app-private file (downloaded post video) or a bundled asset. Never a remote URL.
-    val source = filePath?.let { android.net.Uri.fromFile(java.io.File(it)).toString() } ?: "asset:///$assetPath"
+fun VideoPlayer(filePath: String, modifier: Modifier = Modifier, aspectRatio: Float = 16f / 9f) {
+    val source = android.net.Uri.fromFile(java.io.File(filePath)).toString()
     val context = LocalContext.current
     var full by remember(source) { mutableStateOf(false) }
     var loading by remember(source) { mutableStateOf(true) }
@@ -55,7 +51,7 @@ fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePa
                     loading = false
                 }
             })
-            playWhenReady = autoPlay
+            playWhenReady = false
             prepare()
         }
     }
@@ -74,7 +70,7 @@ fun VideoPlayer(assetPath: String? = null, modifier: Modifier = Modifier, filePa
     }
 
     val surface: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim), contentAlignment = Alignment.Center) {
             if (error == null) {
                 AndroidView(
                     factory = { ctx -> PlayerView(ctx).apply { useController = true } },

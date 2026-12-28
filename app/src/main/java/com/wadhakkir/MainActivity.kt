@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
                         if (s == null) WaLoading() else AppRoot(
                             container = container,
                             startOnboarding = !s.onboardingCompleted,
+                            alertStepsPending = s.alertStepsPending,
                             initialRoute = openRoute.value,
                             initialRouteNonce = openRouteNonce.intValue,
                         )

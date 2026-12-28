@@ -3,7 +3,7 @@
 
 Every post = a short editorial line (our wording, never attributed to the Prophet ﷺ) + one quoted
 text taken VERBATIM:
-  * Quran: app/src/main/assets/quran/quran_uthmani.json (Tanzil Uthmani, already bundled in the app);
+  * Quran: backend/data/quran_uthmani.json (Tanzil Uthmani, already bundled in the app);
   * hadith: https://github.com/fawazahmed0/hadith-api editions ara-bukhari / ara-muslim / ara-tirmidhi,
     by standard number, fetched 2026-12-08. Anchors are matched without diacritics; the clause is cut
     from the original vocalised text. The script fails rather than write an unverifiable quote.
@@ -19,7 +19,7 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-QURAN = os.path.join(ROOT, "app", "src", "main", "assets", "quran", "quran_uthmani.json")
+QURAN = os.path.join(ROOT, "backend", "data", "quran_uthmani.json")
 SURAHS = os.path.join(ROOT, "app", "src", "main", "assets", "quran", "surahs.json")
 OUT = os.path.join(ROOT, "backend", "data", "posts_collection.json")
 DIAC = re.compile(r"[ً-ْٰـۡ-ࣰۭ-ࣿ]")

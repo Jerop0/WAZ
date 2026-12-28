@@ -4,157 +4,194 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
-import com.wadhakkir.core.notifications.NotificationCoordinator
+import com.wadhakkir.core.notifications.keepRunning
+import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.accountability.data.AccountabilityEntity
 import com.wadhakkir.feature.accountability.data.AccountabilityItem
 import com.wadhakkir.feature.accountability.data.AccountabilityRepository
 import com.wadhakkir.feature.accountability.data.isDone
-import com.wadhakkir.feature.content.data.Ayah
-import com.wadhakkir.feature.content.data.ContentRepository
+import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
+import com.wadhakkir.feature.azkar.data.AzkarRepository
+import com.wadhakkir.feature.azkar.data.AzkarSection
+import com.wadhakkir.feature.content.data.ContentLibraryRepository
+import com.wadhakkir.feature.content.data.ContentSection
+import com.wadhakkir.feature.content.data.DayAyah
 import com.wadhakkir.feature.content.domain.DailyContent
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.data.HadithRepository
+import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
 import com.wadhakkir.feature.prayer.domain.PrayerName
-import com.wadhakkir.feature.reminder.data.SentenceCatalog
+import com.wadhakkir.feature.quran.data.DailyQuranEntity
+import com.wadhakkir.feature.quran.data.DailyQuranRepository
+import com.wadhakkir.feature.quran.data.QuranTextRepository
+import com.wadhakkir.feature.reminder.domain.ReminderSchedule
+import com.wadhakkir.feature.today.domain.TodayWorship
+import com.wadhakkir.feature.today.domain.UpcomingPrayer
+import com.wadhakkir.feature.today.domain.Wird
+import com.wadhakkir.feature.today.domain.WirdPart
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-/**
- * V1 اليوم, below the worship cards ([TodayWorshipViewModel]): آية اليوم, حديث اليوم,
- * غايتنا كلنا (static), تذكير اليوم (rotating from the Hereafter half of the 100 editorial
- * sentences), and حاسب نفسك (5 worship items; the 5 prayers are on the prayer card). Prayer/worship state is only ever set by
- * explicit user action. The daily ayah/hadith/reminder are deterministic per local day.
- */
+/** The time now, then again at every new minute. */
+internal fun minuteClock(): Flow<Long> = flow {
+    while (true) {
+        val now = System.currentTimeMillis()
+        emit(now)
+        delay(60_000L - now % 60_000L)
+    }
+}
+
+/** Today's local day, and the next one when midnight passes while the app is open. */
+internal fun localDay(): Flow<Long> = minuteClock().map { WaDates.epochDayOf(it) }.distinctUntilChanged()
+
+internal fun timesOf(row: PrayerTimeEntity?): Map<PrayerName, Int> =
+    if (row == null) emptyMap()
+    else PrayerName.entries.mapNotNull { name -> row.minuteOf(name)?.let { name to it } }.toMap()
+
+/** [itemId] is the post to read, or null for the built-in line of the app. */
+data class IntentionPrompt(val textAr: String, val itemId: Long?)
+
+private const val INTENTION_TOPIC = "intention_general"
+
+/** About four lines. */
+private const val MAX_INTENTION = 150
+
+/** The intention of one day, the same on «اليوم» and in «رمضان»: a published post, else the built-in line. */
+internal fun intentionOf(content: ContentLibraryRepository, epochDay: Long): Flow<IntentionPrompt> =
+    content.itemsIn(listOf(ContentSection.POSTS, ContentSection.INTENTION)).map { items ->
+        val post = TodayWorship.ofTheDay(items.filter { it.topicId == INTENTION_TOPIC }.sortedBy { it.id }, epochDay)
+        if (post != null) {
+            // The post says what to intend; its title alone («نية العمل») does not.
+            IntentionPrompt(post.bodyAr?.substringBefore('\n')?.takeIf { it.length <= MAX_INTENTION && it.isNotBlank() } ?: post.titleAr, post.id)
+        } else {
+            val zone = ZoneId.systemDefault()
+            val noon = LocalDate.ofEpochDay(epochDay).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+            IntentionPrompt(ReminderSchedule.intention(noon, zone), null)
+        }
+    }
+
+/** The first page. Everything on it is read from stores that have their own pages; it keeps nothing of its own. */
 data class TodayState(
     val loading: Boolean = true,
-    val nowMs: Long = System.currentTimeMillis(),
-    val today: Long = WaDates.todayEpochDay(),
-    val hijriAdjustment: Int = 0,
-    val ayah: Ayah? = null,
-    val ayahSaved: Boolean = false,
+    /** «الخميس ٢٤ ديسمبر» and «١٥ رجب ١٤٤٨». */
+    val dateAr: String = "",
+    val hijriAr: String = "",
+    /** A city or an approximate position was chosen. Never guessed. */
+    val locationConfigured: Boolean = false,
+    val use24h: Boolean = false,
+    val times: Map<PrayerName, Int> = emptyMap(),
+    val nowMinute: Int = 0,
+    val upcoming: UpcomingPrayer? = null,
+    val intention: IntentionPrompt? = null,
+    val wird: Wird = Wird(),
+    val ayah: DayAyah? = null,
     val hadith: HadithEntity? = null,
-    val reminderText: String = "",
-    val prayerDone: Set<PrayerName> = emptySet(),
-    val accountability: AccountabilityEntity? = null,
-    /** First-launch "enable notifications" welcome: shown until the user enables or dismisses it. */
-    val showNotificationWelcome: Boolean = false,
-    val notificationPermissionAsked: Boolean = false,
+    val reliabilityHintDismissed: Boolean = false,
 )
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModel(
-    private val content: ContentRepository,
-    private val prayerRepository: PrayerRepository,
-    private val accountabilityRepository: AccountabilityRepository,
-    private val hadithRepository: HadithRepository,
-    private val settings: Flow<AppSettings>,
-    private val appPrefs: AppPrefs,
-    private val notificationCoordinator: NotificationCoordinator,
+    private val prayers: PrayerRepository,
+    location: Flow<PrayerLocation>,
+    private val prefs: AppPrefs,
+    quran: DailyQuranRepository,
+    progress: AdhkarProgressPrefs,
+    azkar: AzkarRepository,
+    content: ContentLibraryRepository,
+    quranText: QuranTextRepository,
+    hadith: HadithRepository,
+    accountability: AccountabilityRepository,
 ) : ViewModel() {
+    private val day: Flow<Long> = localDay()
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
-    fun consumeMessage() { _message.value = null }
+    private data class PrayerPart(val location: PrayerLocation, val today: PrayerTimeEntity?, val tomorrow: PrayerTimeEntity?)
+    private data class WirdStores(val quran: DailyQuranEntity?, val marks: AccountabilityEntity?, val tapped: Map<String, Map<Int, Int>>)
+    private data class Texts(val intention: IntentionPrompt, val ayah: DayAyah?, val hadith: HadithEntity?)
 
-    private fun hadithOf(today: Long): Flow<HadithEntity?> = flow {
-        emit(null)
-        emit(runCatching { hadithRepository.hadithForDay(today) }.getOrNull())
-    }
-
-    val state: StateFlow<TodayState> = localDay().flatMapLatest { today -> observe(today) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
-
-    private fun observe(today: Long): Flow<TodayState> = combine(
-        content.observeSavedRefs(),
-        prayerRepository.observeToday(today),
-        accountabilityRepository.observeToday(today),
-        settings,
-        hadithOf(today),
-    ) { savedRefs, prayerRow, accountability, s, dailyHadith ->
-        val ayah = DailyContent.ayahFor(today)
-        // The intention has its own card, so this one always speaks of the Hereafter.
-        val reminder = HEREAFTER_PROMPTS[Math.floorMod(today, HEREAFTER_PROMPTS.size.toLong()).toInt()]
-        TodayState(
-            loading = false,
-            nowMs = System.currentTimeMillis(),
-            today = today,
-            hijriAdjustment = s.hijriAdjustment,
-            ayah = ayah,
-            ayahSaved = ayah.ref in savedRefs,
-            hadith = dailyHadith,
-            reminderText = reminder.text,
-            prayerDone = PrayerName.entries.filter { prayerRow?.isDone(it) == true }.toSet(),
-            accountability = accountability,
-            showNotificationWelcome = !s.notificationWelcomeSeen,
-            notificationPermissionAsked = s.notificationPermissionAsked,
-        )
-    }
-
-    /** Dismiss the first-launch welcome without changing anything (the "لاحقًا" path). */
-    fun dismissNotificationWelcome() {
-        viewModelScope.launch { runCatching { appPrefs.setNotificationWelcomeSeen(true) } }
-    }
-
-    /**
-     * The user accepted the welcome: make sure notifications are not muted at the master switch,
-     * turn on the general editorial reminders so they actually start arriving, schedule them, and
-     * stop showing the welcome. The system POST_NOTIFICATIONS prompt is handled by the UI.
-     */
-    fun enableRemindersFromWelcome() {
+    init {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching {
-                notificationCoordinator.enableGeneralReminders()
-                appPrefs.setNotificationWelcomeSeen(true)
+            combine(day, location.distinctUntilChanged()) { d, l -> d to l }.collect { (d, l) ->
+                if (l.isConfigured) keepRunning("WaToday", "prayer times") { listOf(d, d + 1).forEach { prayers.autofillTimes(it, l, offsetHours(it)) } }
             }
         }
     }
 
-    /** Persist before every system-prompt launch so process death cannot re-trigger it forever. */
-    suspend fun markNotificationPermissionAsked() = withContext(Dispatchers.IO) {
-        appPrefs.setNotificationPermissionAsked(true)
+    private fun offsetHours(epochDay: Long): Double {
+        val zone = ZoneId.systemDefault()
+        val noon = LocalDate.ofEpochDay(epochDay).atTime(12, 0).atZone(zone).toInstant()
+        return zone.rules.getOffset(noon).totalSeconds / 3600.0
     }
 
-    fun togglePrayer(name: PrayerName) {
-        val done = name in state.value.prayerDone
-        val today = state.value.today
-        viewModelScope.launch {
-            runCatching { prayerRepository.setDone(today, name, !done) }
-            if (!done) _message.value = "تقبّل الله"
+    private val sections: Map<String, AzkarSection> by lazy { azkar.sections().associateBy { it.id } }
+
+    private val tapped: Flow<Map<String, Map<Int, Int>>> =
+        combine(WirdPart.entries.mapNotNull { it.sectionId }.map { id -> progress.sectionProgress(id).map { id to it } }) { it.toMap() }
+
+    val state: StateFlow<TodayState> = day.flatMapLatest { d ->
+        val prayerPart = combine(location, prayers.observeToday(d), prayers.observeToday(d + 1), ::PrayerPart)
+        val stores = combine(quran.observeToday(d), accountability.observeToday(d), tapped, ::WirdStores)
+        val place = DailyContent.ayahFor(d)
+        val ayah = quranText.ayat(place.surahNumber).map { rows -> DayAyah.of(place, rows.associate { it.ayah to it.textAr }) }
+        val intention = intentionOf(content, d)
+        val texts = combine(intention, ayah, hadith.ofTheDay(d), ::Texts)
+        combine(prayerPart, stores, texts, prefs.settings, minuteClock()) { p, w, t, s, now -> build(d, p, w, t, s, now) }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+
+    private fun build(epochDay: Long, p: PrayerPart, w: WirdStores, texts: Texts, s: AppSettings, now: Long): TodayState {
+        val zone = ZoneId.systemDefault()
+        val times = if (p.location.isConfigured) timesOf(p.today) else emptyMap()
+        val tomorrow = if (p.location.isConfigured) timesOf(p.tomorrow) else emptyMap()
+        val local = Instant.ofEpochMilli(now).atZone(zone)
+        val minute = local.hour * 60 + local.minute
+        val hijri = HijriDates.from(LocalDate.ofEpochDay(epochDay), s.hijriAdjustment)
+        return TodayState(
+            loading = false,
+            dateAr = WaDates.weekdayFullAr(LocalDate.ofEpochDay(epochDay).dayOfWeek) + " " + WaDates.formatDayShort(epochDay),
+            hijriAr = "${WaDates.formatNumber(hijri.day.toLong())} ${hijri.monthNameAr} ${WaDates.formatYear(hijri.year)}",
+            locationConfigured = p.location.isConfigured,
+            use24h = s.use24hTime,
+            times = times,
+            nowMinute = minute,
+            upcoming = TodayWorship.upcoming(times, tomorrow, now, zone),
+            intention = texts.intention,
+            wird = TodayWorship.wird(done(w), TodayWorship.sectionFor(minute, times[PrayerName.FAJR], times[PrayerName.ASR])),
+            ayah = texts.ayah,
+            hadith = texts.hadith,
+            reliabilityHintDismissed = s.backgroundHintDismissed,
+        )
+    }
+
+    /** Done by the counters, by the user's own Quran target, or by a mark in «حاسب نفسك». Nothing is ever assumed. */
+    private fun done(w: WirdStores): Set<WirdPart> = WirdPart.entries.filter { part ->
+        val mark = when (part) {
+            WirdPart.MORNING -> AccountabilityItem.MORNING_ADHKAR
+            WirdPart.QURAN -> AccountabilityItem.QURAN
+            WirdPart.EVENING -> AccountabilityItem.EVENING_ADHKAR
+            WirdPart.SLEEP -> AccountabilityItem.SLEEP_ADHKAR
         }
-    }
+        if (w.marks?.isDone(mark) == true) return@filter true
+        val id = part.sectionId ?: return@filter w.quran?.let { it.hasTarget && it.pagesRemaining == 0 && it.ayahsRemaining == 0 } == true
+        val section = sections[id] ?: return@filter false
+        TodayWorship.progress(id, section.title, section.items.map { it.count }, w.tapped[id].orEmpty()).let { it.total > 0 && it.done == it.total }
+    }.toSet()
 
-    fun toggleAccountability(item: AccountabilityItem) {
-        val current = state.value.accountability
-        val done = current != null && current.isDone(item)
-        val today = state.value.today
-        viewModelScope.launch { runCatching { accountabilityRepository.setDone(today, item, !done) } }
-    }
-
-    private companion object {
-        val HEREAFTER_PROMPTS = SentenceCatalog.all.filter {
-            it.category == com.wadhakkir.feature.reminder.domain.SentenceCategory.HEREAFTER
-        }
-    }
-
-    fun toggleSaveAyah() {
-        val ayah = state.value.ayah ?: return
-        viewModelScope.launch {
-            try {
-                val saved = content.toggleSaved(ayah)
-                _message.value = if (saved) "حُفظت الآية" else "أُزيلت من المحفوظات"
-            } catch (e: Exception) { _message.value = "تعذّر الحفظ" }
-        }
-    }
+    fun dismissReliabilityHint() { viewModelScope.launch { keepRunning("WaToday", "hint") { prefs.setBackgroundHintDismissed(true) } } }
 }

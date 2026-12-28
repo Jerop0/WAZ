@@ -3,6 +3,8 @@ package com.wadhakkir
 import android.app.Application
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.keepRunning
+import com.wadhakkir.feature.prayer.data.CalmDefaults
 import com.wadhakkir.feature.quran.data.QuranSeeder
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -36,13 +38,22 @@ class WaDhakkirApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        applicationScope.launch { com.wadhakkir.feature.worship.data.WorshipCatalog.restore(this@WaDhakkirApp) }
-        applicationScope.launch { com.wadhakkir.feature.worship.data.WorshipLibraryStore.restore(this@WaDhakkirApp) }
+        // One after the other and not on the first page's way: it needs neither. A notification reads the library itself.
+        applicationScope.launch {
+            com.wadhakkir.feature.worship.data.WorshipCatalog.restore(this@WaDhakkirApp)
+            com.wadhakkir.feature.worship.data.WorshipLibraryStore.restore(this@WaDhakkirApp)
+        }
 
         // Master notification switch (الإشعارات العامة). Seed the process-wide gate synchronously
         // BEFORE scheduling any alarm so a reboot / cold start honours "off" immediately; the
         // schedulers below all consult this gate.
-        NotificationGate.masterEnabled = runBlocking { container.appPrefs.settings.first().notificationsEnabled }
+        NotificationGate.masterEnabled = runBlocking {
+            // Once after the update to 1.1.0, before any alarm or channel is set and before the first page is chosen.
+            keepRunning("WaApp", "calm defaults") {
+                CalmDefaults(container.appPrefs, container.prayerLocationPrefs, container.adhanPrefs, container.fastingRepository.prefs).applyOnce()
+            }
+            container.appPrefs.settings.first().notificationsEnabled
+        }
 
         ReminderNotifier(this).ensureChannels()
         ReminderDependencies.init(
@@ -75,6 +86,9 @@ class WaDhakkirApp : Application() {
         // Deferrable, network-constrained content sync. Alarms (not WorkManager) drive reminder timing.
         com.wadhakkir.feature.content.sync.ContentSyncScheduler.schedulePeriodic(this)
 
+        // The copy from us looks for its new versions; the one from Google Play does nothing here.
+        runCatching { com.wadhakkir.update.AppUpdates.start(this) }
+
         PrayerNotifier(this).ensureChannel()
         PrayerDependencies.init(
             container.prayerRepository,
@@ -82,10 +96,8 @@ class WaDhakkirApp : Application() {
             container.prayerReminderScheduler,
         )
 
-        // Restore every enabled family on cold start, including the general reminder engine.
-        applicationScope.launch { runCatching { container.notificationCoordinator.reconcile() } }
-
-        // Keep the master gate in step with the stored preference, and re-apply every family
+        // Arms every enabled family on a cold start: the first value comes at once. Then it
+        // keeps the master gate in step with the stored preference, and re-apply every family
         // whenever it flips. Each scheduler respects both the gate and its own saved on/off state,
         // so turning the master off cancels all alarms and turning it back on restores them.
         applicationScope.launch {
@@ -116,7 +128,6 @@ class WaDhakkirApp : Application() {
             val marker = getSharedPreferences("release_migrations", MODE_PRIVATE)
             if (!marker.getBoolean(TEXT_CLEANUP_KEY, false)) {
                 runCatching {
-                    container.hadithRepository.normalizeStoredText()
                     container.contentLibraryRepository.normalizeStoredText()
                     marker.edit().putBoolean(TEXT_CLEANUP_KEY, true).apply()
                 }.onFailure { android.util.Log.e(SEED_TAG, "Text cleanup failed: ${it.javaClass.simpleName}", it) }

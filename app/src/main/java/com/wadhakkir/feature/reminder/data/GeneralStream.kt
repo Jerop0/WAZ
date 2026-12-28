@@ -132,8 +132,8 @@ class GeneralStream(
             val uploadedVideo = itemMedia.firstOrNull { it.kind == "VIDEO" }
             val cachedVideo = uploadedVideo?.takeIf { it.state == MediaState.DOWNLOADED }?.localPath
                 ?.takeIf { java.io.File(it).isFile }
-            // Only uploaded (cached) or bundled videos are playable; external links are never content.
-            val videoPath = cachedVideo ?: item.videoAssetPath?.takeIf { it.isNotBlank() }?.let { "asset:///$it" }
+            // Only an uploaded video that is on this phone can be played; an outside link is never content.
+            val videoPath = cachedVideo
             RotationCandidate(
                 ref = "CONTENT:${item.id}",
                 postId = postId,

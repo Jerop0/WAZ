@@ -60,7 +60,7 @@ fun BlockingScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.lg),
+            .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

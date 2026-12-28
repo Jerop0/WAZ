@@ -1,0 +1,26 @@
+# What runs between the tap on the icon and the first page. Android compiles it when the app is installed or updated, so the
+# first opening does not wait for it. The names are those of the source; R8 writes them into the names of the release.
+HSPLcom/wadhakkir/MainActivity;->**(**)**
+HSPLcom/wadhakkir/MainActivity$**;->**(**)**
+HSPLcom/wadhakkir/WaDhakkirApp;->**(**)**
+HSPLcom/wadhakkir/WaDhakkirApp$**;->**(**)**
+HSPLcom/wadhakkir/core/**;->**(**)**
+HSPLcom/wadhakkir/navigation/**;->**(**)**
+HSPLcom/wadhakkir/update/**;->**(**)**
+HSPLcom/wadhakkir/feature/today/**;->**(**)**
+HSPLcom/wadhakkir/feature/setup/**;->**(**)**
+HSPLcom/wadhakkir/feature/prayer/**;->**(**)**
+HSPLcom/wadhakkir/feature/fasting/**;->**(**)**
+HSPLcom/wadhakkir/feature/ramadan/**;->**(**)**
+HSPLcom/wadhakkir/feature/quran/data/**;->**(**)**
+HSPLcom/wadhakkir/feature/hadith/data/**;->**(**)**
+HSPLcom/wadhakkir/feature/hadith/domain/**;->**(**)**
+HSPLcom/wadhakkir/feature/azkar/data/**;->**(**)**
+HSPLcom/wadhakkir/feature/content/data/**;->**(**)**
+HSPLcom/wadhakkir/feature/content/domain/**;->**(**)**
+HSPLcom/wadhakkir/feature/accountability/data/**;->**(**)**
+HSPLcom/wadhakkir/feature/reminder/**;->**(**)**
+Lcom/wadhakkir/core/**;
+Lcom/wadhakkir/navigation/**;
+Lcom/wadhakkir/feature/today/**;
+Lcom/wadhakkir/feature/prayer/**;

@@ -5,7 +5,9 @@ import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AdhanDue
 import com.wadhakkir.feature.prayer.domain.AdhanPolicy
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
-import com.wadhakkir.feature.prayer.domain.AdhanSound
+import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.PrayerChannels
+import com.wadhakkir.feature.prayer.domain.SoundChoice
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,12 +23,13 @@ class AdhanTest {
     private fun hour(h: Long) = h * 3_600_000L
 
     @Test
-    fun theAdhanIsOffAndQuietByDefault() {
+    fun everyPrayerIsAnnouncedWithoutASoundFromTheStart() {
         val defaults = AdhanSettings()
-        assertFalse(defaults.enabled)
-        assertEquals(AdhanSound.TONE, defaults.sound)
-        assertNull(AdhanPolicy.next(day, defaults, 0L))
-        PrayerName.entries.forEach { assertFalse(defaults.isOn(it)) }
+        assertTrue(defaults.enabled)
+        assertEquals(SoundChoice.SILENT, defaults.at)
+        assertEquals(SoundChoice.SILENT, defaults.before)
+        assertEquals("بدون صوت", defaults.at.labelAr)
+        PrayerName.entries.forEach { assertTrue(defaults.isOn(it)) }
     }
 
     @Test
@@ -52,15 +55,21 @@ class AdhanTest {
     }
 
     @Test
-    fun aFullRecordingFallsBackToTheToneWheneverItCannotOrShouldNotPlay() {
-        fun choose(recording: Boolean = true, audible: Boolean = true, start: Boolean = true) =
-            AdhanPolicy.presentation(AdhanSound.FULL, recording, audible, start)
-        assertEquals(AdhanSound.FULL, choose())
-        assertEquals(AdhanSound.TONE, choose(recording = false))
-        assertEquals(AdhanSound.TONE, choose(audible = false))
-        assertEquals(AdhanSound.TONE, choose(start = false))
-        assertEquals(AdhanSound.SILENT, AdhanPolicy.presentation(AdhanSound.SILENT, true, true, true))
-        assertEquals(AdhanSound.TONE, AdhanPolicy.presentation(AdhanSound.TONE, true, true, true))
+    fun theWholeAdhanBecomesItsFirstWordsWheneverItCannotOrShouldNotPlay() {
+        val adhan = SoundChoice(AlertSound.ADHAN)
+        fun choose(recording: Boolean = true, audible: Boolean = true, start: Boolean = true) = AdhanPolicy.presentation(adhan, recording, audible, start, true)
+        assertEquals(adhan, choose())
+        assertEquals(PrayerChannels.ADHAN_FALLBACK, choose(recording = false))
+        assertEquals(PrayerChannels.ADHAN_FALLBACK, choose(audible = false))
+        assertEquals(PrayerChannels.ADHAN_FALLBACK, choose(start = false))
+        assertEquals(SoundChoice.SILENT, AdhanPolicy.presentation(SoundChoice.SILENT, true, true, true, true))
+    }
+
+    @Test
+    fun aSoundFileOfThePhoneThatIsGoneIsSilenceAndNeverAnotherSound() {
+        val own = SoundChoice(AlertSound.DEVICE, "0123456789abcdef.ogg", "نغمتي")
+        assertEquals(own, AdhanPolicy.presentation(own, true, true, true, fileReady = true))
+        assertEquals(SoundChoice.SILENT, AdhanPolicy.presentation(own, true, true, true, fileReady = false))
     }
 
     private fun row(id: String, fajr: Boolean = false, license: String = "CC0") =
@@ -110,7 +119,7 @@ class AdhanTest {
         assertEquals("fajr_malmo_2012", catalog.recordingFor(PrayerName.FAJR, null)?.id)
         listOf(PrayerName.DHUHR, PrayerName.ASR, PrayerName.MAGHRIB, PrayerName.ISHA).forEach {
             val chosen = catalog.recordingFor(it, "fajr_malmo_2012")!!
-            assertEquals("general_malmo_2012", chosen.id)
+            assertEquals("general_malmo_2012", chosen.id) // the present recording stays the first one
             assertFalse(chosen.fajrOnly)
         }
     }
@@ -126,9 +135,9 @@ class AdhanTest {
     fun aZeroMinuteReminderMergesIntoTheAdhanOnlyForPrayersWithAnAdhan() {
         val adhan = on.copy(prayers = setOf(PrayerName.FAJR))
         assertTrue(AdhanPolicy.mergesAdvanceReminder(true, 0, adhan, PrayerName.FAJR))
-        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 0, adhan, PrayerName.DHUHR)) // no Adhan: reminder stays
+        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 0, adhan, PrayerName.DHUHR)) // no alert at its time: reminder stays
         assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 10, adhan, PrayerName.FAJR)) // ten minutes before: both
         assertFalse(AdhanPolicy.mergesAdvanceReminder(false, 0, adhan, PrayerName.FAJR))
-        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 0, AdhanSettings(), PrayerName.FAJR)) // Adhan off
+        assertFalse(AdhanPolicy.mergesAdvanceReminder(true, 0, AdhanSettings(enabled = false), PrayerName.FAJR))
     }
 }

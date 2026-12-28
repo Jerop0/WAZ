@@ -46,15 +46,18 @@ object WaDates {
         localDate(localMs, zone).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
     fun formatFullDate(ms: Long, zone: ZoneId = systemZone()): String =
-        DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", arabic).format(Instant.ofEpochMilli(ms).atZone(zone))
+        digits(DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", arabic).format(Instant.ofEpochMilli(ms).atZone(zone)))
 
     fun formatShortDate(ms: Long, zone: ZoneId = systemZone()): String =
-        DateTimeFormatter.ofPattern("d MMMM yyyy", arabic).format(Instant.ofEpochMilli(ms).atZone(zone))
+        digits(DateTimeFormatter.ofPattern("d MMMM yyyy", arabic).format(Instant.ofEpochMilli(ms).atZone(zone)))
 
-    fun formatNumber(n: Long): String = NumberFormat.getIntegerInstance(arabic).format(n)
+    /** Every number in the app is written with Arabic digits, whatever the phone's own formatter gives. */
+    fun digits(text: String): String = buildString(text.length) { text.forEach { append(if (it in '0'..'9') '٠' + (it - '0') else it) } }
+
+    fun formatNumber(n: Long): String = digits(NumberFormat.getIntegerInstance(arabic).format(n))
 
     /** A year is written without a thousands mark: ١٤٤٨, not ١٬٤٤٨. */
-    fun formatYear(year: Int): String = NumberFormat.getIntegerInstance(arabic).apply { isGroupingUsed = false }.format(year.toLong())
+    fun formatYear(year: Int): String = digits(year.toString())
 
     /** "يوم" / "يومين" / "N أيام" / "N يومًا" — Arabic count agreement for days. */
     fun daysPhrase(n: Long): String = when {
@@ -90,10 +93,10 @@ object WaDates {
         Instant.ofEpochMilli(utcMs).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
 
     fun formatDayFull(day: Long): String =
-        DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", arabic).format(LocalDate.ofEpochDay(day))
+        digits(DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", arabic).format(LocalDate.ofEpochDay(day)))
 
     fun formatDayShort(day: Long): String =
-        DateTimeFormatter.ofPattern("d MMMM", arabic).format(LocalDate.ofEpochDay(day))
+        digits(DateTimeFormatter.ofPattern("d MMMM", arabic).format(LocalDate.ofEpochDay(day)))
 
     fun dayOfMonth(day: Long): String = formatNumber(LocalDate.ofEpochDay(day).dayOfMonth.toLong())
 

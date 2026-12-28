@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -135,10 +134,10 @@ fun PostAttachments(
     }
     viewer?.let { (path, alt) ->
         Dialog(onDismissRequest = { viewer = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim)) {
                 LocalImage(path, alt, Modifier.fillMaxSize(), maxPx = 2400, contentScale = ContentScale.Fit)
                 IconButton(onClick = { viewer = null }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                    Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = Color.White)
+                    Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = WaTheme.colors.onScrim)
                 }
             }
         }

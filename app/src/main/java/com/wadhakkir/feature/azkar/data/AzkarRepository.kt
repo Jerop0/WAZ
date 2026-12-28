@@ -12,6 +12,9 @@ import org.json.JSONObject
  */
 data class AzkarItem(val text: String, val count: Int, val ref: Int? = null, val countNote: String? = null)
 
+/** Ayat inside a dhikr; [fromWord] until [toWord] for a part of them, counted over all their words in the Quran file. */
+data class QuranPassage(val surah: Int, val from: Int, val to: Int, val fromWord: Int? = null, val toWord: Int? = null)
+
 /** A named section of adhkar: one of the five daily sections, or a chapter of the full book ([hisnId]). */
 data class AzkarSection(
     val id: String,
@@ -72,6 +75,20 @@ object AzkarJson {
         val items = JSONObject(json).getJSONArray("items")
         return (0 until items.length()).map { i ->
             items.getJSONObject(i).let { AdhkarMeaning(it.getInt("ref"), it.getString("textHash"), it.getString("meaningAr")) }
+        }
+    }
+
+    /** Hisn number -> the ayat quoted in it, in their order. */
+    fun parsePassages(json: String): Map<Int, List<QuranPassage>> {
+        val items = JSONObject(json).getJSONArray("items")
+        return (0 until items.length()).associate { i ->
+            val o = items.getJSONObject(i)
+            val ayat = o.getJSONArray("ayat")
+            o.getInt("ref") to (0 until ayat.length()).map { k ->
+                val a = ayat.getJSONObject(k)
+                fun word(key: String) = if (a.has(key)) a.getInt(key) else null
+                QuranPassage(a.getInt("surah"), a.getInt("from"), a.getInt("to"), word("fromWord"), word("toWord"))
+            }
         }
     }
 
@@ -178,6 +195,8 @@ class AzkarRepository(context: Context) {
             .filter { m -> texts[m.ref]?.let(AzkarJson::textHash) == m.textHash }
             .associate { it.ref to it.meaningAr }
     }
+
+    val passages: Map<Int, List<QuranPassage>> by lazy { read("adhkar/quran_refs.json", emptyMap(), AzkarJson::parsePassages) }
 
     val quranRefs: Map<Int, List<String>> by lazy { read("adhkar/quran_refs.json", emptyMap(), AzkarJson::parseQuranRefs) }
 

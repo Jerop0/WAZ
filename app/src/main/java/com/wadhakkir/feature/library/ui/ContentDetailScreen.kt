@@ -1,30 +1,27 @@
 package com.wadhakkir.feature.library.ui
 
-import com.wadhakkir.feature.worship.data.WorshipLibraryStore
-import com.wadhakkir.feature.share.domain.ShareText
-import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.media.VideoPlayer
@@ -33,15 +30,17 @@ import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.ContentStatus
 import com.wadhakkir.feature.content.data.MediaState
-import com.wadhakkir.feature.content.data.ContentType
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class ContentDetailViewModel(
     repo: ContentLibraryRepository,
@@ -95,17 +94,11 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
     val related by viewModel.related.collectAsStateWithLifecycle()
     val videoPosts by viewModel.videoPosts.collectAsStateWithLifecycle()
     WaScreen(
-        title = item?.titleAr ?: "",
+        title = "المنشور",
         onBack = onBack,
         actions = {
             if (item?.status == ContentStatus.PUBLISHED) {
-                androidx.compose.material3.IconButton(onClick = viewModel::toggleFavorite) {
-                    androidx.compose.material3.Icon(
-                        if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                        tint = if (favorite) WaTheme.colors.accent else WaTheme.colors.textSecondary,
-                    )
-                }
+                FavoriteButton(favorite, viewModel::toggleFavorite)
             }
         },
     ) { padding ->
@@ -114,29 +107,22 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
         if (it.status != ContentStatus.PUBLISHED) {
             // Archived, unpublished or permanently deleted on the server: an old notification or link
             // may still point here, but the content is no longer shown.
-            Column(Modifier.fillMaxSize().padding(padding).padding(WaTheme.spacing.md)) {
-                WaCard {
-                    Text(
-                        if (it.status == ContentStatus.DELETED) "حُذف هذا المحتوى ولم يعد متاحًا." else "لم يعد هذا المحتوى متاحًا حاليًا.",
-                        style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary,
-                    )
-                }
-            }
+            Text(
+                if (it.status == ContentStatus.DELETED) "حُذف هذا المحتوى ولم يعد متاحًا." else "لم يعد هذا المحتوى متاحًا حاليًا.",
+                style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(padding).padding(WaTheme.spacing.screenGutter),
+            )
             return@WaScreen
         }
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
+                .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {
-            Text(it.titleAr, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary)
+            Text(it.titleAr, style = MaterialTheme.typography.headlineMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
 
             val uploaded = video
             if (uploaded != null) {
                 UploadedVideo(uploaded, onDownload = { viewModel.downloadVideo(uploaded.mediaId) })
-            } else if (it.typeEnum == ContentType.VIDEO) {
-                // Only the app's own videos: a link to an outside site is never shown.
-                it.videoAssetPath?.let { assetPath -> VideoPlayer(assetPath = assetPath) }
             }
 
             if (attachments.isNotEmpty()) {
@@ -144,10 +130,10 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
             }
 
             if (!it.referenceAr.isNullOrBlank()) {
-                Text(it.referenceAr, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(it.referenceAr, style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.accent)
             }
             if (!it.bodyAr.isNullOrBlank()) {
-                WaCard { Text(it.bodyAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
+                WaReadingText(it.bodyAr)
             }
             val attribution = listOfNotNull(
                 it.authorAr?.let { a -> "الكاتب/العالم: $a" },
@@ -155,17 +141,11 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
                 it.gradeAr?.let { g -> "الدرجة: $g" },
             )
             if (attribution.isNotEmpty()) {
-                WaCard {
-                    attribution.forEachIndexed { i, line ->
-                        if (i > 0) Spacer(Modifier.height(WaTheme.spacing.xs))
-                        Text(line, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-                    }
-                }
+                Column { attribution.forEach { line -> WaHint(line) } }
             }
             CopyShareRow(it.titleAr) { ShareText.post(it, WorshipLibraryStore.library.value) }
-            Text(if (uploaded != null) "فيديو" else itemKindLabel(it), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
             if (related.isNotEmpty()) {
-                Text("منشورات ذات صلة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary)
+                SectionHeader("منشورات ذات صلة")
                 related.forEach { r -> ContentItemCard(r, onClick = { onOpenItem(r.id) }, hasVideo = com.wadhakkir.feature.content.data.PostFeed.isVideo(r, r.remoteId?.let { id -> id in videoPosts } == true)) }
             }
 

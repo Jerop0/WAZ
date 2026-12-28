@@ -7,79 +7,90 @@ import android.content.ContentResolver
 import android.content.Context
 import android.media.AudioAttributes
 import android.net.Uri
-import com.wadhakkir.R
-
-/** How a channel sounds. */
-enum class AlertTone { NONE, CHIME, CHIME_AS_ALARM }
+import com.wadhakkir.feature.prayer.data.SoundFiles
+import com.wadhakkir.feature.prayer.domain.AdhanSettings
+import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.PrayerChannel
+import com.wadhakkir.feature.prayer.domain.PrayerChannels
+import com.wadhakkir.feature.prayer.domain.QuietAlert
+import com.wadhakkir.feature.prayer.domain.SoundChoice
+import com.wadhakkir.feature.prayer.domain.SoundMoment
 
 /**
- * Every notification channel of the app except the focus timer. Android fixes the sound of a channel when it
- * is created, so the app's own tone needed new ids; [replaces] names the channels each one took over.
+ * The channels whose sound the user does not choose: they have none. The two alerts of a prayer have a channel for each chosen
+ * sound, see [PrayerChannels]. Android fixes the sound of a channel when it is created, so these have new ids since 1.1.0;
+ * [replaces] names the channels each one took over.
  */
 enum class AlertChannel(
     val id: String,
     val nameAr: String,
     val aboutAr: String,
     val importance: Int,
-    val tone: AlertTone,
     val replaces: List<String> = emptyList(),
 ) {
-    PRAYER(
-        "prayer_alerts", "قبل الصلاة وبعدها", "النية والتهيؤ قبل الصلاة، والأذكار وفوائدها بعدها",
-        NotificationManager.IMPORTANCE_HIGH, AlertTone.CHIME, listOf("prayer_reminder"),
+    AFTER(
+        "prayer_after_quiet", "بعد الصلاة", "أذكار الصلاة وفائدة من فوائد الذكر، إن اخترتها",
+        NotificationManager.IMPORTANCE_DEFAULT,
     ),
-    PRAYER_LOUD(
-        "prayer_before_loud", "قبل الأذان والهاتف صامت", "نغمة قصيرة بصوت المنبّه، إن اخترتها من إعدادات الصلاة",
-        NotificationManager.IMPORTANCE_HIGH, AlertTone.CHIME_AS_ALARM,
-    ),
-    ADHAN(
-        "adhan_time", "دخول وقت الصلاة", "إشعار بنغمة قصيرة عند دخول وقت الصلاة",
-        NotificationManager.IMPORTANCE_HIGH, AlertTone.CHIME, listOf("adhan_tone"),
-    ),
-    ADHAN_SILENT(
-        "adhan_silent", "دخول وقت الصلاة (دون نغمة)", "إشعار صامت، وإشعار التحكم أثناء تشغيل الأذان",
-        NotificationManager.IMPORTANCE_LOW, AlertTone.NONE,
+    ADHAN_PLAYING(
+        "adhan_playing", "أثناء تشغيل الأذان", "إشعار فيه زر لإيقاف الأذان الكامل",
+        NotificationManager.IMPORTANCE_LOW,
     ),
     DAILY(
-        "daily_posts", "منشور الصباح ومنشور المساء", "منشور واحد صباحًا ومنشور واحد مساءً",
-        NotificationManager.IMPORTANCE_HIGH, AlertTone.CHIME,
-        listOf("scheduled_remembrance", "repeating_reminder", "low_interruption_reminder"),
+        "daily_posts_quiet", "منشور الصباح ومنشور المساء", "منشور واحد صباحًا ومنشور واحد مساءً، إن اخترتهما",
+        NotificationManager.IMPORTANCE_DEFAULT,
+        listOf("daily_posts", "scheduled_remembrance", "repeating_reminder", "low_interruption_reminder"),
     ),
     FASTING(
-        "fasting_alerts", "تذكيرات الصيام", "تذكير بأيام الصيام المستحبة، وبصيامك إذا نويته",
-        NotificationManager.IMPORTANCE_DEFAULT, AlertTone.CHIME, listOf("fasting_reminder"),
+        "fasting_quiet", "تذكيرات الصيام", "تذكير بأيام الصيام المستحبة، وبصيامك إذا نويته",
+        NotificationManager.IMPORTANCE_DEFAULT, listOf("fasting_alerts", "fasting_reminder"),
     ),
     DAY(
         "day_line", "التاريخ الهجري وعداد رمضان", "سطر ثابت صامت على شاشة القفل، إن اخترته من الإعدادات",
-        NotificationManager.IMPORTANCE_LOW, AlertTone.NONE,
+        NotificationManager.IMPORTANCE_LOW,
     ),
 }
 
 object AlertChannels {
-    /** Channels of the alerts that the owner stopped on 2026-12-24: they must not stay in the phone's settings. */
-    private val RETIRED = listOf("worship_reminders", "adhkar_reminder")
+    /** Channels of alerts that no longer exist, among them the focus timer: they must not stay in the phone's settings. */
+    private val RETIRED = listOf("worship_reminders", "adhkar_reminder", "focus_session")
+
+    /** What the prayer alerts used before 1.1.0. Whoever switched one off in the phone's settings keeps its successor off. */
+    private val OLD_AT = listOf("adhan_time", "adhan_silent", "adhan_tone")
+    private val OLD_BEFORE = listOf("prayer_alerts", "prayer_reminder")
+
+    /** The two short pulses of «اهتزاز فقط». */
+    val PULSES = longArrayOf(0, 300, 200, 300)
 
     /**
-     * The app's own tone: two clear rising notes, one and a half seconds. It is named, not numbered, because
-     * Android keeps this address for the life of the channel while resource numbers change between versions.
+     * A bundled sound. It is named, not numbered, because Android keeps this address for the life of the channel while
+     * resource numbers change between versions.
      */
-    fun tone(context: Context): Uri = Uri.parse(
-        "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/" +
-            context.resources.getResourceEntryName(R.raw.wa_chime),
-    )
+    fun rawUri(context: Context, name: String): Uri =
+        Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/$name")
 
-    fun attributes(tone: AlertTone): AudioAttributes = AudioAttributes.Builder()
-        .setUsage(if (tone == AlertTone.CHIME_AS_ALARM) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+    /** What [choice] plays through a channel; null for no sound, for the whole Adhan (the app plays it) and for a lost file. */
+    fun soundUri(context: Context, choice: SoundChoice): Uri? = when (choice.sound) {
+        AlertSound.DEVICE -> choice.file?.let { SoundFiles.uri(context, it) }
+        else -> choice.sound.raw?.let { rawUri(context, it) }
+    }
+
+    fun attributes(asAlarm: Boolean): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(if (asAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
-    /** Safe to call at any time and as often as needed. */
+    private fun manager(context: Context): NotificationManager? = context.getSystemService(NotificationManager::class.java)
+
+    private fun isOff(channel: NotificationChannel) = channel.importance == NotificationManager.IMPORTANCE_NONE
+
+    /** The channels without a choice. Safe to call at any time and as often as needed. */
     fun ensure(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val manager = manager(context) ?: return
         for (channel in AlertChannel.entries) {
             val old = channel.replaces.mapNotNull(manager::getNotificationChannel)
             // Someone who switched the old channels off in the phone's settings keeps the new one off.
-            val blocked = old.isNotEmpty() && old.all { it.importance == NotificationManager.IMPORTANCE_NONE }
+            val blocked = old.isNotEmpty() && old.all(::isOff)
             manager.createNotificationChannel(
                 NotificationChannel(channel.id, channel.nameAr, if (blocked) NotificationManager.IMPORTANCE_NONE else channel.importance).apply {
                     description = channel.aboutAr
@@ -87,17 +98,54 @@ object AlertChannels {
                         lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                         setShowBadge(false)
                     }
-                    if (channel.tone == AlertTone.NONE) {
-                        setSound(null, null)
-                        enableVibration(false)
-                    } else {
-                        setSound(tone(context), attributes(channel.tone))
-                        enableVibration(true)
-                    }
+                    setSound(null, null)
+                    enableVibration(false)
                 },
             )
             old.forEach { manager.deleteNotificationChannel(it.id) }
         }
         RETIRED.forEach(manager::deleteNotificationChannel)
+    }
+
+    /**
+     * The channels of the two prayer alerts: the ones the present choices need are created, and every other one of the same
+     * alert is deleted. When all the present ones were switched off in the phone's settings, the new one starts switched off.
+     */
+    fun ensurePrayer(context: Context, settings: AdhanSettings, quiet: QuietAlert) {
+        val manager = manager(context) ?: return
+        val needed = PrayerChannels.needed(settings, quiet)
+        for (moment in SoundMoment.entries) {
+            val old = if (moment == SoundMoment.AT) OLD_AT else OLD_BEFORE
+            val present = manager.notificationChannels.filter { it.id.startsWith(PrayerChannels.prefix(moment)) || it.id in old }
+            val blocked = present.isNotEmpty() && present.all(::isOff)
+            val wanted = needed.filter { it.moment == moment }
+            wanted.forEach { create(context, manager, it, blocked && present.none { p -> p.id == it.id }) }
+            val ids = wanted.map { it.id }.toSet()
+            present.filter { it.id !in ids }.forEach { manager.deleteNotificationChannel(it.id) }
+        }
+    }
+
+    private fun create(context: Context, manager: NotificationManager, channel: PrayerChannel, blocked: Boolean) {
+        val importance = if (blocked) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_HIGH
+        manager.createNotificationChannel(
+            NotificationChannel(channel.id, channel.nameAr, importance).apply {
+                description = if (channel.moment == SoundMoment.AT) "حان وقت الصلاة" else "النية والتهيؤ قبل الصلاة"
+                // High without a sound: it shows itself on the screen and makes no noise.
+                val uri = soundUri(context, channel.sound)
+                if (uri == null) setSound(null, null) else setSound(uri, attributes(channel.asAlarm))
+                if (channel.sound.sound == AlertSound.VIBRATE) {
+                    vibrationPattern = PULSES
+                    enableVibration(true)
+                } else {
+                    enableVibration(false)
+                }
+            },
+        )
+    }
+
+    /** True when the user switched off every channel of [moment] in the phone's settings. */
+    fun isBlocked(context: Context, moment: SoundMoment): Boolean {
+        val present = manager(context)?.notificationChannels.orEmpty().filter { it.id.startsWith(PrayerChannels.prefix(moment)) }
+        return present.isNotEmpty() && present.all(::isOff)
     }
 }

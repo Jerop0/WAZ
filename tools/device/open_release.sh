@@ -12,7 +12,7 @@ running() { adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true; }
 fail() {
   adb logcat -d > "$OUT/logcat.txt" || true
   # The log of a run needs a sign-in; an annotation does not. The first lines name the cause.
-  { grep -A 12 -E "FATAL EXCEPTION|ANR in $PKG|>>> $PKG|[0-9] E (Wa(App|Seed|Main|Prayer|Adhan|Notice|Notifications|Setup|Day|Fasting|DailyPost|Reminder)|AzkarRepository) *:" "$OUT/logcat.txt" || true; } |
+  { grep -A 12 -E "FATAL EXCEPTION|ANR in $PKG|>>> $PKG|[0-9] E (Wa(App|Seed|Main|Prayer|Adhan|Notice|AlertSettings|Setup|Today|Day|Fasting|DailyPost|Reminder|Update)|AzkarRepository) *:" "$OUT/logcat.txt" || true; } |
     head -40 | cut -c1-300 | sed 's/%/%25/g' | awk -v t="$1" '{ s = s "%0A" $0 } END { print "::error title=Release APK::" t s }'
   exit 1
 }
@@ -52,14 +52,15 @@ PID="$(running)"
 check 01-first-start
 
 n=1
-for page in today worship_hub posts ramadan settings prayer_tracker adhan_settings notifications quran_surahs adhkar hadith_list fasting focus; do
+for page in today worship_hub posts ramadan settings prayer_tracker notifications quran_surahs adhkar adhkar/morning hadith_list hadith_search hadith_types fasting fasting/secrets accountability guide updates more; do
   n=$((n + 1))
   open_app "$page"
   sleep 4
-  check "$(printf '%02d' "$n")-$page"
-  # The two cards of «شكل الإشعارات» are further down: pictures for the owner.
+  name="$(printf '%02d' "$n")-${page//\//-}"
+  check "$name"
+  # The rest of a long page: pictures for the owner.
   if [ "$page" = notifications ]; then
-    for part in b c; do adb shell input swipe 540 1700 540 700 600; sleep 2; check "$(printf '%02d' "$n")-$page-$part"; done
+    for part in b c; do adb shell input swipe 540 1700 540 700 600; sleep 2; check "$name-$part"; done
   fi
 done
 
@@ -68,7 +69,7 @@ adb shell am force-stop "$PKG"
 open_app
 sleep 15
 PID="$(running)"
-check 20-second-start
+check 30-second-start
 
 # Work beside the screen (alarms, bundled content) logs a failure instead of closing the app.
 # Only the app's own processes: another program's tag may start with the same letters (WakeLock of Google's services).

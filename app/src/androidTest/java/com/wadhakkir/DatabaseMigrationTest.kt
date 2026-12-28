@@ -78,13 +78,8 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.content.data.SavedAyahEntity("103:1-2", 103, "العصر", 1, 2, "x", "src", 1),
             )
             assertEquals(1, db.contentDao().observeSaved().first().size)
-            db.focusDao().insert(
-                com.wadhakkir.feature.focus.data.FocusSessionEntity(
-                    title = "s", startEpochMs = 1, plannedDurationMs = 60000, state = "COMPLETED",
-                    completionCondition = "TIMER", createdAtMs = 1,
-                ),
-            )
-            assertEquals(1, db.focusDao().observeHistory().first().size)
+            // The focus mode is gone since v29, and its table stays with what the user recorded.
+            db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM focus_session").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
             db.availabilityDao().insert(com.wadhakkir.feature.availability.data.AvailabilityEntity(6, 18))
             assertEquals(1, db.availabilityDao().observeAll().first().size)
             // v9 tables work after migration.
@@ -185,7 +180,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -227,7 +222,7 @@ class DatabaseMigrationTest {
             assertFalse(dao.getItem(1004)!!.notifyEligible) // archived stays hidden
             assertFalse(dao.getItem(1006)!!.notifyEligible) // an article opt-out is the user's choice
             assertEquals(listOf(1003L), dao.notifyEligibleItems().map { it.id })
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -294,7 +289,7 @@ class DatabaseMigrationTest {
                 db.openHelper.writableDatabase.execSQL("INSERT INTO content_item $cols VALUES (8001, 'POSTS', 't', 'ARTICLE', 'x', 'x', 0, 9, 1, 'srv-a', 1, 'PUBLISHED')")
             }
             assertTrue(refused.isFailure)
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -341,7 +336,7 @@ class DatabaseMigrationTest {
             assertEquals(listOf("خطة القرآن"), ramadan.items(1448).map { it.title })
             dao.upsertAttachments(listOf(com.wadhakkir.feature.content.data.ContentAttachmentEntity("srv-1", "m1", "IMAGE", 0, true, altText = "صورة")))
             assertEquals("صورة", dao.observeAttachmentsOf("srv-1").first().single().altText)
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -378,7 +373,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -419,7 +414,47 @@ class DatabaseMigrationTest {
                 it.moveToFirst()
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** v28 -> v29 (1.1.0): the two old hadith collections and the two video posts go; everything of the user stays. */
+    @Test
+    fun v28_losesOnlyTheRetiredHadithsAndVideos() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(28) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        val w = helper.writableDatabase
+        fun columns(table: String): Set<String> = w.query("PRAGMA table_info(`$table`)").use { c -> buildSet { while (c.moveToNext()) add(c.getString(1)) } }
+        val focus = mapOf("title" to "'s'", "startEpochMs" to "1", "plannedDurationMs" to "60000", "pausedAccumulatedMs" to "0", "state" to "'COMPLETED'", "completionCondition" to "'TIMER'", "createdAtMs" to "1")
+        w.execSQL("INSERT INTO focus_session (${focus.keys.joinToString()}) VALUES (${focus.values.joinToString()})")
+        w.execSQL("INSERT INTO ramadan_plan (hijriYear, intention, notes, updatedAtMs) VALUES (1448, 'نيتي', 'ملاحظة', 1)")
+        w.execSQL("INSERT INTO quran_bookmark (ref, surah, ayah, surahNameAr, textAr, savedAtMs) VALUES ('2:255', 2, 255, 'البقرة', 'نص', 7)")
+        assertTrue("collectionAr" in columns("hadith"))
+        w.execSQL("INSERT INTO hadith (id, collectionAr, numberAr, textAr, verificationStatus) VALUES (1, 'الأربعون النووية', '1', 'x', 'UNVERIFIED'), (2, 'كتاب آخر', '1', 'y', 'UNVERIFIED')")
+        helper.close()
+
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val read = db.openHelper.readableDatabase
+            fun count(sql: String) = read.query(sql).use { it.moveToFirst(); it.getInt(0) }
+            assertEquals(29, read.version)
+            assertEquals(1, count("SELECT COUNT(*) FROM focus_session"))
+            assertEquals(1, count("SELECT COUNT(*) FROM hadith"))
+            assertEquals(0, count("SELECT COUNT(*) FROM hadith WHERE collectionAr LIKE 'الأربعون%'"))
+            assertEquals("نيتي", db.ramadanDao().observePlan(1448).first()?.intention)
+            assertEquals(1, db.quranBookmarkDao().observeAll().first().size)
         } finally {
             db.close()
         }
@@ -430,7 +465,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(28, db.openHelper.readableDatabase.version)
+            assertEquals(29, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

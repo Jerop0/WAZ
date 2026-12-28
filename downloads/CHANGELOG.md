@@ -2,6 +2,18 @@
 
 All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
+## 1.1.0 (versionCode 6)
+- Calm from the start: one notification before the prayer and one at its time, both without a sound. Everything else is a choice.
+- «الأذان والإشعارات» on one page: how many, which sound (four calm tones, the first words of the Adhan, two whole Adhans, or a sound
+  from the phone), the silent phone, the form.
+- New look, dark and light, new mark, two fonts and no bold. Ayat in the Hafs font of the King Fahd Complex with its own text.
+- First opening in four steps; whoever updates sees two of them once.
+- 80 hadiths of al-Bukhari and Muslim replace الأربعون النووية and الأربعون القدسية. Search in the books of hadith, «هل يصح؟», «أنواع الحديث».
+- One dhikr on a page, counted with a tap. Ramadan before, during and after the month.
+- The copy from us updates itself (`direct`); the copy from Google Play is updated by Google (`play`).
+- Removed: the focus mode with its permission, the three videos, the old tone, logo, fonts and colours.
+- Room v29.
+
 ## 1.0.2 (versionCode 5)
 - Prayer times corrected: each time was computed for the sun of a later day (up to 21 minutes late in Cairo).
 - Notifications in three to five short sections, and «عرض المنشور»: the full text over the current screen.

@@ -39,19 +39,17 @@
 - Does your app collect or share any of the required user data types? **No**
 - لو سألك: Is all data encrypted in transit? **Yes**. والتطبيق مافيهوش حسابات.
 
+**جديد في 1.1.0:** البحث في الأحاديث بيبعت كلمات البحث لموقع hdith.com لما المستخدم يضغط. اكتبه زي ما هو في `CONSOLE_ANSWERS.md` (In-app search history).
+
 الإجابة دي لأن الموقع التقريبي بيتحسب على الموبايل ومابيتبعتش، ومفيش إعلانات ولا أدوات تحليل. السيرفر بيسجل عنوان IP للأمان بس لحد 15 يوم، ومكتوب ده في صفحة الخصوصية. راجعها ووافق عليها بنفسك، لأنها إقرار باسم الشركة.
 
-## 4. الخدمات اللي بتشتغل في الخلفية
+## 4. الخدمة اللي بتشتغل في الخلفية
 
-Google بيطلب رابط فيديو لكل خدمة. ارفع الفيديوهين من `4-videos` على YouTube كـ **Unlisted** وحط الرابطين.
+بقت خدمة واحدة: الأذان الكامل. وضع التركيز اتشال، فلو إقرار **Special use** اتبعت قبل كده امسحه. Google بيطلب رابط فيديو: ارفع `adhan.mp4` على YouTube كـ **Unlisted** وحط الرابط.
 
-**Media playback** ← الفيديو `adhan.mp4`، والوصف:
+**Media playback**، والوصف:
 
-> Plays the full Adhan at the prayer time, only for a user who chose "full Adhan" as the sound (the default is a short tone) and only for the prayers that are switched on. It runs only for the length of the recording and shows a notification with a Stop button. It does not play while the phone is silent or in Do Not Disturb. If playback cannot start, a normal notification is shown.
-
-**Special use** ← الفيديو `focus.mp4`، والوصف:
-
-> Shows a running countdown for a focus session that the user starts with a button, with Pause, Resume and Finish actions. It stops when the session ends.
+> Plays the full Adhan at the prayer time, only for a user who chose the whole Adhan as the sound (the default is no sound at all) and only for the prayers that are switched on. It runs only for the length of the recording and shows a notification with a Stop button. It does not play while the phone is silent or in Do Not Disturb. If playback cannot start, a normal notification is shown.
 
 احتمال إن Google يعترض على تشغيل الأذان الكامل. لو حصل، ابعتلي رسالتهم.
 
@@ -84,5 +82,5 @@ Production ← Create release ← نفس النسخة ← اختار الدول 
 
 ## 8. قرارات ليك قبل النشر العام
 
-- حقك في نشر الفيديوهين في `assets/videos/death_hereafter` ونص حصن المسلم.
+- حقك في نشر نص حصن المسلم.
 - المحتوى معتمد منك، ومفيش مراجع شرعي مسمّى راجعه: `content/ar/LINES_REVIEW_AR.md`.

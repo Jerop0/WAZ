@@ -1,6 +1,6 @@
 package com.wadhakkir.feature.share.domain
 
-import com.wadhakkir.feature.content.data.Ayah
+import com.wadhakkir.feature.content.data.DayAyah
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.azkar.data.AzkarProvenance
@@ -11,7 +11,8 @@ import com.wadhakkir.feature.content.data.LibraryPosts
 import com.wadhakkir.feature.fasting.data.FastingLesson
 import com.wadhakkir.feature.fasting.data.FastingSource
 import com.wadhakkir.feature.hadith.data.HadithEntity
-import com.wadhakkir.feature.hadith.domain.HadithProvenance
+import com.wadhakkir.feature.hadith.domain.HadithDetail
+import com.wadhakkir.feature.hadith.domain.HadithLibrary
 import com.wadhakkir.feature.notice.domain.NoticePage
 import com.wadhakkir.feature.notice.domain.PagePost
 import com.wadhakkir.feature.notice.domain.PageSection
@@ -53,16 +54,21 @@ object ShareText {
         return of(row.titleAr, text, listOf(source) + item?.let { NoticePage.post(it).sources }.orEmpty())
     }
 
+    /** The words, then who narrated them, the book with its number, and the grade: the three always go together. */
     fun hadith(h: HadithEntity): String {
-        val grade = when {
-            HadithProvenance.isGradeVerified(h) -> "${h.gradeAr} (${h.graderAr})"
-            else -> HadithProvenance.referenceLabel(h)
-                ?: h.gradeAr?.takeIf { it.isNotBlank() }?.let { "الدرجة كما وردت في المصدر: $it" }
-                ?: HadithProvenance.GRADE_UNVERIFIED
-        }
+        val narrator = h.narratorAr?.takeIf { it.isNotBlank() }?.let { "عن $it" }
         val explanation = h.explanationAr?.takeIf { it.isNotBlank() }?.let { "الشرح:\n$it" }
-        return of(null, listOfNotNull(h.textAr, explanation).joinToString("\n\n"), listOf(HadithProvenance.sourceOf(h) + " — " + grade))
+        return of(null, listOfNotNull(h.textAr, narrator, explanation).joinToString("\n\n"), listOf(referenceOf(h) + " — " + (HadithLibrary.gradeOf(h) ?: NO_GRADE)))
     }
+
+    /** «صحيح البخاري، رقم ٦٤١٢». */
+    fun referenceOf(h: HadithEntity): String =
+        h.collectionAr + (h.numberAr?.takeIf { it.isNotBlank() }?.let { "، رقم " + WaDates.digits(it) } ?: "")
+
+    /** A hadith found in the encyclopedia. */
+    fun hadith(h: HadithDetail): String = of(null, h.text, listOf(h.reference + "\n" + h.gradeAr))
+
+    private const val NO_GRADE = "لم تُذكر درجته"
 
     /** [title] is the chapter; null among the favorites, which are from many chapters. */
     fun dhikr(item: AzkarItem, title: String?, benefit: AdhkarBenefit?, ayat: List<String>): String {
@@ -76,7 +82,7 @@ object ShareText {
     fun ayah(text: String, surahName: String, ayah: Int): String =
         ayah(text, "سورة ${surahName.removePrefix("سورة ")}، الآية ${WaDates.formatNumber(ayah.toLong())}")
 
-    fun ayah(a: Ayah): String = ayah(a.textAr, "سورة " + a.referenceAr.removePrefix("سورة ").replace(" · ", "، "))
+    fun ayah(a: DayAyah): String = ayah(a.text, "سورة " + a.place.referenceAr)
 
     private fun ayah(text: String, reference: String): String = of(null, if ('﴿' in text) text else "﴿$text﴾", listOf(reference))
 

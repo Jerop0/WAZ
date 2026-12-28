@@ -6,14 +6,16 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import com.wadhakkir.feature.hadith.domain.HadithLibrary
+import com.wadhakkir.feature.worship.data.WorshipCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import com.wadhakkir.feature.worship.data.WorshipCatalog
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
- * Hadith library. Text + collection + number + grade are OWNER-SUPPLIED from a verified,
- * licensed dataset (see tasks/V1-09). The app never invents hadith or authenticity grades.
- * Until the dataset is seeded the library is empty and the UI shows an honest empty state.
+ * One hadith on the phone: the 80 that the owner chose, seeded from the bundled file, or one the dashboard published. The app
+ * never writes a hadith, a grade or an explanation of its own.
  */
 @Entity(tableName = "hadith")
 data class HadithEntity(
@@ -42,38 +44,24 @@ data class HadithEntity(
     /** Narrations sharing a variant group are distinct wordings; never merged. */
     val variantGroupId: String? = null,
     /** VERIFIED only after a reviewer checked text, source, grade and grader against the source. */
-    val verificationStatus: String = HadithVerification.UNVERIFIED,
+    val verificationStatus: String = "UNVERIFIED",
     val verifiedAt: String? = null,
     val reviewer: String? = null,
 )
 
-object HadithVerification {
-    const val UNVERIFIED = "UNVERIFIED"
-    const val VERIFIED = "VERIFIED"
-}
-
 @Dao
 abstract class HadithDao {
-    @Query("SELECT COUNT(*) FROM hadith")
-    abstract suspend fun count(): Int
-
-    @Query("SELECT COUNT(*) FROM hadith")
-    abstract fun observeCount(): Flow<Int>
-
-    @Query("SELECT * FROM hadith ORDER BY id LIMIT :limit OFFSET :offset")
-    abstract fun observePage(limit: Int, offset: Int): Flow<List<HadithEntity>>
-
-    @Query("SELECT * FROM hadith WHERE textAr LIKE '%' || :q || '%' OR collectionAr LIKE '%' || :q || '%' ORDER BY id LIMIT 100")
-    abstract fun search(q: String): Flow<List<HadithEntity>>
-
-    @Query("SELECT * FROM hadith WHERE id = :id")
-    abstract fun observe(id: Long): Flow<HadithEntity?>
+    @Query("SELECT * FROM hadith ORDER BY id")
+    abstract fun observeAll(): Flow<List<HadithEntity>>
 
     @Query("SELECT * FROM hadith ORDER BY id")
     abstract suspend fun all(): List<HadithEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun insert(entity: HadithEntity): Long
+    @Query("SELECT COUNT(*) FROM hadith WHERE hadithKey LIKE :prefix || '%'")
+    abstract suspend fun countKeys(prefix: String): Int
+
+    @Query("DELETE FROM hadith WHERE collectionAr IN (:collections)")
+    abstract suspend fun deleteCollections(collections: List<String>): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertAll(entities: List<HadithEntity>)
@@ -81,49 +69,15 @@ abstract class HadithDao {
 
 class HadithRepository(private val dao: HadithDao) {
     private val catalog = WorshipCatalog.state
-    fun observeCount(): Flow<Int> = combine(dao.observeCount(), catalog) { count, remote ->
-        remote?.hadith?.size ?: count
-    }
-    fun page(limit: Int, offset: Int): Flow<List<HadithEntity>> =
-        combine(dao.observePage(limit, offset), catalog) { local, remote ->
-            remote?.hadith?.drop(offset)?.take(limit) ?: local
-        }
-    fun search(q: String): Flow<List<HadithEntity>> = combine(dao.search(q), catalog) { local, remote ->
-        remote?.hadith?.filter { h ->
-            listOfNotNull(h.collectionAr, h.textAr, h.narratorAr, h.sourceAr, h.numberAr, h.gradeAr)
-                .any { it.contains(q.trim(), ignoreCase = true) }
-        } ?: local
-    }
-    fun observe(id: Long): Flow<HadithEntity?> = combine(dao.observe(id), catalog) { local, remote ->
-        if (remote == null) local else remote.hadith.firstOrNull { it.id == id }
-    }
-    suspend fun count(): Int = catalog.value?.hadith?.size ?: dao.count()
 
-    /** Rewrites rows whose text still carries markup (see ArabicTextNormalizer). Returns rows changed. */
-    suspend fun normalizeStoredText(): Int {
-        val n = com.wadhakkir.core.text.ArabicTextNormalizer
-        var changed = 0
-        for (h in dao.all()) {
-            val clean = h.copy(
-                textAr = n.normalize(h.textAr),
-                narratorAr = n.normalizeOrNull(h.narratorAr),
-                sourceAr = n.normalizeOrNull(h.sourceAr),
-                gradeAr = n.normalizeOrNull(h.gradeAr),
-            )
-            if (clean != h) { dao.insert(clean); changed++ }
-        }
-        return changed
-    }
+    /** Every hadith of the library, in its order; see [HadithLibrary.visible]. */
+    fun observeAll(): Flow<List<HadithEntity>> =
+        combine(dao.observeAll(), catalog) { local, remote -> HadithLibrary.visible(local, remote?.hadith) }.distinctUntilChanged()
 
-    /** Deterministic daily hadith: same day -> same hadith. Null when none seeded. */
-    suspend fun hadithForDay(epochDay: Long): HadithEntity? {
-        val all = catalog.value?.hadith ?: dao.all()
-        if (all.isEmpty()) return null
-        return all[Math.floorMod(epochDay, all.size.toLong()).toInt()]
-    }
+    /** The same day gives the same hadith. Null only before the first seed. */
+    fun ofTheDay(epochDay: Long): Flow<HadithEntity?> = observeAll().map { HadithLibrary.ofTheDay(it, epochDay) }
 
-    /** Owner-side seeding entry point (called once the licensed dataset is bundled). */
-    suspend fun seedIfEmpty(items: List<HadithEntity>) {
-        if (dao.count() == 0 && items.isNotEmpty()) dao.insertAll(items)
-    }
+    suspend fun bundledCount(): Int = dao.countKeys(HadithSeeder.KEY_PREFIX)
+    suspend fun removeRetired(): Int = dao.deleteCollections(HadithLibrary.RETIRED.toList())
+    suspend fun seed(items: List<HadithEntity>) = dao.insertAll(items)
 }

@@ -82,7 +82,7 @@ class AvailabilityViewModel(
     fun clearAll() = viewModelScope.launch { runCatching { repo.clearAll() }.onSuccess { _message.value = "أُفرغت كل الأوقات" } }
 }
 
-private fun hourLabel(h: Int) = "%02d".format(h)
+private fun hourLabel(h: Int) = WaDates.digits("%02d".format(h))
 
 @Composable
 fun AvailabilityScreen(viewModel: AvailabilityViewModel, onBack: () -> Unit) {
@@ -94,7 +94,7 @@ fun AvailabilityScreen(viewModel: AvailabilityViewModel, onBack: () -> Unit) {
 
     val days = Weekdays.ordered(state.settings.firstDayOfWeek)
     val use24 = state.settings.use24hTime
-    fun fmtHour(h: Int) = if (use24) "%02d:00".format(h % 24) else {
+    fun fmtHour(h: Int) = if (use24) WaDates.digits("%02d:00".format(h % 24)) else {
         val hh = if (h % 12 == 0) 12 else h % 12; "${WaDates.formatNumber(hh.toLong())} ${if (h < 12 || h == 24) "ص" else "م"}"
     }
 

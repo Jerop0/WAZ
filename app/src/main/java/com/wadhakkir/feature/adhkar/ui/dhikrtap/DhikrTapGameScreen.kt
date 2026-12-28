@@ -43,7 +43,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -200,8 +199,7 @@ fun DhikrTapGameScreen(
             onDismissRequest = { viewModel.acknowledgeCompletion() },
             title = { Text("تم بلوغ الهدف") },
             text = {
-                Text("عدد هذه الجلسة: ${WaDates.formatNumber(session.count.toLong())}",
-                    fontWeight = FontWeight.Medium)
+                Text("عدد هذه الجلسة: ${WaDates.formatNumber(session.count.toLong())}")
             },
             confirmButton = {
                 TextButton(onClick = {

@@ -32,16 +32,17 @@ data class PrayerLocation(
     val lon: Double? = null,
     val method: String = CalculationMethod.EGYPT.name,
     val asrHanafi: Boolean = false,
-    val remindersEnabled: Boolean = false,
+    /** Off only when an older version saved it so; since 1.1.0 [beforeOff] and [afterOff] say everything. */
+    val remindersEnabled: Boolean = true,
     val advanceMinutes: Int = 10,
     val fromDevice: Boolean = false,
     /** Prayers whose reminder before the time is off; everything not listed is on. */
     val beforeOff: Set<PrayerName> = emptySet(),
-    /** Prayers whose reminder after the prayer is off. */
-    val afterOff: Set<PrayerName> = emptySet(),
+    /** Prayers whose reminder after the prayer is off. All of them from the start: it is an addition the user chooses. */
+    val afterOff: Set<PrayerName> = PrayerName.entries.toSet(),
     /** How long after the prayer time the after-prayer reminder comes. */
     val afterMinutes: Int = 20,
-    /** What the reminder before the Adhan does while the phone is silent. */
+    /** What the two prayer alerts do while the phone is silent. */
     val quietAlert: QuietAlert = QuietAlert.NONE,
 ) {
     /**
@@ -52,6 +53,10 @@ data class PrayerLocation(
         if (lat == null || lon == null) return emptyMap()
         return PrayerTimes.compute(date, lat, lon, offsetHours, calcMethod, asrMethod)
     }
+
+    /** The prayers with a reminder before them, and with one after them. */
+    val before: Set<PrayerName> get() = if (remindersEnabled) PrayerName.entries.toSet() - beforeOff else emptySet()
+    val after: Set<PrayerName> get() = if (remindersEnabled) PrayerName.entries.toSet() - afterOff else emptySet()
 
     val isConfigured: Boolean get() = lat != null && lon != null
     val asrMethod: PrayerTimes.AsrMethod
@@ -93,12 +98,12 @@ class PrayerLocationPrefs(context: Context) {
             method = p[Keys.COUNTRY]?.takeIf { it != Cities.DEVICE_COUNTRY }?.let { Cities.suggestedMethod(it).name }
                 ?: p[Keys.METHOD] ?: CalculationMethod.EGYPT.name,
             asrHanafi = Cities.usesHanafiAsr(p[Keys.COUNTRY]),
-            remindersEnabled = p[Keys.REMINDERS] ?: false,
-            // The 0..45 slider became 5/10/15/30 options: a saved value maps to the nearest one.
+            remindersEnabled = p[Keys.REMINDERS] ?: true,
+            // The 0..45 slider became 5/10/15/20/30 options: a saved value maps to the nearest one.
             advanceMinutes = com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(p[Keys.ADVANCE] ?: 10),
             fromDevice = p[Keys.FROM_DEVICE] ?: false,
             beforeOff = names(p[Keys.BEFORE_OFF]),
-            afterOff = names(p[Keys.AFTER_OFF]),
+            afterOff = p[Keys.AFTER_OFF]?.let { names(it) } ?: PrayerName.entries.toSet(),
             afterMinutes = p[Keys.AFTER_MINUTES] ?: 20,
             quietAlert = QuietAlert.entries.firstOrNull { it.name == p[Keys.QUIET_ALERT] } ?: QuietAlert.NONE,
         )
@@ -125,15 +130,15 @@ class PrayerLocationPrefs(context: Context) {
     internal suspend fun clear() { store.edit { it.clear() } }
 
     suspend fun setQuietAlert(choice: QuietAlert) { store.edit { it[Keys.QUIET_ALERT] = choice.name } }
-    suspend fun setRemindersEnabled(enabled: Boolean) { store.edit { it[Keys.REMINDERS] = enabled } }
     suspend fun setAdvanceMinutes(minutes: Int) { store.edit { it[Keys.ADVANCE] = minutes.coerceIn(0, 60) } }
     suspend fun setAfterMinutes(minutes: Int) { store.edit { it[Keys.AFTER_MINUTES] = minutes.coerceIn(5, 60) } }
-    suspend fun setBefore(prayer: PrayerName, on: Boolean) = toggle(Keys.BEFORE_OFF, prayer, on)
-    suspend fun setAfter(prayer: PrayerName, on: Boolean) = toggle(Keys.AFTER_OFF, prayer, on)
+    /** The prayers with a reminder before them, and with one after them. */
+    suspend fun setBefore(on: Set<PrayerName>) { store.edit { it[Keys.BEFORE_OFF] = off(on); it[Keys.REMINDERS] = true } }
+    suspend fun setAfter(on: Set<PrayerName>) { store.edit { it[Keys.AFTER_OFF] = off(on); it[Keys.REMINDERS] = true } }
+    private fun off(on: Set<PrayerName>): Set<String> = PrayerName.entries.filter { it !in on }.map { it.name }.toSet()
 
-    private suspend fun toggle(key: Preferences.Key<Set<String>>, prayer: PrayerName, on: Boolean) {
-        store.edit { p -> p[key] = if (on) p[key].orEmpty() - prayer.name else p[key].orEmpty() + prayer.name }
-    }
+    /** Null when the reminders were never switched on or off. */
+    suspend fun savedReminders(): Boolean? = store.data.first()[Keys.REMINDERS]
 
     companion object {
         val AFTER_OPTIONS = listOf(10, 15, 20, 30)

@@ -1,10 +1,8 @@
 package com.wadhakkir.feature.worship.ui
 
-import com.wadhakkir.feature.share.domain.ShareText
-import com.wadhakkir.feature.share.ui.CopyShareRow
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +13,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,12 +24,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaLinkRow
+import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaSearchField
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.content.data.PostFeed
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
 import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 import com.wadhakkir.feature.worship.domain.WorshipItem
 import com.wadhakkir.feature.worship.domain.WorshipLibrary
@@ -81,11 +86,10 @@ fun WorshipLibrarySection(onOpenGroup: (Int) -> Unit) {
     WORSHIP_GROUPS.forEachIndexed { index, (title, categories) ->
         val count = categories.sumOf { library.byCategory(it).size }
         if (count > 0) {
-            WaCard(modifier = Modifier.fillMaxWidth().clickable { onOpenGroup(index) }) {
-                Text(if (title == NAMES_TITLE) "$title (${WaDates.formatNumber(library.byCategory("allah_names").size.toLong())})" else title,
-                    style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-                Text(categories.mapNotNull { CATEGORY_TITLES[it] }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-            }
+            WaLinkRow(
+                title, about = categories.mapNotNull { CATEGORY_TITLES[it] }.takeIf { it.size > 1 }?.joinToString(" · "),
+                value = WaDates.formatNumber((if (title == NAMES_TITLE) library.byCategory("allah_names").size else count).toLong()),
+            ) { onOpenGroup(index) }
         }
     }
 }
@@ -103,33 +107,31 @@ fun WorshipGroupScreen(index: Int, onOpenItem: (String) -> Unit, onBack: () -> U
             .filter { q.isEmpty() || q in PostFeed.normalize(it.title + " " + it.fullPost) }
     }
     WaScreen(title = title, onBack = onBack, actions = {
-        TextButton(onClick = { slides = !slides }) { Text(if (slides) "قائمة" else "شرائح") }
+        TextButton(onClick = { slides = !slides }) { Text(if (slides) "قائمة" else "شرائح", style = MaterialTheme.typography.bodyMedium) }
     }) { padding ->
         if (slides && items.isNotEmpty()) {
             val pager = rememberPagerState { items.size }
             HorizontalPager(pager, Modifier.fillMaxSize().padding(padding)) { page ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(WaTheme.spacing.md)) {
-                    Text("${WaDates.formatNumber(page + 1L)} / ${WaDates.formatNumber(items.size.toLong())}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
+                    WaHint("${WaDates.formatNumber(page + 1L)} من ${WaDates.formatNumber(items.size.toLong())}")
                     FullPost(items[page], onOpenItem)
                 }
             }
         } else {
             LazyColumn(
-                Modifier.fillMaxSize().padding(padding).padding(horizontal = WaTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
+                Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = 32.dp),
             ) {
                 item(key = "search") {
-                    OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("بحث") },
-                        singleLine = true, modifier = Modifier.fillMaxWidth())
+                    WaSearchField(query, "بحث", { query = it }, Modifier.padding(vertical = 8.dp))
                 }
-                if (items.isEmpty()) item(key = "none") { Text("لا توجد نتائج.") }
+                if (items.isEmpty()) item(key = "none") { WaHint("لا نتائج.") }
                 var lastCategory = ""
                 items.forEach { entry ->
                     if (entry.category != lastCategory) {
                         lastCategory = entry.category
                         item(key = "h-" + entry.category) {
                             Text(CATEGORY_TITLES[entry.category] ?: "", style = MaterialTheme.typography.titleLarge,
-                                color = WaTheme.colors.accent, modifier = Modifier.semantics { heading() })
+                                color = WaTheme.colors.accent, modifier = Modifier.padding(top = 16.dp).semantics { heading() })
                         }
                     }
                     item(key = entry.id) { WaCard(modifier = Modifier.fillMaxWidth()) { FullPost(entry, onOpenItem) } }
@@ -146,10 +148,9 @@ fun WorshipItemsScreen(ids: List<String>, onOpenItem: (String) -> Unit, onBack: 
     val items = ids.mapNotNull { library?.items?.get(it) }
     WaScreen(title = items.singleOrNull()?.title ?: "محتوى التذكير", onBack = onBack) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(WaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter),
         ) {
-            if (items.isEmpty()) Text("هذا المحتوى لم يعد متاحًا.")
+            if (items.isEmpty()) WaHint("هذا المحتوى لم يعد متاحًا.")
             items.forEach { WaCard(modifier = Modifier.fillMaxWidth()) { FullPost(it, onOpenItem) } }
         }
     }
@@ -159,12 +160,11 @@ fun WorshipItemsScreen(ids: List<String>, onOpenItem: (String) -> Unit, onBack: 
 private fun FullPost(item: WorshipItem, onOpenItem: (String) -> Unit) {
     Text(item.title, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
     if (item.arabicText.isNotBlank()) {
-        Text(item.arabicText, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.accent,
-            modifier = Modifier.padding(vertical = WaTheme.spacing.sm))
+        WaReadingText(item.arabicText, Modifier.padding(vertical = WaTheme.spacing.sm), style = WaReadingStyle.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize), color = WaTheme.colors.accent)
         if (item.count > 1) Text("العدد: ${WaDates.formatNumber(item.count.toLong())}" + (if (item.countNote.isNotBlank()) " — ${item.countNote}" else ""),
             style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
     }
-    Text(item.fullPost, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+    WaReadingText(item.fullPost)
     if (item.action.isNotBlank()) {
         Text("تطبيق عملي: ${item.action}", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
             modifier = Modifier.padding(top = WaTheme.spacing.sm))
@@ -172,7 +172,7 @@ private fun FullPost(item: WorshipItem, onOpenItem: (String) -> Unit) {
     if (item.sources.isNotEmpty()) {
         Text("المصادر", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(top = WaTheme.spacing.sm))
         item.sources.forEach { s ->
-            Text("• ${s.citation}" + (s.grade?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+            Text("· ${s.citation}" + (s.grade?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
         }
     }
     CopyShareRow(item.title) { ShareText.worship(item) }

@@ -156,6 +156,9 @@ object TaskSchedule {
         }
     }
 
+    /** «٢:٤٢» without ص or م, where the name of the prayer already says which half of the day it is. */
+    fun formatClock(minute: Int, use24h: Boolean): String = if (use24h) formatTime(minute, true) else formatTime(minute, false).substringBefore(' ')
+
     /** "30 دقيقة", "ساعة", "ساعتان و15 دقيقة" — with Arabic count agreement. */
     fun formatDuration(minutes: Int): String {
         val h = minutes / 60

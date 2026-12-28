@@ -107,7 +107,7 @@ fun GoalDetailScreen(
                 val childLevels = PurposeTree.allowedChildLevels(g.level)
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                        .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
+                        .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
                 ) {
                     // Main card

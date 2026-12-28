@@ -1,39 +1,38 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.wadhakkir.feature.prayer.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.WbTwilight
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wadhakkir.core.designsystem.component.SectionHeader
-import com.wadhakkir.core.designsystem.component.WaCard
+import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.designsystem.component.WaCheckRow
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaLinkRow
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaValueRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.data.Cities
 import com.wadhakkir.feature.prayer.data.City
@@ -45,26 +44,25 @@ import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
+import com.wadhakkir.feature.tasks.domain.TaskSchedule
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import com.wadhakkir.core.notifications.keepRunning
-import java.time.ZoneId
 
 private const val TAG = "WaPrayer"
-
-private fun formatMinute(minute: Int?): String =
-    if (minute == null) "—" else String.format(java.util.Locale("ar"), "%02d:%02d", minute / 60, minute % 60)
 
 data class PrayerTrackerState(
     val today: Long = WaDates.todayEpochDay(),
     val row: PrayerTimeEntity? = null,
     val location: PrayerLocation = PrayerLocation(),
+    val use24h: Boolean = false,
     /** False until the saved settings have been read, so the screen never shows a "choose your place" that is not needed. */
     val loaded: Boolean = false,
 )
@@ -76,6 +74,7 @@ class PrayerTrackerViewModel(
     private val reminderScheduler: PrayerReminderScheduler,
     private val adhanScheduler: com.wadhakkir.feature.prayer.data.AdhanScheduler,
     private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
+    settings: Flow<AppSettings>,
 ) : ViewModel() {
 
     private val today = WaDates.todayEpochDay()
@@ -84,7 +83,8 @@ class PrayerTrackerViewModel(
     val state: StateFlow<PrayerTrackerState> = combine(
         repository.observeToday(today),
         locationPrefs.location,
-    ) { row, loc -> PrayerTrackerState(today, row, loc, loaded = true) }
+        settings,
+    ) { row, loc, s -> PrayerTrackerState(today, row, loc, s.use24hTime, loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrayerTrackerState())
 
     init {
@@ -134,42 +134,27 @@ class PrayerTrackerViewModel(
     }
 }
 
+/** «الصلاة»: today's times with the user's own marks, then the alerts, the rulings and the place. */
 @Composable
 fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, onOpenLearning: () -> Unit = {}, onOpenAdhan: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
+    var changePlace by rememberSaveable { mutableStateOf(false) }
     WaScreen(title = "الصلاة", onBack = onBack) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
-            if (!state.loaded) return@LazyColumn
-            if (!state.location.isConfigured) {
-                item(key = "location") { LocationChooser(state.location, viewModel.cities, viewModel::selectCity, viewModel::selectDeviceFix) }
+        if (!state.loaded) return@WaScreen
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
+            val known = state.location.isConfigured
+            if (known) {
+                Times(state, viewModel::setDone)
+                Spacer(Modifier.height(18.dp))
+                WaValueRow("المدينة", state.location.cityAr.orEmpty(), Modifier.testTag("change_place")) { changePlace = !changePlace }
             }
-            if (state.location.isConfigured) {
-                item(key = "times") { TimesCard(state, viewModel) }
-                item(key = "adhan") {
-                    WaCard(modifier = Modifier.clickable(onClick = onOpenAdhan)) {
-                        SectionHeader("تنبيهات الصلاة")
-                        Spacer(Modifier.height(WaTheme.spacing.xs))
-                        Text("التذكير قبل الصلاة وبعدها، وصوت الأذان، والتنبيه والهاتف صامت.",
-                            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
-                    }
-                }
-                item(key = "location") { LocationChooser(state.location, viewModel.cities, viewModel::selectCity, viewModel::selectDeviceFix) }
+            if (!known || changePlace) {
+                fun picked(save: () -> Unit) { save(); changePlace = false }
+                LocationChooser(state.location, viewModel.cities, { c -> picked { viewModel.selectCity(c) } }, { c -> picked { viewModel.selectDeviceFix(c) } })
             }
-            item(key = "learning") {
-                WaCard(modifier = Modifier.clickable(onClick = onOpenLearning)) {
-                    SectionHeader("تعلّم أحكام الصلاة")
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text(
-                        "شروط الصلاة، أركانها، واجباتها، وسننها — مع ذكر المصدر والمذهب.",
-                        style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
-                    )
-                }
-            }
+            WaLinkRow("الأذان والإشعارات", about = "كم تنبيهًا، وصوته، والهاتف صامت", onClick = onOpenAdhan)
+            WaLinkRow("تعلّم أحكام الصلاة", about = "الشروط والأركان والواجبات والسنن، مع المصدر والمذهب", onClick = onOpenLearning)
+            Spacer(Modifier.height(32.dp))
         }
     }
 }
@@ -195,47 +180,27 @@ private fun extrasOf(state: PrayerTrackerState): DayExtras {
 }
 
 @Composable
-private fun TimesCard(state: PrayerTrackerState, viewModel: PrayerTrackerViewModel) {
+private fun Times(state: PrayerTrackerState, onDone: (PrayerName, Boolean) -> Unit) {
     val extras = remember(state) { extrasOf(state) }
-    WaCard {
-        SectionHeader("مواقيت اليوم")
-        Text("${state.location.cityAr}، ${state.location.countryAr}", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        PrayerName.entries.forEachIndexed { i, p ->
-            if (i > 0) HorizontalDivider(color = WaTheme.colors.border)
-            val done = state.row?.isDone(p) == true
-            Row(
-                Modifier.fillMaxWidth().clickable { viewModel.setDone(p, !done) }.padding(vertical = WaTheme.spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                    contentDescription = if (done) "تمت" else "لم تتم",
-                    tint = if (done) WaTheme.colors.accent else WaTheme.colors.textSecondary,
-                )
-                Spacer(Modifier.size(WaTheme.spacing.sm))
-                Text(p.labelAr, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), color = WaTheme.colors.textPrimary)
-                Text(formatMinute(state.row?.minuteOf(p)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            if (p == PrayerName.FAJR) {
-                HorizontalDivider(color = WaTheme.colors.border)
-                TimeOnlyRow("الشروق", extras.sunrise)
-            }
-        }
-        HorizontalDivider(color = WaTheme.colors.border)
-        TimeOnlyRow("منتصف الليل", extras.night?.middle)
-        HorizontalDivider(color = WaTheme.colors.border)
-        TimeOnlyRow("القيام: الثلث الأخير", extras.night?.lastThird)
+    WaHint(WaDates.formatDayFull(state.today) + "، اضغط الصلاة بعد أن تصليها.", Modifier.padding(vertical = 6.dp))
+    fun clock(minute: Int?) = minute?.let { TaskSchedule.formatClock(it, state.use24h) } ?: "—"
+    PrayerName.entries.forEach { p ->
+        WaCheckRow(
+            p.labelAr, state.row?.isDone(p) == true, Modifier.testTag("prayer_${p.name}"),
+            trailing = { Text(clock(state.row?.minuteOf(p)), style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary) },
+        ) { onDone(p, it) }
+        if (p == PrayerName.FAJR) TimeOnly("الشروق", clock(extras.sunrise))
     }
+    TimeOnly("منتصف الليل", clock(extras.night?.middle))
+    TimeOnly("القيام: الثلث الأخير", clock(extras.night?.lastThird))
 }
 
 /** A time that is not one of the five prayers, so there is nothing to tick. */
 @Composable
-private fun TimeOnlyRow(label: String, minute: Int?) {
-    Row(Modifier.fillMaxWidth().padding(vertical = WaTheme.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.WbTwilight, contentDescription = null, tint = WaTheme.colors.textSecondary)
-        Spacer(Modifier.size(WaTheme.spacing.sm))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), color = WaTheme.colors.textSecondary)
-        Text(formatMinute(minute), style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textSecondary)
+private fun TimeOnly(label: String, time: String) {
+    Row(Modifier.fillMaxWidth().padding(start = 36.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+        Text(time, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
     }
+    HorizontalDivider(color = WaTheme.colors.border)
 }

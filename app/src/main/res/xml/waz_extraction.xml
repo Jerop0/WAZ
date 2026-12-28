@@ -2,8 +2,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="datastore/prayer_location_prefs.preferences_pb" />
+        <exclude domain="file" path="sounds/" />
+        <exclude domain="file" path="updates/" />
+        <exclude domain="sharedpref" path="app_update.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/prayer_location_prefs.preferences_pb" />
+        <exclude domain="file" path="sounds/" />
+        <exclude domain="file" path="updates/" />
+        <exclude domain="sharedpref" path="app_update.xml" />
     </device-transfer>
 </data-extraction-rules>

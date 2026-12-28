@@ -2,26 +2,43 @@ package com.wadhakkir.feature.prayer.domain
 
 import org.json.JSONObject
 
-/** What the user hears when a prayer time begins. */
-enum class AdhanSound(val labelAr: String) {
-    SILENT("إشعار صامت"),
-    TONE("نغمة الإشعار القصيرة"),
-    FULL("أذان كامل"),
-}
-
 /**
- * The Adhan at the prayer time itself. Separate from the advance reminder and from the follow-up after
- * the prayer: none of them changes another. Off until the user turns it on, and then it starts with
- * the short tone, never with a full recording.
+ * The alert at the prayer time itself and what the two alerts of a prayer sound like. On from the start and without a sound:
+ * a sound comes only from the user's own choice. [atSounds] and [beforeSounds] hold the prayers that have a sound of their own.
  */
 data class AdhanSettings(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
     val prayers: Set<PrayerName> = PrayerName.entries.toSet(),
-    val sound: AdhanSound = AdhanSound.TONE,
+    val at: SoundChoice = SoundChoice.SILENT,
+    val before: SoundChoice = SoundChoice.SILENT,
+    val atSounds: Map<PrayerName, SoundChoice> = emptyMap(),
+    val beforeSounds: Map<PrayerName, SoundChoice> = emptyMap(),
     /** Chosen recording id; null = the first one in the catalog. */
     val recordingId: String? = null,
+    /** The volume of the whole Adhan inside the app, 0 to 1, on top of the phone's own volume. */
+    val adhanVolume: Float = DEFAULT_VOLUME,
+    /** The user opened «مخصص»; see [AlertMode.of]. */
+    val custom: Boolean = false,
 ) {
     fun isOn(prayer: PrayerName): Boolean = enabled && prayer in prayers
+
+    /** The prayers whose time is announced. */
+    val on: Set<PrayerName> get() = if (enabled) prayers else emptySet()
+
+    /** A sound of its own counts only in «مخصص»; in the other two every prayer sounds the same. */
+    fun soundOf(moment: SoundMoment, prayer: PrayerName): SoundChoice = when (moment) {
+        SoundMoment.AT -> atSounds[prayer]?.takeIf { custom } ?: at
+        SoundMoment.BEFORE -> beforeSounds[prayer]?.takeIf { custom } ?: before
+    }
+
+    /** Every private file that a choice still needs. */
+    val files: Set<String> get() = (listOf(at, before) + atSounds.values + beforeSounds.values).mapNotNull { it.file }.toSet()
+
+    companion object {
+        const val DEFAULT_VOLUME = 0.6f
+        /** Under this the Adhan would be thought broken. */
+        const val MIN_VOLUME = 0.1f
+    }
 }
 
 /** One bundled recording. Every provenance field is mandatory (see docs/ADHAN_AUDIO.md). */
@@ -42,7 +59,7 @@ data class AdhanRecording(
 data class AdhanCatalog(val recordings: List<AdhanRecording>) {
     val general: List<AdhanRecording> get() = recordings.filterNot { it.fajrOnly }
 
-    /** The recording to play, or null when nothing suitable is bundled (the short tone is used then). */
+    /** The recording to play, or null when nothing suitable is bundled (the first words of the Adhan are used then). */
     fun recordingFor(prayer: PrayerName, selectedId: String?): AdhanRecording? {
         if (prayer == PrayerName.FAJR) recordings.firstOrNull { it.fajrOnly }?.let { return it }
         return general.firstOrNull { it.id == selectedId } ?: general.firstOrNull()
@@ -82,8 +99,9 @@ object AdhanPolicy {
     /** After this an Adhan is no longer "the prayer time" and is skipped, never queued. */
     const val MAX_LATE_MS = 10 * 60_000L
 
-    /** One notification per prayer per day, so one prayer's alert never replaces another's. */
-    fun notificationId(prayer: PrayerName, epochDay: Long): Int = 0x52000 + Math.floorMod(epochDay, 1000L).toInt() * 8 + prayer.ordinal
+    /** One notification per prayer, day and moment, so one alert never replaces another. */
+    fun notificationId(prayer: PrayerName, epochDay: Long, moment: SoundMoment = SoundMoment.AT): Int =
+        (if (moment == SoundMoment.AT) 0x52000 else 0x58000) + Math.floorMod(epochDay, 1000L).toInt() * 8 + prayer.ordinal
 
     /**
      * An advance reminder set to 0 minutes would arrive together with the Adhan. Then only the Adhan alert is
@@ -97,10 +115,13 @@ object AdhanPolicy {
         times.filter { settings.isOn(it.prayer) && it.atMs > nowMs + 1_000L }.minByOrNull { it.atMs }
 
     /**
-     * How one Adhan is presented. A full recording plays only when one exists, the phone is neither
-     * silenced nor in Do Not Disturb, and Android lets playback start (needs exact alarms on 12+).
-     * Otherwise it falls back to the notification tone, which Android itself mutes when it should.
+     * The sound one alert really has. The whole Adhan plays only when a recording exists, the phone is neither silenced nor
+     * in Do Not Disturb, and Android lets playback start (needs exact alarms on 12+); otherwise its first words come with the
+     * notification, which Android itself mutes when it should. A sound file that is gone is silence, never another sound.
      */
-    fun presentation(sound: AdhanSound, hasRecording: Boolean, phoneAudible: Boolean, canStartPlayback: Boolean): AdhanSound =
-        if (sound == AdhanSound.FULL && !(hasRecording && phoneAudible && canStartPlayback)) AdhanSound.TONE else sound
+    fun presentation(choice: SoundChoice, hasRecording: Boolean, phoneAudible: Boolean, canStartPlayback: Boolean, fileReady: Boolean): SoundChoice = when {
+        choice.sound == AlertSound.ADHAN && !(hasRecording && phoneAudible && canStartPlayback) -> PrayerChannels.ADHAN_FALLBACK
+        choice.sound == AlertSound.DEVICE && !fileReady -> SoundChoice.SILENT
+        else -> choice
+    }
 }

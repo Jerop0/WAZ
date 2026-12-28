@@ -16,17 +16,13 @@ enum class DailyPost(
 
 data class DailyPostDue(val post: DailyPost, val atMs: Long)
 
-/**
- * One post in the morning and one in the evening, at fixed hours, for everyone who allows notifications. The
- * owner decided on 2026-12-24 that there is nothing to set here; older saved intervals, days and quiet hours
- * are kept on the device but not read.
- */
+/** One post in the morning and one in the evening, at fixed hours, each only for whoever chose it. */
 object DailyPosts {
-    /** The next post strictly after [nowMs]. */
-    fun next(nowMs: Long, zone: ZoneId): DailyPostDue {
+    /** The next chosen post strictly after [nowMs]; null when none is chosen. */
+    fun next(nowMs: Long, zone: ZoneId, chosen: Set<DailyPost>): DailyPostDue? {
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         return (0L..1L).flatMap { offset -> DailyPost.entries.map { DailyPostDue(it, at(today.plusDays(offset), it, zone)) } }
-            .first { it.atMs > nowMs + 1_000L }
+            .firstOrNull { it.post in chosen && it.atMs > nowMs + 1_000L }
     }
 
     fun at(date: LocalDate, post: DailyPost, zone: ZoneId): Long = date.atTime(post.time).atZone(zone).toInstant().toEpochMilli()

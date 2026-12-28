@@ -38,7 +38,7 @@ class ManifestPolicyTest {
         val declared = manifest.all("uses-permission").map { it.a("name").removePrefix("android.permission.") }
         val forbidden = listOf(
             "USE_EXACT_ALARM", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "QUERY_ALL_PACKAGES",
-            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO", "SYSTEM_ALERT_WINDOW",
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "REQUEST_INSTALL_PACKAGES", "FOREGROUND_SERVICE_SPECIAL_USE", "USE_FULL_SCREEN_INTENT", "READ_MEDIA_VIDEO", "SYSTEM_ALERT_WINDOW",
         )
         forbidden.forEach { assertFalse("$it must not be declared", it in declared) }
     }
@@ -66,6 +66,20 @@ class ManifestPolicyTest {
         assertTrue(manifest.all("activity").all { it.a("showWhenLocked").isEmpty() && it.a("turnScreenOn").isEmpty() })
     }
 
+    /** The copy from us may install its own new versions; the one for Google Play may not (the build checks its merged manifest too). */
+    @Test
+    fun onlyTheDirectBuildMayInstallItsUpdates() {
+        val direct = xml("src/direct/AndroidManifest.xml")
+        assertEquals(
+            setOf("REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION"),
+            direct.all("uses-permission").map { it.a("name").removePrefix("android.permission.") }.toSet(),
+        )
+        assertTrue(direct.all("receiver").all { it.a("exported") == "false" })
+        assertFalse(listOf("src/play/AndroidManifest.xml", "app/src/play/AndroidManifest.xml").any { File(it).exists() })
+        val play = listOf(File("src/play"), File("app/src/play")).first { it.isDirectory }
+        play.walkTopDown().filter { it.isFile }.forEach { assertFalse(it.name, "PackageInstaller" in it.readText()) }
+    }
+
     /** Protected Day is not part of the app: no build asks for Usage Access or Accessibility. */
     @Test
     fun protectedDayIsNeverDeclared() {
@@ -79,10 +93,6 @@ class ManifestPolicyTest {
     fun everyForegroundServiceDeclaresItsTypeAndPermission() {
         val typed = manifest.all("service").filter { it.a("foregroundServiceType").isNotEmpty() }
         assertEquals(FOREGROUND_SERVICES, typed.associate { it.a("name").substringAfterLast('.') to it.a("foregroundServiceType") })
-        typed.filter { it.a("foregroundServiceType") == "specialUse" }.forEach { service ->
-            val subtype = service.all("property").map { it.a("name") }
-            assertTrue(service.a("name"), "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in subtype)
-        }
     }
 
     @Test
@@ -113,11 +123,10 @@ class ManifestPolicyTest {
         val INVENTORY = setOf(
             "POST_NOTIFICATIONS", "INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_NETWORK_STATE",
             "SCHEDULE_EXACT_ALARM", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED",
-            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
             "VIBRATE",
         )
         val FOREGROUND_SERVICES = mapOf(
-            "FocusForegroundService" to "specialUse",
             "AdhanPlaybackService" to "mediaPlayback",
         )
     }

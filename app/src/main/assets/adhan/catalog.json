@@ -24,6 +24,18 @@
       "attributionAr": "المركز الإسلامي في مالمو (Besim Azemi) · CC BY 3.0 · نسخة معدّلة للصلوات الأربع بحذف التثويب وإعادة الترميز.",
       "sha256": "9dc561a94bf8407029fa8337aa7d0702a0256a9d366a9776193dea42e3254d17",
       "checkedContent": "Derived from the documented Fajr timing map. Removed seconds 186.8 to 208.2 at silence boundaries around the two Fajr-only lines. Full decode checked. Listen before release."
+    },
+    {
+      "id": "general_adam_cc0",
+      "titleAr": "أذان الصلوات الأربع: تسجيل ثانٍ",
+      "assetPath": "adhan/adhan_general_2.ogg",
+      "fajrOnly": false,
+      "creator": "Adam-synagda (Wikimedia Commons)",
+      "source": "https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg",
+      "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Changes: brought to -20 LUFS.",
+      "attributionAr": "تسجيل: Adam-synagda · ويكيميديا كومنز · CC0 1.0 (ملكية عامة).",
+      "sha256": "f56e6e2950cd7480e6a454071edef319abd1b2d4aacc81e0a6e4ce41fd2f29d8",
+      "checkedContent": "Checked by measurement and speech recognition only. Listen before release. Never used for Fajr: it has no «الصلاة خير من النوم»."
     }
   ]
 }

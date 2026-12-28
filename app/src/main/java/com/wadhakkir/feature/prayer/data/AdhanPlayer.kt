@@ -9,15 +9,26 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
-import com.wadhakkir.feature.prayer.domain.AdhanRecording
+import com.wadhakkir.core.notifications.AlertChannels
+import com.wadhakkir.feature.prayer.domain.SoftStart
+import java.io.File
 import java.io.IOException
 
+/** What [AdhanPlayer] can play. */
+sealed interface Playable {
+    data class Asset(val path: String) : Playable
+    data class Raw(val name: String) : Playable
+    data class Local(val file: File) : Playable
+}
+
 /**
- * Plays one bundled recording once. Main thread only. Uses the notification volume and never changes
- * any volume or Do Not Disturb setting, so silent mode and DND stay in charge. Another app taking the
- * audio focus (a call, for example) or an unplugged headset stops it; it never resumes by itself.
+ * Plays one sound once. Main thread only. Uses the notification volume and never changes any volume or Do Not Disturb setting,
+ * so silent mode and DND stay in charge; its own volume and its slow start lie on top. Another app taking the audio focus (a
+ * call, for example) or an unplugged headset stops it; it never resumes by itself.
  */
 class AdhanPlayer(context: Context, private val assets: AssetManager = context.assets) {
     private val appContext = context.applicationContext
@@ -26,9 +37,10 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
-
+    private val clock = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var onFinished: (() -> Unit)? = null
+    private var volume = 1f
 
     private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         .setAudioAttributes(attributes)
@@ -40,12 +52,12 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
     }
 
     /**
-     * @return false when nothing will sound (missing or damaged file, or no audio focus). [onFinished]
-     * runs once when playback that did start ends for any reason except [stop].
+     * @return false when nothing will sound (missing or damaged file, or no audio focus). [onFinished] runs once when
+     * playback that did start ends for any reason except [stop]. With [rise] the sound starts soft and reaches [volume] slowly.
      */
-    fun play(recording: AdhanRecording, onFinished: () -> Unit): Boolean {
+    fun play(sound: Playable, volume: Float = 1f, rise: Boolean = false, onFinished: () -> Unit): Boolean {
         stop()
-        val created = prepare(recording) ?: return false
+        val created = prepare(sound) ?: return false
         if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             created.release()
             return false
@@ -56,18 +68,39 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
         )
         player = created
         this.onFinished = onFinished
+        this.volume = volume
         created.setOnCompletionListener { finish() }
         created.setOnErrorListener { _, _, _ -> finish(); true }
+        if (rise) step(0) else set(created, volume)
         created.start()
         return true
     }
 
-    private fun prepare(recording: AdhanRecording): MediaPlayer? {
+    /** Changes the volume of what is playing now, for the slider in the settings. */
+    fun setVolume(volume: Float) {
+        this.volume = volume
+        clock.removeCallbacksAndMessages(null)
+        player?.let { set(it, volume) }
+    }
+
+    private fun set(player: MediaPlayer, level: Float) = level.coerceIn(0f, 1f).let { player.setVolume(it, it) }
+
+    private fun step(n: Int) {
+        val active = player ?: return
+        set(active, volume * SoftStart.level(n))
+        if (n < SoftStart.STEPS) clock.postDelayed({ step(n + 1) }, SoftStart.STEP_MS)
+    }
+
+    private fun prepare(sound: Playable): MediaPlayer? {
         val media = MediaPlayer()
         return try {
             media.setAudioAttributes(attributes)
             media.setWakeMode(appContext, PowerManager.PARTIAL_WAKE_LOCK)
-            assets.openFd(recording.assetPath).use { media.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            when (sound) {
+                is Playable.Asset -> assets.openFd(sound.path).use { media.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+                is Playable.Raw -> media.setDataSource(appContext, AlertChannels.rawUri(appContext, sound.name))
+                is Playable.Local -> media.setDataSource(sound.file.path)
+            }
             media.prepare()
             media
         } catch (_: IOException) {
@@ -81,6 +114,7 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
 
     /** Stops without calling back. Safe to call at any time. */
     fun stop() {
+        clock.removeCallbacksAndMessages(null)
         val active = player ?: return
         player = null
         onFinished = null

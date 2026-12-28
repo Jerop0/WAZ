@@ -1,21 +1,10 @@
 package com.wadhakkir.feature.library.ui
 
-import com.wadhakkir.feature.worship.data.WorshipLibraryStore
-import com.wadhakkir.feature.share.domain.ShareText
-import com.wadhakkir.feature.share.ui.CopyShareRow
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.ui.draw.clip
-import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.content.data.PostFeed
-import com.wadhakkir.feature.content.data.TopicCount
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,45 +13,46 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import kotlinx.coroutines.launch
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.designsystem.component.WaCard
-import com.wadhakkir.core.designsystem.component.WaEmptyState
+import com.wadhakkir.core.designsystem.component.WaChip
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaLoading
+import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaSearchField
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
 import com.wadhakkir.feature.content.data.ContentSection
-import com.wadhakkir.feature.content.data.ContentTopicEntity
-import com.wadhakkir.feature.content.data.ContentType
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.wadhakkir.feature.content.data.PostFeed
+import com.wadhakkir.feature.content.data.TopicCount
+import com.wadhakkir.feature.content.data.UnifiedFeed
+import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareRow
+import com.wadhakkir.feature.worship.data.WorshipCatalog
+import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Cover media of a feed card (the primary attachment, or the post's video). */
 data class CardMedia(val kind: String, val imagePath: String? = null, val durationSec: Int? = null, val attachmentCount: Int = 0)
@@ -81,7 +71,6 @@ data class ContentSectionState(
     val query: String = "",
     val videos: Boolean? = null,
     val videoIds: Set<Long> = emptySet(),
-    val videosOnDevice: Map<String, String> = emptyMap(),
     /** Item id -> cover media for its card. */
     val media: Map<Long, CardMedia> = emptyMap(),
     /** True until the first database emission arrives (never a false "no content" during the seed). */
@@ -105,7 +94,7 @@ class ContentSectionViewModel(
     private val filters = MutableStateFlow(Filters(null, false, ""))
 
     private val library = combine(repo.topicsIn(sections), repo.itemsIn(sections), repo.favoriteKeys()) { t, i, f ->
-        Triple(t, com.wadhakkir.feature.content.data.UnifiedFeed.withoutRamadan(i), f)
+        Triple(t, UnifiedFeed.withoutRamadan(i), f)
     }
     private val mediaInfo = combine(repo.observeAttachments(), repo.observeMedia()) { a, m -> a to m }
 
@@ -135,9 +124,6 @@ class ContentSectionViewModel(
         ContentSectionState(
             topics = PostFeed.topicCounts(topics, items),
             videoIds = ids, videos = f.videos,
-            videosOnDevice = media.filter { it.kind == "VIDEO" }.mapNotNull { video ->
-                localFileOf(video)?.let { video.postId to it }
-            }.toMap(),
             selectedTopicId = f.topic, items = shown, total = PostFeed.filter(items).size,
             favorites = favs, favoritesOnly = f.favoritesOnly, query = f.query, media = cards, loading = false,
         )
@@ -147,110 +133,56 @@ class ContentSectionViewModel(
     fun selectTopic(id: String?) { filters.value = filters.value.copy(topic = id) }
     fun showFavorites(on: Boolean) { filters.value = filters.value.copy(favoritesOnly = on) }
     fun search(q: String) { filters.value = filters.value.copy(query = q) }
-    fun clearFilters() { filters.value = Filters(null, false, "") }
+    fun showAll() { filters.value = filters.value.copy(topic = null, favoritesOnly = false, videos = null) }
     fun toggleFavorite(item: ContentItemEntity) { viewModelScope.launch { repo.toggleFavorite(item.stablePostId) } }
 }
 
-/** «كل المنشورات»: one feed, topic filters on the same page, never a separate screen per topic. */
+/** «المنشورات»: one feed, with search and the topics on the same page, never a separate page per topic. */
 @Composable
-fun ContentSectionScreen(
-    title: String,
-    viewModel: ContentSectionViewModel,
-    onOpenItem: (Long) -> Unit,
-    onOpenMore: (() -> Unit)? = null,
-    header: (@Composable () -> Unit)? = null,
-) {
+fun ContentSectionScreen(title: String, viewModel: ContentSectionViewModel, onOpenItem: (Long) -> Unit, onOpenMore: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val inlinePost = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
-
     WaScreen(
         title = title,
         actions = {
-            if (onOpenMore != null) {
-                androidx.compose.material3.IconButton(onClick = onOpenMore) {
-                    Icon(Icons.Outlined.GridView, contentDescription = "المزيد")
-                }
-            }
+            if (onOpenMore != null) IconButton(onClick = onOpenMore) { Icon(WaIcons.Menu, contentDescription = "المزيد", tint = WaTheme.colors.textSecondary) }
         },
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl, top = WaTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
-            if (header != null) item(key = "header") { header() }
-            item(key = "search") {
-                androidx.compose.material3.OutlinedTextField(
-                    value = state.query,
-                    onValueChange = viewModel::search,
-                    singleLine = true,
-                    label = { Text("ابحث في العناوين والنصوص") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            item(key = "format") {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
-                    TopicChip("الكل", state.videos == null) { viewModel.format(null) }
-                    TopicChip("فيديو", state.videos == true) { viewModel.format(true) }
-                    TopicChip("مقال", state.videos == false) { viewModel.format(false) }
-                }
-            }
+        val gutter = Modifier.padding(horizontal = WaTheme.spacing.screenGutter)
+        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("posts"), contentPadding = PaddingValues(bottom = 32.dp)) {
+            item(key = "search") { WaSearchField(state.query, "ابحث في المنشورات", viewModel::search, gutter.padding(top = 4.dp)) }
             item(key = "filters") {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TopicChip("كل المنشورات (${WaDates.formatNumber(state.total.toLong())})", state.selectedTopicId == null && !state.favoritesOnly) {
-                        viewModel.selectTopic(null); viewModel.showFavorites(false)
-                    }
-                    TopicChip("★ المفضلة", state.favoritesOnly) { viewModel.showFavorites(!state.favoritesOnly) }
+                    WaChip("الكل ${WaDates.formatNumber(state.total.toLong())}", state.selectedTopicId == null && !state.favoritesOnly && state.videos == null, onClick = viewModel::showAll)
+                    WaChip("المفضلة", state.favoritesOnly) { viewModel.showFavorites(!state.favoritesOnly) }
+                    // Only while the dashboard has published a video.
+                    if (state.videoIds.isNotEmpty() || state.videos != null) WaChip("فيديو", state.videos == true) { viewModel.format(if (state.videos == true) null else true) }
                     state.topics.forEach { tc ->
-                        TopicChip("${tc.topic.titleAr} (${WaDates.formatNumber(tc.count.toLong())})", state.selectedTopicId == tc.topic.id) {
+                        WaChip("${tc.topic.titleAr} ${WaDates.formatNumber(tc.count.toLong())}", state.selectedTopicId == tc.topic.id) {
                             viewModel.selectTopic(if (state.selectedTopicId == tc.topic.id) null else tc.topic.id)
                         }
                     }
                 }
             }
-            if (state.filtered && !state.loading) {
-                item(key = "active") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val topicName = state.topics.firstOrNull { it.topic.id == state.selectedTopicId }?.topic?.titleAr
-                        Text(
-                            listOfNotNull(
-                                topicName?.let { "الموضوع: $it" },
-                                "المفضلة".takeIf { state.favoritesOnly },
-                                state.query.takeIf { it.isNotBlank() }?.let { "بحث: «$it»" },
-                            ).joinToString(" · ") + " — " + WaDates.formatNumber(state.items.size.toLong()) + " منشور",
-                            style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        androidx.compose.material3.TextButton(onClick = viewModel::clearFilters) { Text("مسح الفلاتر") }
-                    }
-                }
-            }
             when {
                 state.loading -> item(key = "loading") { WaLoading(Modifier.fillMaxWidth().height(220.dp)) }
-                state.items.isEmpty() && state.favoritesOnly && state.query.isBlank() -> item(key = "fav_empty") {
-                    Text(
-                        "لا توجد منشورات مفضلة بعد. اضغط ☆ على أي منشور لإضافته.",
-                        style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary,
+                state.items.isEmpty() -> item(key = "none") {
+                    WaHint(
+                        when {
+                            state.favoritesOnly && state.query.isBlank() -> "لا مفضلة بعد. اضغط النجمة عند أي منشور لتجده هنا."
+                            state.filtered -> "لا منشورات مطابقة."
+                            else -> "لا منشورات بعد. تظهر هنا حين تُنشر، بإذن الله."
+                        },
+                        gutter.padding(vertical = 24.dp),
                     )
                 }
-                state.items.isEmpty() && state.filtered -> item(key = "no_match") {
-                    Text("لا توجد منشورات مطابقة.", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
-                }
-                state.items.isEmpty() -> item(key = "empty") { EmptyContent() }
                 else -> items(state.items, key = { it.stablePostId }, contentType = { "post" }) { item ->
                     ContentItemCard(
-                        item, onClick = { onOpenItem(item.id) },
-                        favorite = item.stablePostId in state.favorites,
-                        onToggleFavorite = { viewModel.toggleFavorite(item) },
-                        media = state.media[item.id],
-                        inlineVideo = item.remoteId?.let { state.videosOnDevice[it] },
-                        expanded = inlinePost.value == item.id,
-                        onExpand = { inlinePost.value = if (inlinePost.value == item.id) null else item.id },
-                        hasVideo = item.id in state.videoIds,
-                        showFullText = true,
+                        item, onClick = { onOpenItem(item.id) }, modifier = gutter,
+                        favorite = item.stablePostId in state.favorites, onToggleFavorite = { viewModel.toggleFavorite(item) },
+                        media = state.media[item.id], hasVideo = item.id in state.videoIds, showFullText = true,
                     )
                 }
             }
@@ -258,110 +190,50 @@ fun ContentSectionScreen(
     }
 }
 
-@Composable
-private fun EmptyContent() {
-    WaEmptyState(
-        icon = Icons.AutoMirrored.Outlined.MenuBook,
-        title = "لا يوجد محتوى بعد",
-        body = "سيضيف المشرف المقالات والفيديوهات هنا قريبًا بإذن الله.",
-    )
-}
-
-@Composable
-private fun TopicChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = WaTheme.colors.surfaceSecondary,
-            selectedLabelColor = MaterialTheme.colorScheme.primary,
-        ),
-    )
-}
-
+/** One post of a list: its title, its words when [showFullText], where it comes from, and its star. */
 @Composable
 fun ContentItemCard(
     item: ContentItemEntity,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     favorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     media: CardMedia? = null,
     hasVideo: Boolean = PostFeed.isVideo(item, media?.kind == "VIDEO"),
-    inlineVideo: String? = null,
-    expanded: Boolean = false,
-    onExpand: (() -> Unit)? = null,
     showFullText: Boolean = false,
 ) {
-    WaCard(modifier = Modifier.clickable(onClick = onClick)) {
-        if (onExpand != null && (inlineVideo != null || !item.videoAssetPath.isNullOrBlank())) {
-            androidx.compose.material3.TextButton(onClick = onExpand) {
-                Text(if (expanded) "إغلاق الفيديو" else "عرض الفيديو هنا")
-            }
-            if (expanded) com.wadhakkir.core.media.VideoPlayer(assetPath = item.videoAssetPath, filePath = inlineVideo)
-        }
-        // One optional cover: an image preview, or an audio/video marker. Never autoplays.
-        if (media != null && media.kind == "IMAGE") {
+    WaCard(modifier = modifier.clickable(onClick = onClick)) {
+        if (media?.kind == "IMAGE") {
             LocalImage(
                 media.imagePath, contentDescription = null, maxPx = 720,
-                modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).height(160.dp).clip(MaterialTheme.shapes.medium),
             )
-            Spacer(Modifier.height(WaTheme.spacing.sm))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (hasVideo) {
-                Icon(Icons.Outlined.PlayCircle, contentDescription = "فيديو", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.size(WaTheme.spacing.sm))
-            } else if (media?.kind == "AUDIO") {
-                Icon(Icons.Outlined.Headphones, contentDescription = "مقطع صوتي", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.size(WaTheme.spacing.sm))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(item.titleAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-                val meta = listOfNotNull(item.authorAr, item.sourceAr, item.referenceAr)
-                    .filter { it.isNotBlank() }.distinct().joinToString(" · ").ifBlank { null }
-                if (meta != null) {
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text(meta, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-                }
-                val audioSec = if (media != null && media.kind == "AUDIO") media.durationSec else null
-                val extra = listOfNotNull(
-                    audioSec?.let { "صوت " + formatDuration(it.toLong()) },
-                    media?.attachmentCount?.takeIf { it > 1 }?.let { WaDates.formatNumber(it.toLong()) + " مرفقات" },
-                )
-                Text((listOf(if (hasVideo) "فيديو" else itemKindLabel(item)) + extra).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
-            }
-            if (onToggleFavorite != null) {
-                androidx.compose.material3.IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
-                        tint = if (favorite) WaTheme.colors.accent else WaTheme.colors.textSecondary,
-                    )
-                }
-            }
+            Text(item.titleAr, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            if (onToggleFavorite != null) FavoriteButton(favorite, onToggleFavorite)
         }
         if (showFullText) {
-            item.bodyAr?.takeIf { it.isNotBlank() && it != item.titleAr }?.let { body ->
-                Spacer(Modifier.height(WaTheme.spacing.sm))
-                Text(body, style = com.wadhakkir.core.designsystem.theme.WaReadingStyle, color = WaTheme.colors.textPrimary)
-            }
-            val published by com.wadhakkir.feature.worship.data.WorshipCatalog.state.collectAsStateWithLifecycle()
+            item.bodyAr?.takeIf { it.isNotBlank() && it != item.titleAr }?.let { WaReadingText(it) }
+            val published by WorshipCatalog.state.collectAsStateWithLifecycle()
             published?.intentions?.firstOrNull { item.remoteId != null && item.remoteId in it.posts }?.let {
-                Spacer(Modifier.height(WaTheme.spacing.sm))
-                Text(it.label + " · " + it.detail, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                Text(it.label + " · " + it.detail, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 8.dp))
             }
         }
-        CopyShareRow(item.titleAr) { ShareText.post(item, WorshipLibraryStore.library.value) }
+        val audio = if (media?.kind == "AUDIO") media.durationSec?.let { "صوت " + formatDuration(it.toLong()) } ?: "صوت" else null
+        val meta = listOfNotNull("فيديو".takeIf { hasVideo }, audio, item.authorAr, item.sourceAr, item.referenceAr).filter { it.isNotBlank() }.distinct()
+        if (meta.isNotEmpty()) WaHint(meta.joinToString(" · "), Modifier.padding(top = 4.dp))
+        if (showFullText) CopyShareRow(item.titleAr) { ShareText.post(item, WorshipLibraryStore.library.value) }
     }
 }
 
-fun itemKindLabel(item: ContentItemEntity): String =
-    if (PostFeed.isVideo(item, false)) "فيديو" else typeLabel(item.typeEnum)
-
-fun typeLabel(type: ContentType): String = when (type) {
-    ContentType.ARTICLE -> "مقال"
-    ContentType.QURAN_EXPLANATION -> "تفسير آية"
-    ContentType.HADITH_EXPLANATION -> "شرح حديث"
-    ContentType.VIDEO -> "فيديو"
+/** The state is said in words and in the shape of the star, not by its colour alone. */
+@Composable
+fun FavoriteButton(favorite: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            if (favorite) WaIcons.StarFilled else WaIcons.Star, contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+            tint = if (favorite) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+        )
+    }
 }

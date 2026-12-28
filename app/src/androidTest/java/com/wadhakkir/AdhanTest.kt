@@ -1,14 +1,17 @@
 package com.wadhakkir
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,14 +21,19 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wadhakkir.core.designsystem.theme.WaDhakkirTheme
+import com.wadhakkir.feature.alerts.SoundActions
+import com.wadhakkir.feature.alerts.SoundPicker
+import com.wadhakkir.feature.alerts.rememberSoundPreview
 import com.wadhakkir.feature.prayer.data.AdhanPlayer
 import com.wadhakkir.feature.prayer.data.AdhanPrefs
-import com.wadhakkir.feature.prayer.domain.AdhanCatalog
-import com.wadhakkir.feature.prayer.domain.AdhanRecording
+import com.wadhakkir.feature.prayer.data.Playable
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
-import com.wadhakkir.feature.prayer.domain.AdhanSound
+import com.wadhakkir.feature.prayer.domain.AlertSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
-import com.wadhakkir.feature.prayer.ui.AdhanSettingsContent
+import com.wadhakkir.feature.prayer.domain.SoundChoice
+import com.wadhakkir.feature.prayer.domain.SoundMoment
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,8 +44,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /** Adhan choices, player cleanup and scheduling on the real platform. Nothing here is audible. */
 @RunWith(AndroidJUnit4::class)
@@ -51,9 +57,7 @@ class AdhanTest {
 
     @After
     fun restoreDefaults() = runBlocking {
-        prefs.setEnabled(false)
-        prefs.setSound(AdhanSound.TONE)
-        PrayerName.entries.forEach { prefs.setPrayer(it, true) }
+        prefs.clear()
     }
 
     @Test
@@ -61,11 +65,12 @@ class AdhanTest {
         val container = (context as WaDhakkirApp).container
         val before = container.prayerLocationPrefs.location.first() to container.fastingRepository.settings()
         prefs.setEnabled(true)
-        prefs.setSound(AdhanSound.SILENT)
+        prefs.setSound(SoundMoment.AT, SoundChoice(AlertSound.QATRA))
         prefs.setPrayer(PrayerName.ASR, false)
         val reread = AdhanPrefs(context).settings.first()
         assertTrue(reread.enabled)
-        assertEquals(AdhanSound.SILENT, reread.sound)
+        assertEquals(AlertSound.QATRA, reread.at.sound)
+        assertEquals("the other alert keeps its own", SoundChoice.SILENT, reread.before)
         assertEquals(PrayerName.entries.toSet() - PrayerName.ASR, reread.prayers)
         assertEquals(before, container.prayerLocationPrefs.location.first() to container.fastingRepository.settings())
     }
@@ -80,8 +85,6 @@ class AdhanTest {
         container.adhanScheduler.scheduleNext() // must be safe in every state
     }
 
-    private fun recording(file: String) = AdhanRecording("t", "t", "adhan/$file", false, "test", "generated", "test only")
-
     private fun <T> onMain(block: () -> T): T {
         var result: Result<T>? = null
         instrumentation.runOnMainSync { result = runCatching(block) }
@@ -91,8 +94,8 @@ class AdhanTest {
     @Test
     fun missingAndDamagedFilesAreReportedInsteadOfCrashing() {
         val player = onMain { AdhanPlayer(context, instrumentation.context.assets) }
-        assertFalse(onMain { player.play(recording("not_there.wav")) {} })
-        assertFalse(onMain { player.play(recording("damaged.wav")) {} })
+        assertFalse(onMain { player.play(Playable.Asset("adhan/not_there.wav")) {} })
+        assertFalse(onMain { player.play(Playable.Asset("adhan/damaged.wav")) {} })
         onMain { player.stop() }
     }
 
@@ -100,12 +103,12 @@ class AdhanTest {
     fun stopEndsPlaybackWithoutACallbackAndACompletedRecordingCallsBackOnce() {
         val player = onMain { AdhanPlayer(context, instrumentation.context.assets) }
         val afterStop = CountDownLatch(1)
-        assertTrue(onMain { player.play(recording("silence.wav")) { afterStop.countDown() } })
+        assertTrue(onMain { player.play(Playable.Asset("adhan/silence.wav")) { afterStop.countDown() } })
         onMain { player.stop(); player.stop() }
         assertFalse("stopped playback must not report completion", afterStop.await(2, TimeUnit.SECONDS))
 
         val completed = CountDownLatch(1)
-        assertTrue(onMain { player.play(recording("silence.wav")) { completed.countDown() } })
+        assertTrue(onMain { player.play(Playable.Asset("adhan/silence.wav")) { completed.countDown() } })
         assertTrue("the one-second file completes", completed.await(15, TimeUnit.SECONDS))
         onMain { player.stop() }
     }
@@ -125,46 +128,31 @@ class AdhanTest {
         val recording = prefs.catalog.recordingFor(prayer, null)!!
         val player = onMain { AdhanPlayer(context) }
         val finished = CountDownLatch(1)
-        assertTrue(onMain { player.play(recording) { finished.countDown() } })
+        assertTrue(onMain { player.play(Playable.Asset(recording.assetPath), 0.1f, rise = true) { finished.countDown() } })
         Thread.sleep(1_500)
         onMain { player.stop() }
         assertFalse("stopping is not a completion", finished.await(1, TimeUnit.SECONDS))
     }
 
+    /** What is under the choice: «بدون صوت» first, and what a sound from the phone says before one is picked. */
     @Test
-    fun settingsScreenIsHonestWhenNoRecordingOrAccessIsAvailable() {
+    fun theSoundListStartsSilentAndSaysWhenAPhoneSoundIsMissing() {
         var settings by mutableStateOf(AdhanSettings())
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 WaDhakkirTheme(darkTheme = false) {
-                    AdhanSettingsContent(
-                        settings = settings,
-                        catalog = AdhanCatalog(emptyList()),
-                        notificationsAllowed = false,
-                        exactAllowed = false,
-                        previewing = null,
-                        onEnabled = { settings = settings.copy(enabled = it) },
-                        onPrayer = { p, on -> settings = settings.copy(prayers = if (on) settings.prayers + p else settings.prayers - p) },
-                        onSound = { settings = settings.copy(sound = it) },
-                        onRecording = {},
-                        onPreviewTone = {},
-                        onPreviewRecording = {},
-                        onStopPreview = {},
-                        onOpenNotificationSettings = {},
-                        onOpenExactSettings = {},
-                    )
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        SoundPicker(settings.at, SoundMoment.AT, settings, prefs.catalog, rememberSoundPreview(), SoundActions({ settings = settings.copy(at = it) }))
+                    }
                 }
             }
         }
-        rule.onAllNodesWithText("الصوت").fetchSemanticsNodes().let { assertTrue("hidden while off", it.isEmpty()) }
-        rule.onNodeWithTag("adhan_enabled").performClick()
-        rule.onNodeWithText("فتح إعدادات الإشعارات").assertExists()
-        rule.onNodeWithText("فتح إعدادات التنبيهات الدقيقة").assertExists()
-        rule.onNodeWithTag("adhan_FAJR").performScrollTo().performClick()
-        rule.runOnIdle { assertFalse(PrayerName.FAJR in settings.prayers) }
-        rule.onNodeWithText("أذان كامل").performScrollTo().assertIsNotEnabled()
-        rule.onNodeWithText("لا يتوفر تسجيل أذان في هذا الإصدار.").assertExists()
-        rule.onNodeWithText("إشعار صامت").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(AdhanSound.SILENT, settings.sound) }
+        rule.onNodeWithText("بدون صوت").assertIsSelected()
+        rule.onNodeWithText("صوت من هاتفي").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(AlertSound.DEVICE, settings.at.sound) }
+        rule.onNodeWithTag("sound_problem").performScrollTo().assertExists()
+        rule.onNodeWithText("نغمة هادئة").performScrollTo().performClick()
+        rule.onNodeWithTag("tone_NOOR").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(SoundChoice(AlertSound.NOOR), settings.at) }
     }
 }

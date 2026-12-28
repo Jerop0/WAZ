@@ -120,9 +120,9 @@
 - صحيح البخاري (1145) — https://sunnah.com/bukhari:1145 — في 1 سجل: np_002_descent
 - صحيح البخاري (1152) — https://hadeethenc.com/ar/browse/hadith/11270 — في 1 سجل: np_006_gradual
 - صحيح البخاري (1154) — https://sunnah.com/bukhari:1154 — في 1 سجل: np_009_wake_dhikr
-- صحيح البخاري (1163) — https://hadeethenc.com/ar/browse/hadith/3440 — في 1 سجل: sp_003_fajr_world
-- صحيح البخاري (1165) — في 1 سجل: sp_005_light
-- صحيح البخاري (1166) — https://hadeethenc.com/ar/browse/hadith/3293 — في 3 سجل: name_alim, anp_alim_prayer, anp_alim_life
+- صحيح البخاري (1169) — https://hadeethenc.com/ar/browse/hadith/3440 — في 1 سجل: sp_003_fajr_world
+- صحيح البخاري (1171) — في 1 سجل: sp_005_light
+- صحيح البخاري (1162) — https://hadeethenc.com/ar/browse/hadith/3293 — في 3 سجل: name_alim, anp_alim_prayer, anp_alim_life
 - صحيح البخاري (1178) — https://hadeethenc.com/ar/browse/hadith/4538 — في 2 سجل: sd_007_advice, wt_006_advice
 - صحيح البخاري (1180) — https://hadeethenc.com/ar/browse/hadith/3062 — في 1 سجل: sp_002_ten
 - صحيح البخاري (1182) — https://sunnah.com/bukhari:1182 — في 1 سجل: sp_006_dhuhr_four

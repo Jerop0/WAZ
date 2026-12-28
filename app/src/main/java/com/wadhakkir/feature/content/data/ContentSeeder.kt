@@ -7,14 +7,12 @@ import com.wadhakkir.feature.worship.data.WorshipLibraryStore
  * Seeds the owner-approved المنشورات (Posts) content into Room once on first launch, then is a
  * no-op on every subsequent launch (idempotent + stable ids + guard). Mirrors [HadithSeeder].
  *
- * Content is OWNER-SUPPLIED verbatim (three categories: articles and bundled videos). The app
+ * Content is OWNER-SUPPLIED verbatim (three categories of articles). The app
  * never fabricates Quran, hadith, grades or attribution. See docs/CONTENT_ACCURACY.md.
  *
  * The worship library is added beside them as posts (see [LibraryPosts]).
  *
- * Videos are bundled: `videoAssetPath` -> an .mp4 under assets/videos/… played offline by VideoPlayer. The
- * three posts that only opened an outside site were removed on 2026-12-24 (the owner's decision); rows that
- * older versions stored are hidden by [ContentItemEntity.onlyOutsideLink].
+ * The bundled videos were removed in 1.1.0 ([RetiredPosts]); a video can still come from the dashboard as an upload.
  *
  * Why the seeder also upserts the topic rows: starter topics were inserted inside
  * MIGRATION_10_11, which only runs for users UPGRADING through v11. A FRESH install creates the
@@ -78,7 +76,8 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
         // v4 = bundled video posts are notification-eligible (death/Hereafter videos were never sent).
         // v5 = the worship library (names of Allah, intentions, benefits of dhikr) as posts.
         // v6 = corrected intentions and the words around the narrations.
-        private const val SEED_VERSION = 6
+        // v7 = without the two bundled videos (version 1.1.0).
+        private const val SEED_VERSION = 7
 
         private val TOPICS = listOf(
             ContentTopicEntity(id = TOPIC_DEATH, section = ContentSection.POSTS.name, titleAr = "الموت والآخرة", sortOrder = 0),
@@ -131,19 +130,6 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
             notifyEligible = true, // short editorial posts are good general-reminder candidates
         )
 
-        private fun bundledVideo(id: Long, topicId: String, titleAr: String, assetPath: String, sortOrder: Int) =
-            ContentItemEntity(
-                id = id,
-                section = ContentSection.POSTS.name,
-                topicId = topicId,
-                type = ContentType.VIDEO.name,
-                titleAr = titleAr,
-                videoAssetPath = assetPath,
-                sourceAr = "فيديو مُضمَّن داخل التطبيق — يُشغَّل دون اتصال بالإنترنت",
-                sortOrder = sortOrder,
-                notifyEligible = true, // a bundled video post is a complete post like any other
-            )
-
         private val ITEMS: List<ContentItemEntity> = listOf(
             // ===================== الموت والآخرة =====================
             article(
@@ -178,17 +164,6 @@ class ContentSeeder(context: Context, private val repository: ContentLibraryRepo
                     ابدأ النهارده بعمل صالح، وردّ حق، وتوبة صادقة.
                 """.trimIndent(),
             ),
-            bundledVideo(
-                id = 1003L, topicId = TOPIC_DEATH, sortOrder = 3,
-                titleAr = "الموت والآخرة",
-                assetPath = "videos/death_hereafter/death.mp4",
-            ),
-            bundledVideo(
-                id = 1004L, topicId = TOPIC_DEATH, sortOrder = 4,
-                titleAr = "الاستعداد للموت",
-                assetPath = "videos/death_hereafter/ready_for_death.mp4",
-            ),
-
             // ===================== التوبة والاستغفار =====================
             article(
                 id = 1006L, topicId = TOPIC_REPENTANCE, sortOrder = 6,

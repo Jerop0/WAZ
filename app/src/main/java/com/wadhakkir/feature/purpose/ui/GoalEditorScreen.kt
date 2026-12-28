@@ -76,7 +76,7 @@ fun GoalEditorScreen(viewModel: GoalEditorViewModel, onDone: () -> Unit) {
             )
             else -> Column(
                 Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
-                    .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
+                    .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
             ) {
                 if (state.isLife) {

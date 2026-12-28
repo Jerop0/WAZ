@@ -56,6 +56,7 @@ sealed interface RamadanPhase {
 object RamadanCalendar {
     const val TITLE_PREPARING = "الاستعداد لرمضان"
     const val TITLE_ACTIVE = "رمضان"
+    const val TITLE_AFTER = "بعد رمضان"
     const val LABEL_EXPECTED = "موعد متوقع"
     const val LABEL_CONFIRMED = "تم تأكيد الموعد رسميًا"
 
@@ -74,8 +75,16 @@ object RamadanCalendar {
         return RamadanPhase.After(seasons.last())
     }
 
-    /** The destination's label: «رمضان» only while the month is active. */
-    fun title(phase: RamadanPhase): String = if (phase is RamadanPhase.Active) TITLE_ACTIVE else TITLE_PREPARING
+    /** The title of the page; the tab is always «رمضان». */
+    fun title(phase: RamadanPhase): String = when (phase) {
+        is RamadanPhase.Active -> TITLE_ACTIVE
+        is RamadanPhase.After -> TITLE_AFTER
+        else -> TITLE_PREPARING
+    }
+
+    /** The month that ended within the last [days] days, so its closing stands beside the next countdown. */
+    fun justEnded(region: RamadanRegion?, today: LocalDate, days: Long = 40): RamadanSeason? =
+        region?.seasons?.filter { it.lastDay.isBefore(today) && !it.lastDay.isBefore(today.minusDays(days)) }?.maxByOrNull { it.start }
 
     /** The season whose preparation plan the hub shows (the upcoming, current or last one). */
     fun planYear(phase: RamadanPhase): Int? = when (phase) {
@@ -141,7 +150,4 @@ object RamadanCalendar {
         "ترتيب الالتزامات العائلية والعملية حتى لا تطغى على العبادة",
         "إعداد قائمة أدعية واحتياجات شخصية",
     )
-
-    /** A neutral count, never a grade: «3 من 8 خطوات أعددتها». */
-    fun progressLabel(done: Int, total: Int): String = "$done من $total خطوات أعددتها"
 }

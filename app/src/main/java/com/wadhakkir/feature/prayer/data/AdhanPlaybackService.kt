@@ -12,7 +12,13 @@ import androidx.core.content.ContextCompat
 import com.wadhakkir.WaDhakkirApp
 import com.wadhakkir.feature.notice.data.NoticeMessage
 import com.wadhakkir.feature.worship.domain.Moment
-import com.wadhakkir.feature.prayer.domain.AdhanSound
+import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.notifications.AlertChannels
+import com.wadhakkir.feature.prayer.domain.AdhanSettings
+import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.PrayerChannels
+import com.wadhakkir.feature.prayer.domain.SoundChoice
+import com.wadhakkir.feature.prayer.domain.SoundMoment
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +37,7 @@ class AdhanPlaybackService : Service() {
     private lateinit var player: AdhanPlayer
     private var playing: PrayerName? = null
     private var message: NoticeMessage? = null
+    private var moment = SoundMoment.AT
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -45,7 +52,8 @@ class AdhanPlaybackService : Service() {
             end()
             return START_NOT_STICKY
         }
-        AdhanNotifier.ensureChannels(this)
+        AlertChannels.ensure(this)
+        moment = SoundMoment.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_MOMENT) } ?: SoundMoment.AT
         val shown = message?.takeIf { playing != null } ?: from(intent) ?: NoticeMessage(
             "none", PrayerNotice.title(prayer, Moment.AT, 0), "حيّ على الصلاة", listOf("الصلاة" to PrayerNotice.title(prayer, Moment.AT, 0)),
         )
@@ -53,36 +61,44 @@ class AdhanPlaybackService : Service() {
         ServiceCompat.startForeground(
             this,
             AdhanNotifier.NOTIFICATION_ID,
-            AdhanNotifier.build(this, playing ?: prayer, AdhanNotifier.CHANNEL_SILENT, stopIntent(), message = shown),
+            AdhanNotifier.build(this, playing ?: prayer, AlertChannel.ADHAN_PLAYING.id, stopIntent(), message = shown),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         if (playing != null) return START_NOT_STICKY // never two at once
         playing = prayer
+        active = true
         scope.launch { play(prayer) }
         return START_NOT_STICKY
     }
 
     private suspend fun play(prayer: PrayerName) {
         val prefs = (application as? WaDhakkirApp)?.container?.adhanPrefs
-        val recording = prefs?.catalog?.recordingFor(prayer, prefs.settings.first().recordingId)
+        val settings = prefs?.settings?.first() ?: AdhanSettings()
+        val recording = prefs?.catalog?.recordingFor(prayer, settings.recordingId)
         if (playing != prayer) return // stopped while the settings were being read
         val text = message ?: return end()
-        val started = recording != null && player.play(recording) { end(); AdhanNotifier.show(this, prayer, AdhanSound.SILENT, text) }
-        if (!started) {
-            // Missing or damaged file, or no audio focus: say it with the short tone instead.
+        val at = moment
+        val started = recording != null && player.play(Playable.Asset(recording.assetPath), settings.adhanVolume, rise = true) {
             end()
-            AdhanNotifier.show(this, prayer, AdhanSound.TONE, text)
+            AdhanNotifier.show(this, prayer, PrayerChannels.id(at, SoundChoice(AlertSound.ADHAN)), text, at)
+        }
+        if (!started) {
+            // Missing or damaged file, or no audio focus: the first words of the Adhan come with the notification instead.
+            end()
+            AdhanNotifier.show(this, prayer, PrayerChannels.id(at, PrayerChannels.ADHAN_FALLBACK), text, at)
         }
     }
 
     private fun end() {
         playing = null
+        active = false
         player.stop()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
+        active = false
         scope.cancel()
         player.stop()
         super.onDestroy()
@@ -94,9 +110,14 @@ class AdhanPlaybackService : Service() {
     )
 
     companion object {
+        /** An Adhan is playing now: nothing else may start or replace the app. */
+        @Volatile var active: Boolean = false
+            private set
+
         const val ACTION_PLAY = "com.wadhakkir.adhan.PLAY"
         const val ACTION_STOP = "com.wadhakkir.adhan.STOP"
         const val EXTRA_PRAYER = "prayer_name"
+        private const val EXTRA_MOMENT = "moment"
 
         private fun from(intent: Intent): NoticeMessage? {
             val labels = intent.getStringArrayExtra("labels") ?: return null
@@ -109,10 +130,10 @@ class AdhanPlaybackService : Service() {
         }
 
         /** @return false when Android refuses to start playback from the background right now. */
-        fun start(context: Context, prayer: PrayerName, message: NoticeMessage): Boolean = try {
+        fun start(context: Context, prayer: PrayerName, moment: SoundMoment, message: NoticeMessage): Boolean = try {
             ContextCompat.startForegroundService(
                 context,
-                Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name)
+                Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name).putExtra(EXTRA_MOMENT, moment.name)
                     .putExtra("key", message.key).putExtra("title", message.title).putExtra("body", message.body)
                     .putExtra("share", message.share).putExtra("rows", message.rows)
                     .putExtra("labels", message.sections.map { it.first }.toTypedArray())

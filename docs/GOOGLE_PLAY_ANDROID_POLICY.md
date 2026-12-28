@@ -15,16 +15,16 @@ manifest and this table stop matching.
 | Permission / component | Used by | Data or capability | V1 essential? | How it is granted | In-app disclosure | Recommendation |
 |---|---|---|---|---|---|---|
 | `POST_NOTIFICATIONS` | every notifier | showing notifications | yes (declinable) | runtime, on a tap under the explanation in «لا يفوتك التذكير» or the notifications screen | yes, before the prompt | keep |
-| `INTERNET`, `ACCESS_NETWORK_STATE` | `HttpContentApi`, `HttpMediaFetcher`, `RamadanRepository`, WorkManager constraints | content download, HTTPS GET only | yes | install time | settings › الخصوصية والبيانات | keep |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | `HttpContentApi`, `HttpMediaFetcher`, `RamadanRepository`, WorkManager constraints; `HdithApi` (hdith.com, only when the user presses search); `UpdateServer` (`direct` only) | content download, HTTPS GET only | yes | install time | settings › الخصوصية والبيانات | keep |
 | `ACCESS_COARSE_LOCATION` | `DeviceLocation` (setup and prayer screen; `getCurrentLocation` and the last known position, once per tap) | approximate position, kept on the device | no, a city can be picked | runtime, on tap | under the button, before the prompt | keep |
 | `SCHEDULE_EXACT_ALARM` | the general, prayer and adhkar schedulers | exact alarm time | no, inexact fallback | special access | notifications screen | keep |
 | `RECEIVE_BOOT_COMPLETED` | boot receivers | re-arming alarms | yes | install time | not needed | keep |
 | `WAKE_LOCK` | WorkManager, media playback | CPU while a job or playback runs | yes | install time | not needed | keep |
-| `VIBRATE` | `PrayerNotifier` | two short pulses before the Adhan on a silent phone, only for whoever chooses it | yes | none | prayer alert settings | keep |
+| `VIBRATE` | `AdhanNotifier` | two short pulses for a prayer alert, only for whoever chooses it | yes | none | prayer alert settings | keep |
 | `PACKAGE_USAGE_STATS` (debug builds only) | `UsageStatsDetector` (Protected Day) | name of the foreground package, never stored or sent | **no: no V1 screen reaches the feature** | special access; the app never asks for it today | none reachable | **owner decision** |
 | `ProtectedDayAccessibilityService` | same feature, optional | package name of `typeWindowStateChanged` only; `canRetrieveWindowContent=false` | **no** | only if the user finds it in system settings | the service description shown there | **owner decision** |
 | `RestrictionService` (`specialUse`) | same feature | keeps the detector running | **no** | started by a system receiver, only when `ProtectedDay.shouldRunDetector` holds | persistent notification | **owner decision** |
-| `FocusForegroundService` (`specialUse`) | focus session started by the user | countdown | yes, for focus | user starts it | persistent notification with pause and finish | keep; needs a Play declaration |
+| `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (`src/direct` only) | `update/Installer.kt` | installs a newer version of this app, signed with the same certificate | in the copy from us | «السماح من هذا المصدر», once | «التحديث» in the settings | **never in the `play` bundle**: `CheckPlayManifest` stops its build |
 | `AdhanPlaybackService` (`mediaPlayback`), `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | full Adhan recording, opt-in, at the exact prayer time | none | no; cannot start until a licensed recording is bundled | install time; needs exact-alarm access | Adhan settings screen | keep; Play declaration and review risk in `ADHAN_AUDIO.md` |
 | `<queries>` MAIN/LAUNCHER | `InstalledAppsProvider` | names of launchable apps | **no: no call site** | none | none | **owner decision** |
 

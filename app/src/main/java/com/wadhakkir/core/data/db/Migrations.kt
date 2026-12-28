@@ -611,11 +611,27 @@ val MIGRATION_27_28 = object : Migration(27, 28) {
     }
 }
 
+/**
+ * v28 -> v29 (version 1.1.0): الأربعون النووية and الأربعون القدسية leave the phone, and so do the two posts that were only a
+ * bundled video, with their stars. The 80 hadiths of the new library are seeded by HadithSeeder. The focus mode is gone, but
+ * `focus_session` stays in the file as it is: nothing the user recorded is dropped.
+ */
+val MIGRATION_28_29 = object : Migration(28, 29) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DELETE FROM `hadith` WHERE `collectionAr` IN ('الأربعون النووية', 'الأربعون القدسية')")
+        for (id in com.wadhakkir.feature.content.data.RetiredPosts.BUNDLED_VIDEOS) {
+            val serverId = com.wadhakkir.feature.content.data.LegacyPostIds.serverIdOf(id)
+            db.execSQL("DELETE FROM `post_favorite` WHERE `postId` IN (?, ?)", arrayOf<Any>("local-$id", serverId))
+            db.execSQL("DELETE FROM `content_item` WHERE `id` = ? OR `remoteId` = ?", arrayOf<Any>(id, serverId))
+        }
+    }
+}
+
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
     MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
     MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
-    MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28,
+    MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29,
 )

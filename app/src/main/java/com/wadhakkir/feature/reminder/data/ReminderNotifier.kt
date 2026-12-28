@@ -43,7 +43,6 @@ class ReminderNotifier(context: Context) {
         val id = NOTIFICATION_ID + post.ordinal
         val open = NotificationCompat.Action(R.drawable.ic_notification, adhkar.label, Notices.openApp(appContext, id, adhkar.route))
         val notification = Notices.builder(appContext, AlertChannel.DAILY.id, id, message, actions = listOf(open))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
         return try {

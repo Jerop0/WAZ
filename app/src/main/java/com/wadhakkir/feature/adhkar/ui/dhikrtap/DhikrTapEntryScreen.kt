@@ -49,7 +49,7 @@ fun DhikrTapEntryScreen(
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(
-                start = WaTheme.spacing.md, end = WaTheme.spacing.md, bottom = WaTheme.spacing.xl,
+                start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl,
             ),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
         ) {

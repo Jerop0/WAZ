@@ -4,42 +4,38 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material.icons.outlined.Construction
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
-/**
- * Shared Atlantic Fresh building blocks. Reuse these instead of re-styling Cards
- * and Buttons per screen — that is how the identity stays consistent app-wide.
- */
-
+/** One part of a page. It has no box: a thin line under it separates it from the next part. */
 @Composable
 fun WaCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, WaTheme.colors.border),
-        content = { Column(Modifier.padding(WaTheme.spacing.md)) { content() } },
-    )
+    Column(modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = WaTheme.spacing.smd)) { content() }
+        HorizontalDivider(color = WaTheme.colors.border)
+    }
 }
 
+private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+
+/** The one main action of a page. */
 @Composable
 fun WaPrimaryButton(
     text: String,
@@ -48,74 +44,43 @@ fun WaPrimaryButton(
     enabled: Boolean = true,
 ) {
     Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+        onClick = onClick, modifier = modifier.heightIn(min = 56.dp), enabled = enabled, shape = CircleShape, contentPadding = ButtonPadding,
+    ) { Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
 }
 
+/** An action beside the main one, in its colour. */
 @Composable
 fun WaSecondaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-) {
+) = Outlined(text, onClick, modifier, enabled, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
+
+/** An action that does not ask for attention, for example «نسخ». */
+@Composable
+fun WaQuietButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) = Outlined(text, onClick, modifier, enabled, WaTheme.colors.strong, WaTheme.colors.textPrimary)
+
+@Composable
+private fun Outlined(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, line: Color, letters: Color) {
     OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-    ) { Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+        onClick = onClick, modifier = modifier.heightIn(min = 52.dp), enabled = enabled, shape = CircleShape,
+        border = BorderStroke(1.dp, if (enabled) line else WaTheme.colors.border), contentPadding = ButtonPadding,
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) letters else WaTheme.colors.textSecondary, textAlign = TextAlign.Center) }
 }
 
+/** The name of a part of the page, in the action colour. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = WaTheme.colors.textPrimary,
-        modifier = modifier,
+        style = MaterialTheme.typography.titleSmall,
+        color = WaTheme.colors.accent,
+        modifier = modifier.semantics { heading() },
     )
-}
-
-/**
- * Honest placeholder for a section that is not built yet: says plainly what is missing
- * and which backlog task builds it. Never pretends to work.
- */
-@Composable
-fun ComingSoonScreen(
-    title: String,
-    description: String,
-    plannedTask: String,
-    onOpenSettings: () -> Unit,
-    onBack: (() -> Unit)? = null,
-) {
-    WaScreen(
-        title = title,
-        onBack = onBack,
-        actions = {
-            androidx.compose.material3.IconButton(onClick = onOpenSettings) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Outlined.Settings,
-                    contentDescription = "الإعدادات",
-                )
-            }
-        },
-    ) { padding ->
-        WaEmptyState(
-            icon = androidx.compose.material.icons.Icons.Outlined.Construction,
-            title = "هذا القسم لم يُبنَ بعد",
-            body = "$description\n\nمخطط له في المهمة $plannedTask.",
-            modifier = Modifier.padding(padding),
-        )
-    }
 }

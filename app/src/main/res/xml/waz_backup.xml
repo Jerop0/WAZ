@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="file" path="datastore/prayer_location_prefs.preferences_pb" />
+    <exclude domain="file" path="sounds/" />
+    <exclude domain="file" path="updates/" />
+    <exclude domain="sharedpref" path="app_update.xml" />
 </full-backup-content>

@@ -38,8 +38,8 @@ object FastingCardRule {
                 FastingCard(FastingMessages.eve(FastingCalendar.wanted(tomorrow, settings.groups), tomorrow.inShaban), tomorrow.date, fastingToday = false)
             answers.askDay == m && answers.askAt != null && m !in answers.declined && m !in answers.intended &&
                 FastingCalendar.wanted(tomorrow, settings.groups).isNotEmpty() ->
-                FastingCard("طلبت تذكيرًا بصيام الغد عند " + java.time.Instant.ofEpochMilli(answers.askAt)
-                    .atZone(java.time.ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0), tomorrow.date, false, true)
+                FastingCard("طلبت تذكيرًا بصيام الغد عند " + WaDates.digits(java.time.Instant.ofEpochMilli(answers.askAt)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0).toString()), tomorrow.date, false, true)
             m in answers.intended -> FastingCard("نويت صيام الغد. ${FastingMessages.intention(m)}", null, fastingToday = false)
             daysToRamadan != null && daysToRamadan in 1..30 && t !in answers.declined ->
                 FastingCard("رمضان قرب، إيه رأيك تبدأ تدرّب نفسك من دلوقتي؟", null, fastingToday = false)

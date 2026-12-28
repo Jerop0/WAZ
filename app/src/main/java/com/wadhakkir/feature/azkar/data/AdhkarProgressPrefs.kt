@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -24,6 +25,11 @@ class AdhkarProgressPrefs(context: Context) {
     private val store = context.applicationContext.adhkarProgressStore
     private val dayKey = longPreferencesKey("day")
     private val countsKey = stringPreferencesKey("counts") // JSON { "section:index": count }
+    private val sizeKey = intPreferencesKey("text_size")
+
+    /** The reader's own text size, a step of [TEXT_STEPS]. */
+    val textStep: Flow<Int> = store.data.map { (it[sizeKey] ?: DEFAULT_STEP).coerceIn(TEXT_STEPS.indices) }
+    suspend fun setTextStep(step: Int) = store.edit { it[sizeKey] = step.coerceIn(TEXT_STEPS.indices) }
 
     private fun key(section: String, index: Int) = "$section:$index"
 
@@ -42,6 +48,15 @@ class AdhkarProgressPrefs(context: Context) {
         val k = key(section, index)
         val cur = map[k] ?: 0
         if (cur < max) map[k] = cur + 1
+        write(p, map)
+    }
+
+    /** Takes one repetition back, for a tap by mistake. */
+    suspend fun decrement(section: String, index: Int) = store.edit { p ->
+        val map = todayMap(p)
+        val k = key(section, index)
+        val cur = map[k] ?: 0
+        if (cur > 1) map[k] = cur - 1 else map.remove(k)
         write(p, map)
     }
 
@@ -79,5 +94,10 @@ class AdhkarProgressPrefs(context: Context) {
         val o = JSONObject()
         map.forEach { (k, v) -> o.put(k, v) }
         return o.toString()
+    }
+
+    companion object {
+        val TEXT_STEPS = listOf(0.8f, 1f, 1.2f, 1.45f)
+        const val DEFAULT_STEP = 1
     }
 }

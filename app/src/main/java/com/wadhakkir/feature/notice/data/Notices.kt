@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.notice.data
 
 import com.wadhakkir.core.notifications.AlertHeight
+import android.text.style.ForegroundColorSpan
 import android.text.style.LineHeightSpan
 import com.wadhakkir.feature.notice.domain.NoticeForm
 import com.wadhakkir.feature.share.ui.TextSharing
@@ -8,14 +9,13 @@ import com.wadhakkir.feature.share.domain.ShareText
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.StyleSpan
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
@@ -173,11 +173,14 @@ object Notices {
         actions: List<NotificationCompat.Action> = emptyList(),
     ): NotificationCompat.Builder {
         val read = read(context, id, message.key, keep)
+        // The action colour of the app; Android chooses the background, and keeps the contrast itself.
+        val accent = ContextCompat.getColor(context, R.color.notification_accent)
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(accent)
             .setContentTitle(message.title)
             .setContentText(message.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, AlertHeight.textPx(context))))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, AlertHeight.textPx(context), accent)))
             .setAutoCancel(!keep)
             .setContentIntent(read)
             .addAction(R.drawable.ic_notification, READ_LABEL, read)
@@ -194,28 +197,29 @@ object Notices {
     }
 
     /**
-     * Each section starts with its short name in bold, on its own line or, with [NoticeMessage.rows], beside its text.
-     * [textPx] is the phone's text size: the lines are set closer than the Arabic font alone would put them. The size of the
-     * letters is left alone: Android drops such spans from a notification, so the text would be measured smaller than drawn.
+     * Each section starts with its short name in the action colour, on its own line or, with [NoticeMessage.rows], beside its
+     * text. There is no bold: the app has one weight. [textPx] is the phone's text size: the lines are set closer than the Arabic
+     * font alone would put them. The size of the letters is left alone: Android drops such spans from a notification, so the
+     * text would be measured smaller than drawn.
      */
-    fun expanded(message: NoticeMessage, textPx: Float): CharSequence {
+    fun expanded(message: NoticeMessage, textPx: Float, accent: Int? = null): CharSequence {
         val text = SpannableStringBuilder()
-        fun add(part: String, height: Float, bold: Boolean) {
+        fun add(part: String, height: Float, name: Boolean) {
             val start = text.length
             text.append(part)
             fun span(what: Any) = text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (bold) span(StyleSpan(Typeface.BOLD))
+            if (name && accent != null) span(ForegroundColorSpan(accent))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * height * AlertRoom.LINE / AlertHeight.SPACING).toInt().coerceAtLeast(1)))
         }
         message.sections.forEachIndexed { i, (label, body) ->
             // The line break belongs to the line it ends.
             val end = if (i < message.sections.lastIndex) "\n" else ""
             if (message.rows) {
-                add("$label:", 1f, bold = true)
-                add(" $body$end", 1f, bold = false)
+                add("$label:", 1f, name = true)
+                add(" $body$end", 1f, name = false)
             } else {
-                add("$label\n", AlertRoom.HEADING, bold = true)
-                add("$body$end", 1f, bold = false)
+                add("$label\n", AlertRoom.HEADING, name = true)
+                add("$body$end", 1f, name = false)
             }
         }
         return text

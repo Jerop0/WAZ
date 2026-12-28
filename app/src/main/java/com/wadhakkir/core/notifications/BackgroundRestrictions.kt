@@ -68,7 +68,7 @@ object BackgroundRestrictions {
             m.contains("xiaomi") || m.contains("redmi") || m.contains("poco") -> OemGuidance(
                 "Xiaomi / Redmi / POCO (MIUI)",
                 listOf(
-                    "الإعدادات ← التطبيقات ← إدارة التطبيقات ← وَذَكِّر.",
+                    "الإعدادات، ثم التطبيقات، ثم إدارة التطبيقات، ثم وَذَكِّر.",
                     "فعّل «التشغيل التلقائي» (Autostart).",
                     "في «توفير البطارية» اختر «بلا قيود» (No restrictions).",
                 ),
@@ -76,7 +76,7 @@ object BackgroundRestrictions {
             m.contains("huawei") || m.contains("honor") -> OemGuidance(
                 "Huawei / Honor (EMUI / MagicOS)",
                 listOf(
-                    "الإعدادات ← البطارية ← تشغيل التطبيقات (App launch).",
+                    "الإعدادات، ثم البطارية، ثم تشغيل التطبيقات (App launch).",
                     "أوقف الإدارة التلقائية لوَذَكِّر وأدِرها يدويًا.",
                     "فعّل «التشغيل التلقائي» و«التشغيل الثانوي» و«العمل في الخلفية».",
                 ),
@@ -84,22 +84,22 @@ object BackgroundRestrictions {
             m.contains("oppo") || m.contains("realme") || m.contains("oneplus") -> OemGuidance(
                 "OPPO / realme / OnePlus (ColorOS / OxygenOS)",
                 listOf(
-                    "الإعدادات ← البطارية ← استخدام البطارية في الخلفية ← وَذَكِّر ← «السماح بالنشاط في الخلفية».",
+                    "الإعدادات، ثم البطارية، ثم استخدام البطارية في الخلفية، ثم وَذَكِّر، ثم «السماح بالنشاط في الخلفية».",
                     "فعّل «التشغيل التلقائي» (Auto-launch) لوَذَكِّر إن وُجد.",
                 ),
             )
             m.contains("vivo") || m.contains("iqoo") -> OemGuidance(
                 "vivo / iQOO (Funtouch / OriginOS)",
                 listOf(
-                    "الإعدادات ← البطارية ← استهلاك الطاقة العالي في الخلفية ← فعّل وَذَكِّر.",
+                    "الإعدادات، ثم البطارية، ثم استهلاك الطاقة العالي في الخلفية، ثم فعّل وَذَكِّر.",
                     "فعّل «التشغيل التلقائي» (Auto-start) لوَذَكِّر.",
                 ),
             )
             m.contains("samsung") -> OemGuidance(
                 "Samsung (One UI)",
                 listOf(
-                    "الإعدادات ← البطارية ← حدود استخدام الخلفية ← تأكد أن وَذَكِّر ليس ضمن «التطبيقات الخاملة».",
-                    "في معلومات التطبيق ← البطارية اختر «غير مقيَّد» (Unrestricted).",
+                    "الإعدادات، ثم البطارية، ثم حدود استخدام الخلفية، ثم تأكد أن وَذَكِّر ليس ضمن «التطبيقات الخاملة».",
+                    "في معلومات التطبيق، ثم البطارية اختر «غير مقيَّد» (Unrestricted).",
                 ),
             )
             m.contains("meizu") || m.contains("asus") || m.contains("letv") ||

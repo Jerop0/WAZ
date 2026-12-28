@@ -1,95 +1,49 @@
 package com.wadhakkir.feature.worship.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Brightness5
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaLinkRow
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
-/**
- * عبادتي — prayer, adhkar, reading, intentions and fasting.
- * Each opens its own existing screen; prayer and adhkar are never merged into one content screen.
- */
+data class WorshipActions(
+    val onPrayer: () -> Unit = {},
+    val onAdhkar: () -> Unit = {},
+    val onQuran: () -> Unit = {},
+    val onHadith: () -> Unit = {},
+    val onFasting: () -> Unit = {},
+    val onGroup: (Int) -> Unit = {},
+    val onMore: () -> Unit = {},
+)
+
+/** «عبادتي»: the five acts of worship that have a page of their own, then the library by its groups. */
 @Composable
-fun WorshipHubScreen(
-    onOpenPrayer: () -> Unit,
-    onOpenAdhkar: () -> Unit,
-    onOpenMore: (() -> Unit)? = null,
-    onOpenQuran: (() -> Unit)? = null,
-    onOpenHadith: (() -> Unit)? = null,
-    onOpenFasting: (() -> Unit)? = null,
-    onOpenSettings: (() -> Unit)? = null,
-    onOpenWorshipGroup: ((Int) -> Unit)? = null,
-) {
+fun WorshipHubScreen(actions: WorshipActions) {
     WaScreen(
         title = "عبادتي",
-        actions = {
-            if (onOpenMore != null) {
-                IconButton(onClick = onOpenMore) {
-                    Icon(Icons.Outlined.GridView, contentDescription = "المزيد")
-                }
-            }
-        },
+        actions = { IconButton(onClick = actions.onMore) { Icon(WaIcons.Menu, contentDescription = "المزيد", tint = WaTheme.colors.textSecondary) } },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = WaTheme.spacing.md, vertical = WaTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
-            WorshipEntry(
-                icon = Icons.Outlined.Mosque,
-                title = "الصلاة",
-                subtitle = "المواقيت، التذكير، وتعلّم أحكام الصلاة",
-                onClick = onOpenPrayer,
-            )
-            WorshipEntry(
-                icon = Icons.Outlined.Brightness5,
-                title = "الأذكار",
-                subtitle = "أذكار الصباح والمساء والنوم والمسجد",
-                onClick = onOpenAdhkar,
-            )
-            onOpenWorshipGroup?.let { WorshipLibrarySection(onOpenGroup = it) }
-            onOpenQuran?.let { WorshipEntry(Icons.Outlined.GridView, "القرآن الكريم", "السور وورد القراءة", it) }
-            onOpenHadith?.let { WorshipEntry(Icons.Outlined.GridView, "الأحاديث", "المتن والمصدر ودرجة الحديث", it) }
-            onOpenFasting?.let { WorshipEntry(Icons.Outlined.Mosque, "الصيام", "أسراره وقواعده، وأيامه المستحبة", it) }
-            onOpenSettings?.let { WorshipEntry(Icons.Outlined.GridView, "الإعدادات", "التنبيهات والمظهر والوقت", it) }
-        }
-    }
-}
-
-@Composable
-private fun WorshipEntry(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    WaCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.size(WaTheme.spacing.md))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
-                Spacer(Modifier.size(WaTheme.spacing.xs))
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
-            }
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
+            WaLinkRow("الصلاة", about = "المواقيت وتعلّم أحكامها", icon = WaIcons.Mosque, onClick = actions.onPrayer)
+            WaLinkRow("الأذكار", about = "الصباح والمساء والنوم، وبعد الصلاة", icon = WaIcons.Sunrise, onClick = actions.onAdhkar)
+            WaLinkRow("القرآن الكريم", about = "المصحف كاملًا", icon = WaIcons.Book, onClick = actions.onQuran)
+            WaLinkRow("الأحاديث", about = "الصحيح منها، والبحث فيها", icon = WaIcons.Star, onClick = actions.onHadith)
+            WaLinkRow("الصيام", about = "أسراره وقواعده وأيامه", icon = WaIcons.Moon, onClick = actions.onFasting)
+            WaHint("مكتبة العبادة", Modifier.padding(top = 20.dp))
+            WorshipLibrarySection(onOpenGroup = actions.onGroup)
+            Spacer(Modifier.height(32.dp))
         }
     }
 }

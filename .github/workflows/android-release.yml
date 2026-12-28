@@ -6,9 +6,15 @@ on:
     tags:
       - "v*.*.*"
   workflow_dispatch:
+    inputs:
+      previous_run:
+        description: The Android Release run of the version people have now (the update from it is tested)
+        required: true
+        default: "52168643517"
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   release:
@@ -45,7 +51,8 @@ jobs:
       - name: Download the build plugins and libraries
         run: |
           for try in 1 2 3 4; do
-            if ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > /dev/null; then exit 0; fi
+            if ./gradlew --no-daemon -q :app:dependencies --configuration directReleaseRuntimeClasspath > /dev/null &&
+              ./gradlew --no-daemon -q :app:dependencies --configuration playReleaseRuntimeClasspath > /dev/null; then exit 0; fi
             echo "::warning::Download attempt $try failed."
             if [ "$try" -lt 4 ]; then sleep $((try * 30)); fi
           done
@@ -72,8 +79,8 @@ jobs:
           trap 'rm -f "$WAZ_KEYSTORE_FILE"' EXIT
           printf '%s' "$WAZ_KEYSTORE_BASE64" | base64 -d > "$WAZ_KEYSTORE_FILE"
           unset WAZ_KEYSTORE_BASE64
-          ./gradlew --no-daemon clean lintVitalRelease bundleRelease assembleRelease
-          bundles=(app/build/outputs/bundle/release/*.aab)
+          ./gradlew --no-daemon clean lintVitalPlayRelease bundlePlayRelease assembleDirectRelease
+          bundles=(app/build/outputs/bundle/playRelease/*.aab)
           test "${#bundles[@]}" -eq 1 && test -s "${bundles[0]}" || exit 1
           jarsigner -verify "${bundles[0]}"
           keytool -printcert -jarfile "${bundles[0]}" -rfc > "$RUNNER_TEMP/signer.pem"
@@ -82,11 +89,19 @@ jobs:
           openssl x509 -in "$RUNNER_TEMP/signer.pem" -outform DER | cmp - "$RUNNER_TEMP/expected.der"
           mkdir -p dist
           VERSION="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
-          cp app/build/outputs/bundle/release/*.aab "dist/wadhakkir-$VERSION.aab"
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk "dist/wadhakkir-$VERSION.apk"
+          cp app/build/outputs/bundle/playRelease/*.aab "dist/wadhakkir-$VERSION.aab"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/direct/release/app-direct-release.apk
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk "dist/wadhakkir-$VERSION.apk"
           # Readable crash reports in Play Console need this file for the same build.
-          cp app/build/outputs/mapping/release/mapping.txt "dist/mapping-$VERSION.txt"
+          cp app/build/outputs/mapping/playRelease/mapping.txt "dist/mapping-$VERSION.txt"
+          cp app/build/outputs/mapping/directRelease/mapping.txt "dist/mapping-direct-$VERSION.txt"
+          # Google Play refuses an app that can install apps by itself.
+          for word in REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION; do
+            if unzip -p "dist/wadhakkir-$VERSION.aab" base/manifest/AndroidManifest.xml | grep -aq "$word"; then
+              echo "::error::The play bundle holds $word."; exit 1
+            fi
+          done
+          ls -l dist
 
       - name: Upload the signed bundle and APK
         uses: actions/upload-artifact@v4
@@ -97,10 +112,10 @@ jobs:
 
   # The release build is shrunk by R8, so it can fail where the debug build of Android CI does not. No secrets here.
   open:
-    name: Open the signed APK on an emulator
+    name: Open the signed APK, and update to it
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -127,6 +142,29 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/device/open_release.sh dist/*.apk
+
+      # The first start is compared with the version people have now, on the same emulator image.
+      - name: Download the version people have now
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v4
+        with:
+          name: wadhakkir-release
+          path: previous
+          run-id: ${{ inputs.previous_run }}
+          github-token: ${{ github.token }}
+
+      - name: Update from it, with its data, and measure both
+        if: github.event_name == 'workflow_dispatch'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tools/device/upgrade.py previous/*.apk open-report dist/*.apk
 
       - name: Upload the screenshots and the log
         if: always()

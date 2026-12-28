@@ -1,11 +1,15 @@
 package com.wadhakkir.today
 
-import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.core.time.DurationWords
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.quran.data.DailyQuranDao
 import com.wadhakkir.feature.quran.data.DailyQuranEntity
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
+import com.wadhakkir.feature.today.domain.DayPath
 import com.wadhakkir.feature.today.domain.TodayWorship
+import com.wadhakkir.feature.today.domain.WirdPart
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -15,8 +19,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 class TodayWorshipTest {
     private val cairo = ZoneId.of("Africa/Cairo")
@@ -49,11 +51,30 @@ class TodayWorshipTest {
     }
 
     @Test
-    fun remainingTimeReadsInHoursAndMinutes() {
-        fun n(v: Long) = WaDates.formatNumber(v)
-        assertEquals("متبقٍّ ${n(5)} د", TodayWorship.remainingAr(5))
-        assertEquals("متبقٍّ ${n(2)} س", TodayWorship.remainingAr(120))
-        assertEquals("متبقٍّ ${n(2)} س و${n(5)} د", TodayWorship.remainingAr(125))
+    fun remainingTimeReadsInWords() {
+        assertEquals("بعد ٥ دقائق", DurationWords.after(5))
+        assertEquals("بعد ساعتين", DurationWords.after(120))
+        assertEquals("بعد ساعتين و٥ دقائق", DurationWords.after(125))
+        assertEquals("ساعتان و١٠ دقائق", DurationWords.of(130))
+        assertEquals("ساعة و١٥ دقيقة", DurationWords.of(75))
+        assertEquals("أقل من دقيقة", DurationWords.of(0))
+    }
+
+    @Test
+    fun theSunStandsBetweenTheTwoPrayersOfTheHour() {
+        assertNull(DayPath.sun(emptyMap(), 500))
+        assertEquals(DayPath.node(0), DayPath.sun(times, 310)!!, 0.001f)
+        assertEquals((DayPath.node(2) + DayPath.node(3)) / 2, DayPath.sun(times, (880 + 1017) / 2)!!, 0.01f)
+        val day = (0 until 24 * 60).map { DayPath.sun(times, it)!! }
+        assertEquals("it never goes back", day.sorted(), day)
+        assertTrue(day.first() >= 0f && day.last() <= 1f)
+    }
+
+    @Test
+    fun theWirdOffersWhatFitsTheHourThenWhatIsLeft() {
+        assertEquals(WirdPart.EVENING, TodayWorship.wird(setOf(WirdPart.MORNING), "evening").next)
+        assertEquals(WirdPart.QURAN, TodayWorship.wird(setOf(WirdPart.MORNING, WirdPart.EVENING), "evening").next)
+        assertNull(TodayWorship.wird(WirdPart.entries.toSet(), "evening").next)
     }
 
     @Test

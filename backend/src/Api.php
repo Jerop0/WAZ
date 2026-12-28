@@ -46,9 +46,12 @@ final class Api
     private $editorial;
     /** @var LineBook|null */
     private $lines;
+    /** @var AppReleases|null */
+    private $releases;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null)
     {
+        $this->releases = $releases;
         $this->lines = $lines;
         $this->editorial = $editorial;
         $this->lifecycle = $lifecycle;
@@ -106,6 +109,9 @@ final class Api
                 // The notification lines that differ from the ones bundled in the app (1.0.2 and newer).
                 $c = $this->lines->payload();
                 return Response::json(200, $c)->withEtag('"lines-' . $c['checksum'] . '"', $req);
+            }
+            if ($this->releases !== null && strpos($path, '/api/v1/app/') === 0) {
+                return $this->releases->handle($path, $req);
             }
             if ($path === '/api/v1/changes') {
                 return $this->changes($req);

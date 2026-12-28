@@ -1,7 +1,7 @@
 package com.wadhakkir.worship
 
 import com.wadhakkir.feature.worship.data.WorshipCatalog
-import com.wadhakkir.feature.hadith.domain.HadithProvenance
+import com.wadhakkir.feature.hadith.domain.HadithLibrary
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -23,7 +23,7 @@ class WorshipCatalogTest {
              "slots":[{"label":"evening","context":"21:00","posts":["$id"]}],
              "hadith":[{"hadithId":"$id","text":"example","collection":"test","grade":"claimed"}]}
         """)
-        assertFalse(HadithProvenance.isGradeVerified(remote.hadith.single()))
+        assertEquals("claimed", HadithLibrary.gradeOf(remote.hadith.single())) // the words of the row, never «صحيح» of the app
         assertEquals(listOf(id), remote.postPool("21:00"))
         assertNull(remote.name("other", 0))
         assertEquals("meaning", remote.name(id, 0)?.detail)

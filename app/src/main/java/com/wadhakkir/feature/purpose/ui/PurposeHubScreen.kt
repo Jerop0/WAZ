@@ -102,7 +102,7 @@ fun PurposeHubScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.md, end = WaTheme.spacing.md, top = WaTheme.spacing.sm, bottom = 96.dp),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = WaTheme.spacing.sm, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm),
         ) {
             item(key = "life") {

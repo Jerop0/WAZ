@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Field behind the WaZaker Sunrise Road symbol on the launcher icon and the splash screen. The
-         supplied artwork (design/brand/source/wazaker_sunrise_road_logo.png) is drawn on white, so the
-         launcher keeps white; the splash uses white in light mode and deep navy in dark mode
-         (values-night). Icon/splash scope only — NOT an app theme/palette token. -->
-    <color name="ic_launcher_background">#FFFFFF</color>
-    <color name="splash_background">#FFFFFF</color>
-    <!-- The home-screen widget: the surface and text of the app's own palette (Color.kt). -->
-    <color name="day_widget_surface">#FFFFFF</color>
-    <color name="day_widget_text">#14263D</color>
+    <!-- Outside Compose only: the window before the first frame, the splash and the home-screen widget. The same values as
+         LightPalette and DarkPalette in Color.kt. -->
+    <color name="app_background">#FBFCFA</color>
+    <color name="day_widget_surface">#EFF5F3</color>
+    <color name="day_widget_text">#0B2A36</color>
+    <color name="day_widget_text2">#48636D</color>
+    <!-- The circle behind the mark on the splash, the upper colour of the icon in both themes. -->
+    <color name="splash_mark">#013956</color>
+    <!-- Notification accent: the action colour. -->
+    <color name="notification_accent">#0F6F64</color>
 </resources>

@@ -1,9 +1,14 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+/** Where the direct copy asks for its next version. */
+val updateBase = "https://wazaker.amporia.net/api/v1"
 
 android {
     namespace = "com.wadhakkir"
@@ -15,10 +20,22 @@ android {
         targetSdk = 36
         // Single source of truth. Bump versionCode monotonically (never reset); use a
         // semantic versionName. See downloads/versions/README.md for the release procedure.
-        versionCode = 5
-        versionName = "1.0.2"
+        // Only the round on the test device asks for another number (tools/device/update_round.py).
+        versionCode = providers.gradleProperty("wazTestVersionCode").orNull?.toInt() ?: 6
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    // Two copies of one app: the same id, key and version. «direct» is the APK from us, which installs its own new
+    // versions; «play» is the bundle for Google Play, which only Google may update.
+    flavorDimensions += "dist"
+    productFlavors {
+        create("direct") {
+            dimension = "dist"
+            isDefault = true
+        }
+        create("play") { dimension = "dist" }
     }
 
     // Release signing comes only from the environment (GitHub Secrets in .github/workflows/android-release.yml).
@@ -39,8 +56,11 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            // The test server of the round on the test device (tools/device/update_round.py). A release never reads it.
+            buildConfigField("String", "UPDATE_BASE", "\"${providers.gradleProperty("wazTestUpdateBase").getOrElse(updateBase)}\"")
         }
         release {
+            buildConfigField("String", "UPDATE_BASE", "\"$updateBase\"")
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -60,6 +80,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         // Release builds run the fatal lint checks too. Findings are reported; abortOnError = false means
@@ -75,6 +96,27 @@ android {
     bundle {
         // The app is Arabic only, and the in-app text must never wait for a language download.
         language { enableSplit = false }
+    }
+}
+
+/** Google Play removes an app that can install apps by itself, so the bundle for it is never built with these permissions. */
+abstract class CheckPlayManifest : DefaultTask() {
+    @get:InputFile
+    abstract val manifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val text = manifest.get().asFile.readText()
+        val found = listOf("REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION", "com.wadhakkir.update.InstallAnswer").filter { it in text }
+        if (found.isNotEmpty()) throw GradleException("The play build must not contain: $found")
+    }
+}
+
+androidComponents {
+    onVariants(selector().withFlavor("dist" to "play")) { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val check = tasks.register<CheckPlayManifest>("check${name}Manifest") { manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
+        tasks.matching { it.name == "bundle$name" || it.name == "assemble$name" || it.name == "test${name}UnitTest" }.configureEach { dependsOn(check) }
     }
 }
 
@@ -104,6 +146,9 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)
+
+    implementation(libs.androidx.profileinstaller)
+    "playImplementation"(libs.play.app.update)
 
     testImplementation(libs.junit)
     // Real org.json for JVM unit tests (the android.jar stubs throw); production uses the platform one.

@@ -2,8 +2,8 @@ package com.wadhakkir.feature.worship.domain
 
 /** The choices of the reminder before a prayer, and how a number of minutes is written. Pure. */
 object WorshipTimes {
-    /** Pre-prayer preparation choices. Disabled is the reminders switch, not a minute value. */
-    val PREPARATION_OPTIONS = listOf(5, 10, 15, 30)
+    /** Pre-prayer preparation choices. «إيقاف» is not a minute value: it switches the reminder off. */
+    val PREPARATION_OPTIONS = listOf(5, 10, 15, 20, 30)
 
     /** "٥ دقائق", "١٥ دقيقة": Arabic counted noun (3..10 plural, otherwise singular accusative form). */
     fun minutesPhraseAr(n: Int, digits: (Long) -> String = { it.toString() }): String = when (n) {
