@@ -5,7 +5,7 @@ not stop at a plan and do not ask between tasks. Finish 1.1.0 first, with its ta
 itself). If 1.1.0 is not released yet, task 1 below still goes into it.
 
 What the owner wants: everything the «سورة» app does with the Quran, in our own calm look, without a bigger app. The Mushaf page is
-**our own: خط «حفص», the text, and three PNGs** (frame, surah title, ayah ring). No page pictures, no printed-page files and no library
+**our own: خط «حفص», the text, and two PNGs** (page frame and surah title). No page pictures, no printed-page files and no library
 that draws pages. A tap on any word, ayah, page or surah opens everything about it, with many voices down to the single word.
 
 ## Files
@@ -60,7 +60,7 @@ tafsir keep `wazaker_naskh.ttf`.
 - Draw by reference (surah, ayah, words from-to), not by copying strings. For a part of an ayah stored in old content, find its words in the
   old text and draw the same words from the new one. If a part cannot be found, keep it in `wazaker_naskh.ttf` through
   `quran/display_rules.py` (new version: it also seats the hamza and the small ya as the Mushaf does) and list it in the report.
-- In cards and boxes the ayah number is a no-break space and the Arabic digits after the text; the font draws the ring itself.
+- The ayah number is a no-break space and the Arabic digits after the text; the font draws the ring itself. In gold, everywhere.
 - The basmala is not inside ayah 1 in the new file, except al-Fatiha. The old file has it in front of ayah 1.
 
 Word numbers everywhere (lines, times, roots, tajweed): the words of `quran_hafs20.json` split at spaces; the lone sign ۞ is not counted and stays in front of
@@ -73,13 +73,15 @@ line of text. It is the 1441 Madinah print, the same as «سورة» and as our 
 owner's phone. Every page has 15 rows, pages 1 and 2 have 8.
 
 - Draw each word by itself with `Hafs_20.ttf`, so that a touch knows its word. Rows share the free height equally (never under 40 dp).
-- Size: the rule is in `quran/check_lines.py` (`page_size`, `row`); write the same in Kotlin. One letter size for the page, a little more or less for a row, the
-  rest goes equally between the words, and a very short row is centred. I tried it on all 8,820 rows: none is cut and no two words touch. Never add a
+- Size: the rule is in `quran/check_lines.py` (`page_size`, `row`); write the same in Kotlin. One letter size for the page, a little more or less for a row, always
+  more air between words than the font's own space, the rest equally between the words, and a very short row is centred. I tried it on all 8,820 rows: none is cut and no two words touch. Never add a
   kashida, never break a row differently.
 - Pages 1 and 2: rows centred inside `page_frame`, title on top (picture 1).
-- `ornaments/`: `surah_header` behind the surah's name; `ayah_mark` as the ayah ring, 1.12 em wide, with our Arabic digits inside (0.6, 0.52, 0.4 em for one, two,
-  three digits); `page_frame`. Use the WebP copies. They are real ornaments of the King Fahd Complex. Never use the pictures of the «سورة»
-  website: they carry that app's own name.
+- **Picture 3 is the look the owner approved. Numbers, titles and spacing must look like it on every page.**
+- Ayah numbers: the ring that is inside خط «حفص» itself (a space, then the Arabic digits), in gold: `ring` in `design/colors_quran.json`. No other ring and no picture.
+- Surah titles: with full tashkeel, from `quran/surah_titles.json`, in `wazaker_naskh.ttf`, over `ornaments/surah_header`.
+- `ornaments/`: `surah_header` and `page_frame` (WebP copies). They are real ornaments of the King Fahd Complex. Never use the pictures of the «سورة» website: they
+  carry that app's own name.
 - Bigger text for weak eyes: in «الخط» a second way of showing, «نص متصل», the same page's text flowing at any size, with scrolling.
 - A page opens in under 100 ms; prepare the next and the one before in the background. TalkBack reads ayah by ayah.
 - The old text reader goes away when this one passes its tests.

@@ -12,6 +12,7 @@
   "sun": "#F2A900",
   "error": "#B3261E",
   "gold": "#9A7B3F",
+  "ring": "#B08A3C",
   "hi": "#CFE5DF",
   "word": "#A3231F"
  },
@@ -28,8 +29,9 @@
   "sun": "#FFC145",
   "error": "#FF9B8A",
   "gold": "#8FA9A3",
+  "ring": "#D6B25E",
   "hi": "#173B42",
   "word": "#FFC96B"
  },
- "note": "hi = behind the chosen ayah; word = the chosen or recited word; gold = ayah signs"
+ "note": "ring = ayah numbers; hi = behind the chosen ayah; word = the chosen or recited word; gold = the basmala on page 2"
 }
