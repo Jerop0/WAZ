@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.R
+import com.wadhakkir.WaDhakkirApp
 import com.wadhakkir.core.notifications.AlertChannel
 import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.DeliveryLogEntry
@@ -214,6 +215,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                         try {
                             val loc = prefs.location.first()
                             if (loc.remindersEnabled && loc.isConfigured) {
+                                val adhanPrefs = (app as WaDhakkirApp).container.adhanPrefs
                                 // Deliver the prayer carried by this alarm even if Android delayed
                                 // the broadcast beyond the old minute-based inference window.
                                 val explicitPrayer = intent.getStringExtra(PrayerReminderScheduler.EXTRA_PRAYER)
