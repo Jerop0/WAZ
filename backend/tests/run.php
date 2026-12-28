@@ -2279,7 +2279,18 @@ function phoneLines(App $app): array
 test('lines: the server holds exactly the lines and the Quran text of the app, and the new tables only add', function () {
     $root = __DIR__ . '/../..';
     same(hash_file('sha256', "$root/app/src/main/assets/worship/library.json"), hash_file('sha256', "$root/backend/data/lines_bundled.json"), 'the lines');
-    same(hash_file('sha256', "$root/app/src/main/assets/quran/quran_uthmani.json"), hash_file('sha256', "$root/backend/data/quran_uthmani.json"), 'the Quran text');
+    // Since 1.1.0 the app draws the King Fahd Complex's own text; the server keeps the older one for the notification lines, which
+    // phones draw in their own font. The two spell differently, but every ayah has the same consonants.
+    $phone = json_decode((string) file_get_contents("$root/app/src/main/assets/quran/quran_hafs20.json"), true);
+    $letters = function (string $t): string { return (string) preg_replace('/[^\x{0628}\x{062A}-\x{063A}\x{0641}-\x{0647}]/u', '', str_replace('ة', 'ه', $t)); };
+    $compared = 0;
+    for ($s = 1; $s <= 114; $s++) {
+        foreach ($phone[(string) $s] as $i => $ayah) {
+            same($letters(Wadhakkir\QuranText::ayah($s, $i + 1)), $letters($ayah), "$s:" . ($i + 1));
+            $compared++;
+        }
+    }
+    same(6236, $compared, 'the whole Quran');
     same(hash_file('sha256', "$root/app/src/main/assets/quran/surahs.json"), hash_file('sha256', "$root/backend/data/quran_surahs.json"), 'the names of the surahs');
     check(!preg_match('/\b(DROP|DELETE|TRUNCATE|ALTER|UPDATE)\b/i', (string) preg_replace('/^--.*$|--.*$/m', '', (string) file_get_contents("$root/backend/migrations/008_notification_lines.sql"))), 'additive migration');
     same(1, preg_match('/^﴿\S+ \S+﴾ \[الناس: ٢\]$/u', Wadhakkir\QuranText::line(114, 2)));

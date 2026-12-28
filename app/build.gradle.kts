@@ -115,7 +115,7 @@ abstract class CheckPlayManifest : DefaultTask() {
 androidComponents {
     onVariants(selector().withFlavor("dist" to "play")) { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
-        val check = tasks.register<CheckPlayManifest>("check${name}Manifest") { manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
+        val check = tasks.register<CheckPlayManifest>("verifyManifestOf$name") { manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
         tasks.matching { it.name == "bundle$name" || it.name == "assemble$name" || it.name == "test${name}UnitTest" }.configureEach { dependsOn(check) }
     }
 }

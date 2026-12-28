@@ -51,9 +51,9 @@ jobs:
       - name: Download the build plugins and libraries
         run: |
           for try in 1 2 3 4; do
-            if ./gradlew --no-daemon -q :app:dependencies --configuration directReleaseRuntimeClasspath > /dev/null &&
-              ./gradlew --no-daemon -q :app:dependencies --configuration playReleaseRuntimeClasspath > /dev/null; then exit 0; fi
-            echo "::warning::Download attempt $try failed."
+            if ./gradlew --no-daemon -q :app:dependencies --configuration directReleaseRuntimeClasspath > /dev/null 2> gradle-says.txt &&
+              ./gradlew --no-daemon -q :app:dependencies --configuration playReleaseRuntimeClasspath > /dev/null 2> gradle-says.txt; then exit 0; fi
+            echo "::warning::Download attempt $try failed: $(grep -v '^$' gradle-says.txt | head -25 | cut -c1-300 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
             if [ "$try" -lt 4 ]; then sleep $((try * 30)); fi
           done
           exit 1
