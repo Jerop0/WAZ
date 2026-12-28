@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>قراءة الذكر</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'WaZaker Naskh';src:url(../../fonts/wazaker_naskh.ttf)}
+@font-face{font-family:'Madina Quran';src:url(../../fonts/madina_quran.ttf)}
+body{margin:0}
+a{color:#7FD1C1}a:hover{color:#E9F1F2}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; direction: rtl; background: #0B1A22; color: #E9F1F2; font-family: 'WaZaker Naskh', serif; font-weight: 400; display: flex; flex-direction: column; overflow: hidden; padding: 20px 24px 16px">
+<div style="display: flex; align-items: center; justify-content: space-between"><button aria-label="إغلاق" style="width: 44px; height: 44px; margin-inline-start: -12px; border: 0; background: none; color: #A9BEC4; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 6l12 12M18 6L6 18"></path></svg></button><div style="font-size: 19px; color: #A9BEC4">أذكار المساء · ٩ من ٢١</div><button aria-label="حجم الخط" style="width: 44px; height: 44px; margin-inline-end: -10px; border: 0; background: none; color: #A9BEC4; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 18l5-12 5 12M7 14h6M16 18l2.500-6 2.500 6M17 16h3"></path></svg></button></div><div style="height: 3px; border-radius: 2px; background: #1E3540; margin-top: 6px"><div style="width: 43%; height: 3px; border-radius: 2px; background: #7FD1C1"></div></div><div style="flex: 1; display: flex; flex-direction: column; justify-content: center"><div style="font-size: 38px; line-height: 1.8; text-align: center">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div><div style="font-size: 19px; line-height: 1.6; color: #A9BEC4; text-align: center; margin-top: 14px">مَنْ قَالَ سُبْحَانَ اللهِ وَبِحَمْدِهِ فِي يَوْمٍ مِائَةَ مَرَّةٍ، حُطَّتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ</div><div style="font-size: 17px; color: #A9BEC4; text-align: center">صحيح البخاري، رقم ٦٤٠٥</div></div><button onClick="{{ tap }}" aria-label="اضغط بعد كل مرة" style="align-self: center; width: 196px; height: 196px; border: 0; border-radius: 50%; background: none; padding: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #E9F1F2"><svg width="196" height="196" viewBox="0 0 196 196" aria-hidden="true" style="display: block; position: absolute; inset: 0"><circle cx="98" cy="98" r="90" fill="#12262F" stroke="#1E3540" stroke-width="6"></circle><circle cx="98" cy="98" r="90" fill="none" stroke="#7FD1C1" stroke-width="6" stroke-linecap="round" stroke-dasharray="{{ dash }}" transform="rotate(-90 98 98)"></circle></svg><span style="position: relative; display: block; font-size: 56px; line-height: 1.1">{{ n }}</span><span style="position: relative; display: block; font-size: 18px; color: #A9BEC4">من ١٠٠</span></button><div style="display: flex; justify-content: space-between; margin-top: 20px; font-size: 20px"><button style="border: 0; background: none; color: #A9BEC4; font-size: 20px; min-height: 48px; padding: 0 6px">السابق</button><button style="border: 0; background: none; color: #A9BEC4; font-size: 20px; min-height: 48px; padding: 0 6px">مشاركة</button><button style="border: 0; background: none; color: #7FD1C1; font-size: 20px; min-height: 48px; padding: 0 6px">الذكر التالي</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { n: 33 }; }
+  renderVals() { const n = this.state.n; return { n: String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]), dash: (565.5 * n / 100).toFixed(1) + ' 566', tap: () => this.setState({ n: n >= 100 ? 0 : n + 1 }) }; }
+}
+</script>
+</body>
+</html>

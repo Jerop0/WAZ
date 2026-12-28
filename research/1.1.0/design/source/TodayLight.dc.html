@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>اليوم، ألوان فاتحة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'WaZaker Naskh';src:url(../../fonts/wazaker_naskh.ttf)}
+@font-face{font-family:'Madina Quran';src:url(../../fonts/madina_quran.ttf)}
+body{margin:0}
+a{color:#0F6F64}a:hover{color:#0B2A36}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; direction: rtl; background: #FBFCFA; color: #0B2A36; font-family: 'WaZaker Naskh', serif; font-weight: 400; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 18px 24px 0; display: flex; justify-content: space-between; align-items: center">
+    <div style="font-size: 18px; color: #48636D">الخميس ٢٤ ديسمبر · ١٥ رجب ١٤٤٨</div>
+    <button aria-label="المزيد" style="width: 44px; height: 44px; margin-inline-end: -10px; border: 0; background: none; color: #48636D; display: grid; place-items: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
+    </button>
+  </div>
+
+  <div style="padding: 10px 24px 0">
+    <div style="font-size: 19px; color: #48636D">الصلاة القادمة</div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h1 style="margin: 0; font-size: 50px; line-height: 1.35; font-weight: 400">العصر</h1>
+      <div style="font-size: 50px; line-height: 1.35; font-weight: 400">٢:٤٢</div>
+    </div>
+    <div style="font-size: 20px; color: #8A5A00">بعد ساعة و١٢ دقيقة</div>
+  </div>
+
+  <div style="margin: 12px 24px 0; position: relative; height: 82px">
+    <svg width="342" height="26" viewBox="0 0 342 26" role="img" aria-label="خط اليوم: الشمس بين الظهر والعصر" style="display: block">
+      <path d="M8 13H334" stroke="#DAE5E2" stroke-width="2" stroke-linecap="round"></path>
+      <path d="M334 13H200" stroke="#0F6F64" stroke-width="2" stroke-linecap="round"></path>
+      <circle cx="320" cy="13" r="5" fill="#0F6F64"></circle><circle cx="245" cy="13" r="5" fill="#0F6F64"></circle>
+      <circle cx="171" cy="13" r="5" fill="#FBFCFA" stroke="#6B858C" stroke-width="2"></circle><circle cx="97" cy="13" r="5" fill="#FBFCFA" stroke="#6B858C" stroke-width="2"></circle><circle cx="22" cy="13" r="5" fill="#FBFCFA" stroke="#6B858C" stroke-width="2"></circle>
+      <circle cx="200" cy="13" r="10" fill="#F2A900"></circle>
+    </svg>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; text-align: center; font-size: 18px; line-height: 1.5; margin: 4px -14px 0">
+      <div><div>الفجر</div><div style="color: #48636D">٥:١٥</div></div>
+      <div><div>الظهر</div><div style="color: #48636D">١١:٥٦</div></div>
+      <div style="color: #8A5A00"><div>العصر</div><div>٢:٤٢</div></div>
+      <div><div>المغرب</div><div style="color: #48636D">٥:٠١</div></div>
+      <div><div>العشاء</div><div style="color: #48636D">٦:٢٤</div></div>
+    </div>
+  </div>
+
+  <div style="margin: 12px 24px 0; padding-top: 10px; border-top: 1px solid #DAE5E2">
+    <div style="font-size: 18px; color: #0F6F64">نيتك اليوم</div>
+    <div style="font-size: 21px; line-height: 1.55; margin-top: 2px">انوِ بعملك الإنفاق على أهلك؛ فنفقتك عليهم صدقة إذا احتسبتها.</div>
+  </div>
+
+  <div style="margin: 8px 24px 0; padding: 6px 0; border-top: 1px solid #DAE5E2; border-bottom: 1px solid #DAE5E2; display: flex; align-items: center; gap: 14px">
+    <svg width="34" height="34" viewBox="0 0 36 36" role="img" aria-label="تم اثنان من أربعة"><circle cx="18" cy="18" r="15" fill="none" stroke="#DAE5E2" stroke-width="3"></circle><path d="M18 3a15 15 0 0 1 0 30" fill="none" stroke="#0F6F64" stroke-width="3" stroke-linecap="round"></path></svg>
+    <div style="flex: 1; font-size: 20px">وردك اليوم: ٢ من ٤</div>
+    <a href="#" style="font-size: 19px; text-decoration: none; padding: 10px 0">أكمل</a>
+  </div>
+
+  <div style="margin: 12px 24px 0; flex: 1; min-height: 0">
+    <div style="display: flex; gap: 20px; font-size: 18px">
+      <button onClick="{{ showAyah }}" style="border: 0; background: none; padding: 8px 0; min-height: 44px; font-size: 18px; font-weight: 400; color: {{ ayahColor }}">آية اليوم</button>
+      <button onClick="{{ showHadith }}" style="border: 0; background: none; padding: 8px 0; min-height: 44px; font-size: 18px; font-weight: 400; color: {{ hadithColor }}">حديث اليوم</button>
+    </div>
+    <sc-if value="{{ isAyah }}" hint-placeholder-val="{{ true }}">
+      <div>
+        <div style="font-family: 'Madina Quran', serif; font-size: 32px; line-height: 1.7">حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ ۝١٧٣</div>
+        <div style="font-size: 18px; color: #48636D; margin-top: 2px">آل عمران، الآية ١٧٣</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isHadith }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <div style="font-size: 27px; line-height: 1.8">كُلُّ مَعْرُوفٍ صَدَقَةٌ</div>
+        <div style="font-size: 18px; color: #48636D; margin-top: 2px">عن جابر بن عبد الله · صحيح البخاري، رقم ٦٠٢١</div>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid #DAE5E2; padding: 8px 8px 14px; font-size: 18px; text-align: center">
+    <a href="#" style="text-decoration: none; padding: 6px 0; min-height: 44px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg><div>اليوم</div></a>
+    <a href="#" style="text-decoration: none; padding: 6px 0; min-height: 44px; color: #48636D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8c0-4 4-6 7-9 3 3 7 5 7 9v8M10 20v-4a2 2 0 0 1 4 0v4M3 20h18"></path></svg><div>عبادتي</div></a>
+    <a href="#" style="text-decoration: none; padding: 6px 0; min-height: 44px; color: #48636D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500"></path></svg><div>المنشورات</div></a>
+    <a href="#" style="text-decoration: none; padding: 6px 0; min-height: 44px; color: #48636D"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.500A8 8 0 1 1 10 4a6.500 6.500 0 0 0 9 10.500z"></path></svg><div>رمضان</div></a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'ayah' }; }
+  renderVals() {
+    const a = this.state.tab === 'ayah';
+    return { isAyah: a, isHadith: !a, ayahColor: a ? '#0F6F64' : '#48636D', hadithColor: a ? '#48636D' : '#0F6F64',
+      showAyah: () => this.setState({ tab: 'ayah' }), showHadith: () => this.setState({ tab: 'hadith' }) };
+  }
+}
+</script>
+</body>
+</html>

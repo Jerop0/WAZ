@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الأحاديث</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'WaZaker Naskh';src:url(../../fonts/wazaker_naskh.ttf)}
+@font-face{font-family:'Madina Quran';src:url(../../fonts/madina_quran.ttf)}
+body{margin:0}
+a{color:#7FD1C1}a:hover{color:#B5E6DC}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; direction: rtl; background: #0B1A22; color: #E9F1F2; font-family: 'WaZaker Naskh', serif; font-weight: 400; display: flex; flex-direction: column; padding: 22px 24px 20px">
+  <div style="display: flex; align-items: center; gap: 8px">
+    <button aria-label="رجوع" style="width: 44px; height: 44px; margin-inline-start: -12px; border: 0; background: none; color: #A9BEC4; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 29px; line-height: 1.5; font-weight: 400">الأحاديث</h1><a href="HadithSearch.dc.html" aria-label="بحث" style="margin-inline-start: auto; width: 44px; height: 44px; display: grid; place-items: center; color: #A9BEC4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16.200 16.200L20.500 20.500"></path></svg></a>
+  </div>
+  <div style="display: flex; justify-content: space-between; margin-top: 14px; border-bottom: 1px solid #1E3540">
+    <sc-for list="{{ sets }}" as="s" hint-placeholder-count="4">
+      <button onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="border: 0; border-bottom: 2px solid {{ s.line }}; background: none; min-height: 46px; padding: 0 4px; font-size: 19px; font-weight: 400; color: {{ s.fg }}">{{ s.name }}</button>
+    </sc-for>
+  </div>
+  <div style="font-size: 18px; color: #A9BEC4; margin-top: 18px">{{ h.place }}</div>
+  <div style="font-size: 31px; line-height: 1.8; margin-top: 10px">{{ h.text }}</div>
+  <div style="font-size: 19px; line-height: 1.8; color: #A9BEC4; margin-top: 16px">
+    <div>عن {{ h.who }}</div>
+    <div>{{ h.book }}</div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 19px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC96B" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.500l3 3 5-6"></path></svg>
+    <span style="color: #FFC96B">حديث صحيح</span>
+    <a href="#" style="margin-inline-start: auto; padding: 10px 0">ما أنواع الحديث؟</a>
+  </div>
+  <div style="flex: 1"></div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <button style="border: 1px solid #2C4652; border-radius: 26px; background: none; color: #E9F1F2; font-size: 19px; font-weight: 400; min-height: 52px">نسخ</button>
+    <button style="border: 1px solid #2C4652; border-radius: 26px; background: none; color: #E9F1F2; font-size: 19px; font-weight: 400; min-height: 52px">مشاركة</button>
+  </div>
+  <button style="border: 0; border-radius: 28px; background: #7FD1C1; color: #06222C; font-size: 21px; font-weight: 400; min-height: 56px; margin-top: 12px">الحديث التالي</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { set: 'b' }; }
+  renderVals() {
+    const D = {"b": {"place": "الحديث ٣٦ من ٤٠", "text": "نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ الصِّحَّةُ وَالْفَرَاغُ", "who": "عبد الله بن عباس", "book": "صحيح البخاري، رقم ٦٤١٢"}, "c": {"place": "الحديث ٤ من ١٥", "text": "لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ", "who": "أبو هريرة", "book": "صحيح البخاري، رقم ٦١١٤"}, "r": {"place": "الحديث ٢ من ١٣", "text": "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللهِ الْعَظِيمِ، سُبْحَانَ اللهِ وَبِحَمْدِهِ", "who": "أبو هريرة", "book": "صحيح البخاري، رقم ٦٤٠٦"}, "t": {"place": "الحديث ١ من ١٢", "text": "يَتْبَعُ الْمَيِّتَ ثَلَاثَةٌ، فَيَرْجِعُ اثْنَانِ وَيَبْقَى مَعَهُ وَاحِدٌ: يَتْبَعُهُ أَهْلُهُ وَمَالُهُ وَعَمَلُهُ، فَيَرْجِعُ أَهْلُهُ وَمَالُهُ، وَيَبْقَى عَمَلُهُ", "who": "أنس بن مالك", "book": "صحيح البخاري، رقم ٦٥١٤"}};
+    const names = { b: 'البخاري', c: 'حسن الخلق', r: 'الذكر', t: 'الموت' };
+    return { h: D[this.state.set], sets: Object.keys(names).map((id) => { const on = id === this.state.set; return { name: names[id], on, fg: on ? '#7FD1C1' : '#A9BEC4', line: on ? '#7FD1C1' : 'transparent', pick: () => this.setState({ set: id }) }; }) };
+  }
+}
+</script>
+</body>
+</html>

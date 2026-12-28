@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الأذان والإشعارات</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'WaZaker Naskh';src:url(../../fonts/wazaker_naskh.ttf)}
+@font-face{font-family:'Madina Quran';src:url(../../fonts/madina_quran.ttf)}
+body{margin:0}
+a{color:#7FD1C1}a:hover{color:#B5E6DC}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; direction: rtl; background: #0B1A22; color: #E9F1F2; font-family: 'WaZaker Naskh', serif; font-weight: 400; display: flex; flex-direction: column; padding: 22px 24px 20px">
+  <div style="display: flex; align-items: center; gap: 8px">
+    <button aria-label="رجوع" style="width: 44px; height: 44px; margin-inline-start: -12px; border: 0; background: none; color: #A9BEC4; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+    <h1 style="margin: 0; font-size: 29px; line-height: 1.5; font-weight: 400">الأذان والإشعارات</h1>
+  </div>
+
+  <div style="font-size: 20px; margin-top: 16px">كم تنبيهًا تريد؟</div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 8px; border: 1px solid #2C4652; border-radius: 26px; padding: 4px">
+    <sc-for list="{{ modes }}" as="m" hint-placeholder-count="3">
+      <button onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="border: 0; border-radius: 22px; min-height: 44px; font-size: 19px; font-weight: 400; background: {{ m.bg }}; color: {{ m.fg }}">{{ m.name }}</button>
+    </sc-for>
+  </div>
+  <div style="font-size: 18px; line-height: 1.5; color: #A9BEC4; margin-top: 8px; min-height: 24px">{{ about }}</div>
+
+  <div style="margin-top: 14px; border-top: 1px solid #1E3540">
+    <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+      <a href="#" style="display: flex; justify-content: space-between; align-items: center; min-height: 54px; border-bottom: 1px solid #1E3540; text-decoration: none; color: #E9F1F2; font-size: 20px"><span>{{ r.name }}</span><span style="font-size: 19px; color: #7FD1C1">{{ r.value }}</span></a>
+    </sc-for>
+  </div>
+
+  <div style="font-size: 18px; color: #A9BEC4; margin-top: 20px">إضافات تختارها أنت</div>
+  <div>
+    <sc-for list="{{ extras }}" as="e" hint-placeholder-count="4">
+      <button onClick="{{ e.flip }}" role="switch" aria-checked="{{ e.on }}" style="display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 50px; border: 0; border-bottom: 1px solid #1E3540; background: none; color: #E9F1F2; font-size: 20px; font-weight: 400; padding: 0"><span>{{ e.name }}</span>
+        <span style="width: 46px; height: 28px; box-sizing: border-box; border-radius: 14px; padding: 4px; display: flex; justify-content: {{ e.side }}; background: {{ e.bg }}; border: 1px solid {{ e.line }}"><span style="width: 18px; height: 18px; border-radius: 50%; background: {{ e.dot }}"></span></span></button>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1"></div>
+  <button style="border: 1px solid #7FD1C1; border-radius: 28px; background: none; color: #7FD1C1; font-size: 20px; font-weight: 400; min-height: 54px">جرّب الإشعار الآن</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'usual', on: {} }; }
+  renderVals() {
+    const M = { calm: ['هادئ', 'تنبيه واحد عند دخول وقت كل صلاة.'], usual: ['معتاد', 'تنبيه قبل الصلاة، وتنبيه عند دخول وقتها.'], own: ['مخصص', 'اختر ما تريد لكل صلاة وحدها.'] };
+    const X = { after: 'بعد الصلاة', am: 'منشور الصباح', pm: 'منشور المساء', fast: 'تذكير الصيام' };
+    const before = { name: 'قبل الصلاة', value: '١٠ دقائق' };
+    return {
+      about: M[this.state.mode][1],
+      modes: Object.keys(M).map((id) => { const on = id === this.state.mode; return { name: M[id][0], on, bg: on ? '#7FD1C1' : 'transparent', fg: on ? '#06222C' : '#E9F1F2', pick: () => this.setState({ mode: id }) }; }),
+      rows: [{ name: 'الصوت عند دخول الوقت', value: 'بدون صوت' }].concat(this.state.mode === 'calm' ? [] : [before], [{ name: 'والهاتف صامت', value: 'يبقى صامتًا' }, { name: 'شكل الإشعار', value: 'كامل' }]),
+      extras: Object.keys(X).map((id) => { const on = !!this.state.on[id]; return { name: X[id], on, side: on ? 'flex-end' : 'flex-start', bg: on ? '#7FD1C1' : 'transparent', line: on ? '#7FD1C1' : '#6D8B96', dot: on ? '#06222C' : '#A9BEC4', flip: () => this.setState({ on: { ...this.state.on, [id]: !on } }) }; }),
+    };
+  }
+}
+</script>
+</body>
+</html>
