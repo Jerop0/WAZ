@@ -4,8 +4,9 @@ You are Claude on the owner's VPS. Talk to Mostafa in Egyptian Arabic; code and 
 not stop at a plan and do not ask between tasks. Finish 1.1.0 first, with its task 18 (the app updates
 itself). If 1.1.0 is not released yet, task 1 below still goes into it.
 
-What the owner wants: everything the «سورة» app does with the Quran, in our own calm look, without a bigger app. The printed page with
-its real frame, a tap on any word, ayah, page or surah that opens everything about it, and many voices down to the single word.
+What the owner wants: everything the «سورة» app does with the Quran, in our own calm look, without a bigger app. The Mushaf page is
+**our own: خط «حفص», the text, and three PNGs** (frame, surah title, ayah ring). No page pictures, no printed-page files and no library
+that draws pages. A tap on any word, ayah, page or surah opens everything about it, with many voices down to the single word.
 
 ## Files
 
@@ -24,14 +25,14 @@ Everything is in `wazaker-1.2.0.zip`; the same files are on GitHub under `resear
 - Never write, shorten or change an ayah, a tafsir, a hadith or a scholar's words. Show each text whole, exactly as its source sends it,
   with the name of its book under it. A source that does not answer shows «تعذّر التحميل، حاول مرة أخرى», never another text in its place.
 - Database changes only add. Keep the reader's last place, bookmarks, daily plan and notes. No destructive migration.
-- The app must stay light: the installed file grows by 4 MB at most, in both builds. No sound of the Quran and no page inside it except pages 1 and 2.
-  In the `direct` APK keep the library for arm64-v8a and armeabi-v7a only, compressed. Report the size before and after.
+- **The whole Mushaf is inside the app and works offline from the first second. Sound, tafsir and the rest are live.** No page is ever downloaded.
+- The app must stay light: this version adds about 1.5 MB, 3 MB at most. No sound of the Quran inside it. Report the size before and after.
 - Create progress/TASK-1.2.0.md with this table and update it after every task.
 
 | No. | Task | Status |
 |---|---|---|
 | 1 | خط «حفص» for every ayah | TODO |
-| 2 | The printed page: library and page files | TODO |
+| 2 | The Mushaf page from font, text and PNGs | TODO |
 | 3 | The page screen, two pages when the phone is turned | TODO |
 | 4 | Small box, then the full box | TODO |
 | 5 | Texts: server, sources, cache | TODO |
@@ -59,52 +60,39 @@ tafsir keep `wazaker_naskh.ttf`.
 - Draw by reference (surah, ayah, words from-to), not by copying strings. For a part of an ayah stored in old content, find its words in the
   old text and draw the same words from the new one. If a part cannot be found, keep it in `wazaker_naskh.ttf` through
   `quran/display_rules.py` (new version: it also seats the hamza and the small ya as the Mushaf does) and list it in the report.
-- The ayah number is a no-break space and the Arabic digits after the text; the font draws the ring itself.
+- In cards and boxes the ayah number is a no-break space and the Arabic digits after the text; the font draws the ring itself.
 - The basmala is not inside ayah 1 in the new file, except al-Fatiha. The old file has it in front of ayah 1.
 
-Word numbers. The printed page is the reference. Only these ayat split differently; everywhere else all lists agree:
+Word numbers everywhere (lines, times, roots, tajweed): the words of `quran_hafs20.json` split at spaces; the lone sign ۞ is not counted and stays in front of
+the next word. Only six ayat split differently from the old text: 2:181, 8:6, 13:37 (one word more now), 15:7, 27:20, 36:22 (one less).
 
-| Ayah | old app text | Hafs text | printed page |
-|---|---|---|---|
-| 2:181, 8:6, 13:37 | «بعدما» one word | two | two |
-| 15:7 | «لو ما» two words | one | one |
-| 27:20, 36:22 | «ما لي» two words | one | two |
+## 2. The Mushaf page from font, text and PNGs
 
-## 2. The printed page
+`quran/mushaf_lines.json` says, for each of the 604 pages, where every line starts: `["s",surah]` a title, `["b"]` the basmala, `["t",surah,ayah,word,width]` a
+line of text. It is the 1441 Madinah print, the same as «سورة» and as our page index: I compared all 604 first ayat, and page 350 line by line with the
+owner's phone. Every page has 15 rows, pages 1 and 2 have 8.
 
-Use Quran Engine: `ws.quran:qvp-android:0.15.0` from Maven Central (MIT, minSdk 24, about 1 MB for one phone type). It draws the real pages of the
-Complex's Madinah Mushaf, 1441 print, as vectors, and knows every word, letter and sign. It is the same print our page index was made
-from. I checked the files and the data, but could not run it here: prove it on the test device first, before the other tasks. Its docs:
-https://github.com/quran-ws/quran-engine (docs/API.md, docs/DATA.md, packages/android/qvp/README.md).
-
-- Page files: https://github.com/quran-ws/quran-engine/releases/download/data-v0.9.0/quran-engine-pages-hafs-kfgqpc.tar.gz
-  52,630,202 bytes, sha256 a57c02466b07b0324c225d72d7239767aac9c43832575d1e44f734f6e926acdd. Per page: `NNN.qvp` (drawing), `NNN.qvl`
-  (letters), `NNN.words.json` (words). Hashes of all files are in its VERSION.json.
-- Put them on our server outside the web root, as edition `qws-hafs-1441-v0.9.0`, through the existing `backend/src/MushafPackage.php`
-  route (add the three file types, gzip, immutable cache). The backup address is `https://cdn.quran.ws/qvp/v0.9.0/`.
-- The owner's decision: **only the Mushaf is offline; sound, tafsir and the rest are live.** After the first opening the app brings the whole
-  printed Mushaf by itself, once, on Wi-Fi, quietly and in pieces: 604 pages, 49 MB. It stops for low storage or low battery and continues later. In
-  «الخط والصفحة» a line says «المصحف محفوظ كاملًا» or how much is left, with a button to finish it on any network and one to delete it.
-- Until a page has arrived it is fetched when it is opened (81 KB, two ahead and two behind). Check each file's sha256. Keep the files zipped on the
-  phone and open them in memory: unzipped they would take 101 MB.
-- Ship pages 1 and 2 inside the app, so the Mushaf always opens.
-- No internet and no saved page: open today's text reader for that page (now in Hafs) with one quiet line that says why.
-- Everything of the library stays behind one interface of ours, on a background thread. Close pages that left the screen. If the library cannot load on
-  a phone, that phone keeps the text reader.
-
-## 3. The page screen (pictures 1, 2 and 6)
-
-- One full page. A thin line on top: surah number, name and count of ayat; page number; juz, hizb and the page inside the juz; a small
-  sign for the right or left page. Touching the page's empty edge hides or shows the bars. Turn pages like a book, right to left.
-- Phone turned, or a tablet: two pages side by side, the odd page on the right.
-- The surah frame, ayah sign and the frame of the first two pages come from the page file itself. `ornaments/` has the real green
-  frame of the Complex's «المصحف الممتاز» for the text reader, headings and shared pictures. Never use the pictures of the «سورة»
+- Draw each word by itself with `Hafs_20.ttf`, so that a touch knows its word. Rows share the free height equally (never under 40 dp).
+- Size: the rule is in `quran/check_lines.py` (`page_size`, `row`); write the same in Kotlin. One letter size for the page, a little more or less for a row, the
+  rest goes equally between the words, and a very short row is centred. I tried it on all 8,820 rows: none is cut and no two words touch. Never add a
+  kashida, never break a row differently.
+- Pages 1 and 2: rows centred inside `page_frame`, title on top (picture 1).
+- `ornaments/`: `surah_header` behind the surah's name; `ayah_mark` as the ayah ring, 1.12 em wide, with our Arabic digits inside (0.6, 0.52, 0.4 em for one, two,
+  three digits); `page_frame`. Use the WebP copies. They are real ornaments of the King Fahd Complex. Never use the pictures of the «سورة»
   website: they carry that app's own name.
-- Paper: كريمي (first choice), أبيض, ليلي. Colours in `design/colors_quran.json`. The page is never cut, never stretched. Bigger text: the
-  engine's reflow, by pinching or in «الخط».
+- Bigger text for weak eyes: in «الخط» a second way of showing, «نص متصل», the same page's text flowing at any size, with scrolling.
+- A page opens in under 100 ms; prepare the next and the one before in the background. TalkBack reads ayah by ayah.
+- The old text reader goes away when this one passes its tests.
+
+## 3. The page screen (pictures 1, 2, 3 and 7)
+
+- One full page. A thin line on top: surah number and name; page number; juz, hizb and the page inside the juz. Touching an empty place hides or shows
+  the bars. Turn pages like a book, right to left.
+- A tablet or an open fold: two pages side by side, the odd page on the right. A turned phone: the same, and both scroll down together.
+- Paper: كريمي (first choice), أبيض, ليلي. Colours in `design/colors_quran.json`. At night the header picture is drawn a little darker (82 %).
 - Bottom bar: المصحف، الختمة، الفهرس، علاماتي، المزيد. The screen stays on while reading. The last place is saved by itself.
 
-## 4. The boxes (pictures 3, 4 and 5)
+## 4. The boxes (pictures 4, 5 and 6)
 
 - Touch a word: its ayah gets a soft colour, the word a stronger one, and a small box opens: «المعنى» (the list changes it to الإعراب، التصريف، القراءات),
   the text, its book, then استمع، فاصل، تلوين، تعليق، المزيد. Touch the ayah number: the full box on «الآية».
@@ -118,7 +106,7 @@ https://github.com/quran-ws/quran-engine (docs/API.md, docs/DATA.md, packages/an
 | الكلمة | المعنى، الإعراب، التصريف، القراءات، صورة، مكانها على الخريطة، مرات تكرارها، الترجمة |
 
 - Under them: close, share, copy, previous, next, full screen; then استمع، كرّر، فاصل، تلوين، تعليق. The box remembers the last tab.
-- مرات تكرارها: from `quran/roots.json.gz` (root -> places, page word numbers): «وردت مادة (نظر) في ١٢٩ كلمة», then the list; each place opens its page. Count the same
+- مرات تكرارها: from `quran/roots.json.gz` (root -> places): «وردت مادة (نظر) في ١٢٩ كلمة», then the list; each place opens its page. Count the same
   written word from our own text too.
 
 ## 5. Texts
@@ -145,13 +133,13 @@ fetches the page's ayat when the page opens.
 - «سورة»: `https://dev.surahapp.com/api/v1/...`, no key; description in `quran/surah_api_openapi.json`, books and editions in `quran/surah_works.json`. A range is
   one call: `/aya/tafsir-mokhtasar/67/1/30`. The base address is a server setting. `meaning-word`, `wordrasm`, `tawjih-qiraat` and
   `maqased-sowar` gave 404 for every place I tried: check them again and add them if they open one day. Use only works that `/projects` lists.
-- Every word answer carries its word. Compare it with the page's word (letters only). No match: show nothing, do not guess the neighbour.
+- Every word answer carries its word. Compare it with our word (letters only). No match: show nothing, do not guess the neighbour.
 - Signs inside their texts: `{...}` ayah, `_..._` explained word, `*...*` heading, `¬...¥` footnote. Style them; delete nothing.
 - QuranEnc: `https://quranenc.com/api/v1/translation/sura/{key}/{n}`. Its terms: no change, name publisher and QuranEnc, show the version, stay up to date.
   Check versions weekly.
 - `sura/fadael-sowar` (فضائل السور) stays out: it also lists weak narrations, and the owner allows only Bukhari and Muslim.
 
-## 6. Voices (pictures 6 and 7)
+## 6. Voices (pictures 7 and 8)
 
 - `voices/voices.json`: 11 recitations from everyayah.com with the time of every word. First choice: محمود خليل الحصري. Ship only his times
   (280 KB); the others come from our server when chosen.
@@ -168,15 +156,17 @@ fetches the page's ayat when the page opens.
 
 ## 7. Memorising and self-test
 
-- «للحفظ»: hide the page's words, touch to show the next word or ayah, hide again (the engine's mask and reveal).
+- «للحفظ»: hide the page's words, touch to show the next word or ayah, hide again (draw them transparent, keep their place).
 - «اختبر حفظك»: from a surah, juz or pages the person picks: complete the ayah, what comes next, which surah. Questions come only from our own text and the
   answer is checked against it. Show the result calmly and mark the ayat to repeat. No listening to the person and no judging of recitation.
 
-## 8. Tajweed colours
+## 8. Tajweed colours (picture 11)
 
-Off at first. `@quran.ws/tajweed-schemes` 0.3.0 (CC BY 4.0), the file `dar-al-maarifa.qtd` from our server, on the letter files. A legend; touching a coloured letter says its rule.
+Off at first. `quran/tajweed.json.gz`: for each ayah, which characters of which word take which class. It is Dar al-Ma'rifa's scheme (CC BY 4.0) and I
+matched it to our text. Use colour-only spans, so the letters stay joined: compare a page with and without colours, only the colour may differ. If a phone's Android
+breaks a letter, colour the whole word's part up to the next joint or leave it black. Lighter colours at night. The legend under the page; touching a coloured letter says its rule.
 
-## 9. Index and search (picture 8)
+## 9. Index and search (picture 9)
 
 - السور، الأجزاء with أحزاب and أرباع، الصفحات، فواصلي، تعليقاتي. «تابع من حيث وقفت» on top.
 - One field finds: a word with or without tashkeel, a surah, «٢:٢٥٥», a page, a root, Arabic written in English letters («alhamd»), and English
@@ -199,11 +189,11 @@ shareable. All stay on the phone. Add «احفظ نسخة» and «استرجع �
 
 Ayah as a picture (paper or night, the green frame, surah and number, a small «وَذَكِّر»), as text with tashkeel, or without. Tafsir always with its book's name.
 
-## 13. Pause signs and المراجع (picture 9)
+## 13. Pause signs and المراجع (picture 10)
 
-- The printed page has six signs: م، قلى، ج، صلى، ∴، س. It has no «لا», which our old text had. Touching one shows its meaning. The meanings in the
+- The new text has six signs: م، قلى، ج، صلى، ∴، س. It has no «لا», which our old text had. Touching one shows its meaning. The meanings in the
   picture are mine: compare them with «علامات الوقف» at the end of the Complex's printed Mushaf, use its words, and write the page number in the report.
-- المراجع: every book with author, publisher and edition from `surah_works.json`; the Mushaf and font (مجمع الملك فهد), Quran Engine,
+- المراجع: every book with author, publisher and edition from `surah_works.json`; the text, font and ornaments (مجمع الملك فهد), quran-ws (line places and ornaments),
   QuranEnc with version, everyayah.com, mp3quran.net, quran-align (Colin Fair, CC BY 4.0), Quranic Arabic Corpus (corpus.quran.com; read its terms first and
   follow them), the tajweed scheme. A line: «هذا التطبيق مستقل ولا يمثل مجمع الملك فهد ولا مركز تفسير».
 
@@ -212,29 +202,29 @@ Ayah as a picture (paper or night, the green frame, surah and number, a small «
 - Dashboard «القرآن», in simple words: turn a book, voice or language on and off, see which source is not answering, empty one book's
   saved texts, change a source address.
 - Privacy page and Play data form: recitations come from everyayah.com and mp3quran.net, which see the phone's internet address and the file
-  asked for. Tafsir and pages come from our server. Notes and marks stay on the phone.
+  asked for. Tafsir comes from our server. The Mushaf is inside the app. Notes and marks stay on the phone.
 - The names in the Quran section (tabs and buttons) also in English for people who read translations. Urdu and Bengali only after a native reader checks them.
 
 ## 15. Tests, pictures, release
 
-- Unit tests: the word table above; all 6,236 ayat in the new text; every root place exists on the page; time files fit their word counts; plans;
+- Unit tests: the six ayat above; all 6,236 ayat in the new text; 604 pages, 8,820 rows, every word of the Quran drawn once and in order; every root place exists; time files fit their word counts; plans;
   search; the server's cache and its matching of words.
-- On the test device: page 350 must have 13 lines, the first ending «تَذَكَّرُونَ ١» and the last starting «ٱلصَّٰدِقِينَ ٩»; no word cut at any text size; pages
-  1, 2, 187 and 604; turned phone; night; no internet; a broken page file; a source that is down.
-- Attach screenshots of the 9 screens to the run, so the owner can compare them with `design/screens`.
+- On the test device: page 350 has 13 lines of text, the first ends «تَذَكَّرُونَ ١» and the last starts «ٱلصَّٰدِقِينَ ٩». Walk all 604 pages at three screen
+  widths and fail if one word is cut or two words touch. Look at pages 1, 2, 69, 110, 187, 350, 507 and 604; night; a tablet; no internet; a source that is down.
+- Attach screenshots of the 11 screens to the run, so the owner can compare them with `design/screens`.
 - Version 1.2.0, the next versionCode. Signed build through the existing workflow. Never upload to Google Play.
 - This is the first version that reaches phones by itself, through the updater of 1.1.0 (task 18 of its prompt; build it now if 1.1.0 went out without it).
   Publish it to the channel «جرّبها على هاتفي أولًا» only. Tell the owner it is on his phone and what to try. He presses «أرسلها للجميع» in the dashboard
   himself when he is happy. The update from 1.1.0 keeps his last page, bookmarks, wird, city and settings: test it.
 - Report in Egyptian Arabic, short: what is done, what is not, app size before and after, the screenshots, and what needs a real phone: sound with the
-  screen off, a call during recitation, the Adhan during recitation, turning pages on an old phone, memory.
+  screen off, a call during recitation, the Adhan during recitation, turning pages on an old phone.
 
 ## Where each «سورة» feature went
 
 | Their feature | Task |
 |---|---|
 | Touch any word: meaning, picture, place, صرف، إعراب، how often | 4, 5 |
-| Full page with surah, page, juz, hizb, side | 3 |
+| Full page with surah, page, juz, hizb | 2, 3 |
 | Index and all kinds of search, voice too | 9 |
 | Tafsirs, سبب النزول, page benefits, surah knowledge | 5 |
 | Reciters, repeat | 6 |

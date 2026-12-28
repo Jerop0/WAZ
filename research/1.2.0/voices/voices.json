@@ -8,8 +8,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Husary_64kbps/SSSAAA.mp3",
    "word_times": "Husary_64kbps.json.gz",
-   "ayat_with_word_times": 6204,
-   "ayat_whole_only": 32
+   "ayat_with_word_times": 6205,
+   "ayat_whole_only": 31
   },
   {
    "id": "Husary_Muallim_128kbps",
@@ -17,8 +17,8 @@
    "style": "المصحف المعلّم",
    "audio": "https://everyayah.com/data/Husary_Muallim_128kbps/SSSAAA.mp3",
    "word_times": "Husary_Muallim_128kbps.json.gz",
-   "ayat_with_word_times": 6182,
-   "ayat_whole_only": 54
+   "ayat_with_word_times": 6183,
+   "ayat_whole_only": 53
   },
   {
    "id": "Minshawy_Murattal_128kbps",
@@ -26,8 +26,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Minshawy_Murattal_128kbps/SSSAAA.mp3",
    "word_times": "Minshawy_Murattal_128kbps.json.gz",
-   "ayat_with_word_times": 6187,
-   "ayat_whole_only": 49
+   "ayat_with_word_times": 6188,
+   "ayat_whole_only": 48
   },
   {
    "id": "Abdul_Basit_Murattal_64kbps",
@@ -35,8 +35,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Abdul_Basit_Murattal_64kbps/SSSAAA.mp3",
    "word_times": "Abdul_Basit_Murattal_64kbps.json.gz",
-   "ayat_with_word_times": 6188,
-   "ayat_whole_only": 48
+   "ayat_with_word_times": 6189,
+   "ayat_whole_only": 47
   },
   {
    "id": "Alafasy_128kbps",
@@ -44,8 +44,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Alafasy_128kbps/SSSAAA.mp3",
    "word_times": "Alafasy_128kbps.json.gz",
-   "ayat_with_word_times": 6195,
-   "ayat_whole_only": 41
+   "ayat_with_word_times": 6196,
+   "ayat_whole_only": 40
   },
   {
    "id": "Abdul_Basit_Mujawwad_128kbps",
@@ -53,8 +53,8 @@
    "style": "مجوّد",
    "audio": "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps/SSSAAA.mp3",
    "word_times": "Abdul_Basit_Mujawwad_128kbps.json.gz",
-   "ayat_with_word_times": 5580,
-   "ayat_whole_only": 656
+   "ayat_with_word_times": 5581,
+   "ayat_whole_only": 655
   },
   {
    "id": "Minshawy_Mujawwad_192kbps",
@@ -62,8 +62,8 @@
    "style": "مجوّد",
    "audio": "https://everyayah.com/data/Minshawy_Mujawwad_192kbps/SSSAAA.mp3",
    "word_times": "Minshawy_Mujawwad_192kbps.json.gz",
-   "ayat_with_word_times": 5688,
-   "ayat_whole_only": 548
+   "ayat_with_word_times": 5689,
+   "ayat_whole_only": 547
   },
   {
    "id": "Mohammad_al_Tablaway_128kbps",
@@ -71,8 +71,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Mohammad_al_Tablaway_128kbps/SSSAAA.mp3",
    "word_times": "Mohammad_al_Tablaway_128kbps.json.gz",
-   "ayat_with_word_times": 6162,
-   "ayat_whole_only": 74
+   "ayat_with_word_times": 6163,
+   "ayat_whole_only": 73
   },
   {
    "id": "Saood_ash-Shuraym_128kbps",
@@ -80,8 +80,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Saood_ash-Shuraym_128kbps/SSSAAA.mp3",
    "word_times": "Saood_ash-Shuraym_128kbps.json.gz",
-   "ayat_with_word_times": 6192,
-   "ayat_whole_only": 44
+   "ayat_with_word_times": 6193,
+   "ayat_whole_only": 43
   },
   {
    "id": "Abu_Bakr_Ash-Shaatree_128kbps",
@@ -89,8 +89,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Abu_Bakr_Ash-Shaatree_128kbps/SSSAAA.mp3",
    "word_times": "Abu_Bakr_Ash-Shaatree_128kbps.json.gz",
-   "ayat_with_word_times": 6189,
-   "ayat_whole_only": 47
+   "ayat_with_word_times": 6190,
+   "ayat_whole_only": 46
   },
   {
    "id": "Hani_Rifai_192kbps",
@@ -98,8 +98,8 @@
    "style": "مرتل",
    "audio": "https://everyayah.com/data/Hani_Rifai_192kbps/SSSAAA.mp3",
    "word_times": "Hani_Rifai_192kbps.json.gz",
-   "ayat_with_word_times": 6185,
-   "ayat_whole_only": 51
+   "ayat_with_word_times": 6186,
+   "ayat_whole_only": 50
   }
  ],
  "note": "Some audio files were replaced on everyayah.com after the times were measured (seen: Shaatree 10:100, 17:111, 59:18; Rifai 16:101; Minshawy Mujawwad 1:1). Rule: when the last time is later than the length of the file, follow the whole ayah and offer no word sound."

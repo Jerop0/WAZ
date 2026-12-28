@@ -2,21 +2,25 @@
 
 Give `PROMPT.md` to Claude on the VPS. Everything else is what it needs.
 
+The Mushaf page is our own: خط «حفص», the text and three PNGs. No page pictures, no printed-page files, nothing to download.
+
 | Folder | What | From, and under what terms |
 |---|---|---|
-| `design/screens` | 9 pictures of the new Quran screens | ours |
+| `design/screens` | 11 pictures of the new Quran screens | ours |
 | `design/source` | the same screens with sizes, colours and texts (`__QURAN__` = Hafs font, `__NASKH__` = our text font, `__ORN__` = `ornaments`) | ours |
 | `design/colors_quran.json` | paper and night colours | ours |
 | `fonts/Hafs_20.ttf` | خط «حفص», version 20, unmodified | King Fahd Complex; free to use and distribute, not to change |
 | `quran/quran_hafs20.json` | the Complex's text made for that font, 6,236 ayat | `Quran_text.csv` in https://quranenc.com/downloads/assets/Hafs_20.zip, only put in JSON |
+| `quran/mushaf_lines.json` | where every line of the 604 pages starts, 1441 print | the line tables of github.com/quran-ws/quran-engine, data-v0.9.0 |
+| `quran/check_lines.py` | the size rule, tried on all 8,820 lines | ours |
+| `quran/tajweed.json.gz` | tajweed colours for this text | github.com/quran-ws/quran-tajweed, dar-al-maarifa, CC BY 4.0 |
 | `quran/roots.json.gz` | root -> places (1,651 roots) | Quranic Arabic Corpus, corrected by github.com/mustafa0x/quran-morphology |
 | `quran/surah_works.json`, `surah_api_openapi.json` | the books and calls of the «سورة» public API | dev.surahapp.com |
-| `quran/display_rules.py` | for old text parts that cannot be found in the new text | ours |
-| `ornaments` | surah frame, page frame, ayah sign of the Complex's «المصحف الممتاز» | github.com/quran-ws/quran-assets; all use allowed except printing in Saudi Arabia |
+| `quran/display_rules.py` | only for old text parts that cannot be found in the new text | ours |
+| `ornaments` | surah title, page frame (المصحف الممتاز), ayah ring (المصحف الممتاز 1414) as PNG and WebP | King Fahd Complex, through github.com/quran-ws/quran-assets; all use allowed except printing in Saudi Arabia |
 | `voices` | the time of every word for 11 recitations | github.com/cpfair/quran-align, CC BY 4.0, reshaped |
 
-The pictures are drawn with the Hafs font. The app itself draws the printed page, so its lines, frame and letters will look like the Mushaf.
-Pages 1 and 2 in picture 2 show a square frame; the printed ones have their own.
+What goes inside the app is about 1.5 MB together (one voice's times, not all eleven).
 
 ## A message to مركز تفسير (info@tafsir.net), to send if you like
 
