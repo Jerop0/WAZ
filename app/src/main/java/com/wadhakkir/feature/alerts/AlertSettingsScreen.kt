@@ -12,16 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,15 +37,22 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
+import com.wadhakkir.core.designsystem.component.CardPadding
+import com.wadhakkir.core.designsystem.component.CardPaddingWithActions
 import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaLines
 import com.wadhakkir.core.designsystem.component.WaLinkRow
 import com.wadhakkir.core.designsystem.component.WaRadioRow
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaSegments
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
+import com.wadhakkir.core.designsystem.component.WaTextAction
 import com.wadhakkir.core.designsystem.component.WaValueRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.AlertChannels
@@ -202,34 +206,30 @@ fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, onBack: () -> Unit, o
     }
     WaScreen(title = "الأذان والإشعارات", onBack = onBack) { padding ->
         val s = state ?: return@WaScreen
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.smd).testTag("alert_settings"),
-        ) {
+        WaCards(padding, Modifier.testTag("alert_settings")) {
             Problems(s, access, viewModel)
             AlertChoicesSection(s, viewModel, preview)
-            Spacer(Modifier.height(20.dp))
-            Text("إضافات تختارها أنت", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-            AlertExtra.entries.forEach { extra ->
-                WaSwitchRow(extra.labelAr, s.isOn(extra), Modifier.testTag("extra_${extra.name}")) { viewModel.setExtra(extra, it) }
-                if (extra == AlertExtra.AFTER && s.isOn(extra)) {
-                    MinuteChips("كم دقيقة بعد دخول الوقت؟", PrayerLocationPrefs.AFTER_OPTIONS, s.place.afterMinutes) { viewModel.setAfterMinutes(it) }
+            SectionHeader("إضافات تختارها أنت")
+            WaRows {
+                AlertExtra.entries.forEach { extra ->
+                    WaSwitchRow(extra.labelAr, s.isOn(extra), Modifier.testTag("extra_${extra.name}")) { viewModel.setExtra(extra, it) }
+                    if (extra == AlertExtra.AFTER && s.isOn(extra)) {
+                        Column { MinuteChips("كم دقيقة بعد دخول الوقت؟", PrayerLocationPrefs.AFTER_OPTIONS, s.place.afterMinutes) { viewModel.setAfterMinutes(it) } }
+                    }
+                    if (extra == AlertExtra.FASTING && s.isOn(extra)) WaLinkRow("بأي الأيام نذكّرك؟", onClick = onOpenFasting)
                 }
-                if (extra == AlertExtra.FASTING && s.isOn(extra)) WaLinkRow("بأي الأيام نذكّرك؟", onClick = onOpenFasting)
             }
-            Spacer(Modifier.height(24.dp))
-            WaSecondaryButton("جرّب الإشعار الآن", onClick = viewModel::tryNow, modifier = Modifier.fillMaxWidth().testTag("try_now"))
-            message?.let { WaHint(it, Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+            WaSecondaryButton("جرّب الإشعار الآن", onClick = viewModel::tryNow, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("try_now"))
+            message?.let { WaHint(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             videos?.let { v ->
-                Spacer(Modifier.height(20.dp))
                 SectionHeader("فيديو المنشورات")
-                WaSwitchRow("تنزيل الفيديو تلقائيًا", v.automatic, about = "لتشاهده لاحقًا بلا إنترنت.") { viewModel.setAutoVideos(it) }
-                WaSwitchRow("عبر Wi-Fi فقط", v.wifiOnly, enabled = v.automatic) { viewModel.setWifiOnly(it) }
+                WaRows {
+                    WaSwitchRow("تنزيل الفيديو تلقائيًا", v.automatic, about = "لتشاهده لاحقًا بلا إنترنت.") { viewModel.setAutoVideos(it) }
+                    WaSwitchRow("عبر Wi-Fi فقط", v.wifiOnly, enabled = v.automatic) { viewModel.setWifiOnly(it) }
+                }
             }
-            Spacer(Modifier.height(24.dp))
             Late(access)
-            WaSwitchRow("كل الإشعارات", s.app.notificationsEnabled, Modifier.testTag("master"), about = "أوقفه ليتوقف كل ما يرسله التطبيق. تبقى اختياراتك محفوظة.") { viewModel.setMaster(it) }
-            Spacer(Modifier.height(WaTheme.spacing.xl))
+            WaRows { WaSwitchRow("كل الإشعارات", s.app.notificationsEnabled, Modifier.testTag("master"), about = "أوقفه ليتوقف كل ما يرسله التطبيق. تبقى اختياراتك محفوظة.") { viewModel.setMaster(it) } }
         }
     }
 }
@@ -258,10 +258,9 @@ private fun Problems(s: AlertState, access: PhoneAccess, viewModel: AlertSetting
         !s.place.isConfigured -> Problem("لم تحدّد مدينتك بعد، فلا مواقيت ولا تنبيه.")
         else -> return
     }
-    Column(Modifier.fillMaxWidth().testTag("alert_problem")) {
+    WaCard(Modifier.testTag("alert_problem"), padding = if (problem.action == null) CardPadding else CardPaddingWithActions) {
         Text(problem.text, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.error)
-        if (problem.action != null) TextButton(onClick = problem.fix) { Text(problem.action, style = MaterialTheme.typography.labelLarge) }
-        Spacer(Modifier.height(WaTheme.spacing.sm))
+        if (problem.action != null) WaTextAction(problem.action, problem.fix)
     }
 }
 
@@ -273,49 +272,50 @@ private fun AlertChoicesSection(s: AlertState, viewModel: AlertSettingsViewModel
         preview.stop()
         open = if (open == key) null else key
     }
-    Text("كم تنبيهًا تريد؟", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
-    Spacer(Modifier.height(8.dp))
-    WaSegments(AlertMode.entries.map { it.labelAr }, s.mode.ordinal, Modifier.testTag("alert_mode")) { viewModel.setMode(AlertMode.entries[it]) }
-    WaHint(s.mode.aboutAr, Modifier.padding(vertical = 8.dp))
-    if (s.mode == AlertMode.CUSTOM) {
+    WaCard(label = "كم تنبيهًا تريد؟") {
+        WaSegments(AlertMode.entries.map { it.labelAr }, s.mode.ordinal, Modifier.padding(top = 9.dp, bottom = 7.dp).testTag("alert_mode")) { viewModel.setMode(AlertMode.entries[it]) }
+        WaHint(s.mode.aboutAr)
+    }
+    if (s.mode == AlertMode.CUSTOM) WaRows {
         PrayerName.entries.forEach { prayer ->
             val key = "each_${prayer.name}"
             WaValueRow(prayer.labelAr, summaryOf(s, prayer), Modifier.testTag(key)) { toggle(key) }
             if (open == key) EachPrayer(s, prayer, viewModel, preview)
         }
     }
-
-    WaValueRow(SoundMoment.AT.titleAr, s.adhan.at.labelAr, Modifier.testTag("row_sound_at")) { toggle("at") }
-    if (open == "at") {
-        SoundPicker(
-            s.adhan.at, SoundMoment.AT, s.adhan, viewModel.catalog, preview,
-            SoundActions({ viewModel.setSound(SoundMoment.AT, it) }, viewModel::setRecording, viewModel::setVolume),
-        )
-    }
-    WaValueRow("قبل الصلاة", s.beforeAr, Modifier.testTag("row_before")) { toggle("before") }
-    if (open == "before") {
-        BeforeChips(s) { viewModel.setBeforeMinutes(it) }
-    }
-    if (s.place.before.isNotEmpty()) {
-        WaValueRow(SoundMoment.BEFORE.titleAr, s.adhan.before.labelAr, Modifier.testTag("row_sound_before")) { toggle("sound_before") }
-        if (open == "sound_before") {
+    WaRows {
+        WaValueRow(SoundMoment.AT.titleAr, s.adhan.at.labelAr, Modifier.testTag("row_sound_at")) { toggle("at") }
+        if (open == "at") {
             SoundPicker(
-                s.adhan.before, SoundMoment.BEFORE, s.adhan, viewModel.catalog, preview,
-                SoundActions({ viewModel.setSound(SoundMoment.BEFORE, it) }, viewModel::setRecording, viewModel::setVolume),
+                s.adhan.at, SoundMoment.AT, s.adhan, viewModel.catalog, preview,
+                SoundActions({ viewModel.setSound(SoundMoment.AT, it) }, viewModel::setRecording, viewModel::setVolume),
             )
         }
-    }
-    WaValueRow("والهاتف صامت", s.place.quietAlert.labelAr, Modifier.testTag("row_quiet")) { toggle("quiet") }
-    if (open == "quiet") {
-        Column(Modifier.selectableGroup().padding(bottom = 12.dp)) {
-            QuietAlert.entries.forEach { q ->
-                WaRadioRow(q.labelAr, s.place.quietAlert == q, Modifier.testTag("quiet_${q.name}"), about = q.aboutAr) { viewModel.setQuiet(q) }
+        WaValueRow("قبل الصلاة", s.beforeAr, Modifier.testTag("row_before")) { toggle("before") }
+        if (open == "before") BeforeChips(s) { viewModel.setBeforeMinutes(it) }
+        if (s.place.before.isNotEmpty()) {
+            WaValueRow(SoundMoment.BEFORE.titleAr, s.adhan.before.labelAr, Modifier.testTag("row_sound_before")) { toggle("sound_before") }
+            if (open == "sound_before") {
+                SoundPicker(
+                    s.adhan.before, SoundMoment.BEFORE, s.adhan, viewModel.catalog, preview,
+                    SoundActions({ viewModel.setSound(SoundMoment.BEFORE, it) }, viewModel::setRecording, viewModel::setVolume),
+                )
             }
-            WaHint("ومثله «عدم الإزعاج»، ما دمت تسمح فيه بالمنبّهات. ولا يُسمع شيء في «الصمت التام».", Modifier.padding(top = 8.dp))
         }
+        WaValueRow("والهاتف صامت", s.place.quietAlert.labelAr, Modifier.testTag("row_quiet")) { toggle("quiet") }
+        if (open == "quiet") {
+            Column(Modifier.selectableGroup().padding(bottom = 12.dp)) {
+                WaLines {
+                    QuietAlert.entries.forEach { q ->
+                        WaRadioRow(q.labelAr, s.place.quietAlert == q, Modifier.testTag("quiet_${q.name}"), about = q.aboutAr) { viewModel.setQuiet(q) }
+                    }
+                }
+                WaHint("ومثله «عدم الإزعاج»، ما دمت تسمح فيه بالمنبّهات. ولا يُسمع شيء في «الصمت التام».", Modifier.padding(top = 8.dp))
+            }
+        }
+        WaValueRow("شكل الإشعار", s.app.noticeForm.labelAr, Modifier.testTag("row_form")) { toggle("form") }
+        if (open == "form") NoticeFormCards(s.app.noticeForm, viewModel::setForm, Modifier.padding(vertical = 12.dp))
     }
-    WaValueRow("شكل الإشعار", s.app.noticeForm.labelAr, Modifier.testTag("row_form")) { toggle("form") }
-    if (open == "form") NoticeFormCards(s.app.noticeForm, viewModel::setForm, Modifier.padding(vertical = 12.dp))
 }
 
 private fun summaryOf(s: AlertState, prayer: PrayerName): String = when {
@@ -329,7 +329,7 @@ private fun summaryOf(s: AlertState, prayer: PrayerName): String = when {
 @Composable
 private fun EachPrayer(s: AlertState, prayer: PrayerName, viewModel: AlertSettingsViewModel, preview: SoundPreview) {
     var sound by rememberSaveable(prayer) { mutableStateOf<SoundMoment?>(null) }
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 12.dp)) {
+    WaLines(Modifier.padding(start = 14.dp, bottom = 8.dp)) {
         WaSwitchRow("عند دخول الوقت", s.adhan.isOn(prayer), Modifier.testTag("at_${prayer.name}")) { viewModel.setAt(prayer, it) }
         WaSwitchRow("قبل الصلاة", prayer in s.place.before, Modifier.testTag("before_${prayer.name}")) { viewModel.setBefore(prayer, it) }
         SoundMoment.entries.forEach { moment ->
@@ -382,18 +382,21 @@ private fun MinuteChips(title: String, options: List<Int>, selected: Int, onSele
 @Composable
 internal fun Late(access: PhoneAccess) {
     val context = LocalContext.current
-    SectionHeader("ماذا تفعل إن تأخر إشعار؟")
-    WaHint("بعض الهواتف تؤخّر الإشعارات لتوفير البطارية. راجع هذه الخطوات بالترتيب.", Modifier.padding(vertical = 4.dp))
     val allowed = "مسموح"
-    WaValueRow("المنبّهات الدقيقة", if (access.status.exactAlarmAllowed) allowed else "اسمح بها") { NotificationAccess.openExactAlarmSettings(context) }
-    WaValueRow("البطارية: غير مقيّد", if (access.status.batteryUnrestricted) allowed else "افتح الإعداد") { BackgroundRestrictions.openBatteryOptimizationSettings(context) }
-    if (access.status.backgroundRestricted) {
-        WaValueRow("العمل في الخلفية ممنوع", "افتح الإعداد") { BackgroundRestrictions.openAppDetailsSettings(context) }
+    WaCard(label = "ماذا تفعل إن تأخر إشعار؟") {
+    WaHint("بعض الهواتف تؤخّر الإشعارات لتوفير البطارية. راجع هذه الخطوات بالترتيب.", Modifier.padding(vertical = 4.dp))
+    WaLines {
+        WaValueRow("المنبّهات الدقيقة", if (access.status.exactAlarmAllowed) allowed else "اسمح بها") { NotificationAccess.openExactAlarmSettings(context) }
+        WaValueRow("البطارية: غير مقيّد", if (access.status.batteryUnrestricted) allowed else "افتح الإعداد") { BackgroundRestrictions.openBatteryOptimizationSettings(context) }
+        if (access.status.backgroundRestricted) {
+            WaValueRow("العمل في الخلفية ممنوع", "افتح الإعداد") { BackgroundRestrictions.openAppDetailsSettings(context) }
+        }
     }
     BackgroundRestrictions.oemGuidance()?.let { oem ->
         Spacer(Modifier.height(8.dp))
         Text(oem.label, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
         oem.steps.forEachIndexed { i, step -> WaHint(WaDates.formatNumber(i + 1L) + ". " + step) }
-        TextButton(onClick = { BackgroundRestrictions.openAppDetailsSettings(context) }) { Text("فتح إعدادات التطبيق", style = MaterialTheme.typography.labelLarge) }
+        WaTextAction("فتح إعدادات التطبيق", { BackgroundRestrictions.openAppDetailsSettings(context) })
+    }
     }
 }

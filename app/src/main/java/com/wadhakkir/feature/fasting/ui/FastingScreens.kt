@@ -5,15 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,14 +19,20 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wadhakkir.core.designsystem.component.CardPaddingWithActions
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaLinkRow
+import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaReadingText
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
-import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
+import com.wadhakkir.core.designsystem.component.WaTextAction
+import com.wadhakkir.core.designsystem.theme.WaNaskhSmallStyle
+import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.fasting.data.FastingGuide
@@ -51,17 +54,15 @@ fun FastingTodayCard(
     onRemindMe: () -> Unit,
     onOpenGuide: () -> Unit,
 ) {
-    WaCard(Modifier.padding(horizontal = WaTheme.spacing.screenGutter).testTag("today_fasting")) {
-        Text("الصيام", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.accent)
-        Text(card.message, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+    WaCard(Modifier.testTag("today_fasting"), label = "الصيام", padding = CardPaddingWithActions) {
+        Text(card.message, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             card.askFor?.let { day ->
-                WaSecondaryButton("ناوي أصوم", onClick = { onIntend(day) })
-                if (!card.requested) TextButton(onClick = onRemindMe) { Text("ذكّرني خلال نصف ساعة") }
+                WaPrimaryButton("ناوي أصوم", onClick = { onIntend(day) })
+                if (!card.requested) WaTextAction("ذكّرني خلال نصف ساعة", onRemindMe)
             }
-            TextButton(onClick = onOpenGuide) { Text("أسرار الصيام وقواعده") }
-            if (!card.fastingToday) TextButton(onClick = onNotNow) { Text("ليس الآن") }
+            WaTextAction("أسرار الصيام وقواعده", onOpenGuide)
+            if (!card.fastingToday) WaTextAction("ليس الآن", onNotNow)
         }
     }
 }
@@ -75,35 +76,43 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
     fun of(topic: String) = sources.filter { it.topic == topic }
 
     WaScreen(title = "الصيام", onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = 32.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
+        ) {
             item(key = "lessons") {
-                Column {
+                WaRows {
                     FastingPart.entries.forEach { part ->
-                        WaLinkRow(part.titleAr, value = WaDates.formatNumber(part.of(viewModel.guide).size.toLong())) { onOpenLessons(part) }
+                        WaLinkRow(part.titleAr, about = part.aboutAr, value = WaDates.formatNumber(part.of(viewModel.guide).size.toLong())) { onOpenLessons(part) }
                     }
                 }
             }
             item(key = "settings") {
-                Column(Modifier.padding(top = 18.dp)) {
-                    WaSwitchRow(
-                        "ذكّرني بأيام الصيام المستحبة", settings.enabled, Modifier.testTag("fasting_enabled"),
-                        about = "نسألك مساءً: «تحب تصوم بكرة؟». إن أجبت بنعم، نذكّرك بعد الظهر وقبل المغرب. وإن أجبت بلا، نتركك.",
-                    ) { viewModel.setEnabled(it) }
+                Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards)) {
+                    SectionHeader("إعدادات تذكير الصيام")
+                    WaRows {
+                        WaSwitchRow(
+                            "ذكّرني بأيام الصيام المستحبة", settings.enabled, Modifier.testTag("fasting_enabled"),
+                            about = "نسألك مساءً: «تحب تصوم بكرة؟». إن أجبت بنعم، نذكّرك بعد الظهر وقبل المغرب. وإن أجبت بلا، نتركك.",
+                        ) { viewModel.setEnabled(it) }
+                    }
                     if (settings.enabled) {
-                        WaHint("بأي الأيام نذكّرك؟", Modifier.padding(top = 12.dp))
-                        OccasionGroup.entries.forEach { g -> WaSwitchRow(g.labelAr, g in settings.groups) { viewModel.setGroup(g, it) } }
-                        WaSwitchRow("أيقظني للسحور", settings.beforeFajr, about = "تنبيه قبل الفجر بـ٤٥ دقيقة، في اليوم الذي نويت صيامه فقط.") { viewModel.setBeforeFajr(it) }
+                        SectionHeader("بأي الأيام نذكّرك؟")
+                        WaRows {
+                            OccasionGroup.entries.forEach { g -> WaSwitchRow(g.labelAr, g in settings.groups) { viewModel.setGroup(g, it) } }
+                            WaSwitchRow("أيقظني للسحور", settings.beforeFajr, about = "تنبيه قبل الفجر بـ٤٥ دقيقة، في اليوم الذي نويت صيامه فقط.") { viewModel.setBeforeFajr(it) }
+                        }
                     }
                 }
             }
             item(key = "upcoming") {
-                WaCard(Modifier.padding(top = 18.dp)) {
-                    SectionHeader("الأيام القادمة")
-                    if (upcoming.isEmpty()) WaHint("لا توجد مناسبة صيام في الأيام الثلاثين القادمة ضمن اختياراتك.")
+                WaCard(label = "الأيام القادمة") {
+                    if (upcoming.isEmpty()) WaHint("لا توجد مناسبة صيام في الأيام الثلاثين القادمة ضمن اختياراتك.", Modifier.padding(top = 4.dp))
                     upcoming.take(8).forEach { u ->
                         Text(
                             "${WaDates.formatDayFull(u.date.toEpochDay())}: ${u.labels.joinToString("، ")}",
-                            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary,
+                            style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                     WaHint("بحسب التقويم الهجري وتعديلك له، ومواعيد رمضان المعتمدة لمنطقتك.", Modifier.padding(top = 6.dp))
@@ -114,24 +123,21 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
                 SourcesCard("أيام يُستحب صيامها", of("MONDAY_THURSDAY") + of("WHITE_DAYS") + of("ARAFAH") + of("ASHURA") + of("SHAWWAL") + of("DHUL_HIJJAH") + of("SHABAN"))
             }
             item(key = "meaning") {
-                WaCard {
-                    SectionHeader("الصيام أكبر من ترك الطعام")
+                WaCard(label = "الصيام أكبر من ترك الطعام", padding = CardPaddingWithActions) {
                     of("CONDUCT").forEach { Quote(it) }
                     Lines("نصائح عملية", PRACTICAL) { ShareText.of("نصائح عملية للصائم", bullets(PRACTICAL)) }
                 }
             }
             item(key = "intentions") {
-                WaCard {
-                    SectionHeader("نوايا تستحضرها")
+                WaCard(label = "نوايا تستحضرها", padding = CardPaddingWithActions) {
                     Lines("معانٍ تستحضرها في قلبك، وليست ألفاظًا يلزم قولها.", FastingMessages.intentions) { ShareText.of("نوايا تستحضرها في الصيام", bullets(FastingMessages.intentions)) }
                 }
             }
             item(key = "forbidden") { SourcesCard("أيام لا تُصام", of("FORBIDDEN")) }
             item(key = "ramadan") {
-                WaCard {
-                    SectionHeader("استعد لرمضان من الآن")
+                WaCard(label = "استعد لرمضان من الآن", padding = CardPaddingWithActions) {
                     Lines(null, PREPARATION) { ShareText.of("استعد لرمضان من الآن", bullets(PREPARATION)) }
-                    TextButton(onClick = onOpenRamadan) { Text("خطتي لرمضان", style = MaterialTheme.typography.labelLarge) }
+                    WaTextAction("خطتي لرمضان", onOpenRamadan)
                 }
             }
         }
@@ -140,8 +146,8 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
 
 @Composable
 private fun Lines(about: String?, lines: List<String>, share: () -> String) {
-    if (about != null) WaHint(about, Modifier.padding(top = 8.dp))
-    lines.forEach { Text("· $it", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
+    if (about != null) WaHint(about, Modifier.padding(top = 4.dp))
+    lines.forEach { Text("· $it", style = WaReadingStyle, color = WaTheme.colors.textPrimary) }
     CopyShareRow(about ?: "هذه الخطوات", text = share)
 }
 
@@ -158,18 +164,22 @@ enum class FastingPart(val key: String, val titleAr: String, val aboutAr: String
 @Composable
 fun FastingLessonsScreen(guide: FastingGuide, part: FastingPart, onBack: () -> Unit) {
     WaScreen(title = part.titleAr, onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = 32.dp)) {
-            item(key = "about") { WaHint(part.aboutAr, Modifier.padding(vertical = 8.dp)) }
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
+        ) {
+            item(key = "about") { WaHint(part.aboutAr) }
             items(part.of(guide), key = { it.titleAr }) { lesson ->
-                WaCard {
+                WaCard(padding = CardPaddingWithActions) {
                     Text(lesson.titleAr, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
-                    Text(lesson.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
-                    WaReadingText(if (lesson.quran) "﴿${lesson.evidenceAr}﴾" else "«${lesson.evidenceAr}»", Modifier.padding(top = 10.dp), color = WaTheme.colors.accent)
-                    WaHint(lesson.citationAr)
+                    Text(lesson.textAr, style = WaReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp))
+                    WaReadingText(if (lesson.quran) "﴿${lesson.evidenceAr}﴾" else "«${lesson.evidenceAr}»", Modifier.padding(top = 8.dp), style = if (lesson.quran) WaQuranReadingStyle else WaNaskhSmallStyle)
+                    WaHint(WaDates.textDigits(lesson.citationAr), Modifier.padding(top = 3.dp))
                     CopyShareRow(lesson.titleAr) { ShareText.lesson(lesson) }
                 }
             }
-            if (part == FastingPart.RULES && guide.noteAr.isNotBlank()) item(key = "note") { WaHint(guide.noteAr, Modifier.padding(vertical = 12.dp)) }
+            if (part == FastingPart.RULES && guide.noteAr.isNotBlank()) item(key = "note") { WaHint(guide.noteAr) }
         }
     }
 }
@@ -203,16 +213,12 @@ private val PREPARATION = listOf(
 @Composable
 private fun SourcesCard(title: String, sources: List<FastingSource>) {
     if (sources.isEmpty()) return
-    WaCard {
-        SectionHeader(title)
-        sources.forEach { Quote(it) }
-    }
+    WaCard(label = title, padding = CardPaddingWithActions) { sources.forEach { Quote(it) } }
 }
 
 @Composable
 private fun Quote(source: FastingSource) {
-    Spacer(Modifier.height(WaTheme.spacing.sm))
-    WaReadingText("«${source.quoteAr}»")
-    WaHint(source.citationAr)
+    WaReadingText("«${source.quoteAr}»", Modifier.padding(top = 6.dp), style = WaNaskhSmallStyle)
+    WaHint(WaDates.textDigits(source.citationAr), Modifier.padding(top = 3.dp))
     CopyShareRow("هذا الحديث") { ShareText.narration(source) }
 }

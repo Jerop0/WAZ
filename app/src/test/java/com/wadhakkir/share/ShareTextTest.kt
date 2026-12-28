@@ -1,6 +1,7 @@
 package com.wadhakkir.share
 
 import com.wadhakkir.core.notifications.AlertRoom
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.azkar.data.AzkarJson
 import com.wadhakkir.feature.content.data.Ayah
@@ -35,7 +36,8 @@ class ShareTextTest {
     private fun asset(path: String) = File(main, "assets/$path").readText()
 
     private fun check(name: String, shared: String, vararg whole: String) {
-        for (text in whole) assertTrue("$name lost: $text", shared.contains(text))
+        for (text in whole) assertTrue("$name lost: $text", shared.contains(WaDates.textDigits(text)))
+        assertFalse("$name has a sign that is for drawing only", shared.any { it in "\u202E\u202C" })
         assertTrue(name, shared.endsWith("\n\nمن تطبيق وَذَكِّر"))
         assertTrue("$name has no source", shared.contains("المصدر: ") || shared.contains("المصادر:\n"))
         assertEquals(name, null, website.find(shared)?.value)
@@ -75,7 +77,7 @@ class ShareTextTest {
             sourceAr = "صحيح مسلم", referenceAr = "55", gradeAr = "صحيح", remoteId = "x",
         )
         assertEquals(
-            "عنوان\nقال ﷺ: «الدِّينُ النَّصِيحَةُ»\n\nاقرأ أكثر:\nوالسلام.\nالمصدر: صحيح مسلم — 55 — الدرجة: صحيح\n\nمن تطبيق وَذَكِّر",
+            "عنوان\nقال ﷺ: «الدِّينُ النَّصِيحَةُ»\n\nاقرأ أكثر:\nوالسلام.\nالمصدر: صحيح مسلم — ٥٥ — الدرجة: صحيح\n\nمن تطبيق وَذَكِّر",
             ShareText.post(row, library),
         )
         assertEquals("a post with a video only", "عنوان\n\nمن تطبيق وَذَكِّر", ShareText.post(row.copy(bodyAr = null, sourceAr = null, referenceAr = null, gradeAr = null), null))
@@ -85,7 +87,7 @@ class ShareTextTest {
     fun everyHadithHasItsBookItsNumberAndWhatIsKnownOfItsGrade() {
         val rows = HadithSeeder.parse(asset(HadithSeeder.ASSET))
         assertEquals(80, rows.size)
-        for (h in rows) check("${h.collectionAr} ${h.numberAr}", ShareText.hadith(h), h.textAr, h.collectionAr, com.wadhakkir.core.time.WaDates.digits(h.numberAr!!), "صحيح")
+        for (h in rows) check("${h.collectionAr} ${h.numberAr}", ShareText.hadith(h), h.textAr, h.collectionAr, WaDates.digits(h.numberAr!!), "صحيح")
     }
 
     @Test
@@ -121,13 +123,13 @@ class ShareTextTest {
             val notice = NoticeComposer.compose(library, slot, NoticeComposerTest.FIRST_DAY + day, NoticeHistory.EMPTY, AlertRoom.MODERN)!!.notice
             val page = NoticePage.of(library, notice, "بعد صلاة المغرب", "٥:٢٠ م", emptyList())
             val shared = ShareText.notice(page)
-            val parts = notice.sections.map { "\n\n${it.label}\n${it.text}" }
+            val parts = notice.sections.map { WaDates.textDigits("\n\n${it.label}\n${it.text}") }
             check(slot.key, shared, *parts.toTypedArray())
             assertTrue(shared.startsWith("بعد صلاة المغرب\n\n"))
             assertEquals("the order stays", parts.map(shared::indexOf).sorted(), parts.map(shared::indexOf))
             for (s in page.sections) {
                 check(slot.key, ShareText.section(s), s.text)
-                for (source in s.post!!.sources) assertTrue(shared.contains(source))
+                for (source in s.post!!.sources) assertTrue(shared.contains(WaDates.textDigits(source)))
             }
         }
     }

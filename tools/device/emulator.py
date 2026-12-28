@@ -1,5 +1,6 @@
 """Drives a release APK on an emulator the way a person does: taps on what is written on the screen, and a clock that is
 moved. Shared by the scripts beside it; all are called with <file.apk> <out folder> first."""
+import os
 import re
 import subprocess
 import sys
@@ -7,7 +8,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-PKG = "com.wadhakkir"
+PKG = os.environ.get("WAZ_PKG", "com.wadhakkir")  # com.wadhakkir.debug for the build of a push
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 problems = []

@@ -49,6 +49,9 @@ data class HadithEntity(
     val reviewer: String? = null,
 )
 
+/** The bookmark of a hadith stands beside those of the posts. Its key is its book and number, the same in the app and on the server. */
+val HadithEntity.savedKey: String get() = "hadith:$collectionAr:${numberAr ?: id}"
+
 @Dao
 abstract class HadithDao {
     @Query("SELECT * FROM hadith ORDER BY id")

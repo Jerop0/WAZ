@@ -1,41 +1,31 @@
 package com.wadhakkir.feature.quran.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wadhakkir.core.designsystem.component.SectionHeader
+import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.designsystem.component.WaCard
-import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaCards
+import com.wadhakkir.core.designsystem.component.WaCheckRow
+import com.wadhakkir.core.designsystem.component.WaProgressLine
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
-import com.wadhakkir.core.designsystem.component.WaStepsProgress
+import com.wadhakkir.core.designsystem.component.WaSecondaryButton
+import com.wadhakkir.core.designsystem.theme.FieldShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.quran.data.DailyQuranEntity
@@ -43,7 +33,6 @@ import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -105,96 +94,44 @@ fun DailyQuranScreen(
         title = "ورد القرآن",
         onBack = onBack,
     ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
-            item(key = "targets") {
-                WaCard {
-                    SectionHeader("الهدف اليومي")
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-                        OutlinedTextField(
-                            value = state.targetPagesInput,
-                            onValueChange = { viewModel.setTargets(it, state.targetAyahsInput) },
-                            label = { Text("صفحات") },
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = state.targetAyahsInput,
-                            onValueChange = { viewModel.setTargets(state.targetPagesInput, it) },
-                            label = { Text("آيات") },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-
-            item(key = "pages") {
-                WaCard {
-                    SectionHeader("الصفحات")
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { viewModel.addPages(-1) }) { Icon(Icons.Outlined.Remove, contentDescription = "إنقاص") }
-                        Text(
-                            WaDates.formatNumber((quran?.pagesRead ?: 0).toLong()),
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.weight(1f),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        )
-                        IconButton(onClick = { viewModel.addPages(1) }) { Icon(Icons.Outlined.Add, contentDescription = "إضافة") }
-                    }
-                    if (quran?.targetPages != null && quran.targetPages > 0) {
-                        Spacer(Modifier.height(WaTheme.spacing.sm))
-                        WaStepsProgress(quran.pagesRead, quran.targetPages, Modifier.fillMaxWidth())
-                    }
-                }
-            }
-
-            item(key = "ayahs") {
-                WaCard {
-                    SectionHeader("الآيات")
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { viewModel.addAyahs(-1) }) { Icon(Icons.Outlined.Remove, contentDescription = "إنقاص") }
-                        Text(
-                            WaDates.formatNumber((quran?.ayahsRead ?: 0).toLong()),
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.weight(1f),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        )
-                        IconButton(onClick = { viewModel.addAyahs(1) }) { Icon(Icons.Outlined.Add, contentDescription = "إضافة") }
-                    }
-                    if (quran?.targetAyahs != null && quran.targetAyahs > 0) {
-                        Spacer(Modifier.height(WaTheme.spacing.sm))
-                        WaStepsProgress(quran.ayahsRead, quran.targetAyahs, Modifier.fillMaxWidth())
-                    }
-                }
-            }
-
-            item(key = "review") {
-                WaCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Book, contentDescription = null, tint = WaTheme.colors.accent)
-                        Spacer(Modifier.size(WaTheme.spacing.sm))
-                        SectionHeader("مراجعة يومية", Modifier.weight(1f))
-                        IconButton(onClick = { viewModel.setReviewDone(quran?.reviewDone != true) }) {
-                            Icon(
-                                if (quran?.reviewDone == true) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                contentDescription = if (quran?.reviewDone == true) "تمت المراجعة" else "تسجيل المراجعة",
-                                tint = if (quran?.reviewDone == true) WaTheme.colors.accent else WaTheme.colors.textSecondary,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    Text(
-                        if (quran?.reviewDone == true) "تمّت مراجعة اليوم." else "اضغط الدائرة عند إتمام المراجعة اليومية.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WaTheme.colors.textSecondary,
+        WaCards(padding) {
+            WaCard(label = "الهدف اليومي") {
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val number = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    OutlinedTextField(
+                        value = state.targetPagesInput, onValueChange = { viewModel.setTargets(it, state.targetAyahsInput) }, label = { Text("صفحات") },
+                        singleLine = true, shape = FieldShape, keyboardOptions = number, modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = state.targetAyahsInput, onValueChange = { viewModel.setTargets(state.targetPagesInput, it) }, label = { Text("آيات") },
+                        singleLine = true, shape = FieldShape, keyboardOptions = number, modifier = Modifier.weight(1f),
                     )
                 }
             }
+            Count("الصفحات", quran?.pagesRead ?: 0, quran?.targetPages ?: 0, viewModel::addPages)
+            Count("الآيات", quran?.ayahsRead ?: 0, quran?.targetAyahs ?: 0, viewModel::addAyahs)
+            WaRows {
+                val done = quran?.reviewDone == true
+                WaCheckRow(
+                    "مراجعة يومية", done, about = if (done) "تمّت مراجعة اليوم." else "اضغط عند إتمام المراجعة اليومية.",
+                ) { viewModel.setReviewDone(it) }
+            }
         }
+    }
+}
+
+/** What was read today, with a button on each side to correct it. */
+@Composable
+private fun Count(label: String, read: Int, target: Int, onAdd: (Int) -> Unit) {
+    WaCard(label = label, aside = if (target > 0) "${WaDates.formatNumber(read.toLong())} من ${WaDates.formatNumber(target.toLong())}" else null) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            WaSecondaryButton("إنقاص", onClick = { onAdd(-1) }, enabled = read > 0)
+            Text(
+                WaDates.formatNumber(read.toLong()), style = MaterialTheme.typography.displaySmall, color = WaTheme.colors.textPrimary,
+                textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+            )
+            WaSecondaryButton("إضافة", onClick = { onAdd(1) })
+        }
+        if (target > 0) WaProgressLine(read.toFloat() / target, Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp))
     }
 }

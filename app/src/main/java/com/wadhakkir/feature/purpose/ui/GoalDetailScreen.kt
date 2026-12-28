@@ -108,7 +108,7 @@ fun GoalDetailScreen(
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                         .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
                 ) {
                     // Main card
                     WaCard {

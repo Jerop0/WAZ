@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package com.wadhakkir.feature.share.ui
 
 import android.content.ClipData
@@ -6,18 +8,15 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +26,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaTextAction
+import com.wadhakkir.core.designsystem.theme.WaTheme
 
 /** The phone's clipboard and its own share list. Offline, and without any permission. */
 object TextSharing {
@@ -46,25 +48,35 @@ object TextSharing {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
-/** «نسخ» and «مشاركة» for one text. [text] is built only on a tap; [about] tells a screen reader what they act on. */
+/**
+ * The line of actions under a text: «نسخ», «مشاركة», and at its end the bookmark when [onSave] is given. [text] is built only
+ * on a tap; [about] tells a screen reader what they act on.
+ */
 @Composable
-fun CopyShareRow(about: String, modifier: Modifier = Modifier, text: () -> String) {
+fun CopyShareRow(about: String, modifier: Modifier = Modifier, saved: Boolean = false, onSave: (() -> Unit)? = null, first: @Composable () -> Unit = {}, text: () -> String) {
     val context = LocalContext.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        SmallAction(Icons.Outlined.ContentCopy, TextSharing.COPY, about, "copy_text") { TextSharing.copy(context, text()) }
-        SmallAction(Icons.Outlined.Share, TextSharing.SHARE, about, "share_text") { context.startActivity(TextSharing.chooser(text())) }
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // On a narrow phone with large letters the words go to a second line; the bookmark keeps its place.
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            first()
+            SmallAction(WaIcons.Copy, TextSharing.COPY, about, "copy_text") { TextSharing.copy(context, text()) }
+            SmallAction(WaIcons.Share, TextSharing.SHARE, about, "share_text") { context.startActivity(TextSharing.chooser(text())) }
+        }
+        if (onSave != null) SaveMark(about, saved, onSave)
     }
 }
 
-/** A text button keeps the 48 dp touch area whatever its size on the screen. */
+/** The bookmark of a post, an ayah or a hadith. */
 @Composable
-private fun SmallAction(icon: ImageVector, label: String, about: String, tag: String, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = Modifier.testTag(tag).semantics { contentDescription = "$label: $about" },
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge)
+fun SaveMark(about: String, saved: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier) {
+    IconToggleButton(checked = saved, onCheckedChange = { onSave() }, modifier = modifier.offset(x = 12.dp).testTag("save_mark")) {
+        Icon(
+            if (saved) WaIcons.BookmarkFilled else WaIcons.Bookmark, contentDescription = (if (saved) "إزالة من المحفوظات" else "حفظ") + ": $about",
+            tint = if (saved) WaTheme.colors.accent else WaTheme.colors.textSecondary, modifier = Modifier.size(22.dp),
+        )
     }
 }
+
+@Composable
+fun SmallAction(icon: ImageVector, label: String, about: String, tag: String, onClick: () -> Unit) =
+    WaTextAction(label, onClick, Modifier.testTag(tag).semantics { contentDescription = "$label: $about" }, icon)

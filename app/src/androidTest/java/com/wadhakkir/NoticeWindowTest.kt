@@ -93,7 +93,7 @@ class NoticeWindowTest {
     fun everySectionItsSourceItsNumberAndTheTwoButtonsAreThere() {
         show(page)
         rule.onNodeWithText("حان وقت صلاة المغرب").assertIsDisplayed()
-        for (text in listOf("انوِ بصلاتك شكر الله.", "السنة الراتبة", "المنشور الأول كاملًا", "المصدر: صحيح مسلم (1)", "سطر ١٢")) {
+        for (text in listOf("انوِ بصلاتك شكر الله.", "السنة الراتبة", "المنشور الأول كاملًا", "المصدر: صحيح مسلم (١)", "سطر ١٢")) {
             rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
         }
         assertTrue(rule.onAllNodesWithText("نص المنشور المرتبط").fetchSemanticsNodes().isEmpty())

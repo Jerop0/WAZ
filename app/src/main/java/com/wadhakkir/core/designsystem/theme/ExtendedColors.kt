@@ -10,32 +10,36 @@ import androidx.compose.ui.graphics.Color
 /** The app's semantic colours. Screens read them as `WaTheme.colors`; a hex value never stands in a screen. */
 @Immutable
 data class WaExtendedColors(
-    val surfaceSecondary: Color,
+    /** Behind the cards. */
+    val page: Color,
+    val card: Color,
+    /** Behind an icon, a chosen chip and the chosen tab. */
+    val soft: Color,
     val accent: Color,
     val onAccent: Color,
+    /** The small title of a card. */
+    val label: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val border: Color,
     /** The edge of a control that can be tapped or filled. */
     val strong: Color,
-    /** The prayer that is next, iftar, and «صحيح»; nothing else is yellow. */
-    val next: Color,
-    /** The drawn sun and crescent. */
+    /** Only the drawn sun and moon. */
     val sun: Color,
     val success: Color,
     val warning: Color,
     val error: Color,
-    /** The number of an ayah, in the ring that the Hafs font draws. */
+    /** The number of an ayah, in the ring that the Hafs font draws. In the Mushaf page it is gold. */
     val ring: Color,
     /** Text and icons over a full-screen picture. */
     val onScrim: Color,
 )
 
 internal fun extendedOf(p: WaPalette) = WaExtendedColors(
-    surfaceSecondary = p.surface, accent = p.action, onAccent = p.onAction, textPrimary = p.text, textSecondary = p.text2,
-    border = p.line, strong = p.strong, next = p.next, sun = p.sun,
-    // What works has the action colour, and what needs the user has the colour of an error; an icon and words always go with it.
-    success = p.action, warning = p.error, error = p.error, ring = p.ring, onScrim = OnScrimColor,
+    page = p.bg, card = p.card, soft = p.soft, accent = p.accent, onAccent = p.onAccent, label = p.label, textPrimary = p.text, textSecondary = p.text2,
+    border = p.line, strong = p.text2, sun = p.sun,
+    // What works has the accent, and what needs the user has the colour of an error; an icon and words always go with it.
+    success = p.accent, warning = p.error, error = p.error, ring = p.ring, onScrim = OnScrimColor,
 )
 
 val LocalWaExtendedColors = staticCompositionLocalOf { extendedOf(LightPalette) }

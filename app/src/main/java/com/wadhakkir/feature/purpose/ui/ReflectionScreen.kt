@@ -92,7 +92,7 @@ fun ReflectionScreen(viewModel: ReflectionViewModel, onDone: () -> Unit) {
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).imePadding(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(WaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             item(key = "intro") {
                 Text(

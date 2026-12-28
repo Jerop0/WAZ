@@ -10,17 +10,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 
 /** Every Material role that a component may read, so none of them falls back to Material's own violet. */
 private fun ColorScheme.with(p: WaPalette): ColorScheme = copy(
-    primary = p.action, onPrimary = p.onAction, primaryContainer = p.surface, onPrimaryContainer = p.text, inversePrimary = p.action,
-    // Chosen chips and tonal buttons.
-    secondary = p.action, onSecondary = p.onAction, secondaryContainer = p.action, onSecondaryContainer = p.onAction,
-    tertiary = p.action, onTertiary = p.onAction, tertiaryContainer = p.surface, onTertiaryContainer = p.text,
-    background = p.bg, onBackground = p.text, surface = p.bg, onSurface = p.text,
-    surfaceVariant = p.surface, onSurfaceVariant = p.text2, surfaceTint = p.bg,
+    primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.soft, onPrimaryContainer = p.text, inversePrimary = p.accent,
+    // Chosen chips, days and tonal buttons.
+    secondary = p.accent, onSecondary = p.onAccent, secondaryContainer = p.soft, onSecondaryContainer = p.accent,
+    tertiary = p.accent, onTertiary = p.onAccent, tertiaryContainer = p.soft, onTertiaryContainer = p.text,
+    background = p.bg, onBackground = p.text, surface = p.card, onSurface = p.text,
+    surfaceVariant = p.soft, onSurfaceVariant = p.text2, surfaceTint = p.card,
     inverseSurface = p.text, inverseOnSurface = p.bg,
-    error = p.error, onError = p.bg, errorContainer = p.surface, onErrorContainer = p.error,
-    outline = p.strong, outlineVariant = p.line, scrim = ScrimColor,
-    surfaceBright = p.surface, surfaceDim = p.bg, surfaceContainerLowest = p.bg, surfaceContainerLow = p.surface,
-    surfaceContainer = p.surface, surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surface,
+    error = p.error, onError = p.bg, errorContainer = p.soft, onErrorContainer = p.error,
+    outline = p.text2, outlineVariant = p.line, scrim = ScrimColor,
+    surfaceBright = p.card, surfaceDim = p.bg, surfaceContainerLowest = p.card, surfaceContainerLow = p.card,
+    surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerHighest = p.soft,
 )
 
 private val LightScheme = lightColorScheme().with(LightPalette)

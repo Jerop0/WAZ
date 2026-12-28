@@ -27,13 +27,14 @@ import androidx.media3.ui.PlayerView
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
 /**
- * Plays an uploaded post video from its verified file on this phone, never from an address. It says when it loads or
+ * Plays a video from its verified file on this phone, or from the files of the app itself; never from an address, and never
+ * before the person presses play. It says when it loads or
  * fails, pauses when the app leaves the screen, and is released with the page, so only one video is ever active.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoPlayer(filePath: String, modifier: Modifier = Modifier, aspectRatio: Float = 16f / 9f) {
-    val source = android.net.Uri.fromFile(java.io.File(filePath)).toString()
+fun VideoPlayer(filePath: String? = null, modifier: Modifier = Modifier, aspectRatio: Float = 16f / 9f, assetPath: String? = null) {
+    val source = filePath?.let { android.net.Uri.fromFile(java.io.File(it)).toString() } ?: "asset:///$assetPath"
     val context = LocalContext.current
     var full by remember(source) { mutableStateOf(false) }
     var loading by remember(source) { mutableStateOf(true) }

@@ -27,9 +27,8 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,9 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,9 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.theme.CardShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.tasks.ui.TaskRow
@@ -101,7 +102,7 @@ fun MyTimeScreen(
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             // Week navigation (in RTL, "previous" sits on the right, as Arabic reads).
             item(key = "weekNav") {
@@ -135,7 +136,7 @@ fun MyTimeScreen(
                 fun fmtHour(h: Int) = if (use24h) WaDates.digits("%02d:00".format(h % 24)) else {
                     val hh = if (h % 12 == 0) 12 else h % 12; "${WaDates.formatNumber(hh.toLong())} ${if (h < 12 || h == 24) "ص" else "م"}"
                 }
-                WaCard(Modifier.clickable(onClick = onEditAvailability)) {
+                WaCard(Modifier.clip(CardShape).clickable(onClick = onEditAvailability)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.EventAvailable, contentDescription = null, tint = WaTheme.colors.accent)
                         Spacer(Modifier.size(WaTheme.spacing.sm))
@@ -163,8 +164,8 @@ fun MyTimeScreen(
             }
             item(key = "viewMode") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = timelineMode, onClick = { timelineMode = true }, label = { Text("الخط الزمني") })
-                    FilterChip(selected = !timelineMode, onClick = { timelineMode = false }, label = { Text("القائمة") })
+                    WaChip("الخط الزمني", timelineMode) { timelineMode = true }
+                    WaChip("القائمة", !timelineMode) { timelineMode = false }
                 }
             }
             item(key = "agenda") {
@@ -251,8 +252,8 @@ private fun DayCellView(cell: DayCell, modifier: Modifier, onClick: () -> Unit) 
     Column(
         modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(if (selected) MaterialTheme.colorScheme.primary else WaTheme.colors.surfaceSecondary)
-            .then(if (cell.isToday && !selected) Modifier.border(BorderStroke(1.5.dp, WaTheme.colors.accent), MaterialTheme.shapes.medium) else Modifier)
+            .background(if (selected) MaterialTheme.colorScheme.primary else WaTheme.colors.card)
+            .then(if (cell.isToday && !selected) Modifier.border(BorderStroke(1.dp, WaTheme.colors.accent), MaterialTheme.shapes.medium) else Modifier)
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

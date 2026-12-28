@@ -1,12 +1,6 @@
 package com.wadhakkir.feature.accountability.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,9 +10,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.CardPaddingWithActions
 import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaCheckRow
 import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.feature.accountability.data.AccountabilityEntity
@@ -69,19 +67,20 @@ fun AccountabilityScreen(viewModel: AccountabilityViewModel, onBack: () -> Unit)
     val state by viewModel.state.collectAsStateWithLifecycle()
     WaScreen(title = "حاسب نفسك", onBack = onBack) { padding ->
         val s = state ?: return@WaScreen
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
-            WaHint("علامات لك وحدك، تبقى على هاتفك وتبدأ من جديد كل يوم.", Modifier.padding(vertical = 8.dp))
+        WaCards(padding) {
+            WaHint("علامات لك وحدك، تبقى على هاتفك وتبدأ من جديد كل يوم.")
             SectionHeader("الصلوات")
-            PrayerName.entries.forEach { p -> WaCheckRow(p.labelAr, s.prayers?.isDone(p) == true) { viewModel.set(p, it) } }
-            Spacer(Modifier.height(18.dp))
+            WaRows { PrayerName.entries.forEach { p -> WaCheckRow(p.labelAr, s.prayers?.isDone(p) == true) { viewModel.set(p, it) } } }
             SectionHeader("الأذكار والقرآن")
-            AccountabilityItem.entries.forEach { item -> WaCheckRow(item.labelAr, s.marks?.isDone(item) == true) { viewModel.set(item, it) } }
-            Spacer(Modifier.height(18.dp))
-            SectionHeader("تذكير اليوم")
-            Text(s.reminder, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-            Text(EDITORIAL, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
-            CopyShareRow("تذكير اليوم") { ShareText.of(null, s.reminder, listOf(EDITORIAL)) }
-            WaHint(PURPOSE, Modifier.padding(top = 12.dp, bottom = 32.dp))
+            WaRows { AccountabilityItem.entries.forEach { item -> WaCheckRow(item.labelAr, s.marks?.isDone(item) == true) { viewModel.set(item, it) } } }
+            WaCard(label = "تذكير اليوم", padding = CardPaddingWithActions) {
+                Text(s.reminder, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp))
+                WaHint(EDITORIAL, Modifier.padding(top = 4.dp))
+                CopyShareRow("تذكير اليوم") { ShareText.of(null, s.reminder, listOf(EDITORIAL)) }
+            }
+            WaCard(label = "غايتنا كلنا") {
+                Text(PURPOSE, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     }
 }

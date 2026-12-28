@@ -1,8 +1,9 @@
 package com.wadhakkir.feature.guide
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,12 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
@@ -33,10 +34,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
+import com.wadhakkir.core.designsystem.theme.FieldShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.media.VideoPlayer
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.alerts.AlertSettingsScreen
 import com.wadhakkir.feature.alerts.AlertSettingsViewModel
@@ -78,24 +82,37 @@ class GuidePictures(
     val catalog: AdhanCatalog,
 )
 
+/** Recorded on the test device (tools/device/guide_video.py): no voice, with captions, and it never plays by itself. */
+const val GUIDE_VIDEO = "guide/guide.mp4"
+
 /** «كيف أستخدم التطبيق؟» */
 @Composable
 fun GuideScreen(pictures: GuidePictures?, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val assets = LocalContext.current.assets
+    val hasVideo = remember { runCatching { assets.open(GUIDE_VIDEO).close() }.isSuccess }
     WaScreen(title = "كيف أستخدم التطبيق؟", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).testTag("guide"),
-            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = 32.dp),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
+            if (hasVideo) item(key = "video") {
+                WaCard(Modifier.testTag("guide_video"), label = "شاهد في دقيقة واحدة") {
+                    Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+                        // The words under the picture are part of the film, so its shape is that of the file.
+                        Box(Modifier.width(260.dp).clip(FieldShape)) { VideoPlayer(assetPath = GUIDE_VIDEO, aspectRatio = 540f / 1200f) }
+                    }
+                }
+            }
             itemsIndexed(GuideCard.entries, key = { _, card -> card.name }) { i, card ->
-                Column(Modifier.fillMaxWidth().padding(top = 16.dp).testTag("guide_${card.name}")) {
+                WaCard(Modifier.testTag("guide_${card.name}")) {
                     Text(
                         "${WaDates.formatNumber(i + 1L)}. ${card.titleAr}", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary,
                         modifier = Modifier.semantics { heading() },
                     )
                     WaHint(card.textAr, Modifier.padding(bottom = 10.dp))
                     if (pictures != null) SmallPage(onClick = { onOpen(card.route) }) { Picture(card, pictures) }
-                    WaSecondaryButton(card.buttonAr, onClick = { onOpen(card.route) }, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp))
-                    if (i < GuideCard.entries.lastIndex) HorizontalDivider(color = WaTheme.colors.border)
+                    WaSecondaryButton(card.buttonAr, onClick = { onOpen(card.route) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
                 }
             }
         }

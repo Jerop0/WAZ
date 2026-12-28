@@ -122,7 +122,7 @@ fun DayTimeline(
                         Modifier.offset(x = labelWidth + colWidth * b.column, y = top)
                             .width(colWidth).height(height).padding(2.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (occ.done) WaTheme.colors.surfaceSecondary else MaterialTheme.colorScheme.primaryContainer)
+                            .background(if (occ.done) WaTheme.colors.soft else MaterialTheme.colorScheme.surface)
                             .border(BorderStroke(1.dp, if (occ.done) WaTheme.colors.border else MaterialTheme.colorScheme.primary), RoundedCornerShape(10.dp))
                             .clickable { onOpenTask(occ.task.id) }
                             .padding(horizontal = 6.dp, vertical = 2.dp),

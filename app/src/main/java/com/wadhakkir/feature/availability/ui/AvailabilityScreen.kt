@@ -6,13 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +47,7 @@ import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
 import com.wadhakkir.feature.availability.domain.WeeklyAvailability
 import com.wadhakkir.feature.tasks.domain.Weekdays
+import java.time.DayOfWeek
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,7 +56,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
 
 data class AvailabilityUiState(
     val loading: Boolean = true,
@@ -106,8 +104,8 @@ fun AvailabilityScreen(viewModel: AvailabilityViewModel, onBack: () -> Unit) {
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(WaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            contentPadding = PaddingValues(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             item(key = "intro") {
                 Text(
@@ -135,7 +133,7 @@ fun AvailabilityScreen(viewModel: AvailabilityViewModel, onBack: () -> Unit) {
                             val on = state.availability.isAvailable(day, h)
                             Box(
                                 Modifier.size(44.dp).clip(MaterialTheme.shapes.small)
-                                    .background(if (on) WaTheme.colors.accent else WaTheme.colors.surfaceSecondary)
+                                    .background(if (on) WaTheme.colors.accent else WaTheme.colors.soft)
                                     .clickable { viewModel.toggle(day, h) },
                                 contentAlignment = Alignment.Center,
                             ) {

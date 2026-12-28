@@ -1,30 +1,18 @@
 package com.wadhakkir.feature.adhkar.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -36,18 +24,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wadhakkir.core.designsystem.component.SectionHeader
+import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.CardPaddingWithActions
+import com.wadhakkir.core.designsystem.component.LimitedTextSize
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.WaLinkRow
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaProgressLine
+import com.wadhakkir.core.designsystem.component.WaRing
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
-import com.wadhakkir.core.designsystem.component.WaStepsProgress
+import com.wadhakkir.core.designsystem.component.WaTabs
+import com.wadhakkir.core.designsystem.component.WaTextAction
+import com.wadhakkir.core.designsystem.theme.FieldShape
+import com.wadhakkir.core.designsystem.theme.WaNaskhStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.adhkar.data.DhikrEntity
@@ -104,40 +102,32 @@ fun MyWirdScreen(
     var showAdd by remember { mutableStateOf(false) }
 
     WaScreen(
-        title = "وردي",
+        title = "أذكاري الخاصة",
         onBack = onBack,
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             item(key = "summary") {
-                WaCard {
-                    val total = state.adhkar.count { it.target > 0 }
-                    val done = state.adhkar.count { DhikrCounter.isComplete(it.progress, it.target) }
-                    Text("أُنجز ${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())} أذكار", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    WaStepsProgress(done, total, Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+                val total = state.adhkar.count { it.target > 0 }
+                val done = state.adhkar.count { DhikrCounter.isComplete(it.progress, it.target) }
+                WaCard(label = "وردي اليوم", aside = "${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())}") {
+                    WaProgressLine(done.toFloat() / total.coerceAtLeast(1), Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         WaPrimaryButton(text = "ذكر جديد", onClick = { showAdd = true }, modifier = Modifier.weight(1f))
                         WaSecondaryButton(text = "إعادة ضبط", onClick = { viewModel.resetAll() }, modifier = Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(WaTheme.spacing.sm))
-                    WaSecondaryButton(text = "لعبة الذكر", onClick = onOpenDhikrTap, modifier = Modifier.fillMaxWidth())
                 }
+            }
+            item(key = "game") {
+                WaRows { WaLinkRow("لعبة الذكر", about = "اختر ذكرًا، وضع هدفك إن أردت", onClick = onOpenDhikrTap) }
             }
 
             if (state.adhkar.isEmpty()) {
                 item(key = "empty") {
-                    WaCard {
-                        Text(
-                            "لم تضف أذكارًا بعد. ابدأ بذكر واحد تحب أن تختم به يومك.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = WaTheme.colors.textSecondary,
-                        )
-                    }
+                    WaHint("لم تضف أذكارًا بعد. ابدأ بذكر واحد تحب أن تختم به يومك.")
                 }
             }
 
@@ -171,42 +161,27 @@ private fun DhikrCounterCard(
     onReset: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    WaCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val complete = DhikrCounter.isComplete(dhikr.progress, dhikr.target)
+    WaCard(label = periodLabel(dhikr.period), padding = CardPaddingWithActions) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(dhikr.name, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-                Text(
-                    periodLabel(dhikr.period),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = WaTheme.colors.textSecondary,
-                )
-                if (dhikr.target > 0) {
-                    Spacer(Modifier.height(WaTheme.spacing.xs))
-                    WaStepsProgress(dhikr.progress, dhikr.target, Modifier.fillMaxWidth())
+                Text(dhikr.name, style = WaNaskhStyle, color = WaTheme.colors.textPrimary)
+                if (dhikr.target > 0) WaHint(if (complete) "اكتمل اليوم" else "الهدف ${WaDates.formatNumber(dhikr.target.toLong())}")
+            }
+            // One tap on the ring counts one.
+            WaRing(
+                if (dhikr.target > 0) dhikr.progress.toFloat() / dhikr.target else 0f, 76.dp, 5.dp, filled = true,
+                modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "عُدّ مرة", onClick = onIncrement),
+            ) {
+                LimitedTextSize(1.2f) {
+                    Text(WaDates.formatNumber(dhikr.progress.toLong()), style = MaterialTheme.typography.titleLarge, color = if (complete) WaTheme.colors.accent else WaTheme.colors.textPrimary)
                 }
             }
-            Spacer(Modifier.size(WaTheme.spacing.sm))
-            Box(
-                Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(if (DhikrCounter.isComplete(dhikr.progress, dhikr.target)) WaTheme.colors.accent else WaTheme.colors.surfaceSecondary)
-                    .clickable { onIncrement() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    WaDates.formatNumber(dhikr.progress.toLong()),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = if (DhikrCounter.isComplete(dhikr.progress, dhikr.target)) WaTheme.colors.onAccent else WaTheme.colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
-        Spacer(Modifier.height(WaTheme.spacing.sm))
-        Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-            TextButton(onClick = onIncrement) { Text("+١") }
-            TextButton(onClick = onReset) { Text("إعادة") }
-            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Close, contentDescription = "حذف") }
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            WaTextAction("+١", onIncrement)
+            WaTextAction("إعادة", onReset)
+            WaTextAction("حذف", onDelete)
         }
     }
 }
@@ -225,19 +200,9 @@ private fun AddDhikrDialog(
         title = { Text("ذكر جديد", style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("الذكر") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = target, onValueChange = { target = it }, label = { Text("الهدف") }, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
-                    DhikrPeriod.entries.forEach { p ->
-                        val selected = period == p
-                        TextButton(onClick = { period = p }) {
-                            Text(
-                                periodLabel(p.name),
-                                color = if (selected) MaterialTheme.colorScheme.primary else WaTheme.colors.textSecondary,
-                            )
-                        }
-                    }
-                }
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("الذكر") }, shape = FieldShape, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = target, onValueChange = { target = it }, label = { Text("الهدف") }, shape = FieldShape, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+                WaTabs(DhikrPeriod.entries.map { periodLabel(it.name) }, period.ordinal) { period = DhikrPeriod.entries[it] }
             }
         },
         confirmButton = {
@@ -249,7 +214,7 @@ private fun AddDhikrDialog(
             ) { Text("إضافة") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = WaTheme.colors.card,
     )
 }
 

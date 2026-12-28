@@ -213,13 +213,19 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: instrumented-test-report
-          path: app/build/reports/androidTests/connected
+          path: |
+            app/build/reports/androidTests/connected
+            app/build/outputs/connected_android_test_additional_output
           if-no-files-found: ignore
 
   older-android:
-    name: Setup, then reopen, on an older Android (API 29)
+    name: Setup, then reopen, on an older Android (API ${{ matrix.api }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 30, 31]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -260,13 +266,13 @@ jobs:
       - name: Run the reopen test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_3
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord
+          script: ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord,com.wadhakkir.AyahRingTest
 
       # Test logs need a sign-in; annotations do not, so the failing device tests are named there.
       - name: Name failing device tests
@@ -285,8 +291,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: older-android-test-report
-          path: app/build/reports/androidTests/connected
+          name: older-android-test-report-${{ matrix.api }}
+          path: |
+            app/build/reports/androidTests/connected
+            app/build/outputs/connected_android_test_additional_output
           if-no-files-found: ignore
 
   # A real round of the updater: a build with a higher number on a test server reaches the installed app and replaces it.

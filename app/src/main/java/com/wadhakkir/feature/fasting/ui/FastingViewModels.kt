@@ -13,6 +13,9 @@ import com.wadhakkir.feature.fasting.domain.FastingMessages
 import com.wadhakkir.feature.fasting.domain.FastingSettings
 import com.wadhakkir.feature.fasting.domain.OccasionGroup
 import com.wadhakkir.feature.ramadan.data.RamadanRepository
+import com.wadhakkir.feature.today.localDay
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,8 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /** What the Today card says. [askFor] is the day the user may answer about; null for a Ramadan nudge. */
 data class FastingCard(val message: String, val askFor: LocalDate?, val fastingToday: Boolean, val requested: Boolean = false)

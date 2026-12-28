@@ -118,7 +118,7 @@ object ShareText {
         return listOfNotNull(heading, body.takeIf { it.isNotBlank() }, source).joinToString("\n")
     }
 
-    private fun finish(parts: List<String>): String = (parts.filter { it.isNotBlank() } + SIGNATURE).joinToString("\n\n")
+    private fun finish(parts: List<String>): String = WaDates.textDigits((parts.filter { it.isNotBlank() } + SIGNATURE).joinToString("\n\n"))
 
     /** The same string when there is no address in it. */
     private fun withoutLinks(text: String): String =

@@ -11,41 +11,41 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** One weight, two fonts, and every sign the app shows is in them. */
+/** Three fonts, nothing above weight 500 or under 14 sp, no colour outside the theme, and every sign the app shows is in its font. */
 class FontTest {
     private val main = listOf("src/main", "app/src/main").map(::File).first { it.isDirectory }
     private val sources get() = listOf("main", "direct", "play").flatMap { File(main.parentFile, it).walkTopDown().filter { f -> f.extension == "kt" }.toList() }
 
     @Test
-    fun onlyOneWeightIsUsed() {
-        val weights = Regex("FontWeight\\.(?!Normal)\\w+|SemiBold|Typeface\\.BOLD|StyleSpan|textStyle=\"bold\"")
+    fun nothingIsBolderThanMedium() {
+        val weights = Regex("FontWeight\\.(?!Normal|Medium)\\w+|SemiBold|Typeface\\.BOLD|StyleSpan|textStyle=\"bold\"")
         for (f in sources) assertEquals(f.name, null, weights.find(f.readText())?.value)
         File(main, "res").walkTopDown().filter { it.extension == "xml" }.forEach { assertEquals(it.name, null, weights.find(it.readText())?.value) }
-        assertEquals(setOf("hafs_20.ttf", "wazaker_naskh.ttf"), File(main, "res/font").list()!!.toSet())
+        assertEquals(setOf("hafs_20.ttf", "wazaker_naskh.ttf", "ibm_plex_sans_arabic_regular.ttf", "ibm_plex_sans_arabic_medium.ttf"), File(main, "res/font").list()!!.toSet())
     }
 
     @Test
-    fun noScreenWritesAColourOrASizeUnderSixteen() {
+    fun noScreenWritesAColourOrASizeUnderFourteen() {
         val theme = "designsystem"
         for (f in sources.filterNot { theme in it.path }) {
             val text = f.readText()
-            assertEquals(f.name, null, Regex("Color\\(0x[0-9A-Fa-f]+").find(text)?.value)
-            assertEquals(f.name, null, Regex("fontSize = (\\d|1[0-5])\\.sp").find(text)?.value)
+            assertEquals(f.name, null, Regex("Color\\(0x[0-9A-Fa-f]+|Color\\.(?!Transparent\\b)[A-Z]\\w+|\\bBrush\\.|\\.shadow\\(").find(text)?.value)
+            assertEquals(f.name, null, Regex("\\b(\\d|1[0-3])(\\.\\d+)?\\.sp\\b").find(text)?.value)
         }
-        val sizes = Regex("naskh\\((\\d+),").findAll(File(main, "java/com/wadhakkir/core/$theme/theme/Type.kt").readText()).map { it.groupValues[1].toInt() }.toList()
-        assertTrue(sizes.size > 10 && sizes.all { it >= 16 })
+        val sizes = Regex("(?:text|title)\\((\\d+\\.\\d+),").findAll(File(main, "java/com/wadhakkir/core/$theme/theme/Type.kt").readText()).map { it.groupValues[1].toDouble() }.toList()
+        assertTrue(sizes.size > 20 && sizes.all { it >= 14.0 })
     }
 
     @Test
     fun theMushafFontHasEverySignOfTheQuranFile() {
         val quran = QuranFile.parse(File(main, "assets/${QuranFile.ASSET}").readText())
-        val shown = quran.flatten().flatMap { it.toSet() }.toSet() + AyahText.numbered("", 1234567890).toSet()
+        val shown = quran.flatten().flatMap { it.toSet() }.toSet() + AyahText.numbered("", 1234567890).toSet() - setOf('\u202E', '\u202C')
         assertEquals(emptySet<Char>(), shown - signsOf("hafs_20.ttf"))
     }
 
     @Test
-    fun theTextFontHasEverySignOfTheStoredTexts() {
-        val signs = signsOf("wazaker_naskh.ttf")
+    fun theTextFontsHaveEverySignOfTheStoredTexts() {
+        val signs = signsOf("wazaker_naskh.ttf") intersect (signsOf("ibm_plex_sans_arabic_regular.ttf") intersect signsOf("ibm_plex_sans_arabic_medium.ttf"))
         // Never drawn: English names for the search of a city, and what the display rules replace.
         val replaced = setOf('\u2022', '\u200F', '\u200E')
         val oldForms = Regex("[\uFB50-\uFD3D\uFD50-\uFDCF\uFE70-\uFEFC]")

@@ -105,20 +105,19 @@ class TodayWorshipCardsTest {
     }
 
     @Test
-    fun oneWirdLineLeadsToWhatIsLeft() {
-        show(configured.copy(wird = Wird(setOf(WirdPart.MORNING), WirdPart.QURAN)))
-        rule.onNodeWithTag("today_wird").performScrollTo().performClick()
+    fun theWirdHasOneButtonForWhatIsLeft() {
+        show(configured.copy(wird = Wird(setOf(WirdPart.MORNING), WirdPart.QURAN), wirdTitle = "سورة النور", wirdDetail = "الصفحة ٣٥٠ · بقيت صفحتان"))
+        rule.onNodeWithTag("read_wird").performScrollTo().performClick()
         assertEquals(listOf("wird QURAN"), opened)
-        assertEquals(1, rule.onAllNodesWithText("وردك اليوم: ١ من ٤").fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodesWithText("١ من ٤").fetchSemanticsNodes().size)
     }
 
     @Test
-    fun onePlaceChangesBetweenTheAyahAndTheHadith() {
+    fun theAyahAndTheHadithAreTwoCardsWithTheirActions() {
         show(configured)
-        rule.onNodeWithTag("today_ayah").performScrollTo().performClick()
-        assertEquals(0, rule.onAllNodesWithTag("today_hadith").fetchSemanticsNodes().size)
-        rule.onNodeWithTag("tab_hadith").performScrollTo().performClick()
-        rule.onNodeWithTag("today_hadith").performScrollTo().performClick()
+        rule.onNodeWithTag("open_ayah").performScrollTo().performClick()
+        rule.onNodeWithTag("open_hadith").performScrollTo().performClick()
+        for (action in listOf("copy_text", "share_text", "save_mark")) assertEquals(action, 2, rule.onAllNodesWithTag(action).fetchSemanticsNodes().size)
         assertEquals(listOf("ayah 112:1", "hadith 8001"), opened)
     }
 

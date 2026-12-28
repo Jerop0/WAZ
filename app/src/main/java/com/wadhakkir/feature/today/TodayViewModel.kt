@@ -15,11 +15,13 @@ import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.azkar.data.AzkarSection
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
+import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.content.data.DayAyah
 import com.wadhakkir.feature.content.domain.DailyContent
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.data.HadithRepository
+import com.wadhakkir.feature.hadith.data.savedKey
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
@@ -27,6 +29,7 @@ import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.quran.data.DailyQuranEntity
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import com.wadhakkir.feature.quran.data.QuranTextRepository
+import com.wadhakkir.feature.quran.domain.MadinahPageIndex
 import com.wadhakkir.feature.reminder.domain.ReminderSchedule
 import com.wadhakkir.feature.today.domain.TodayWorship
 import com.wadhakkir.feature.today.domain.UpcomingPrayer
@@ -94,6 +97,8 @@ data class TodayState(
     /** «الخميس ٢٤ ديسمبر» and «١٥ رجب ١٤٤٨». */
     val dateAr: String = "",
     val hijriAr: String = "",
+    /** «١٥ رجب». */
+    val hijriShortAr: String = "",
     /** A city or an approximate position was chosen. Never guessed. */
     val locationConfigured: Boolean = false,
     val use24h: Boolean = false,
@@ -102,8 +107,17 @@ data class TodayState(
     val upcoming: UpcomingPrayer? = null,
     val intention: IntentionPrompt? = null,
     val wird: Wird = Wird(),
+    /** The part of the wird that fits the hour: what it is, how much of it is left, and whether it was begun. */
+    val wirdTitle: String = "",
+    val wirdDetail: String = "",
+    val wirdStarted: Boolean = false,
+    /** Where the user stopped in the Quran. */
+    val quranSurah: Int = 1,
+    val quranAyah: Int = 1,
     val ayah: DayAyah? = null,
+    val ayahSaved: Boolean = false,
     val hadith: HadithEntity? = null,
+    val hadithSaved: Boolean = false,
     val reliabilityHintDismissed: Boolean = false,
 )
 
@@ -115,8 +129,10 @@ class TodayViewModel(
     quran: DailyQuranRepository,
     progress: AdhkarProgressPrefs,
     azkar: AzkarRepository,
-    content: ContentLibraryRepository,
-    quranText: QuranTextRepository,
+    private val content: ContentLibraryRepository,
+    private val savedAyat: ContentRepository,
+    private val quranText: QuranTextRepository,
+    private val pages: () -> MadinahPageIndex,
     hadith: HadithRepository,
     accountability: AccountabilityRepository,
 ) : ViewModel() {
@@ -124,7 +140,12 @@ class TodayViewModel(
 
     private data class PrayerPart(val location: PrayerLocation, val today: PrayerTimeEntity?, val tomorrow: PrayerTimeEntity?)
     private data class WirdStores(val quran: DailyQuranEntity?, val marks: AccountabilityEntity?, val tapped: Map<String, Map<Int, Int>>)
-    private data class Texts(val intention: IntentionPrompt, val ayah: DayAyah?, val hadith: HadithEntity?)
+    private data class Texts(
+        val intention: IntentionPrompt, val ayah: DayAyah?, val hadith: HadithEntity?, val savedAyat: Set<String>, val saved: Set<String>,
+    )
+
+    /** The Quran page the user stopped at, or the first one. */
+    private data class Spot(val surahAr: String, val page: Int?)
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -145,23 +166,32 @@ class TodayViewModel(
     private val tapped: Flow<Map<String, Map<Int, Int>>> =
         combine(WirdPart.entries.mapNotNull { it.sectionId }.map { id -> progress.sectionProgress(id).map { id to it } }) { it.toMap() }
 
+    private val spot: Flow<Spot> = combine(
+        prefs.settings.map { it.lastQuranSurah.coerceAtLeast(1) to it.lastQuranAyah.coerceAtLeast(1) }.distinctUntilChanged(), quranText.surahs(),
+    ) { (surah, ayah), names ->
+        Spot(names.firstOrNull { it.number == surah }?.nameAr.orEmpty(), runCatching { pages().pageForAyah(surah, ayah) }.getOrNull())
+    }
+
     val state: StateFlow<TodayState> = day.flatMapLatest { d ->
         val prayerPart = combine(location, prayers.observeToday(d), prayers.observeToday(d + 1), ::PrayerPart)
         val stores = combine(quran.observeToday(d), accountability.observeToday(d), tapped, ::WirdStores)
         val place = DailyContent.ayahFor(d)
         val ayah = quranText.ayat(place.surahNumber).map { rows -> DayAyah.of(place, rows.associate { it.ayah to it.textAr }) }
         val intention = intentionOf(content, d)
-        val texts = combine(intention, ayah, hadith.ofTheDay(d), ::Texts)
-        combine(prayerPart, stores, texts, prefs.settings, minuteClock()) { p, w, t, s, now -> build(d, p, w, t, s, now) }
+        val texts = combine(intention, ayah, hadith.ofTheDay(d), savedAyat.observeSavedRefs(), content.favoriteKeys(), ::Texts)
+        val settings = combine(prefs.settings, spot) { s, at -> s to at }
+        combine(prayerPart, stores, texts, settings, minuteClock()) { p, w, t, (s, at), now -> build(d, p, w, t, s, at, now) }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
-    private fun build(epochDay: Long, p: PrayerPart, w: WirdStores, texts: Texts, s: AppSettings, now: Long): TodayState {
+    private fun build(epochDay: Long, p: PrayerPart, w: WirdStores, texts: Texts, s: AppSettings, spot: Spot, now: Long): TodayState {
         val zone = ZoneId.systemDefault()
         val times = if (p.location.isConfigured) timesOf(p.today) else emptyMap()
         val tomorrow = if (p.location.isConfigured) timesOf(p.tomorrow) else emptyMap()
         val local = Instant.ofEpochMilli(now).atZone(zone)
         val minute = local.hour * 60 + local.minute
         val hijri = HijriDates.from(LocalDate.ofEpochDay(epochDay), s.hijriAdjustment)
+        val wird = TodayWorship.wird(done(w), TodayWorship.sectionFor(minute, times[PrayerName.FAJR], times[PrayerName.ASR]))
+        val section = wird.next?.sectionId?.let(sections::get)?.let { sec -> TodayWorship.progress(sec.id, sec.title, sec.items.map { it.count }, w.tapped[sec.id].orEmpty()) }
         return TodayState(
             loading = false,
             dateAr = WaDates.weekdayFullAr(LocalDate.ofEpochDay(epochDay).dayOfWeek) + " " + WaDates.formatDayShort(epochDay),
@@ -172,9 +202,25 @@ class TodayViewModel(
             nowMinute = minute,
             upcoming = TodayWorship.upcoming(times, tomorrow, now, zone),
             intention = texts.intention,
-            wird = TodayWorship.wird(done(w), TodayWorship.sectionFor(minute, times[PrayerName.FAJR], times[PrayerName.ASR])),
+            hijriShortAr = "${WaDates.formatNumber(hijri.day.toLong())} ${hijri.monthNameAr}",
+            wird = wird,
+            wirdTitle = when (wird.next) {
+                null -> ""
+                WirdPart.QURAN -> if (spot.surahAr.isEmpty()) "ورد القرآن" else "سورة ${spot.surahAr}"
+                else -> section?.titleAr.orEmpty()
+            },
+            wirdDetail = when (wird.next) {
+                null -> ""
+                WirdPart.QURAN -> listOfNotNull(spot.page?.let { "الصفحة ${WaDates.formatNumber(it.toLong())}" }, w.quran?.let(TodayWorship::leftToRead)).joinToString(" · ")
+                else -> section?.let { "${WaDates.formatNumber(it.done.toLong())} من ${WaDates.formatNumber(it.total.toLong())}" }.orEmpty()
+            },
+            wirdStarted = if (wird.next == WirdPart.QURAN) (w.quran?.let { it.pagesRead + it.ayahsRead } ?: 0) > 0 else (section?.done ?: 0) > 0,
+            quranSurah = s.lastQuranSurah.coerceAtLeast(1),
+            quranAyah = s.lastQuranAyah.coerceAtLeast(1),
             ayah = texts.ayah,
+            ayahSaved = texts.ayah?.place?.ref in texts.savedAyat,
             hadith = texts.hadith,
+            hadithSaved = texts.hadith?.savedKey in texts.saved,
             reliabilityHintDismissed = s.backgroundHintDismissed,
         )
     }
@@ -192,6 +238,16 @@ class TodayViewModel(
         val section = sections[id] ?: return@filter false
         TodayWorship.progress(id, section.title, section.items.map { it.count }, w.tapped[id].orEmpty()).let { it.total > 0 && it.done == it.total }
     }.toSet()
+
+    fun saveAyah() {
+        val ayah = state.value.ayah ?: return
+        viewModelScope.launch { keepRunning("WaToday", "ayah") { savedAyat.toggleSaved(ayah.place, ayah.text) } }
+    }
+
+    fun saveHadith() {
+        val key = state.value.hadith?.savedKey ?: return
+        viewModelScope.launch { keepRunning("WaToday", "hadith") { content.toggleFavorite(key) } }
+    }
 
     fun dismissReliabilityHint() { viewModelScope.launch { keepRunning("WaToday", "hint") { prefs.setBackgroundHintDismissed(true) } } }
 }

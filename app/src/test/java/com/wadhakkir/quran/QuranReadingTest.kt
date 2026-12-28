@@ -9,6 +9,9 @@ import com.wadhakkir.feature.quran.domain.QuranQuotes
 import com.wadhakkir.feature.quran.domain.QuranReading
 import com.wadhakkir.feature.quran.domain.ReadingAyah
 import java.io.File
+import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.notice.NoticeComposerTest
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -74,7 +77,60 @@ class QuranReadingTest {
 
     @Test
     fun aNumberFollowsItsAyahAfterANoBreakSpace() {
-        assertEquals("نص\u00A0٢٨٦", AyahText.numbered("نص", 286))
+        assertEquals("نص\u00A0\u202E٢٨٦\u202C", AyahText.numbered("نص", 286))
+    }
+
+    /** «الرحمن الرحيم» stands in six places: the ring has the number that the reference beside it has. */
+    @Test
+    fun everyQuotedAyahOfTheLibraryHasTheNumberOfItsReference() {
+        val names = JSONArray(File(assets, "quran/surahs.json").readText()).let { a -> List(a.length()) { plain(a.getJSONObject(it).getString("name")) } }
+        val reference = Regex("^\\s*\\[\\s*(?:سورة )?([^\\]:،]+)[:،] ?(?:الآي(?:ة|ات) )?([0-9٠-٩]+)(?:-([0-9٠-٩]+))?")
+        val quotes = QuranQuotes(quran)
+        var checked = 0
+        for (item in NoticeComposerTest.bundledLibrary().items.values) {
+            for (text in listOfNotNull(item.fullPost, item.arabicText, item.line?.ayah)) {
+                val pieces = AyahText.pieces(text)
+                pieces.forEachIndexed { i, piece ->
+                    if (!piece.quran || piece.asWritten != piece.text) return@forEachIndexed
+                    val ref = reference.find(pieces.getOrNull(i + 1)?.text.orEmpty().removePrefix("\uFD3E")) ?: return@forEachIndexed
+                    val place = quotes.find(piece.text, piece.ayah)
+                    val first = ref.groupValues[2].toInt()
+                    assertEquals(item.id, first, piece.ayah)
+                    assertEquals(item.id, Triple(names.indexOf(plain(ref.groupValues[1])) + 1, first, ref.groupValues[3].toIntOrNull() ?: first), place?.let { Triple(it.surah, it.ayah, it.lastAyah) })
+                    checked++
+                }
+            }
+        }
+        assertTrue("only $checked", checked >= 230)
+    }
+
+    private fun plain(name: String) = name.trim().replace(Regex("[أإآ]"), "ا")
+
+    @Test
+    fun ayatClosedByTheirNumbersAreFoundOneByOne() {
+        val quotes = QuranQuotes(quran)
+        val pieces = AyahText.pieces("قُلْ هُوَ ٱللَّهُ أَحَدٌ ﴿1﴾ ٱللَّهُ ٱلصَّمَدُ ﴿2﴾\nثلاث مرات")
+        assertEquals(listOf(112 to 1, 112 to 2), pieces.filter { it.quran }.map { p -> quotes.find(p.text, p.ayah)!!.let { it.surah to it.ayah } })
+        assertEquals("\nثلاث مرات", pieces.last().text)
+    }
+
+    @Test
+    fun theSearchFindsWordsInEverydaySpelling() {
+        val quotes = QuranQuotes(quran)
+        fun places(words: String) = quotes.search(words).map { it.surah to it.ayah }
+        assertEquals(2 to 255, places("الله لا إله إلا هو الحي القيوم").first())
+        assertTrue(1 to 2 in places("الحمد لله رب العالمين"))
+        assertTrue("joined in the Mushaf", 2 to 21 in places("يا أيها الناس اعبدوا"))
+        assertTrue("another spelling", 2 to 3 in places("الصلاة"))
+        assertTrue("inside a word", 2 to 3 in places("صلاة"))
+        assertEquals(emptyList<Pair<Int, Int>>(), places("كمبيوتر"))
+        assertEquals(emptyList<Pair<Int, Int>>(), places(" "))
+    }
+
+    @Test
+    fun digitsAreArabicExceptInALatinWord() {
+        assertEquals("[سورة الفاتحة، الآية ٣]", WaDates.textDigits("[سورة الفاتحة، الآية 3]"))
+        assertEquals("صفحة ١٢ من example.com/a1", WaDates.textDigits("صفحة 12 من example.com/a1"))
     }
 
     @Test

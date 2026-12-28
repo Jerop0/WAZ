@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaConfirmDialog
@@ -61,7 +60,7 @@ fun BlockingScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(

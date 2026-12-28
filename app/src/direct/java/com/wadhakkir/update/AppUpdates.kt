@@ -4,13 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,9 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.BuildConfig
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaProgressLine
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
@@ -133,32 +131,32 @@ private fun UpdateState.words(): String? = when (stage) {
 @Composable
 fun UpdatePage(state: UpdateState, allowed: Boolean, versionName: String, onBack: () -> Unit = {}, actions: UpdateActions = UpdateActions()) {
     WaScreen(title = "التحديث", onBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter).testTag("updates")) {
-            WaHint("النسخة الحالية")
-            Text(WaDates.digits(versionName), style = MaterialTheme.typography.headlineLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.testTag("version"))
-            state.words()?.let {
-                Text(
-                    it, style = MaterialTheme.typography.bodyLarge, color = if (state.stage == UpdateStage.REFUSED) WaTheme.colors.error else WaTheme.colors.textPrimary,
-                    modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("update_state"),
-                )
+        WaCards(padding, Modifier.testTag("updates")) {
+            WaCard(label = "النسخة الحالية") {
+                Text(WaDates.digits(versionName), style = MaterialTheme.typography.headlineLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.testTag("version"))
+                state.words()?.let {
+                    Text(
+                        it, style = MaterialTheme.typography.bodyLarge, color = if (state.stage == UpdateStage.REFUSED) WaTheme.colors.error else WaTheme.colors.textPrimary,
+                        modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("update_state"),
+                    )
+                }
+                if (state.stage == UpdateStage.DOWNLOADING) WaProgressLine(state.progress, Modifier.fillMaxWidth().padding(top = 8.dp))
             }
-            if (state.stage == UpdateStage.DOWNLOADING) WaProgressLine(state.progress, Modifier.fillMaxWidth().padding(top = 8.dp))
-            Spacer(Modifier.height(18.dp))
-            if (!allowed) {
+            if (!allowed) WaCard {
                 Text(
                     "ليصلك كل جديد وحده، اسمح لـ«وَذَكِّر» بتثبيت التطبيقات في الصفحة التي ستُفتح، ثم ارجع. مرة واحدة فقط.",
                     style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(bottom = 10.dp),
                 )
                 WaPrimaryButton("افتح صفحة السماح", onClick = actions.onAllow, modifier = Modifier.fillMaxWidth().testTag("allow_install"))
-                Spacer(Modifier.height(10.dp))
             }
             val busy = state.stage == UpdateStage.LOOKING || state.stage == UpdateStage.DOWNLOADING
             WaSecondaryButton("ابحث عن تحديث", onClick = actions.onLook, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("look_for_update"))
-            Spacer(Modifier.height(18.dp))
-            WaSwitchRow("تحديث تلقائي", state.automatic, about = "يبحث مرة كل يوم، ويثبّت ليلًا.", onChange = actions.onAutomatic)
-            WaSwitchRow("على الواي فاي فقط", state.wifiOnly, enabled = state.automatic, onChange = actions.onWifi)
-            WaSwitchRow("استقبل النسخ التجريبية", state.beta, about = "تصلك قبل غيرك، وقد يكون فيها ما يحتاج إصلاحًا.", onChange = actions.onBeta)
-            WaHint("لا يرسل هاتفك عنك شيئًا. كل نسخة نتأكد من توقيعها قبل تثبيتها، وتبقى بياناتك كما هي.", Modifier.padding(vertical = 14.dp))
+            WaRows {
+                WaSwitchRow("تحديث تلقائي", state.automatic, about = "يبحث مرة كل يوم، ويثبّت ليلًا.", onChange = actions.onAutomatic)
+                WaSwitchRow("على الواي فاي فقط", state.wifiOnly, enabled = state.automatic, onChange = actions.onWifi)
+                WaSwitchRow("استقبل النسخ التجريبية", state.beta, about = "تصلك قبل غيرك، وقد يكون فيها ما يحتاج إصلاحًا.", onChange = actions.onBeta)
+            }
+            WaHint("لا يرسل هاتفك عنك شيئًا. كل نسخة نتأكد من توقيعها قبل تثبيتها، وتبقى بياناتك كما هي.")
         }
     }
 }
@@ -171,6 +169,6 @@ fun NewsDialog(lines: List<String>, onClose: () -> Unit) {
         text = { Column { lines.take(3).forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 4.dp)) } } },
         confirmButton = { TextButton(onClick = onClose) { Text("حسنًا", style = MaterialTheme.typography.labelLarge) } },
         modifier = Modifier.testTag("whats_new"),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = WaTheme.colors.card,
     )
 }

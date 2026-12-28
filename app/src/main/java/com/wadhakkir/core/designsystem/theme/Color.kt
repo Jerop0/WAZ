@@ -3,39 +3,40 @@ package com.wadhakkir.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * The colours of version 1.1.0, one set for the dark and one for the light theme (docs/DESIGN_SYSTEM.md). These raw values
- * are read only by the theme; a screen uses `WaTheme.colors` or `MaterialTheme.colorScheme` and never writes a colour.
+ * The colours the owner approved for 1.1.0 (look/colors.json), one set for the dark and one for the light theme. These raw
+ * values are read only by the theme; a screen uses `WaTheme.colors` or `MaterialTheme.colorScheme` and never writes a colour.
  */
 internal class WaPalette(
     val bg: Color,
-    val surface: Color,
-    /** Thin lines between rows, and the empty part of a progress line. */
+    val card: Color,
+    /** The edge of a card, the lines between rows, and the empty part of a progress line. */
     val line: Color,
-    /** The edge of a control: a text field, an empty check box, a switch that is off. */
-    val strong: Color,
     val text: Color,
     val text2: Color,
-    val action: Color,
-    val onAction: Color,
-    /** Only for the prayer that is next, for iftar, and for «صحيح». */
-    val next: Color,
-    /** Only for the drawn sun and crescent. */
+    /** Buttons, links, the chosen tab, progress. The only accent. */
+    val accent: Color,
+    val onAccent: Color,
+    /** The small title of a card. */
+    val label: Color,
+    /** Only the drawn sun and moon. */
     val sun: Color,
-    val error: Color,
-    /** The ring and the digits of an ayah number. */
+    /** Behind an icon, a chosen chip and the chosen tab. */
+    val soft: Color,
+    /** The number of an ayah outside the Mushaf page, where it is gold. */
     val ring: Color,
+    val error: Color,
 )
 
 internal val DarkPalette = WaPalette(
-    bg = Color(0xFF0B1A22), surface = Color(0xFF12262F), line = Color(0xFF1E3540), strong = Color(0xFF6D8B96),
-    text = Color(0xFFE9F1F2), text2 = Color(0xFFA9BEC4), action = Color(0xFF7FD1C1), onAction = Color(0xFF06222C),
-    next = Color(0xFFFFC96B), sun = Color(0xFFFFC145), error = Color(0xFFFF9B8A), ring = Color(0xFFD6B25E),
+    bg = Color(0xFF0F171E), card = Color(0xFF172231), line = Color(0xFF2A3A4E), text = Color(0xFFEEF2F6), text2 = Color(0xFF9FB0C2),
+    accent = Color(0xFF6AA9E9), onAccent = Color(0xFF0B1622), label = Color(0xFF4CC3A2), sun = Color(0xFFF2B544),
+    soft = Color(0xFF1E3044), ring = Color(0xFF9FB0C2), error = Color(0xFFFF9B8A),
 )
 
 internal val LightPalette = WaPalette(
-    bg = Color(0xFFFBFCFA), surface = Color(0xFFEFF5F3), line = Color(0xFFDAE5E2), strong = Color(0xFF6B858C),
-    text = Color(0xFF0B2A36), text2 = Color(0xFF48636D), action = Color(0xFF0F6F64), onAction = Color(0xFFFFFFFF),
-    next = Color(0xFF8A5A00), sun = Color(0xFFF2A900), error = Color(0xFFB3261E), ring = Color(0xFFB08A3C),
+    bg = Color(0xFFF6F5F1), card = Color(0xFFFFFFFF), line = Color(0xFFE3E0D8), text = Color(0xFF1D2528), text2 = Color(0xFF5E686B),
+    accent = Color(0xFF0E6B5E), onAccent = Color(0xFFFFFFFF), label = Color(0xFF0E6B5E), sun = Color(0xFFD9930B),
+    soft = Color(0xFFE9EFEC), ring = Color(0xFF5E686B), error = Color(0xFFB3261E),
 )
 
 /** Behind a full-screen picture or video, in both themes. */

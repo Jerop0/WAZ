@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.wadhakkir.core.designsystem.theme.RowShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 
@@ -55,7 +56,7 @@ fun WaEmptyState(
     ) {
         if (icon != null) {
             Box(
-                Modifier.size(64.dp).clip(CircleShape).background(WaTheme.colors.surfaceSecondary),
+                Modifier.size(64.dp).clip(RowShape).background(WaTheme.colors.soft),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
         }
@@ -111,7 +112,7 @@ fun WaConfirmDialog(
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = WaTheme.colors.card,
     )
 }
 
@@ -142,7 +143,7 @@ fun WaChoiceDialog(title: String, body: String?, choices: List<WaChoice>, onDism
         },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = WaTheme.colors.card,
     )
 }
 
@@ -156,9 +157,9 @@ fun WaStepsProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.xs)) {
         LinearProgressIndicator(
             progress = { done.toFloat() / total.toFloat() },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
             color = WaTheme.colors.accent,
-            trackColor = WaTheme.colors.surfaceSecondary,
+            trackColor = WaTheme.colors.border,
             strokeCap = StrokeCap.Round,
         )
         Row {

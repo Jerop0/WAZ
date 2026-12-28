@@ -56,7 +56,7 @@ fun CarryForwardScreen(viewModel: CarryForwardViewModel, onBack: () -> Unit) {
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             item(key = "intro") {
                 Text(

@@ -19,7 +19,10 @@ data class Spacing(
     val xl: Dp = 32.dp,
     val xxl: Dp = 48.dp,
     val xxxl: Dp = 64.dp, // brand-kit top of scale
-    val screenGutter: Dp = 24.dp,
+    /** Between the edge of the phone and the cards. */
+    val screenGutter: Dp = 18.dp,
+    /** Between two cards. */
+    val cards: Dp = 12.dp,
 )
 
 val LocalSpacing = staticCompositionLocalOf { Spacing() }

@@ -82,7 +82,7 @@ fun LevelBadge(level: PurposeLevel, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(WaTheme.colors.surfaceSecondary)
+            .background(WaTheme.colors.soft)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }

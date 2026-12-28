@@ -4,15 +4,32 @@ import com.wadhakkir.core.time.WaDates
 
 /** How ayat are written on the screen. The words always come from the one Quran file of the app, made for the Hafs font. */
 object AyahText {
-    /** The ayah and its number after a no-break space: the font itself draws the ring around the digits. */
-    fun numbered(text: String, number: Int): String = text + '\u00A0' + WaDates.digits(number.toString())
+    /**
+     * The ayah and its number after a no-break space: the font itself draws the ring around the digits. Some Android versions
+     * hand the font a number of two or three digits turned round, and it then draws two rings (103 as 30 and 1). The two signs
+     * around the digits fix their direction. They are for drawing only: a text that is copied, shared or notified never has them.
+     */
+    fun numbered(text: String, number: Int): String = text + '\u00A0' + ring(number)
 
-    /** A piece of a mixed text: ordinary words, or what stood between ﴿ and ﴾. [number]: the quotation ended with an ayah number. */
-    data class Piece(val text: String, val quran: Boolean, val numbered: Boolean = false)
+    /** The number alone, in its ring. The font has rings for the numbers of ayat, up to 286. */
+    fun ring(number: Int): String = "\u202E" + WaDates.digits(number.toString()) + '\u202C'
+
+    /**
+     * A piece of a mixed text: ordinary words, or an ayah. [numbered]: the quotation ended with an ayah number. [ayah]: the number
+     * that the text itself gives, in the reference after the quotation or in the brackets that close it. [asWritten]: what stands
+     * in the text, for an ayah that is not found in the Quran file.
+     */
+    data class Piece(val text: String, val quran: Boolean, val numbered: Boolean = false, val ayah: Int? = null, val asWritten: String = text)
 
     // A quotation, possibly with a number in brackets of its own at its end: «﴿… ﴿49﴾﴾».
     private val QUOTED = Regex("\uFD3F((?:[^\uFD3E\uFD3F]|\uFD3F[0-9\u0660-\u0669]+\uFD3E)*)\uFD3E")
     private val INNER_NUMBER = Regex("\uFD3F[0-9\u0660-\u0669]+\uFD3E")
+
+    // «[سورة الفاتحة، الآية 3]», «[الفاتحة: ٣]», «[سورة البقرة، الآيات 285-286]»: the first number.
+    private val REFERENCE = Regex("^\\s*[\\[(]\\s*[^\\[\\]():،0-9\u0660-\u0669]+[:،]\\s*(?:الآي(?:ة|ات|تان)\\s*)?([0-9\u0660-\u0669]+)")
+
+    // Ayat one after the other without brackets of their own, each closed by its number: «... ﴿1﴾ ... ﴿2﴾».
+    private val CLOSED = Regex("([^\\n\uFD3E\uFD3F]+)\uFD3F([0-9\u0660-\u0669]+)\uFD3E")
 
     /** Splits [text] at its ornate brackets, which stay with the ordinary words. */
     fun pieces(text: String): List<Piece> = buildList {
@@ -21,12 +38,24 @@ object AyahText {
             val inside = match.groups[1] ?: continue
             val words = INNER_NUMBER.replace(inside.value, "").trim()
             if (words.none { it.isLetter() }) continue
-            add(Piece(text.substring(from, inside.range.first), false))
-            add(Piece(words, true, INNER_NUMBER.containsMatchIn(inside.value)))
+            addAll(closed(text.substring(from, inside.range.first)))
+            val said = REFERENCE.find(text.substring(match.range.last + 1))?.groupValues?.get(1)?.toIntOrNull()
+            add(Piece(words, true, INNER_NUMBER.containsMatchIn(inside.value), said))
             from = inside.range.last + 1
         }
-        if (from < text.length) add(Piece(text.substring(from), false))
+        if (from < text.length) addAll(closed(text.substring(from)))
     }.filter { it.text.isNotEmpty() }
+
+    private fun closed(text: String): List<Piece> = buildList {
+        var from = 0
+        for (match in CLOSED.findAll(text)) {
+            if (from < match.range.first) add(Piece(text.substring(from, match.range.first), false))
+            val words = match.groupValues[1]
+            add(Piece(words.trim(), true, true, match.groupValues[2].toIntOrNull(), match.value))
+            from = match.range.last + 1
+        }
+        if (from < text.length) add(Piece(text.substring(from), false))
+    }
 
     // ---- a quotation that is not found in the Quran file ----------------------------------------------------------
 

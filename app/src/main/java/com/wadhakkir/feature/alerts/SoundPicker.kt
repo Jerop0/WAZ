@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaLines
 import com.wadhakkir.core.designsystem.component.WaRadioRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.feature.prayer.data.AdhanPlayer
@@ -129,7 +130,7 @@ fun SoundPicker(
         actions.onSound(choice)
         preview.toggle(choice.stored, preview.of(choice, recording), if (choice.sound == AlertSound.ADHAN) settings.adhanVolume else 1f, rise = choice.sound == AlertSound.ADHAN)
     }
-    Column(modifier.fillMaxWidth().selectableGroup()) {
+    WaLines(modifier.selectableGroup()) {
         SoundGroup.entries.forEach { group ->
             val on = selected.isIn(group)
             // What the row stands for before anything inside it is chosen.
@@ -256,7 +257,7 @@ private fun FromPhone(selected: SoundChoice, missing: Boolean, onChoose: (SoundC
     }
     if (message != null) {
         Text(
-            message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("sound_problem"),
+            message, style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag("sound_problem"),
             color = if (problem != null || missing && selected.file != null) WaTheme.colors.error else WaTheme.colors.textSecondary,
         )
     }

@@ -20,8 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaChoice
 import com.wadhakkir.core.designsystem.component.WaChoiceDialog
 import com.wadhakkir.core.designsystem.component.WaConfirmDialog
@@ -99,7 +98,7 @@ fun TaskEditorScreen(viewModel: TaskEditorViewModel, onDone: () -> Unit) {
             else -> Column(
                 Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
                     .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
             ) {
                 OutlinedTextField(
                     value = state.title, onValueChange = viewModel::setTitle, modifier = Modifier.fillMaxWidth(),
@@ -347,14 +346,5 @@ private fun TimeLine(label: String, minute: Int?, use24h: Boolean, enabled: Bool
 
 @Composable
 private fun Choice(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        enabled = enabled,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = WaTheme.colors.surfaceSecondary,
-            selectedLabelColor = MaterialTheme.colorScheme.primary,
-        ),
-    )
+    WaChip(label, selected) { if (enabled) onClick() }
 }

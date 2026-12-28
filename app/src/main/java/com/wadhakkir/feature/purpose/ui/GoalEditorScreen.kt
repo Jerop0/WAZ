@@ -21,8 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaInlineMessage
 import com.wadhakkir.core.designsystem.component.WaLoading
@@ -77,7 +76,7 @@ fun GoalEditorScreen(viewModel: GoalEditorViewModel, onDone: () -> Unit) {
             else -> Column(
                 Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
                     .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
             ) {
                 if (state.isLife) {
                     Text("لماذا أنا هنا؟ وما الذي أريد أن أتركه خلفي؟", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
@@ -116,16 +115,7 @@ fun GoalEditorScreen(viewModel: GoalEditorViewModel, onDone: () -> Unit) {
                         Spacer(Modifier.height(WaTheme.spacing.xs))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             state.allowedLevels.forEach { lvl ->
-                                FilterChip(
-                                    selected = state.level == lvl,
-                                    onClick = { viewModel.setLevel(lvl) },
-                                    label = { Text(lvl.labelAr()) },
-                                    enabled = !saving,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = WaTheme.colors.surfaceSecondary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                    ),
-                                )
+                                WaChip(lvl.labelAr(), state.level == lvl) { if (!saving) viewModel.setLevel(lvl) }
                             }
                         }
                         if (state.level !in state.allowedLevels) {
@@ -139,16 +129,7 @@ fun GoalEditorScreen(viewModel: GoalEditorViewModel, onDone: () -> Unit) {
                         Spacer(Modifier.height(WaTheme.spacing.xs))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             GoalPriority.entries.forEach { p ->
-                                FilterChip(
-                                    selected = state.priority == p,
-                                    onClick = { viewModel.setPriority(p) },
-                                    label = { Text(p.labelAr()) },
-                                    enabled = !saving,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = WaTheme.colors.surfaceSecondary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                    ),
-                                )
+                                WaChip(p.labelAr(), state.priority == p) { if (!saving) viewModel.setPriority(p) }
                             }
                         }
                     }

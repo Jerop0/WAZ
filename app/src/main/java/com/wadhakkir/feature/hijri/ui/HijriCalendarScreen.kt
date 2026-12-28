@@ -5,35 +5,34 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
-import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.LimitedTextSize
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.component.WaTextAction
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.HijriDate
 import com.wadhakkir.core.time.HijriDates
@@ -109,21 +108,15 @@ fun HijriCalendarScreen(viewModel: HijriCalendarViewModel, onBack: () -> Unit) {
         title = "التقويم الهجري",
         onBack = onBack,
         actions = {
-            TextButton(onClick = { viewModel.goToToday() }) { Text("اليوم", style = MaterialTheme.typography.bodyMedium) }
+            WaTextAction("اليوم", viewModel::goToToday, Modifier.padding(horizontal = 12.dp))
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = WaTheme.spacing.screenGutter, vertical = WaTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
-        ) {
+        WaCards(padding) {
             TodayBanner(state.today)
-            MonthHeader(
-                month = state.month,
-                onPrevious = viewModel::previousMonth,
-                onNext = viewModel::nextMonth,
-            )
-            WaCard { MonthGrid(state.month) }
+            WaCard {
+                MonthHeader(month = state.month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth)
+                MonthGrid(state.month)
+            }
             ConventionNote(state.adjustment)
         }
     }
@@ -131,9 +124,7 @@ fun HijriCalendarScreen(viewModel: HijriCalendarViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun TodayBanner(today: HijriDate) {
-    WaCard {
-        Text("اليوم", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.accent)
-        Spacer(Modifier.height(WaTheme.spacing.xs))
+    WaCard(label = "اليوم") {
         Text(
             today.formattedAr,
             style = MaterialTheme.typography.headlineSmall,
@@ -154,7 +145,7 @@ private fun MonthHeader(month: HijriMonth, onPrevious: () -> Unit, onNext: () ->
     Row(verticalAlignment = Alignment.CenterVertically) {
         // In a right-to-left month the previous one is on the right.
         IconButton(onClick = onPrevious) {
-            Icon(WaIcons.Back, contentDescription = "الشهر السابق")
+            Icon(WaIcons.Back, contentDescription = "الشهر السابق", tint = WaTheme.colors.accent, modifier = Modifier.size(23.dp))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(month.monthNameAr, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
@@ -165,14 +156,14 @@ private fun MonthHeader(month: HijriMonth, onPrevious: () -> Unit, onNext: () ->
             )
         }
         IconButton(onClick = onNext) {
-            Icon(WaIcons.Forward, contentDescription = "الشهر التالي")
+            Icon(WaIcons.Forward, contentDescription = "الشهر التالي", tint = WaTheme.colors.accent, modifier = Modifier.size(23.dp))
         }
     }
 }
 
 @Composable
 private fun MonthGrid(month: HijriMonth) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    LimitedTextSize(1.15f) { Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // Weekday headers.
         Row(Modifier.fillMaxWidth()) {
             weekOrder.forEach { dow ->
@@ -198,12 +189,12 @@ private fun MonthGrid(month: HijriMonth) {
                 week.forEach { day -> Box(Modifier.weight(1f)) { if (day != null) DayCell(day) } }
             }
         }
-    }
+    } }
 }
 
 @Composable
 private fun DayCell(day: HijriDay) {
-    val bg = if (day.isToday) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
+    val bg = if (day.isToday) MaterialTheme.colorScheme.primary else Color.Transparent
     val hijriColor = when {
         day.isToday -> MaterialTheme.colorScheme.onPrimary
         day.isFriday -> WaTheme.colors.accent
@@ -236,15 +227,11 @@ private fun ConventionNote(adjustment: Int) {
         adjustment < 0 -> "التعديل الحالي: نقص ${WaDates.daysPhrase((-adjustment).toLong())}."
         else -> "لا يوجد تعديل."
     }
-    WaCard {
-        SectionHeader("عن الحساب")
-        Spacer(Modifier.height(WaTheme.spacing.xs))
+    WaCard(label = "عن الحساب") {
         Text(
             "يُحسب التاريخ وفق تقويم أم القرى محليًّا على جهازك دون إنترنت. " +
                 "قد يختلف إعلان رؤية الهلال محليًّا بيوم؛ يمكنك ضبط ذلك من الإعدادات. $adjText",
-            style = MaterialTheme.typography.bodySmall,
-            color = WaTheme.colors.textSecondary,
-            textAlign = TextAlign.Start,
+            style = WaReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp),
         )
     }
 }

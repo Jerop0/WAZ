@@ -2,6 +2,7 @@ package com.wadhakkir.feature.hadith.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,17 +18,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -37,10 +39,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.CardPaddingWithActions
+import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaLoading
@@ -50,9 +54,15 @@ import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSearchField
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaTabs
+import com.wadhakkir.core.designsystem.theme.CardShape
+import com.wadhakkir.core.designsystem.theme.WaNaskhSmallStyle
+import com.wadhakkir.core.designsystem.theme.WaNaskhStyle
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.content.data.PostFeed
 import com.wadhakkir.feature.hadith.data.Answer
+import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.data.HdithApi
 import com.wadhakkir.feature.hadith.domain.HadithDetail
 import com.wadhakkir.feature.hadith.domain.HadithHit
@@ -192,9 +202,9 @@ class HadithSearchViewModel(private val api: HdithApi) : ViewModel() {
 }
 
 @Composable
-fun HadithSearchScreen(viewModel: HadithSearchViewModel, onBack: () -> Unit) {
+fun HadithSearchScreen(viewModel: HadithSearchViewModel, onBack: () -> Unit, checkWords: String? = null, own: List<HadithEntity> = emptyList(), onOpenOwn: (Long) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HadithSearchContent(state, viewModel::search, viewModel::check, viewModel::setEverywhere, viewModel::more, viewModel::open, viewModel::close, onBack)
+    HadithSearchContent(state, viewModel::search, viewModel::check, viewModel::setEverywhere, viewModel::more, viewModel::open, viewModel::close, onBack, checkWords = checkWords, own = own, onOpenOwn = onOpenOwn)
 }
 
 @Composable
@@ -208,6 +218,11 @@ fun HadithSearchContent(
     onClose: () -> Unit = {},
     onBack: () -> Unit = {},
     startWords: String = "",
+    /** Opens «هل يصح؟» with these words in its field. Nothing is sent before the user asks. */
+    checkWords: String? = null,
+    /** The hadiths of the app itself, which are searched while typing and without the internet. */
+    own: List<HadithEntity> = emptyList(),
+    onOpenOwn: (Long) -> Unit = {},
 ) {
     val open = state.open
     BackHandler(enabled = open != null, onBack = onClose)
@@ -215,22 +230,22 @@ fun HadithSearchContent(
         WaScreen(title = "الحديث", onBack = onClose) { padding -> Opened(open, Modifier.padding(padding)) }
         return
     }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(if (checkWords == null) 0 else 1) }
     var words by rememberSaveable { mutableStateOf(startWords) }
-    var saying by rememberSaveable { mutableStateOf("") }
+    var saying by rememberSaveable { mutableStateOf(checkWords.orEmpty()) }
     val keyboard = LocalSoftwareKeyboardController.current
     WaScreen(title = "ابحث في الأحاديث", onBack = onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = WaTheme.spacing.screenGutter)) {
             WaTabs(listOf("ابحث", "هل يصح؟"), tab, Modifier.testTag("search_tabs")) { tab = it }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(4.dp))
             if (tab == 0) {
                 fun go() { keyboard?.hide(); onSearch(words) }
                 WaSearchField(words, "كلمات من الحديث", { words = it }, onSearch = ::go)
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WaChip("البخاري ومسلم", !state.everywhere, Modifier.testTag("in_sahihs")) { onEverywhere(false) }
                     WaChip("كل كتب السنة", state.everywhere, Modifier.testTag("in_all")) { onEverywhere(true) }
                 }
-                Results(state.results, ::go, onMore, onOpen, Modifier.weight(1f))
+                Results(state.results, remember(words, own) { ownMatches(own, words) }, onOpenOwn, ::go, onMore, onOpen, Modifier.weight(1f))
             } else {
                 fun go() { keyboard?.hide(); onCheck(saying) }
                 WaSearchField(saying, "اكتب الحديث الذي وصلك", { saying = it }, onSearch = ::go)
@@ -267,12 +282,25 @@ private fun Problem(text: String) {
     )
 }
 
+private fun ownMatches(own: List<HadithEntity>, words: String): List<HadithEntity> {
+    val asked = PostFeed.normalize(words.trim())
+    return if (asked.length < 2) emptyList() else own.filter { asked in PostFeed.normalize(it.textAr) || asked in PostFeed.normalize(it.narratorAr.orEmpty()) }
+}
+
 @Composable
-private fun Results(results: Asked<SearchPage>, onSearch: () -> Unit, onMore: () -> Unit, onOpen: (HadithHit) -> Unit, modifier: Modifier) {
+private fun Results(results: Asked<SearchPage>, own: List<HadithEntity>, onOpenOwn: (Long) -> Unit, onSearch: () -> Unit, onMore: () -> Unit, onOpen: (HadithHit) -> Unit, modifier: Modifier) {
     when (results) {
-        Asked.Nothing -> Column(modifier.fillMaxWidth()) {
-            WaHint("اكتب كلمة أو جزءًا من الحديث، ثم اضغط «ابحث».", Modifier.padding(vertical = 14.dp))
-            WaPrimaryButton("ابحث", onClick = onSearch, modifier = Modifier.fillMaxWidth().testTag("do_search"))
+        Asked.Nothing -> LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(key = "ask") {
+                WaHint("اكتب كلمة أو جزءًا من الحديث، ثم اضغط «ابحث».", Modifier.padding(vertical = 10.dp))
+                WaPrimaryButton("ابحث", onClick = onSearch, modifier = Modifier.fillMaxWidth().testTag("do_search"))
+            }
+            if (own.isNotEmpty()) item(key = "own") { SectionHeader("من أحاديث التطبيق، بلا إنترنت") }
+            items(own, key = { "own${it.id}" }) { h ->
+                WaCard(Modifier.clip(CardShape).clickable(onClickLabel = "فتح الحديث") { onOpenOwn(h.id) }.testTag("own_${h.id}"), label = ShareText.referenceOf(h)) {
+                    WaReadingText(h.textAr, style = WaNaskhSmallStyle, maxLines = 4)
+                }
+            }
         }
         Asked.Waiting -> WaLoading(modifier.fillMaxWidth())
         is Asked.Problem -> Column(modifier.fillMaxWidth()) {
@@ -288,8 +316,8 @@ private fun Results(results: Asked<SearchPage>, onSearch: () -> Unit, onMore: ()
                 }
                 return
             }
-            LazyColumn(modifier.fillMaxWidth().testTag("search_results"), state = rememberLazyListState()) {
-                item(key = "head") { WaHint("من نتائج البحث", Modifier.padding(top = 12.dp)) }
+            LazyColumn(modifier.fillMaxWidth().testTag("search_results"), state = rememberLazyListState(), verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards)) {
+                item(key = "head") { WaHint("من نتائج البحث", Modifier.padding(top = 6.dp)) }
                 items(page.hits, key = { it.id }) { hit -> HitRow(hit) { onOpen(hit) } }
                 item(key = "more") {
                     page.problem?.let { Problem(it) }
@@ -305,52 +333,49 @@ private fun Results(results: Asked<SearchPage>, onSearch: () -> Unit, onMore: ()
 
 @Composable
 private fun HitRow(hit: HadithHit, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "قراءة الحديث كاملًا", onClick = onOpen).testTag("hit_${hit.id}")) {
-        WaReadingText(hit.text, Modifier.padding(top = 12.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(hit.reference, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-            if (hit.isSahih) Text("صحيح", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.next)
+    WaCard(Modifier.clip(CardShape).clickable(onClickLabel = "قراءة الحديث كاملًا", onClick = onOpen).testTag("hit_${hit.id}")) {
+        WaReadingText(hit.text, style = WaNaskhSmallStyle)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(WaDates.textDigits(hit.reference), style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+            if (hit.isSahih) Text("صحيح", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.accent)
         }
-        HorizontalDivider(color = WaTheme.colors.border)
     }
 }
 
 /** One hadith in full: its narrators, and the grade by the scholars' own words. */
 @Composable
 private fun Opened(open: Asked<HadithDetail>, modifier: Modifier) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter).padding(top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
+    ) {
         when (open) {
             is Asked.Problem -> Problem(open.textAr)
             is Asked.Found -> {
                 val h = open.value
-                WaReadingText(h.text, Modifier.padding(top = 12.dp), style = com.wadhakkir.core.designsystem.theme.WaReadingStyle.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
-                Text(h.reference, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(top = 14.dp))
-                if (h.isSahih) Text("حديث صحيح", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.next)
-                CopyShareRow("هذا الحديث") { ShareText.hadith(h) }
-                if (!h.isSahih || h.gradings.isNotEmpty()) {
-                    Part("أقوال العلماء فيه")
+                WaCard(padding = CardPaddingWithActions) {
+                    WaReadingText(h.text, style = WaNaskhStyle)
+                    Text(
+                        WaDates.textDigits(h.reference) + if (h.isSahih) " · حديث صحيح" else "",
+                        style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(top = 4.dp),
+                    )
+                    CopyShareRow("هذا الحديث") { ShareText.hadith(h) }
+                }
+                if (!h.isSahih || h.gradings.isNotEmpty()) WaCard(label = "أقوال العلماء فيه") {
                     if (h.gradings.isEmpty()) Text(HadithDetail.NO_GRADING + ".", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
                     h.gradings.forEach { g ->
                         Text(g.scholar, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(top = 8.dp))
-                        Text(g.statement, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                        Text(g.statement, style = WaReadingStyle, color = WaTheme.colors.textPrimary)
                     }
                 }
-                if (h.narrators.isNotEmpty()) {
-                    Part("الرواة")
-                    Text(h.narrators.joinToString("، ثم "), style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
+                if (h.narrators.isNotEmpty()) WaCard(label = "الرواة") {
+                    Text(h.narrators.joinToString("، ثم "), style = WaReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp))
                 }
-                Spacer(Modifier.height(20.dp))
                 Foot(checking = false)
             }
             else -> WaLoading(Modifier.fillMaxWidth().padding(top = 64.dp))
         }
     }
-}
-
-@Composable
-private fun Part(title: String) {
-    HorizontalDivider(color = WaTheme.colors.border, modifier = Modifier.padding(top = 14.dp))
-    Text(title, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.accent, modifier = Modifier.padding(top = 10.dp))
 }
 
 /** Every verdict in the same colour: the app shows what the scholars said and takes no side. */
@@ -366,9 +391,9 @@ private fun Verdicts(verdicts: Asked<List<Verdict>>, onCheck: () -> Unit, modifi
             Problem(verdicts.textAr)
             WaSecondaryButton("ابحث مرة أخرى", onClick = onCheck, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).testTag("do_check"))
         }
-        is Asked.Found -> LazyColumn(modifier.fillMaxWidth().testTag("verdicts")) {
+        is Asked.Found -> LazyColumn(modifier.fillMaxWidth().testTag("verdicts"), verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards)) {
             item {
-                Text("أحكام العلماء عليه", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 14.dp))
+                Text("أحكام العلماء عليه", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 8.dp))
                 Text(
                     if (verdicts.value.isEmpty()) "لا نتيجة لهذه الكلمات. وهذا لا يعني أن الحديث صحيح أو موضوع: قد يكون بلفظ آخر. جرّب كلمات غيرها."
                     else "اقرأ حكم كل عالم قبل أن تشارك الحديث.",
@@ -382,10 +407,10 @@ private fun Verdicts(verdicts: Asked<List<Verdict>>, onCheck: () -> Unit, modifi
 
 @Composable
 private fun VerdictRow(v: Verdict) {
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Row(Modifier.fillMaxWidth().padding(top = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+    WaCard(Modifier.semantics(mergeDescendants = true) {}) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(v.scholar, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                Text(v.scholar, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
                 Text(
                     listOfNotNull(v.book.ifBlank { null }, v.page?.let { WaDates.digits(it) }).joinToString("، "),
                     style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
@@ -393,7 +418,6 @@ private fun VerdictRow(v: Verdict) {
             }
             Text(v.verdict, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
-        Text(v.text, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp, bottom = 11.dp))
-        HorizontalDivider(color = WaTheme.colors.border)
+        Text(v.text, style = WaNaskhSmallStyle, color = WaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }

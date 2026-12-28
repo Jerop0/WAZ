@@ -5,14 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +34,11 @@ import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.data.prefs.ThemeMode
 import com.wadhakkir.core.designsystem.component.WaBrandLockup
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaLinkRow
 import com.wadhakkir.core.designsystem.component.WaRadioRow
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
 import com.wadhakkir.core.designsystem.component.WaValueRow
@@ -61,7 +59,8 @@ import kotlinx.coroutines.launch
 /** «عن التطبيق والتراخيص»: the name, the fonts, the texts and the sounds, each with its licence and its owner. */
 private val LICENCES = listOf(
     "خط الآيات ونصها: خط «حفص» الإصدار ٢٠ ونصه، مجمع الملك فهد لطباعة المصحف الشريف، دون تغيير.",
-    "خط بقية التطبيق: WaZaker Naskh، مأخوذ من خط DigitalKhatt New Madina مع أرقام وعلامات وحروف لاتينية من Scheherazade New (SIL)، رخصة SIL Open Font License 1.1.",
+    "خط العناوين والقوائم والشرح: IBM Plex Sans Arabic، رخصة SIL Open Font License 1.1.",
+    "خط الأحاديث والأذكار: WaZaker Naskh، مأخوذ من خط DigitalKhatt New Madina مع أرقام وعلامات وحروف لاتينية من Scheherazade New (SIL)، رخصة SIL Open Font License 1.1.",
     "الآيات في نصوص الإشعارات: مشروع تنزيل (tanzil.net)، رخصة Creative Commons Attribution 3.0، دون تغيير في النص.",
     "البحث في الأحاديث: الموسوعة الحديثية (hdith.com)، وأحكام العلماء من الدرر السنية (dorar.net).",
     "أذان الفجر وأذان الصلوات الأربع، و«الله أكبر الله أكبر»: المركز الإسلامي في مالمو (Besim Azemi)، رخصة Creative Commons Attribution 3.0، بعد القص وتسوية الصوت.",
@@ -113,17 +112,16 @@ fun SettingsScreen(viewModel: SettingsViewModel, actions: SettingsActions, onBac
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     fun toggle(key: String) { open = if (open == key) null else key }
     WaScreen(title = "الإعدادات", onBack = onBack) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter).testTag("settings"),
-        ) {
+        WaCards(padding, Modifier.testTag("settings")) {
+            WaRows {
             WaLinkRow("مدينتي", about = "منها تُحسب مواقيت الصلاة تلقائيًا", onClick = actions.onPlace)
             WaLinkRow("الأذان والإشعارات", about = "كم تنبيهًا، وصوته، وشكله", onClick = actions.onAlerts)
             WaLinkRow("الصيام", about = "أيامه المستحبة، والتذكير بها", onClick = actions.onFasting)
             WaLinkRow("كيف أستخدم التطبيق؟", onClick = actions.onGuide)
             actions.onUpdates?.let { WaLinkRow("التحديث", about = "تصلك النسخة الجديدة وحدها", onClick = it) }
             WaLinkRow("إعادة الإعداد", about = "الخطوات الأربع من البداية", onClick = actions.onSetup)
-
-            Spacer(Modifier.height(20.dp))
+            }
+            WaRows {
             WaValueRow("المظهر", settings.themeMode.labelAr(), Modifier.testTag("row_theme")) { toggle("theme") }
             if (open == "theme") Group { ThemeMode.entries.forEach { m -> WaRadioRow(m.labelAr(), settings.themeMode == m) { viewModel.setTheme(m) } } }
             WaValueRow("الوقت", if (settings.use24hTime) "٢٤ ساعة" else "١٢ ساعة", Modifier.testTag("row_time")) { toggle("time") }
@@ -141,13 +139,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, actions: SettingsActions, onBac
             }
             WaValueRow("أين يظهر التاريخ وعداد رمضان؟", placesOf(day), Modifier.testTag("row_day")) { toggle("day") }
             if (open == "day") Group { DayChoices(day, viewModel) }
-
-            Spacer(Modifier.height(20.dp))
+            }
+            WaRows {
             WaValueRow("الخصوصية", "اقرأ", Modifier.testTag("row_privacy")) { toggle("privacy") }
             if (open == "privacy") Group { Privacy() }
             WaValueRow("عن التطبيق والتراخيص", versionOf(LocalContext.current), Modifier.testTag("row_about")) { toggle("about") }
             if (open == "about") Group { About() }
-            Spacer(Modifier.height(32.dp))
+            }
         }
     }
 }
@@ -162,7 +160,7 @@ private fun placesOf(day: DaySettings): String =
 
 @Composable
 private fun Group(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().selectableGroup().padding(start = 12.dp, bottom = 12.dp)) { content() }
+    Column(Modifier.fillMaxWidth().selectableGroup().padding(start = 10.dp, bottom = 12.dp)) { content() }
 }
 
 /** One setting for the Hijri date and the countdown: what to show, and where. */
@@ -209,4 +207,4 @@ private fun About() {
 }
 
 private const val HADITH_SITE = "https://hdith.com"
-val FONT_LICENCES = listOf("Hafs_20-LICENSE.txt", "DigitalKhatt-Madina-OFL.txt", "ScheherazadeNew-OFL.txt")
+val FONT_LICENCES = listOf("Hafs_20-LICENSE.txt", "IBMPlexSansArabic-OFL.txt", "DigitalKhatt-Madina-OFL.txt", "ScheherazadeNew-OFL.txt")

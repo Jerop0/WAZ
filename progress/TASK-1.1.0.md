@@ -5,23 +5,29 @@ Source request: the owner's prompt of 2026-12-28 (`research/1.1.0/PROMPT.md`, no
 | No. | Task | Status |
 |---|---|---|
 | 1 | Madina font everywhere, no bold | WRITTEN, waits for CI |
-| 2 | New look and colours, dark and light | WRITTEN, waits for CI |
-| 3 | New logo; remove the old one | WRITTEN, waits for CI |
-| 4 | Calm sounds, «بدون صوت» first, a sound from the phone | WRITTEN, waits for CI |
-| 5 | Fewer notifications | WRITTEN, waits for CI |
-| 6 | «الأذان والإشعارات» settings | WRITTEN, waits for CI |
-| 7 | First opening in four steps | WRITTEN, waits for CI |
-| 8 | Hadith: remove the old, add the 80 | WRITTEN, waits for CI |
-| 9 | Hadith search and «هل يصح؟» | WRITTEN, waits for CI |
-| 10 | «أنواع الحديث» | WRITTEN, waits for CI |
-| 11 | Review every hadith in the app | WRITTEN, waits for CI |
-| 12 | New أذكار screens | WRITTEN, waits for CI |
-| 13 | New رمضان screens | WRITTEN, waits for CI |
-| 14 | Remove focus mode | WRITTEN, waits for CI |
-| 15 | Remove the videos; «كيف أستخدم التطبيق؟» | WRITTEN, waits for CI |
-| 16 | Speed | WRITTEN, waits for CI |
+| 2 | New look and colours, dark and light | DONE (CI green on f9c54c7) |
+| 3 | New logo; remove the old one | DONE (CI green on f9c54c7) |
+| 4 | Calm sounds, «بدون صوت» first, a sound from the phone | DONE (CI green on f9c54c7) |
+| 5 | Fewer notifications | DONE (CI green on f9c54c7) |
+| 6 | «الأذان والإشعارات» settings | DONE (CI green on f9c54c7) |
+| 7 | First opening in four steps | DONE (CI green on f9c54c7) |
+| 8 | Hadith: remove the old, add the 80 | DONE (CI green on f9c54c7) |
+| 9 | Hadith search and «هل يصح؟» | DONE (CI green on f9c54c7) |
+| 10 | «أنواع الحديث» | DONE (CI green on f9c54c7) |
+| 11 | Review every hadith in the app | DONE (CI green on f9c54c7) |
+| 12 | New أذكار screens | DONE (CI green on f9c54c7) |
+| 13 | New رمضان screens | DONE (CI green on f9c54c7) |
+| 14 | Remove focus mode | DONE (CI green on f9c54c7) |
+| 15 | Remove the videos; «كيف أستخدم التطبيق؟» | DONE (CI green on f9c54c7) |
+| 16 | Speed | DONE (CI green on f9c54c7) |
 | 17 | Tests, Actions green, dashboard, signed build, report (last, after 18) | IN PROGRESS |
-| 18 | The app updates itself; no more installing by hand | WRITTEN, waits for CI |
+| 18 | The app updates itself; no more installing by hand | DONE (round on the test device) |
+| 19 | Ayah numbers | WRITTEN, waits for CI |
+| 20 | The new look in the shared parts | WRITTEN, waits for CI |
+| 21 | Five tabs and the القرآن tab | WRITTEN, waits for CI |
+| 22 | Nothing may be missing | WRITTEN, waits for CI |
+| 23 | The explaining video | Script written, is recorded after the look |
+| 24 | Tests, pictures, a new signed build (versionCode 7) | IN PROGRESS |
 
 ## Decisions
 
@@ -45,3 +51,46 @@ Source request: the owner's prompt of 2026-12-28 (`research/1.1.0/PROMPT.md`, no
 - «ابحث عن تحديث» installs when the person leaves the app, still away from the prayers. Without that button it waits for the night.
 - The older Quran text (Tanzil) stays only in `backend/data` for the checks; the app has one text.
 - Quran check: in all 6,236 ayat the consonants of the new and the older text are the same.
+- 2026-12-29: the owner rejected the thin lines of code 6; tasks 19 to 24 follow `research/1.1.0/look/LOOK.md`. All 240 quotations of the library that have a reference
+  stand at that reference; the ring takes its number from it (test).
+
+## Task 22: compared with 1.0.2 (2632c97)
+
+| Screen | Section, button, label or setting | Now |
+|---|---|---|
+| اليوم | Next prayer, the five times | kept, in one card with the line of the day |
+| اليوم | A mark for each prayer | moved to الصلاة and حاسب نفسك |
+| اليوم | المواقيت والتنبيهات | kept: a tap on the prayer card |
+| اليوم | Hijri date, countdown to Ramadan | kept: the date beside ☰, the countdown and the Gregorian date at the end of the page |
+| اليوم | الإعدادات | moved to ☰, first row |
+| اليوم | نية اليوم, its post, «تذكير تحريري…» | the note brought back |
+| اليوم | وردي: Quran target, adhkar progress | kept as ورد اليوم; the counters are in القرآن ← وردي |
+| اليوم | أذكاري الخاصة | moved to المزيد |
+| اليوم | آية اليوم: read in its place, copy, share, bookmark | brought back; the saved ones are now listed in علاماتي |
+| اليوم | حديث اليوم: whole hadith, grade, copy, share | brought back, with a bookmark |
+| القرآن | تابع القراءة, السور, الأجزاء, الصفحات, bookmarks | kept, in a tab of its own; search and the size of the letters are new |
+| القرآن | Reader: ayah menu, page numbers, sources | kept |
+| رمضان | Countdown, plan, suggestions, notes, region, lessons, posts | kept |
+| الأذان والإشعارات | Everything on the page | kept, in cards |
+| الإعدادات | All rows | kept, in three cards |
+| الأذكار | «متى تقرؤها؟», counts, the note about the edition, the error page | brought back |
+| الأذكار | Search in the chapters; المسجد; المفضلة | moved to the search icon and «كل الأبواب»; to «أبواب أخرى»; a tile |
+| قراءة الذكر | Repeat note, «لم يتم التحقق من الدرجة», «تصفير هذا الذكر», previous and next chapter, the source of a meaning | brought back |
+| قراءة الذكر | Copy, favourite, restart | kept, in «خيارات» |
+| الأحاديث | Search in the app's own hadiths without the internet | brought back, while typing |
+| الأحاديث | The list of all hadiths; the explanation | moved to one hadith on a page with chips; a row that opens |
+| الصيام | Titles, lessons, all cards | brought back / kept; the lessons have pages of their own |
+| الصلاة | Country beside the city | brought back |
+| الصلاة | Times, marks, the chooser of the city | kept; the chooser is behind the row «المدينة» |
+| ورد القرآن، التقويم، أحكام الصلاة، أذكاري الخاصة | Everything | kept |
+| حاسب نفسك | غايتنا كلنا، تذكير اليوم, the marks of prayers and adhkar | moved here from اليوم |
+| عبادتي | Cards, icons, a line about each, the ten groups of the library | brought back, with counts |
+| عبادتي | القرآن; الإعدادات | moved to the القرآن tab and المزيد; to ☰, first row |
+| Library groups | Search, slides, section titles, full posts, sources, copy and share, related | kept, with a bookmark |
+| أسماء الله | The whole text of each name | moved to a page for each name; «شرائح» still shows it |
+| المنشورات | Kinds, «مسح الفلاتر» with the number of results, playing a video in the list, attachments | brought back |
+| المنشورات | Search, المفضلة, the counts | kept: two icons in the top line, and the counts beside the results |
+| Post | Kind, attribution, related posts, copy and share | brought back / kept; the star is now the bookmark under the text |
+| Notification window | Everything | kept |
+| أهدافي، وقتي، المهام، يوم محمي، أوقات الفراغ | Everything | kept |
+| مصادر التعلم | «بدء جلسة» | gone with the focus mode |

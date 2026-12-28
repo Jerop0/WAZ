@@ -1,6 +1,5 @@
 package com.wadhakkir.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,10 +45,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wadhakkir.core.designsystem.theme.ChipShape
+import com.wadhakkir.core.designsystem.theme.FieldShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 
-/** Every row is at least this tall, so it can be tapped with a thumb. */
-private val RowHeight = 54.dp
+/** Every row is at least this tall, so it can be tapped with a thumb. Rows stand in [WaRows], which draws the card and the lines. */
+private val RowHeight = 52.dp
 
 /** A row that opens a page: its name, what it is about, and a value or a number before the arrow. */
 @Composable
@@ -65,7 +65,7 @@ fun WaLinkRow(
     Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(24.dp))
+                Icon(icon, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(23.dp))
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -73,15 +73,14 @@ fun WaLinkRow(
                 if (about != null) Text(about, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
             }
             if (value != null) {
-                Text(value, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(horizontal = 12.dp))
+                Text(value, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(horizontal = 12.dp))
             }
             Icon(WaIcons.Forward, contentDescription = null, tint = WaTheme.colors.textSecondary, modifier = Modifier.size(18.dp))
         }
-        HorizontalDivider(color = WaTheme.colors.border)
     }
 }
 
-/** A setting: its name, and its present value in the action colour. A tap changes it. */
+/** A setting: its name, and its present value in the accent. A tap changes it. */
 @Composable
 fun WaValueRow(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "تغيير", onClick = onClick)) {
@@ -90,9 +89,8 @@ fun WaValueRow(title: String, value: String, modifier: Modifier = Modifier, onCl
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.accent, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+            Text(value, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.accent, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
         }
-        HorizontalDivider(color = WaTheme.colors.border)
     }
 }
 
@@ -101,10 +99,10 @@ fun WaValueRow(title: String, value: String, modifier: Modifier = Modifier, onCl
 fun WaSwitch(on: Boolean, modifier: Modifier = Modifier) {
     val edge = if (on) WaTheme.colors.accent else WaTheme.colors.strong
     Box(
-        modifier.size(46.dp, 28.dp).background(if (on) WaTheme.colors.accent else Color.Transparent, CircleShape).border(1.dp, edge, CircleShape).padding(5.dp),
+        modifier.size(46.dp, 27.dp).background(if (on) edge else Color.Transparent, CircleShape).border(1.5.dp, edge, CircleShape).padding(4.5.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(18.dp).background(if (on) WaTheme.colors.onAccent else WaTheme.colors.textSecondary, CircleShape))
+        Box(Modifier.size(18.dp).background(if (on) WaTheme.colors.onAccent else edge, CircleShape))
     }
 }
 
@@ -112,7 +110,7 @@ fun WaSwitch(on: Boolean, modifier: Modifier = Modifier) {
 fun WaSwitchRow(title: String, checked: Boolean, modifier: Modifier = Modifier, about: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Column(modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(Modifier.weight(1f)) {
@@ -121,7 +119,6 @@ fun WaSwitchRow(title: String, checked: Boolean, modifier: Modifier = Modifier, 
             }
             WaSwitch(checked)
         }
-        HorizontalDivider(color = WaTheme.colors.border)
     }
 }
 
@@ -146,22 +143,21 @@ fun WaRadioRow(
                 Box(Modifier.size(24.dp).border(if (selected) 8.dp else 1.5.dp, if (selected) WaTheme.colors.accent else WaTheme.colors.strong, CircleShape))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        title, style = MaterialTheme.typography.titleMedium,
+                        title, style = MaterialTheme.typography.bodyLarge,
                         color = when { selected -> WaTheme.colors.accent; enabled -> WaTheme.colors.textPrimary; else -> WaTheme.colors.textSecondary },
                     )
-                    if (about != null) Text(about, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+                    if (about != null) Text(about, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
                 }
             }
             trailing()
         }
-        HorizontalDivider(color = WaTheme.colors.border)
     }
 }
 
 /** The square box of a step. */
 @Composable
 fun WaCheckBox(checked: Boolean, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(7.dp)
     val edge = if (checked) WaTheme.colors.accent else WaTheme.colors.strong
     Box(
         modifier.size(24.dp).background(if (checked) WaTheme.colors.accent else Color.Transparent, shape).border(1.5.dp, edge, shape),
@@ -187,67 +183,61 @@ fun WaCheckRow(title: String, checked: Boolean, modifier: Modifier = Modifier, a
             }
             trailing()
         }
-        HorizontalDivider(color = WaTheme.colors.border)
     }
 }
 
 /** Two or three choices side by side, one of them filled. */
 @Composable
 fun WaSegments(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    Row(modifier.fillMaxWidth().border(1.dp, WaTheme.colors.strong, RoundedCornerShape(26.dp)).padding(4.dp).height(IntrinsicSize.Min).selectableGroup()) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier.fillMaxWidth().background(WaTheme.colors.page, shape).border(1.dp, WaTheme.colors.border, shape).padding(4.dp)
+            .height(IntrinsicSize.Min).selectableGroup(),
+    ) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp)).background(if (on) WaTheme.colors.accent else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton) { onSelect(i) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (on) WaTheme.colors.accent else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(i) }.heightIn(min = 40.dp).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = if (on) WaTheme.colors.onAccent else WaTheme.colors.textPrimary, textAlign = TextAlign.Center)
+                Text(
+                    label, style = if (on) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+                    color = if (on) WaTheme.colors.onAccent else WaTheme.colors.textPrimary, textAlign = TextAlign.Center,
+                )
             }
         }
     }
 }
 
-/** Names over a thin line; the chosen one has a line of its own under it. Scrolls when the names do not fit. */
+/** The parts of one page as chips, one of them chosen. Scrolls when the names do not fit. */
 @Composable
-fun WaTabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, spread: Boolean = false, onSelect: (Int) -> Unit) {
-    Column(modifier.fillMaxWidth()) {
-        Row(
-            (if (spread) Modifier.fillMaxWidth() else Modifier.horizontalScroll(rememberScrollState())).selectableGroup(),
-            horizontalArrangement = if (spread) Arrangement.SpaceBetween else Arrangement.spacedBy(26.dp),
-        ) {
-            names.forEachIndexed { i, name ->
-                val on = i == selected
-                Column(
-                    Modifier.width(IntrinsicSize.Max).selectable(selected = on, role = Role.Tab) { onSelect(i) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.heightIn(min = 46.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                        Text(name, style = MaterialTheme.typography.bodyMedium, color = if (on) WaTheme.colors.accent else WaTheme.colors.textSecondary, maxLines = 1)
-                    }
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (on) WaTheme.colors.accent else Color.Transparent))
-                }
-            }
-        }
-        HorizontalDivider(color = WaTheme.colors.border)
+fun WaTabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        names.forEachIndexed { i, name -> WaChip(name, i == selected, role = Role.Tab) { onSelect(i) } }
     }
 }
 
-/** A filter: filled when it is on. */
+/** A filter or a part of the page. The chosen one is soft with the accent around it. */
 @Composable
-fun WaChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
+fun WaChip(label: String, selected: Boolean, modifier: Modifier = Modifier, role: Role = Role.RadioButton, onClick: () -> Unit) {
+    // What is tapped is taller than what is seen.
     Box(
-        modifier.clip(shape).background(if (selected) WaTheme.colors.accent else Color.Transparent)
-            .then(if (selected) Modifier else Modifier.border(BorderStroke(1.dp, WaTheme.colors.strong), shape))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 6.dp),
+        modifier.clip(ChipShape).selectable(selected = selected, role = role, onClick = onClick).heightIn(min = 46.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = if (selected) WaTheme.colors.onAccent else WaTheme.colors.textPrimary)
+        Box(
+            Modifier.background(if (selected) WaTheme.colors.soft else WaTheme.colors.card, ChipShape)
+                .border(1.dp, if (selected) WaTheme.colors.accent else WaTheme.colors.border, ChipShape)
+                .heightIn(min = 38.dp).padding(horizontal = 15.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) WaTheme.colors.accent else WaTheme.colors.textPrimary)
+        }
     }
 }
 
-/** A round search field. [onSearch] runs from the keyboard's search key; [onClear] empties it. */
+/** The search field. [onSearch] runs from the keyboard's search key; [onClear] empties it. */
 @Composable
 fun WaSearchField(
     value: String,
@@ -258,21 +248,21 @@ fun WaSearchField(
     onSearch: (() -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().border(1.dp, WaTheme.colors.strong, RoundedCornerShape(26.dp)).heightIn(min = 54.dp).padding(start = 18.dp, end = 4.dp),
+        modifier.fillMaxWidth().waCard(FieldShape).heightIn(min = 48.dp).padding(start = 15.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(WaIcons.Search, contentDescription = null, tint = WaTheme.colors.textSecondary, modifier = Modifier.size(22.dp))
+        Icon(WaIcons.Search, contentDescription = null, tint = WaTheme.colors.textSecondary, modifier = Modifier.size(21.dp))
         Spacer(Modifier.width(10.dp))
         BasicTextField(
             value = value, onValueChange = onValue, singleLine = singleLine,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = WaTheme.colors.textPrimary),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = WaTheme.colors.textPrimary),
             cursorBrush = SolidColor(WaTheme.colors.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp).testTag("search_field").semantics { contentDescription = hint },
             decorationBox = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textSecondary)
+                    if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
                     field()
                 }
             },
@@ -289,7 +279,7 @@ fun WaSearchField(
 
 /** A thin line that fills from the right. */
 @Composable
-fun WaProgressLine(fraction: Float, modifier: Modifier = Modifier, height: Dp = 4.dp) {
+fun WaProgressLine(fraction: Float, modifier: Modifier = Modifier, height: Dp = 5.dp) {
     Box(modifier.height(height).clip(CircleShape).background(WaTheme.colors.border)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(WaTheme.colors.accent, CircleShape))
     }
@@ -298,5 +288,5 @@ fun WaProgressLine(fraction: Float, modifier: Modifier = Modifier, height: Dp = 
 /** A small grey line of explanation. */
 @Composable
 fun WaHint(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary, modifier = modifier)
+    Text(text, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = modifier)
 }

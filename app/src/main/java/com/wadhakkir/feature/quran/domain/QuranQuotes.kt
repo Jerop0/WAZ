@@ -41,7 +41,8 @@ class QuranQuotes(private val quran: List<List<String>>) {
 
     fun ayah(surah: Int, ayah: Int): String? = quran.getOrNull(surah - 1)?.getOrNull(ayah - 1)
 
-    fun find(quotation: String): QuranPlace? {
+    /** [ayah]: the number written beside the quotation. Many ayat share their words, and then the place with this number is meant. */
+    fun find(quotation: String, ayah: Int? = null): QuranPlace? {
         val key = strong(quotation)
         if (key.length < SHORTEST) return null
         val wanted = soft(quotation)
@@ -58,7 +59,8 @@ class QuranQuotes(private val quran: List<List<String>>) {
             }
             at = letters.indexOf(key, at + 1)
         }
-        val found = exact.firstOrNull() ?: near.firstOrNull()?.takeIf { near.distinctBy(::textOf).size == 1 } ?: return null
+        val said = if (ayah == null) null else (exact + near).firstOrNull { words[it.first].ayah == ayah }
+        val found = said ?: exact.firstOrNull() ?: near.firstOrNull()?.takeIf { near.distinctBy(::textOf).size == 1 } ?: return null
         val a = words[found.first]
         val b = words[found.last]
         if (a.surah != b.surah) return null
@@ -76,12 +78,51 @@ class QuranQuotes(private val quran: List<List<String>>) {
 
     private fun textOf(range: IntRange): String = range.joinToString(" ") { words[it].text }
 
+    /** The letters of one ayah without spaces, and where each word begins. */
+    private class Letters(words: List<String>) {
+        val text: String = words.joinToString("")
+        val starts: IntArray = IntArray(words.size).also { at -> var n = 0; words.forEachIndexed { i, w -> at[i] = n; n += w.length } }
+
+        /**
+         * «يا أيها» is one word in the Mushaf, so spaces do not count: the words must begin where a word begins. One word alone may
+         * also stand inside a word, as «صلاة» in «الصلاة»; a few words, after a joined «و» or «ال».
+         */
+        fun has(wanted: String, single: Boolean): Boolean {
+            var at = text.indexOf(wanted)
+            while (at >= 0) {
+                val word = starts.indexOfLast { it <= at }
+                val into = at - starts[word]
+                val end = if (word + 1 < starts.size) starts[word + 1] else text.length
+                if (into == 0 || (if (single) at + wanted.length <= end else into <= JOINED)) return true
+                at = text.indexOf(wanted, at + 1)
+            }
+            return false
+        }
+    }
+
+    private val softLetters by lazy { quran.map { sura -> sura.map { Letters(it.split(' ').map(::soft)) } } }
+    private val strongLetters by lazy { quran.map { sura -> sura.map { Letters(it.split(' ').map(::strong)) } } }
+
+    /** The ayat that hold [words], however they are spelled: first those with the same letters, then those that agree without waw and ya. */
+    fun search(words: String): List<QuranPlace> {
+        val asked = words.trim().split(Regex("\\s+")).filter { soft(it).isNotEmpty() }
+        val single = asked.size == 1
+        fun among(letters: List<List<Letters>>, key: String, shortest: Int): List<QuranPlace> =
+            if (key.length < shortest) emptyList()
+            else letters.flatMapIndexed { s, sura -> sura.mapIndexedNotNull { a, l -> if (l.has(key, single)) QuranPlace(s + 1, a + 1, a + 1, 0, Int.MAX_VALUE) else null } }
+        val same = among(softLetters, asked.joinToString("", transform = ::soft), 2)
+        return (same + among(strongLetters, asked.joinToString("", transform = ::strong), 3)).distinct()
+    }
+
     /** The words at [place], ayah by ayah. */
     fun read(place: QuranPlace): List<QuotedAyah> = parts(place) { s, a -> ayah(s, a) }.orEmpty()
 
     companion object {
         /** Fewer consonants than this say too little: «الم» is also the name of a sura. */
         private const val SHORTEST = 4
+
+        /** The letters that join a word in front: «و», «ال», «فبال». */
+        private const val JOINED = 3
 
         private val NOT_STRONG = Regex("[^\u0628\u062A-\u063A\u0641-\u0647]")
         private val NOT_SOFT = Regex("[^\u0628\u062A-\u063A\u0641-\u0648\u064A]")

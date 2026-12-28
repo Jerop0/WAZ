@@ -54,6 +54,20 @@ object WaDates {
     /** Every number in the app is written with Arabic digits, whatever the phone's own formatter gives. */
     fun digits(text: String): String = buildString(text.length) { text.forEach { append(if (it in '0'..'9') '٠' + (it - '0') else it) } }
 
+    private val LATIN_WORD = Regex("[^\\s\u0600-\u06FF]*[A-Za-z][^\\s\u0600-\u06FF]*")
+
+    /** [digits] for a whole text: what belongs to a Latin word, such as an address, stays as it is. */
+    fun textDigits(text: String): String {
+        if (text.none { it in '0'..'9' }) return text
+        val out = StringBuilder(text.length)
+        var from = 0
+        for (word in LATIN_WORD.findAll(text)) {
+            out.append(digits(text.substring(from, word.range.first))).append(word.value)
+            from = word.range.last + 1
+        }
+        return out.append(digits(text.substring(from))).toString()
+    }
+
     fun formatNumber(n: Long): String = digits(NumberFormat.getIntegerInstance(arabic).format(n))
 
     /** A year is written without a thousands mark: ١٤٤٨, not ١٬٤٤٨. */

@@ -31,12 +31,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wadhakkir.core.designsystem.component.SectionHeader
@@ -76,7 +76,7 @@ fun TodayCommitmentsScreen(
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             item(key = "status") { StatusCard(state.status, state.nowMinute, viewModel::setActive, viewModel::emergencyExit) }
 
@@ -271,7 +271,7 @@ private fun CommitmentRow(
                 progress = { (commitment.progress.toFloat() / commitment.target.toFloat()).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.small),
                 color = if (commitment.isComplete) WaTheme.colors.success else MaterialTheme.colorScheme.primary,
-                trackColor = WaTheme.colors.surfaceSecondary,
+                trackColor = WaTheme.colors.soft,
             )
         }
     }

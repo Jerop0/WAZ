@@ -67,7 +67,7 @@ class CoreFlowsUiTest {
     }
 
     @Test
-    fun theFirstOpeningIsSkippedAndTheFourPagesOpen() {
+    fun theFirstOpeningIsSkippedAndTheFivePagesOpen() {
         step("app start", 25_000) { tagExists("setup_skip") || tagExists("today_list") }
         if (tagExists("setup_skip")) {
             repeat(3) { n ->
@@ -83,8 +83,12 @@ class CoreFlowsUiTest {
         step("the ayah of the day", 40_000) { tagExists("today_ayah") }
         rule.onNodeWithTag("today_wird").performScrollTo().assertExists()
 
+        tap("tab_quran")
+        step("the Quran opens", 40_000) { tagExists("quran_continue") && tagExists("quran_plan") }
         tap("tab_posts")
-        step("the posts open") { tagExists("posts") && tagExists("search_field") }
+        step("the posts open") { tagExists("posts") }
+        tap("posts_search")
+        step("the search of the posts") { tagExists("search_field") }
         tap("tab_ramadan")
         step("Ramadan opens") { tagExists("ramadan") }
         tap("tab_worship_hub")

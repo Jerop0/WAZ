@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -28,11 +31,9 @@ import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.text.AyahText
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.quran.data.QuranFile
 import com.wadhakkir.feature.quran.domain.QuranQuotes
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalContext
 
 /** An ayah in the mushaf font, with its number in the ring the font draws. [text] comes from the Quran file. */
 @Composable
@@ -42,7 +43,7 @@ fun WaAyah(text: String, number: Int?, modifier: Modifier = Modifier, style: Tex
     Text(shown, modifier = modifier, style = style, color = color, textAlign = textAlign)
 }
 
-/** The words of an ayah, then its number in gold. The font draws the ring around the digits. */
+/** The words of an ayah, then its number. The font draws the ring around the digits. */
 fun AnnotatedString.Builder.ayah(text: String, number: Int, ring: Color) {
     append(text)
     withStyle(SpanStyle(color = ring)) { append(AyahText.numbered("", number)) }
@@ -55,15 +56,18 @@ fun AnnotatedString.Builder.ayah(text: String, number: Int, ring: Color) {
 fun withAyat(text: String, quotes: QuranQuotes?, ring: Color): AnnotatedString = buildAnnotatedString {
     // The round bullet is the only sign of the stored texts that the text font does not have.
     AyahText.pieces(text.replace('\u2022', '\u00B7')).forEach { piece ->
-        val ayat = if (piece.quran) quotes?.find(piece.text)?.let(quotes::read).orEmpty() else emptyList()
+        val place = if (piece.quran) quotes?.find(piece.text, piece.ayah) else null
+        val ayat = place?.let(quotes!!::read).orEmpty()
+        // The ring never says another number than the reference beside it.
+        val agrees = piece.ayah == null || piece.ayah == place?.ayah || piece.ayah == place?.lastAyah
         if (ayat.isEmpty()) {
-            append(if (piece.quran) AyahText.forTextFont(piece.text) else piece.text)
+            append(WaDates.textDigits(if (piece.quran) AyahText.forTextFont(piece.asWritten) else piece.text))
         } else {
             withStyle(SpanStyle(fontFamily = WaQuranFontFamily)) {
                 ayat.forEachIndexed { i, a ->
                     if (i > 0) append(" ")
                     // Between two ayat the number parts them; at the end it stands only where the quotation had one.
-                    if (i < ayat.lastIndex || piece.numbered && a.whole) ayah(a.text, a.number, ring) else append(a.text)
+                    if (i < ayat.lastIndex || piece.numbered && a.whole && agrees) ayah(a.text, a.number, ring) else append(a.text)
                 }
             }
         }
@@ -87,7 +91,7 @@ fun WaReadingText(text: String, modifier: Modifier = Modifier, style: TextStyle 
 fun WaRing(fraction: Float, size: Dp, line: Dp, modifier: Modifier = Modifier, filled: Boolean = false, content: @Composable BoxScope.() -> Unit = {}) {
     val track = WaTheme.colors.border
     val done = WaTheme.colors.accent
-    val inside = WaTheme.colors.surfaceSecondary
+    val inside = WaTheme.colors.card
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val width = line.toPx()

@@ -1,13 +1,7 @@
 package com.wadhakkir.feature.hadith.ui
 
 import android.content.Context
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,9 +13,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.component.WaScreen
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,17 +50,16 @@ fun HadithTypesScreen(onBack: () -> Unit) {
     val loaded by produceState<HadithTypes?>(null, context) { value = withContext(Dispatchers.IO) { HadithTypes.read(context) } }
     WaScreen(title = "أنواع الحديث", onBack = onBack) { padding ->
         val page = loaded ?: return@WaScreen
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
-            WaHint(page.note, Modifier.padding(top = 8.dp, bottom = 4.dp))
+        WaCards(padding) {
+            WaHint(page.note)
             page.types.forEach { type ->
                 WaCard {
-                    Text(type.name, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.accent, modifier = Modifier.semantics { heading() })
-                    Text(type.plain, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+                    Text(type.name, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                    Text(type.plain, style = WaReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp))
                     WaReadingText("«${type.quote}»", Modifier.padding(top = 10.dp))
-                    Text(type.source, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+                    WaHint(type.source, Modifier.padding(top = 3.dp))
                 }
             }
-            Spacer(Modifier.height(32.dp))
         }
     }
 }

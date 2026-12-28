@@ -2,6 +2,7 @@
 """A picture of every new screen, dark and light, to compare with the design and for the owner's report. The size is that of the
 design, 390 dp wide.   usage: store_screens.py <file.apk> <out folder>
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -28,11 +29,11 @@ else:
 time.sleep(3)
 
 PAGES = [
-    ("today", "today"), ("worship", "worship_hub"), ("posts", "posts"), ("ramadan", "ramadan"), ("more", "more"), ("settings", "settings"),
+    ("today", "today"), ("quran-tab", "quran"), ("worship", "worship_hub"), ("posts", "posts"), ("ramadan", "ramadan"), ("more", "more"), ("settings", "settings"),
     ("alerts", "notifications"), ("prayer", "prayer_tracker"), ("adhkar", "adhkar"), ("adhkar-read", "adhkar/morning"), ("hadith", "hadith_list"),
     ("hadith-search", "hadith_search"), ("hadith-types", "hadith_types"), ("fasting", "fasting"), ("fasting-secrets", "fasting/secrets"),
     ("accountability", "accountability"), ("guide", "guide"), ("updates", "updates"), ("quran-list", "quran_surahs"), ("quran", "quran_reader/18"),
-    ("names", "worship/names"), ("calendar", "hijri_calendar"),
+    ("names", "worship/names"), ("name", "worship/item/name_rahman"), ("quran-search", "quran_search"), ("quran-bookmarks", "quran_bookmarks"), ("calendar", "hijri_calendar"),
 ]
 for theme, night in (("dark", "yes"), ("light", "no")):
     sh(f"cmd uimode night {night}")
@@ -40,16 +41,24 @@ for theme, night in (("dark", "yes"), ("light", "no")):
     for name, route in PAGES:
         page(route)
         shot(f"{theme}-{name}")
-        if name in ("alerts", "guide", "ramadan"):
+        if name in ("today", "worship", "posts", "adhkar", "alerts", "guide", "ramadan", "name", "settings"):
             swipe()
             shot(f"{theme}-{name}-2")
 # Large text, and the phone turned: nothing may be cut.
-sh("settings put system font_scale 1.5")
+CHECKED = ("today", "quran", "worship_hub", "posts", "ramadan", "adhkar", "adhkar/morning", "hadith_list", "notifications", "worship/item/name_rahman", "prayer_tracker")
+sh("settings put system font_scale 2.0")
 time.sleep(3)
-for name in ("today", "ramadan", "notifications", "prayer_tracker"):
+for name in CHECKED:
     page(name)
-    shot(f"large-{name}")
-sh("settings put system font_scale 1.0; settings put system accelerometer_rotation 0; settings put system user_rotation 1")
+    shot("large-" + name.replace("/", "-"))
+# A small phone, 320 dp wide.
+sh("settings put system font_scale 1.0; wm size 720x1280; wm density 360")
+time.sleep(4)
+for name in CHECKED:
+    page(name)
+    shot("small-" + name.replace("/", "-"))
+sh("wm size 1080x2337; wm density 443")
+sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
 time.sleep(3)
 for name in ("today", "adhkar/morning"):
     page(name)

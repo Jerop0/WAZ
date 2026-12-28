@@ -14,14 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wadhakkir.core.designsystem.component.SectionHeader
+import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaChoice
 import com.wadhakkir.core.designsystem.component.WaChoiceDialog
@@ -51,8 +47,8 @@ import com.wadhakkir.feature.learning.data.LearningResourceEntity
 import com.wadhakkir.feature.learning.data.LearningResourceRepository
 import com.wadhakkir.feature.learning.data.LearningResourceType
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -97,7 +93,7 @@ fun LearningSessionScreen(
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, bottom = WaTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             item(key = "header") {
                 WaCard {
@@ -180,7 +176,7 @@ private fun ResourceCard(
             Column(Modifier.weight(1f)) {
                 Text(resource.title, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
                 Text(
-                    typeLabel(resource.type) + " · ${resource.targetMinutes} دقيقة",
+                    typeLabel(resource.type) + " · ${com.wadhakkir.core.time.WaDates.formatNumber(resource.targetMinutes.toLong())} دقيقة",
                     style = MaterialTheme.typography.labelMedium,
                     color = WaTheme.colors.textSecondary,
                 )
@@ -236,7 +232,7 @@ private fun AddResourceDialog(
             ) { Text("إضافة") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = WaTheme.colors.card,
     )
 
     if (showTypePicker) {

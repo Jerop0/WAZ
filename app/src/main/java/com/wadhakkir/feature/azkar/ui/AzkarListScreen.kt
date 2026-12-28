@@ -1,28 +1,21 @@
 package com.wadhakkir.feature.azkar.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,12 +34,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
+import com.wadhakkir.core.designsystem.component.WaEmptyState
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaLinkRow
+import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaProgressLine
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSearchField
+import com.wadhakkir.core.designsystem.component.WaTile
+import com.wadhakkir.core.designsystem.component.WaTopAction
+import com.wadhakkir.core.designsystem.component.waCardPart
+import com.wadhakkir.core.designsystem.theme.CardShape
+import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.azkar.data.AdhkarFavorites
@@ -131,47 +135,54 @@ fun AzkarHomeContent(state: AzkarHomeState?, onBack: () -> Unit = {}, onOpenSect
     }
     WaScreen(
         title = "الأذكار", onBack = onBack,
-        actions = {
-            IconButton(onClick = { list = ChapterList.ALL }, modifier = Modifier.testTag("search_adhkar")) {
-                Icon(WaIcons.Search, contentDescription = "بحث في الأذكار", tint = WaTheme.colors.textSecondary)
-            }
-        },
+        actions = { WaTopAction(WaIcons.Search, "بحث في الأذكار", Modifier.testTag("search_adhkar")) { list = ChapterList.ALL } },
     ) { padding ->
         val s = state ?: return@WaScreen
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
+        if (s.daily.isEmpty()) {
+            WaEmptyState(title = "تعذّر تحميل الأذكار", body = "لم يُعثر على ملف الأذكار المرفق.", modifier = Modifier.padding(padding))
+            return@WaScreen
+        }
+        WaCards(padding, Modifier.testTag("adhkar_home")) {
             s.now?.let { Now(it) { onOpenSection(it.sectionId) } }
-            Spacer(Modifier.height(16.dp))
-            val tiles = tiles(s)
-            tiles.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { tile -> TileBox(tile, Modifier.weight(1f).fillMaxHeight()) { onOpenSection(tile.id) } }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                tiles(s).chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { tile -> WaTile(tile.title, tile.about, tile.icon, Modifier.weight(1f).fillMaxHeight().testTag("tile_${tile.id}")) { onOpenSection(tile.id) } }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
-            WaHint("أبواب أخرى", Modifier.padding(top = 6.dp))
-            ChapterList.entries.forEach { l ->
-                val count = if (l == ChapterList.ALL) WaDates.formatNumber(s.chapters.size.toLong()) + " بابًا" else null
-                WaLinkRow(l.titleAr, Modifier.testTag("chapters_${l.name}"), value = count) { list = l }
+            SectionHeader("أبواب أخرى")
+            WaRows {
+                ChapterList.entries.forEach { l ->
+                    val count = if (l == ChapterList.ALL) WaDates.formatNumber(s.chapters.size.toLong()) + " بابًا" else null
+                    WaLinkRow(l.titleAr, Modifier.testTag("chapters_${l.name}"), value = count) { list = l }
+                }
             }
-            Text("المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني.", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(vertical = 20.dp))
+            WaCard(label = "متى تقرؤها؟") {
+                Text(
+                    "أذكار الصباح بعد الفجر، وأذكار المساء بعد العصر، وأذكار النوم قبل أن تنام. تجد زرها في إشعارات الصلاة ومنشوري الصباح والمساء.",
+                    style = WaReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp),
+                )
+                WaHint("ومن فاته شيء قرأه لاحقًا. (قد تختلف أقوال العلماء في حدود الوقت.)", Modifier.padding(top = 4.dp))
+            }
+            WaHint(
+                "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني. " +
+                    "${WaDates.formatNumber(s.chapters.size.toLong())} بابًا و${WaDates.formatNumber(s.chapters.sumOf { it.items.size }.toLong())} ذكرًا. ${AzkarProvenance.EDITION_NOTE}",
+            )
         }
     }
 }
 
 @Composable
 private fun Now(now: SectionProgress, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).testTag("adhkar_now")) {
-        Text("وقتها الآن", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(top = 12.dp))
-        Text(now.titleAr, style = MaterialTheme.typography.headlineMedium, color = WaTheme.colors.textPrimary)
-        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            WaProgressLine(now.done.toFloat() / now.total.coerceAtLeast(1), Modifier.weight(1f))
-            val of = WaDates.formatNumber(now.done.toLong()) + " من " + WaDates.formatNumber(now.total.toLong())
-            Text(
-                when (now.done) { 0 -> "ابدأ: $of"; now.total -> "اكتملت"; else -> "أكمل: $of" },
-                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.accent,
-            )
+    val of = WaDates.formatNumber(now.done.toLong()) + " من " + WaDates.formatNumber(now.total.toLong())
+    WaCard(Modifier.clip(CardShape).clickable(role = Role.Button, onClick = onOpen).testTag("adhkar_now"), label = "وقتها الآن", aside = of) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(now.titleAr, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            WaPrimaryButton(when (now.done) { 0 -> "ابدأ"; now.total -> "اكتملت"; else -> "أكمل" }, onClick = onOpen)
         }
-        HorizontalDivider(color = WaTheme.colors.border)
+        WaProgressLine(now.done.toFloat() / now.total.coerceAtLeast(1), Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp))
     }
 }
 
@@ -189,34 +200,21 @@ private fun tiles(s: AzkarHomeState): List<Tile> {
 }
 
 @Composable
-private fun TileBox(tile: Tile, modifier: Modifier, onClick: () -> Unit) {
-    val shape = MaterialTheme.shapes.large
-    Column(
-        modifier.clip(shape).border(1.dp, WaTheme.colors.border, shape).clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 112.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("tile_${tile.id}"),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Icon(tile.icon, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(26.dp))
-        Column {
-            Text(tile.title, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-            Text(tile.about, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
-        }
-    }
-}
-
-@Composable
 private fun Chapters(list: ChapterList, chapters: List<AzkarSection>, onBack: () -> Unit, onOpenSection: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(list, chapters, query) {
         AzkarSearch.filter(chapters.filter { list.chapters == null || it.hisnId?.let { n -> n in list.chapters } == true }, query)
     }
     WaScreen(title = list.titleAr, onBack = onBack) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = WaTheme.spacing.screenGutter).testTag("chapters")) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).imePadding().testTag("chapters"),
+            contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
+        ) {
             if (list == ChapterList.ALL) {
-                item(key = "search") { WaSearchField(query, "ابحث في الأبواب والأذكار", { query = it }, Modifier.padding(vertical = 10.dp)) }
+                item(key = "search") { WaSearchField(query, "ابحث في الأبواب والأذكار", { query = it }, Modifier.padding(bottom = WaTheme.spacing.cards)) }
             }
-            items(shown, key = { it.id }, contentType = { "chapter" }) { c ->
-                WaLinkRow(c.title, value = WaDates.formatNumber(c.items.size.toLong())) { onOpenSection(c.id) }
+            itemsIndexed(shown, key = { _, c -> c.id }, contentType = { _, _ -> "chapter" }) { i, c ->
+                WaLinkRow(c.title, Modifier.waCardPart(i == 0, i == shown.lastIndex), value = WaDates.formatNumber(c.items.size.toLong())) { onOpenSection(c.id) }
             }
             if (shown.isEmpty()) item(key = "none") { WaHint("لا نتائج لهذه الكلمات.", Modifier.padding(vertical = 16.dp)) }
         }

@@ -2,6 +2,7 @@ package com.wadhakkir.feature.today.domain
 
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.quran.data.DailyQuranEntity
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -41,6 +42,19 @@ object TodayWorship {
     /** An item counts as done only when its full count was tapped. */
     fun progress(sectionId: String, titleAr: String, counts: List<Int>, tapped: Map<Int, Int>): SectionProgress =
         SectionProgress(sectionId, titleAr, counts.indices.count { (tapped[it] ?: 0) >= counts[it] }, counts.size)
+
+    /** What is left of the target the user set for the day: «بقيت صفحتان». Null without a target, or when it is reached. */
+    fun leftToRead(quran: DailyQuranEntity): String? = when {
+        quran.pagesRemaining > 0 -> "بقيت " + counted(quran.pagesRemaining, "صفحة", "صفحتان", "صفحات")
+        quran.ayahsRemaining > 0 -> "بقيت " + counted(quran.ayahsRemaining, "آية", "آيتان", "آيات")
+        else -> null
+    }
+
+    private fun counted(n: Int, one: String, two: String, few: String): String = when (n) {
+        1 -> one
+        2 -> two
+        else -> WaDates.formatNumber(n.toLong()) + " " + if (n % 100 in 3..10) few else one
+    }
 
     /** One stable choice per local day; null for an empty list. */
     fun <T> ofTheDay(items: List<T>, epochDay: Long): T? =

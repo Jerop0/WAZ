@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,10 +44,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wadhakkir.core.designsystem.component.WaHint
+import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaLines
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaSegments
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
@@ -135,11 +138,11 @@ private fun CityStep(state: AlertState, viewModel: SetupViewModel) {
         modifier = Modifier.padding(top = 20.dp),
     )
     val time = remember(state.place) { CityTime.of(state.place, LocalDate.now(), LocalTime.now(), ZoneId.systemDefault()) } ?: return
-    val yellow = WaTheme.colors.next
+    val accent = WaTheme.colors.accent
     Text(
         buildAnnotatedString {
             append("صلاة ${time.prayer.labelAr} اليوم في ${time.city}: ")
-            withStyle(SpanStyle(color = yellow)) { append(TaskSchedule.formatClock(time.minute, state.app.use24hTime)) }
+            withStyle(SpanStyle(color = accent)) { append(TaskSchedule.formatClock(time.minute, state.app.use24hTime)) }
         },
         style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary, modifier = Modifier.padding(top = 16.dp).testTag("city_time"),
     )
@@ -151,17 +154,22 @@ private fun AlertsStep(state: AlertState, viewModel: SetupViewModel, updating: B
     WaSegments(AlertMode.entries.map { it.labelAr }, state.mode.ordinal, Modifier.padding(top = 12.dp).testTag("alert_mode")) { viewModel.setMode(AlertMode.entries[it]) }
     if (state.mode == AlertMode.CUSTOM) {
         PrayerName.entries.forEach { prayer ->
-            Text(prayer.labelAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.accent, modifier = Modifier.padding(top = 12.dp))
-            WaSwitchRow("عند دخول الوقت", state.adhan.isOn(prayer), Modifier.testTag("at_${prayer.name}")) { viewModel.setAt(prayer, it) }
-            WaSwitchRow("قبل الصلاة", prayer in state.place.before, Modifier.testTag("before_${prayer.name}")) { viewModel.setBefore(prayer, it) }
+            WaCard(Modifier.padding(top = 12.dp), label = prayer.labelAr, padding = PaddingValues(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 2.dp)) {
+                WaLines {
+                    WaSwitchRow("عند دخول الوقت", state.adhan.isOn(prayer), Modifier.testTag("at_${prayer.name}")) { viewModel.setAt(prayer, it) }
+                    WaSwitchRow("قبل الصلاة", prayer in state.place.before, Modifier.testTag("before_${prayer.name}")) { viewModel.setBefore(prayer, it) }
+                }
+            }
         }
     }
     Text("وكيف تحب شكله؟", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
     NoticeFormCards(state.app.noticeForm, viewModel::setForm)
-    WaHint("إضافات تختارها أنت", Modifier.padding(top = 10.dp))
+    SectionHeader("إضافات تختارها أنت", Modifier.padding(top = 12.dp, bottom = 8.dp))
     // Whoever updates may have used the fasting reminders before: they are offered here too.
-    AlertExtra.entries.filter { it != AlertExtra.FASTING || updating }.forEach { extra ->
-        WaSwitchRow(extra.labelAr, state.isOn(extra), Modifier.testTag("extra_${extra.name}")) { viewModel.setExtra(extra, it) }
+    WaRows {
+        AlertExtra.entries.filter { it != AlertExtra.FASTING || updating }.forEach { extra ->
+            WaSwitchRow(extra.labelAr, state.isOn(extra), Modifier.testTag("extra_${extra.name}")) { viewModel.setExtra(extra, it) }
+        }
     }
 }
 
@@ -169,10 +177,10 @@ private fun AlertsStep(state: AlertState, viewModel: SetupViewModel, updating: B
 private fun SoundStep(state: AlertState, viewModel: SetupViewModel) {
     val preview = rememberSoundPreview()
     Lead("اضغط على أي صوت لتسمعه. يمكنك تغييره في أي وقت.")
-    SoundPicker(
+    WaRows(Modifier.padding(top = 16.dp)) { SoundPicker(
         state.adhan.at, SoundMoment.AT, state.adhan, viewModel.catalog, preview,
-        SoundActions(viewModel::setSound, viewModel::setRecording, viewModel::setVolume), Modifier.padding(top = 18.dp),
-    )
+        SoundActions(viewModel::setSound, viewModel::setRecording, viewModel::setVolume),
+    ) }
 }
 
 /** What was chosen, in four lines. */
@@ -189,7 +197,7 @@ private fun summary(state: AlertState): List<Pair<String, String>> = listOf(
 
 @Composable
 private fun DoneStep(state: AlertState) {
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+    WaRows(Modifier.padding(top = 14.dp)) {
         summary(state).forEachIndexed { i, (name, value) ->
             val done = i > 0 || state.place.isConfigured
             Row(
@@ -200,8 +208,9 @@ private fun DoneStep(state: AlertState) {
                 Text(name, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
                 Text(value, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
-            HorizontalDivider(color = WaTheme.colors.border)
         }
+    }
+    Column(Modifier.fillMaxWidth()) {
         val context = LocalContext.current
         if (!NotificationAccess.areNotificationsEnabled(context)) {
             Text("بقي إذن واحد", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 26.dp))

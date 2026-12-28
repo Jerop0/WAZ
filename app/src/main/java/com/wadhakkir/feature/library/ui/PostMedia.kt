@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Headphones
@@ -49,17 +48,17 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.theme.FieldShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.content.data.ContentAttachmentEntity
 import com.wadhakkir.feature.content.data.ContentMediaEntity
 import com.wadhakkir.feature.content.data.MediaState
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** A cached attachment file, or null when it is not on the device (yet). */
 fun localFileOf(media: ContentMediaEntity?): String? =
@@ -98,7 +97,7 @@ fun LocalImage(
     if (b != null) {
         Image(b, contentDescription = contentDescription, contentScale = contentScale, modifier = modifier)
     } else {
-        Box(modifier.background(WaTheme.colors.surfaceSecondary), contentAlignment = Alignment.Center) {
+        Box(modifier.background(WaTheme.colors.soft), contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Image, contentDescription = contentDescription, tint = WaTheme.colors.textSecondary)
         }
     }
@@ -111,7 +110,7 @@ fun PostAttachments(
     onDownload: (String) -> Unit,
 ) {
     var viewer by remember { mutableStateOf<Pair<String, String?>?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards)) {
         attachments.forEach { (a, media) ->
             val file = localFileOf(media)
             when (a.kind) {
@@ -119,14 +118,14 @@ fun PostAttachments(
                     if (file != null) {
                         LocalImage(
                             file, a.altText,
-                            Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(FieldShape)
                                 .clickable { viewer = file to a.altText },
                             contentScale = ContentScale.Fit,
                         )
                     } else {
                         MissingMedia("الصورة غير محفوظة على الجهاز بعد.", media, onDownload)
                     }
-                    a.caption?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary) }
+                    a.caption?.let { Text(WaDates.textDigits(it), style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary) }
                 }
                 "AUDIO" -> AudioAttachment(a, media, file, onDownload)
             }
@@ -146,7 +145,7 @@ fun PostAttachments(
 
 @Composable
 private fun MissingMedia(message: String, media: ContentMediaEntity?, onDownload: (String) -> Unit) {
-    WaCard {
+    Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
         Text(
             when (media?.state) {
                 MediaState.DOWNLOADING -> "جارٍ التنزيل…"
@@ -173,12 +172,12 @@ private object ActiveAudio {
  */
 @Composable
 private fun AudioAttachment(a: ContentAttachmentEntity, media: ContentMediaEntity?, file: String?, onDownload: (String) -> Unit) {
-    WaCard {
+    Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
                 "  " + (a.caption ?: "مقطع صوتي") + (a.durationSec?.let { " · " + formatDuration(it.toLong()) } ?: ""),
-                style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textPrimary,
+                style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary,
             )
         }
         if (file != null) AudioControls(file) else MissingMedia("المقطع الصوتي غير محفوظ على الجهاز بعد.", media, onDownload)

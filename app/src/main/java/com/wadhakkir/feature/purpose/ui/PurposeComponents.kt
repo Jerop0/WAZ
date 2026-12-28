@@ -154,7 +154,7 @@ fun PurposePickerDialog(
         },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = WaTheme.colors.card,
     )
 }
 

@@ -33,6 +33,8 @@ data class AppSettings(
     /** Last Quran reading position (0 = none). Powers "تابع القراءة". */
     val lastQuranSurah: Int = 0,
     val lastQuranAyah: Int = 0,
+    /** The size of the letters in the Quran reader, in sp. */
+    val quranTextSize: Int = QURAN_TEXT_DEFAULT,
     /**
      * Master switch for every locally scheduled notification (الإشعارات العامة): general
      * reminders, prayer reminders and adhkar reminders. Default on. When off, all families are
@@ -54,6 +56,10 @@ data class AppSettings(
     val alertStepsPending: Boolean = false,
 )
 
+/** The sizes that «الخط» offers in the Quran. */
+val QURAN_TEXT_SIZES = 22..44
+const val QURAN_TEXT_DEFAULT = 28
+
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
 
 class AppPrefs(context: Context) {
@@ -67,6 +73,7 @@ class AppPrefs(context: Context) {
         val HIJRI_ADJUSTMENT = intPreferencesKey("hijri_adjustment")
         val LAST_QURAN_SURAH = intPreferencesKey("last_quran_surah")
         val LAST_QURAN_AYAH = intPreferencesKey("last_quran_ayah")
+        val QURAN_TEXT_SIZE = intPreferencesKey("quran_text_size")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val NOTIF_WELCOME_SEEN = booleanPreferencesKey("notification_welcome_seen")
         val NOTIF_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
@@ -87,6 +94,7 @@ class AppPrefs(context: Context) {
             hijriAdjustment = (p[Keys.HIJRI_ADJUSTMENT] ?: 0).coerceIn(-1, 1),
             lastQuranSurah = p[Keys.LAST_QURAN_SURAH] ?: 0,
             lastQuranAyah = p[Keys.LAST_QURAN_AYAH] ?: 0,
+            quranTextSize = (p[Keys.QURAN_TEXT_SIZE] ?: QURAN_TEXT_DEFAULT).coerceIn(QURAN_TEXT_SIZES),
             notificationsEnabled = p[Keys.NOTIFICATIONS_ENABLED] ?: true,
             notificationWelcomeSeen = p[Keys.NOTIF_WELCOME_SEEN] ?: false,
             notificationPermissionAsked = p[Keys.NOTIF_PERMISSION_ASKED] ?: false,
@@ -106,6 +114,7 @@ class AppPrefs(context: Context) {
     suspend fun setLastQuranPosition(surah: Int, ayah: Int) {
         store.edit { it[Keys.LAST_QURAN_SURAH] = surah; it[Keys.LAST_QURAN_AYAH] = ayah }
     }
+    suspend fun setQuranTextSize(size: Int) { store.edit { it[Keys.QURAN_TEXT_SIZE] = size.coerceIn(QURAN_TEXT_SIZES) } }
     suspend fun setNotificationsEnabled(enabled: Boolean) { store.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled } }
     suspend fun setNotificationWelcomeSeen(seen: Boolean) { store.edit { it[Keys.NOTIF_WELCOME_SEEN] = seen } }
     suspend fun setNotificationPermissionAsked(asked: Boolean) { store.edit { it[Keys.NOTIF_PERMISSION_ASKED] = asked } }

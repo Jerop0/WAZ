@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaSearchField
+import com.wadhakkir.core.designsystem.component.WaTextAction
+import com.wadhakkir.core.designsystem.theme.ButtonShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.BackgroundRestrictions
 import com.wadhakkir.core.notifications.SettingsLauncher
@@ -62,7 +62,7 @@ private const val EGYPT = "مصر"
 fun LocationChooser(location: PrayerLocation, cities: List<City>, onPick: (City) -> Unit, onDevice: (City) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         DeviceFix(location, cities, onDevice)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         CitySearch(location, cities, onPick)
     }
 }
@@ -105,8 +105,8 @@ private fun DeviceFix(location: PrayerLocation, cities: List<City>, onDevice: (C
     }
     OutlinedButton(
         onClick = { if (DeviceLocation.allowed(context)) locate() else launcher.launch(DeviceLocation.PERMISSION) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("location_auto"),
-        shape = CircleShape, border = BorderStroke(1.dp, WaTheme.colors.accent),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("location_auto"),
+        shape = ButtonShape, border = BorderStroke(1.dp, WaTheme.colors.accent),
     ) {
         Icon(WaIcons.Pin, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
@@ -116,7 +116,7 @@ private fun DeviceFix(location: PrayerLocation, cities: List<City>, onDevice: (C
                 location.fromDevice -> "حدّث موقعي"
                 else -> "حدّد مدينتي تلقائيًا"
             },
-            style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.accent,
+            style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.accent,
         )
     }
     problem?.let { why ->
@@ -126,12 +126,12 @@ private fun DeviceFix(location: PrayerLocation, cities: List<City>, onDevice: (C
                 LocationProblem.OFF -> "الموقع متوقف في هاتفك. شغّل الموقع و«دقة الموقع»، ثم ارجع إلى هنا."
                 LocationProblem.NO_FIX -> "لم يصل الموقع بعد. تأكد من الإنترنت أو اقترب من نافذة وحاول مجددًا، أو اختر مدينتك من القائمة."
             },
-            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.warning,
+            style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.error, modifier = Modifier.padding(top = 8.dp),
         )
         if (why == LocationProblem.DENIED) {
-            TextButton(onClick = { BackgroundRestrictions.openAppDetailsSettings(context) }) { Text("فتح إعدادات التطبيق") }
+            WaTextAction("فتح إعدادات التطبيق", { BackgroundRestrictions.openAppDetailsSettings(context) })
         } else {
-            TextButton(onClick = { SettingsLauncher.start(context, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) { Text("فتح إعدادات الموقع") }
+            WaTextAction("فتح إعدادات الموقع", { SettingsLauncher.start(context, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) })
         }
     }
 }
@@ -151,18 +151,18 @@ private fun CitySearch(location: PrayerLocation, cities: List<City>, onPick: (Ci
     if (found.isEmpty() && query.isNotBlank()) {
         WaHint("لم نجد هذه المدينة. اختر أقرب مدينة إليك.", Modifier.padding(top = 12.dp))
     }
-    Column(Modifier.fillMaxWidth().selectableGroup()) {
+    if (found.isEmpty()) return
+    WaRows(Modifier.padding(top = 12.dp).selectableGroup()) {
         found.forEach { city ->
             val on = city.nameAr == location.cityAr && city.countryAr == location.countryAr
             Row(
-                Modifier.fillMaxWidth().selectable(selected = on, role = Role.RadioButton) { onPick(city) }.heightIn(min = 56.dp).padding(vertical = 6.dp).testTag("city_${city.nameAr}"),
+                Modifier.fillMaxWidth().selectable(selected = on, role = Role.RadioButton) { onPick(city) }.heightIn(min = 52.dp).padding(vertical = 6.dp).testTag("city_${city.nameAr}"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(city.nameAr, style = MaterialTheme.typography.bodyLarge, color = if (on) WaTheme.colors.accent else WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
                 if (query.isNotBlank()) Text(city.countryAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
                 if (on) Icon(WaIcons.Check, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.padding(start = 12.dp).size(22.dp))
             }
-            HorizontalDivider(color = WaTheme.colors.border)
         }
     }
 }

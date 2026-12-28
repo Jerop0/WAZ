@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,8 +23,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -41,6 +43,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.wadhakkir.core.designsystem.component.LimitedTextSize
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.feature.accountability.ui.AccountabilityScreen
@@ -100,14 +103,18 @@ import com.wadhakkir.feature.purpose.ui.PurposeHubScreen
 import com.wadhakkir.feature.purpose.ui.PurposeHubViewModel
 import com.wadhakkir.feature.purpose.ui.ReflectionScreen
 import com.wadhakkir.feature.purpose.ui.ReflectionViewModel
+import com.wadhakkir.feature.quran.data.QuranFile
 import com.wadhakkir.feature.quran.ui.DailyQuranScreen
 import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
 import com.wadhakkir.feature.quran.ui.QuranBookmarksScreen
 import com.wadhakkir.feature.quran.ui.QuranBookmarksViewModel
+import com.wadhakkir.feature.quran.ui.QuranHomeActions
+import com.wadhakkir.feature.quran.ui.QuranHomeScreen
+import com.wadhakkir.feature.quran.ui.QuranHomeViewModel
 import com.wadhakkir.feature.quran.ui.QuranReaderScreen
 import com.wadhakkir.feature.quran.ui.QuranReaderViewModel
-import com.wadhakkir.feature.quran.ui.QuranSurahListScreen
-import com.wadhakkir.feature.quran.ui.QuranSurahListViewModel
+import com.wadhakkir.feature.quran.ui.QuranSearchScreen
+import com.wadhakkir.feature.quran.ui.QuranSearchViewModel
 import com.wadhakkir.feature.ramadan.domain.RamadanCalendar
 import com.wadhakkir.feature.ramadan.ui.RamadanActions
 import com.wadhakkir.feature.ramadan.ui.RamadanHubScreen
@@ -126,8 +133,10 @@ import com.wadhakkir.feature.tasks.ui.TaskEditorViewModel
 import com.wadhakkir.feature.today.TodayActions
 import com.wadhakkir.feature.today.TodayScreen
 import com.wadhakkir.feature.today.TodayViewModel
+import com.wadhakkir.feature.worship.ui.SavedMarks
 import com.wadhakkir.feature.worship.ui.WorshipActions
 import com.wadhakkir.feature.worship.ui.WorshipHubScreen
+import kotlinx.coroutines.launch
 
 /** Creates a ViewModel scoped to the current destination from a plain constructor call. */
 @Composable
@@ -135,6 +144,9 @@ private inline fun <reified VM : ViewModel> rememberVm(crossinline create: () ->
     viewModel(factory = viewModelFactory { initializer { create() } })
 
 private val tabRoutes = TopDestination.entries.map { it.route }.toSet()
+
+/** The first pages of «عبادتي» keep the bar, with its tab chosen. A page that is read or counted has the whole screen. */
+private val worshipPages = setOf(Routes.ADHKAR, Routes.HADITH_LIST, Routes.HADITH_DETAIL, Routes.FASTING, Routes.PRAYER_TRACKER, Routes.WORSHIP_GROUP)
 
 @Composable
 fun AppRoot(
@@ -183,8 +195,11 @@ fun AppRoot(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (currentRoute in tabRoutes) {
-                BottomBar(TopDestination.entries.firstOrNull { it.route == currentRoute }) { navController.openTab(it) }
+            if (currentRoute in tabRoutes || currentRoute in worshipPages) {
+                BottomBar(TopDestination.entries.firstOrNull { it.route == currentRoute } ?: TopDestination.WORSHIP) { dest ->
+                    // From a page inside a tab the bar first goes back to what is already open.
+                    if (currentRoute in tabRoutes || !navController.popBackStack(dest.route, inclusive = false)) navController.openTab(dest)
+                }
             }
         },
     ) { innerPadding ->
@@ -219,7 +234,9 @@ fun AppRoot(
                             progress = container.adhkarProgressPrefs,
                             azkar = container.azkarRepository,
                             content = container.contentLibraryRepository,
+                            savedAyat = container.contentRepository,
                             quranText = container.quranTextRepository,
+                            pages = { container.madinahIndex },
                             hadith = container.hadithRepository,
                             accountability = container.accountabilityRepository,
                         )
@@ -244,7 +261,8 @@ fun AppRoot(
                             onPrayer = { open(Routes.PRAYER_TRACKER) },
                             onAlerts = { open(Routes.NOTIFICATIONS) },
                             onIntention = { open(Routes.contentDetail(it)) },
-                            onWird = { part -> open(part.sectionId?.let(Routes::adhkarSection) ?: Routes.DAILY_QURAN) },
+                            onWird = { part -> open(part.sectionId?.let(Routes::adhkarSection) ?: vm.state.value.let { Routes.quranReader(it.quranSurah, it.quranAyah) }) },
+                            onQuranPlan = { open(Routes.DAILY_QURAN) },
                             onAyah = { surah, ayah -> open(Routes.quranReader(surah, ayah)) },
                             onHadith = { open(Routes.hadithDetail(it)) },
                         ),
@@ -259,7 +277,6 @@ fun AppRoot(
                         WorshipActions(
                             onPrayer = { open(Routes.PRAYER_TRACKER) },
                             onAdhkar = { open(Routes.ADHKAR) },
-                            onQuran = { open(Routes.QURAN_SURAHS) },
                             onHadith = { open(Routes.HADITH_LIST) },
                             onFasting = { open(Routes.FASTING) },
                             onGroup = { open("worship/group/$it") },
@@ -272,21 +289,21 @@ fun AppRoot(
                     com.wadhakkir.feature.worship.ui.WorshipGroupScreen(
                         index = entry.arguments?.getString("index")?.toIntOrNull() ?: 0,
                         onOpenItem = { navController.navigate("worship/item/$it") },
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }, saved = savedMarks(container),
                     )
                 }
                 composable("worship/item/{id}") { entry ->
                     com.wadhakkir.feature.worship.ui.WorshipItemsScreen(
                         ids = listOfNotNull(entry.arguments?.getString("id")),
                         onOpenItem = { navController.navigate("worship/item/$it") },
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }, saved = savedMarks(container),
                     )
                 }
                 composable("worship/bundle/{ids}") { entry ->
                     com.wadhakkir.feature.worship.ui.WorshipItemsScreen(
                         ids = entry.arguments?.getString("ids").orEmpty().split(",").filter { it.isNotBlank() },
                         onOpenItem = { navController.navigate("worship/item/$it") },
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }, saved = savedMarks(container),
                     )
                 }
 
@@ -294,14 +311,14 @@ fun AppRoot(
                     com.wadhakkir.feature.worship.ui.WorshipGroupScreen(
                         index = com.wadhakkir.feature.worship.ui.NAMES_GROUP,
                         onOpenItem = { navController.navigate("worship/item/$it") },
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }, saved = savedMarks(container),
                     )
                 }
                 composable("worship/intentions") {
                     com.wadhakkir.feature.worship.ui.WorshipGroupScreen(
                         index = com.wadhakkir.feature.worship.ui.INTENTIONS_GROUP,
                         onOpenItem = { navController.navigate("worship/item/$it") },
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() }, saved = savedMarks(container),
                     )
                 }
                 composable(TopDestination.POSTS.route) {
@@ -329,6 +346,7 @@ fun AppRoot(
                             onRules = { open(Routes.fastingLessons(FastingPart.RULES.key)) },
                             onPosts = { open(Routes.RAMADAN_POSTS) },
                             onCity = { open(Routes.PRAYER_TRACKER) },
+                            onMore = { open(Routes.MORE) },
                             onIntention = { open(Routes.contentDetail(it)) },
                         ),
                     )
@@ -359,7 +377,7 @@ fun AppRoot(
                 composable(Routes.MORE) {
                     MoreScreen(
                         MoreActions(
-                            onQuran = { open(Routes.QURAN_SURAHS) },
+                            onQuran = { navController.openTab(TopDestination.QURAN) },
                             onHadith = { open(Routes.HADITH_LIST) },
                             onFasting = { open(Routes.FASTING) },
                             onAccountability = { open(Routes.ACCOUNTABILITY) },
@@ -397,7 +415,9 @@ fun AppRoot(
                 ) { entry ->
                     val id = entry.arguments?.getString("id") ?: ""
                     val vm = adhkarVm(container, id)
-                    AzkarReadScreen(vm, onBack = { navController.popBackStack() }, onReadSurah = { open(Routes.quranReader(it)) })
+                    AzkarReadScreen(vm, onBack = { navController.popBackStack() }, onReadSurah = { open(Routes.quranReader(it)) }, onOpenSection = {
+                        navController.navigate(Routes.adhkarSection(it)) { popUpTo(Routes.ADHKAR_SECTION) { inclusive = true } }
+                    })
                 }
 
                 composable(Routes.PURPOSE) {
@@ -579,27 +599,30 @@ fun AppRoot(
                     Routes.HADITH_DETAIL,
                     arguments = listOf(navArgument("id") { type = NavType.LongType }),
                 ) { entry -> HadithRoute(container, entry.arguments?.getLong("id"), onBack = { navController.popBackStack() }, open = ::open) }
-                composable(Routes.HADITH_SEARCH) {
+                composable(
+                    Routes.HADITH_SEARCH,
+                    arguments = listOf(navArgument("words") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { entry ->
                     val vm = rememberVm { HadithSearchViewModel(HdithApi()) }
-                    HadithSearchScreen(vm, onBack = { navController.popBackStack() })
+                    val own by remember { container.hadithRepository.observeAll() }.collectAsStateWithLifecycle(emptyList())
+                    HadithSearchScreen(
+                        vm, onBack = { navController.popBackStack() }, checkWords = entry.arguments?.getString("words"),
+                        own = own, onOpenOwn = { open(Routes.hadithDetail(it)) },
+                    )
                 }
                 composable(Routes.HADITH_TYPES) { HadithTypesScreen(onBack = { navController.popBackStack() }) }
 
-                composable(Routes.QURAN_SURAHS) {
-                    val vm = rememberVm {
-                        QuranSurahListViewModel(container.quranTextRepository, container.appPrefs, { container.madinahIndex }, container.mushafPrefs)
-                    }
-                    QuranSurahListScreen(
-                        viewModel = vm,
-                        onBack = { navController.popBackStack() },
-                        onOpenSurah = { navController.navigate(Routes.quranReader(it)) },
-                        onOpenAt = { surah, ayah -> navController.navigate(Routes.quranReader(surah, ayah)) },
-                        onOpenBookmarks = { navController.navigate(Routes.QURAN_BOOKMARKS) },
-                    )
+                composable(TopDestination.QURAN.route) { QuranRoute(container, ::open) }
+                // A notification that was sent by an older version opens it here.
+                composable(Routes.QURAN_SURAHS) { QuranRoute(container, ::open, onBack = { navController.popBackStack() }) }
+                composable(Routes.QURAN_SEARCH) {
+                    val context = LocalContext.current.applicationContext
+                    val vm = rememberVm { QuranSearchViewModel(container.quranTextRepository) { QuranFile.quotes(context) } }
+                    QuranSearchScreen(vm, onBack = { navController.popBackStack() }, onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) })
                 }
 
                 composable(Routes.QURAN_BOOKMARKS) {
-                    val vm = rememberVm { QuranBookmarksViewModel(container.quranBookmarkRepository, container.quranTextRepository, container.mushafPrefs) }
+                    val vm = rememberVm { QuranBookmarksViewModel(container.quranBookmarkRepository, container.quranTextRepository, container.contentRepository, container.mushafPrefs) }
                     QuranBookmarksScreen(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
@@ -737,27 +760,58 @@ private fun adhkarVm(container: AppContainer, id: String): AzkarReadViewModel = 
     AzkarReadViewModel(id, container.azkarRepository, container.adhkarProgressPrefs, container.adhkarFavorites, container.quranTextRepository)
 }
 
+/** The bookmarks of the library: a name, an intention or a benefit is also a post of المنشورات. */
 @Composable
-private fun HadithRoute(container: AppContainer, openAt: Long?, onBack: () -> Unit, open: (String) -> Unit) {
-    val vm = rememberVm { HadithViewModel(container.hadithRepository) }
-    HadithScreen(vm, openAt, onBack = onBack, onSearch = { open(Routes.HADITH_SEARCH) }, onTypes = { open(Routes.HADITH_TYPES) })
+private fun savedMarks(container: AppContainer): SavedMarks {
+    val scope = rememberCoroutineScope()
+    val keys by remember { container.contentLibraryRepository.favoriteKeys() }.collectAsStateWithLifecycle(emptySet())
+    return SavedMarks(keys) { key -> scope.launch { container.contentLibraryRepository.toggleFavorite(key) } }
 }
 
-/** Four names under a thin line; the open one has the action colour. */
+@Composable
+private fun HadithRoute(container: AppContainer, openAt: Long?, onBack: () -> Unit, open: (String) -> Unit) {
+    val vm = rememberVm { HadithViewModel(container.hadithRepository, container.contentLibraryRepository) }
+    HadithScreen(vm, openAt, onBack = onBack, onSearch = { open(Routes.hadithSearch()) }, onTypes = { open(Routes.HADITH_TYPES) }, onCheck = { open(Routes.hadithSearch(it)) })
+}
+
+@Composable
+private fun QuranRoute(container: AppContainer, open: (String) -> Unit, onBack: (() -> Unit)? = null) {
+    val vm = rememberVm {
+        QuranHomeViewModel(container.quranTextRepository, container.dailyQuranRepository, container.appPrefs, { container.madinahIndex }, container.mushafPrefs)
+    }
+    QuranHomeScreen(
+        vm,
+        QuranHomeActions(
+            onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) },
+            onPlan = { open(Routes.DAILY_QURAN) },
+            onSearch = { open(Routes.QURAN_SEARCH) },
+            onBookmarks = { open(Routes.QURAN_BOOKMARKS) },
+            onMore = { open(Routes.MORE) },
+        ),
+        onBack = onBack,
+    )
+}
+
+/** Five names on the colour of the cards; the open one has the accent, and its icon a soft pill. */
 @Composable
 private fun BottomBar(selected: TopDestination?, onOpen: (TopDestination) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+    Column(Modifier.fillMaxWidth().background(WaTheme.colors.card).navigationBarsPadding()) {
         HorizontalDivider(color = WaTheme.colors.border)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).selectableGroup()) {
-            TopDestination.entries.forEach { dest ->
-                val color = if (dest == selected) WaTheme.colors.accent else WaTheme.colors.textSecondary
-                Column(
-                    Modifier.weight(1f).selectable(selected = dest == selected, role = Role.Tab) { onOpen(dest) }.heightIn(min = 56.dp).padding(top = 8.dp, bottom = 6.dp)
-                        .testTag("tab_${dest.route}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(dest.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-                    Text(dest.labelAr, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+        LimitedTextSize(1.15f) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).selectableGroup()) {
+                TopDestination.entries.forEach { dest ->
+                    val on = dest == selected
+                    val color = if (on) WaTheme.colors.accent else WaTheme.colors.textSecondary
+                    Column(
+                        Modifier.weight(1f).selectable(selected = on, role = Role.Tab) { onOpen(dest) }.padding(top = 7.dp, bottom = 8.dp).testTag("tab_${dest.route}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier.size(52.dp, 30.dp).background(if (on) WaTheme.colors.soft else Color.Transparent, RoundedCornerShape(15.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(dest.icon, contentDescription = null, tint = color, modifier = Modifier.size(23.dp)) }
+                        Text(dest.labelAr, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }

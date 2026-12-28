@@ -52,7 +52,7 @@ PID="$(running)"
 check 01-first-start
 
 n=1
-for page in today worship_hub posts ramadan settings prayer_tracker notifications quran_surahs adhkar adhkar/morning hadith_list hadith_search hadith_types fasting fasting/secrets accountability guide updates more; do
+for page in today quran worship_hub posts ramadan settings prayer_tracker notifications quran_surahs adhkar adhkar/morning hadith_list hadith_search hadith_types fasting fasting/secrets accountability guide updates more; do
   n=$((n + 1))
   open_app "$page"
   sleep 4

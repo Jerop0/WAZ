@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -50,15 +50,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.designsystem.component.SectionHeader
+import com.wadhakkir.core.designsystem.component.WaCard
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaCheckRow
 import com.wadhakkir.core.designsystem.component.WaChip
 import com.wadhakkir.core.designsystem.component.WaConfirmDialog
 import com.wadhakkir.core.designsystem.component.WaDatePickerDialog
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaIcons
+import com.wadhakkir.core.designsystem.component.WaLines
 import com.wadhakkir.core.designsystem.component.WaLinkRow
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
+import com.wadhakkir.core.designsystem.component.WaTextAction
+import com.wadhakkir.core.designsystem.component.WaTopAction
+import com.wadhakkir.core.designsystem.theme.CardShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.content.data.ContentItemEntity
@@ -185,6 +192,7 @@ data class RamadanActions(
     val onSecrets: () -> Unit = {},
     val onRules: () -> Unit = {},
     val onPosts: () -> Unit = {},
+    val onMore: () -> Unit = {},
     val onCity: () -> Unit = {},
     val onIntention: (Long) -> Unit = {},
     val onRegion: (String) -> Unit = {},
@@ -217,11 +225,9 @@ fun RamadanHubScreen(viewModel: RamadanHubViewModel, actions: RamadanActions) {
 fun RamadanHubContent(state: RamadanHubState, actions: RamadanActions = RamadanActions()) {
     val phase = state.phase
     val title = if (phase is RamadanPhase.Active) "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان" else RamadanCalendar.title(phase)
-    WaScreen(title = title) { padding ->
+    WaScreen(title = title, actions = { WaTopAction(WaIcons.Menu, "المزيد والإعدادات", Modifier.testTag("open_more"), onClick = actions.onMore) }) { padding ->
         if (state.loading) return@WaScreen
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter).testTag("ramadan"),
-        ) {
+        WaCards(padding, Modifier.testTag("ramadan")) {
             when (phase) {
                 is RamadanPhase.Active -> {
                     During(phase, state, actions)
@@ -234,83 +240,96 @@ fun RamadanHubContent(state: RamadanHubState, actions: RamadanActions = RamadanA
                 }
                 is RamadanPhase.After -> {
                     Closing(phase.season, state)
-                    WaHint("يبدأ العدّ لرمضان القادم حين يُنشر موعده. خطتك وملاحظاتك محفوظة هنا.", Modifier.padding(vertical = 12.dp))
+                    WaHint("يبدأ العدّ لرمضان القادم حين يُنشر موعده. خطتك وملاحظاتك محفوظة هنا.")
                     Plan(state, actions)
                 }
-                RamadanPhase.Unknown -> WaHint("لا يوجد موعد لرمضان لهذه المنطقة بعد.", Modifier.padding(vertical = 12.dp))
+                RamadanPhase.Unknown -> WaHint("لا يوجد موعد لرمضان لهذه المنطقة بعد.")
             }
-            WaHint("تعلّم قبل أن تصوم", Modifier.padding(top = 16.dp))
-            WaLinkRow("أسرار الصيام", value = countOf(state.secrets), onClick = actions.onSecrets)
-            WaLinkRow("قواعد الصيام", value = countOf(state.rules), onClick = actions.onRules)
-            WaLinkRow("منشورات رمضان", onClick = actions.onPosts)
+            SectionHeader("تعلّم قبل أن تصوم")
+            WaRows {
+                WaLinkRow("أسرار الصيام", value = countOf(state.secrets), onClick = actions.onSecrets)
+                WaLinkRow("قواعد الصيام", value = countOf(state.rules), onClick = actions.onRules)
+                WaLinkRow("منشورات رمضان", onClick = actions.onPosts)
+            }
             Place(state, actions)
-            Spacer(Modifier.height(32.dp))
         }
     }
 }
 
 private fun countOf(n: Int): String? = if (n > 0) WaDates.formatNumber(n.toLong()) else null
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Before(phase: RamadanPhase.Preparing) {
     val (number, words) = RamadanDay.left(phase.daysLeft)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("ramadan_left")) {
-            // Three digits, or a word, still fit beside the crescent.
-            Text(number, style = if (number.length > 2) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge, color = WaTheme.colors.textPrimary)
-            Text(words, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
-            Text(
-                WaDates.formatShortDate(phase.season.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()) + " · " +
-                    if (phase.season.confirmed) "أُعلن رسميًا" else RamadanCalendar.LABEL_EXPECTED,
-                style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary,
-            )
+    WaCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("ramadan_left")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(number, style = MaterialTheme.typography.displayMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.alignByBaseline())
+                    Text(words, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.alignByBaseline())
+                }
+                Text(
+                    WaDates.formatShortDate(phase.season.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()) + " · " +
+                        if (phase.season.confirmed) "أُعلن رسميًا" else RamadanCalendar.LABEL_EXPECTED,
+                    style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
+                )
+            }
+            Icon(WaIcons.Crescent, contentDescription = null, tint = WaTheme.colors.sun, modifier = Modifier.size(58.dp))
         }
-        Icon(WaIcons.Crescent, contentDescription = null, tint = WaTheme.colors.sun, modifier = Modifier.size(112.dp))
     }
-    HorizontalDivider(color = WaTheme.colors.border)
 }
 
 @Composable
 private fun During(phase: RamadanPhase.Active, state: RamadanHubState, actions: RamadanActions) {
     val length = phase.season.end?.let { (it.toEpochDay() - phase.season.start.toEpochDay()).toInt() + 1 } ?: 30
-    MonthLine(phase.day, length)
-    RamadanDay.lastTen(phase.day, RamadanDay.night(phase.day, state.nowMinute, state.times))?.let {
-        Text(it, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.accent, modifier = Modifier.padding(top = 14.dp).semantics { heading() }.testTag("last_ten"))
-    }
     val count = RamadanDay.count(state.nowMinute, state.times, state.tomorrow, lastDay = phase.day >= length)
-    if (state.times.isEmpty()) {
-        WaHint("حدّد مدينتك لترى وقت السحور والإفطار.", Modifier.padding(top = 16.dp))
-        TextButton(onClick = actions.onCity) { Text("حدّد مدينتك", style = MaterialTheme.typography.labelLarge) }
-    } else {
-        if (count != null) {
-            Column(Modifier.padding(top = 16.dp).semantics(mergeDescendants = true) {}.testTag("ramadan_count")) {
-                Text(count.labelAr, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
-                Text(count.words, style = MaterialTheme.typography.displaySmall, color = if (count.toIftar) WaTheme.colors.next else WaTheme.colors.textPrimary)
+    WaCard {
+        MonthLine(phase.day, length)
+        RamadanDay.lastTen(phase.day, RamadanDay.night(phase.day, state.nowMinute, state.times))?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.accent, modifier = Modifier.padding(top = 10.dp).semantics { heading() }.testTag("last_ten"))
+        }
+        if (state.times.isEmpty()) {
+            WaHint("حدّد مدينتك لترى وقت السحور والإفطار.", Modifier.padding(top = 10.dp))
+            WaTextAction("حدّد مدينتك", actions.onCity)
+        } else {
+            if (count != null) {
+                Column(Modifier.padding(top = 10.dp).semantics(mergeDescendants = true) {}.testTag("ramadan_count")) {
+                    Text(count.labelAr, style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textSecondary)
+                    Text(count.words, style = MaterialTheme.typography.headlineLarge, color = if (count.toIftar) WaTheme.colors.accent else WaTheme.colors.textPrimary)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // After Maghrib the suhur that is still ahead is tomorrow's.
+                val past = state.nowMinute >= (state.times[PrayerName.MAGHRIB] ?: Int.MAX_VALUE)
+                val suhur = if (past) state.tomorrow[PrayerName.FAJR] ?: state.times[PrayerName.FAJR] else state.times[PrayerName.FAJR]
+                Time("السحور حتى", suhur, state.use24h, WaTheme.colors.textPrimary, Modifier.weight(1f))
+                Time("الإفطار", state.times[PrayerName.MAGHRIB], state.use24h, WaTheme.colors.accent, Modifier.weight(1f))
+                Time("العشاء والتراويح", state.times[PrayerName.ISHA], state.use24h, WaTheme.colors.textPrimary, Modifier.weight(1f))
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // After Maghrib the suhur that is still ahead is tomorrow's.
-            val past = state.nowMinute >= (state.times[PrayerName.MAGHRIB] ?: Int.MAX_VALUE)
-            val suhur = if (past) state.tomorrow[PrayerName.FAJR] ?: state.times[PrayerName.FAJR] else state.times[PrayerName.FAJR]
-            Time("السحور حتى", suhur, state.use24h, WaTheme.colors.textPrimary, Modifier.weight(1f))
-            Time("الإفطار", state.times[PrayerName.MAGHRIB], state.use24h, WaTheme.colors.next, Modifier.weight(1f))
-            Time("العشاء والتراويح", state.times[PrayerName.ISHA], state.use24h, WaTheme.colors.textPrimary, Modifier.weight(1f))
-        }
     }
-    HorizontalDivider(color = WaTheme.colors.border)
     val marks = state.deeds[state.today].orEmpty()
-    Heading("يومي", marks.size, RamadanDeed.entries.size)
-    RamadanDeed.entries.forEach { d ->
-        WaCheckRow(RamadanDay.labelOf(d, phase.day), d in marks, Modifier.testTag("deed_${d.name}")) { actions.onDeed(d, it) }
+    WaCard(label = "يومي", aside = ofAll(marks.size, RamadanDeed.entries.size), padding = ListPadding) {
+        WaLines {
+            RamadanDeed.entries.forEach { d ->
+                WaCheckRow(RamadanDay.labelOf(d, phase.day), d in marks, Modifier.testTag("deed_${d.name}")) { actions.onDeed(d, it) }
+            }
+        }
     }
     state.intention?.let { i ->
         val open = i.itemId
-        Column(Modifier.fillMaxWidth().then(if (open == null) Modifier else Modifier.clickable(onClickLabel = "قراءة المنشور") { actions.onIntention(open) }).padding(vertical = 12.dp)) {
-            WaHint("نيتك اليوم")
-            Text(i.textAr, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+        WaCard(Modifier.clip(CardShape).then(if (open == null) Modifier else Modifier.clickable(onClickLabel = "قراءة المنشور") { actions.onIntention(open) }), label = "نيتك اليوم") {
+            Text(i.textAr, style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp))
+            WaHint("تذكير تحريري، ليس قرآنًا ولا حديثًا.", Modifier.padding(top = 4.dp))
         }
     }
 }
+
+private val ListPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 4.dp)
+
+private fun ofAll(done: Int, total: Int): String? =
+    if (total == 0) null else "${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())}"
 
 /** The days of the month from right to left: the past ones, today, and what is left. */
 @Composable
@@ -331,8 +350,8 @@ private fun MonthLine(day: Int, length: Int) {
 @Composable
 private fun Time(label: String, minute: Int?, use24h: Boolean, color: Color, modifier: Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
-        Text(minute?.let { TaskSchedule.formatClock(it, use24h) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
+        Text(minute?.let { TaskSchedule.formatClock(it, use24h) } ?: "—", style = MaterialTheme.typography.titleLarge, color = color)
     }
 }
 
@@ -341,19 +360,10 @@ private fun Time(label: String, minute: Int?, use24h: Boolean, color: Color, mod
 private fun Closing(season: RamadanSeason, state: RamadanHubState) {
     val days = season.start.toEpochDay()..season.lastDay.toEpochDay()
     val done = RamadanDeed.entries.map { d -> d to state.deeds.count { (day, set) -> day in days && d in set } }.filter { it.second > 0 }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("ramadan_closing")) {
+    WaCard(Modifier.testTag("ramadan_closing")) {
         Text("انتهى رمضان ${WaDates.formatYear(season.hijriYear)}. تقبّل الله منا ومنك.", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
         if (done.isNotEmpty()) WaHint("ما علّمته في أيامه:", Modifier.padding(top = 8.dp))
         done.forEach { (d, n) -> Text(RamadanDay.closingOf(d) + " " + RamadanDay.inDays(n), style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary) }
-    }
-    HorizontalDivider(color = WaTheme.colors.border)
-}
-
-@Composable
-private fun Heading(title: String, done: Int, total: Int) {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        SectionHeader(title, Modifier.weight(1f))
-        if (total > 0) WaHint("${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())}")
     }
 }
 
@@ -367,20 +377,23 @@ private fun Plan(state: RamadanHubState, actions: RamadanActions) {
     var suggesting by rememberSaveable { mutableStateOf(false) }
     var notes by rememberSaveable { mutableStateOf(false) }
 
-    Heading("خطتي", state.items.count { it.done }, state.items.size)
-    if (state.items.isEmpty()) WaHint("خطوات تكتبها لنفسك، وتبقى على هاتفك وحده.", Modifier.padding(vertical = 6.dp))
-    state.items.forEachIndexed { i, item ->
-        val about = listOfNotNull(item.details, item.targetEpochDay?.let { "الموعد: " + WaDates.formatDayShort(it) }).joinToString(" · ").ifEmpty { null }
-        WaCheckRow(item.title, item.done, about = about, trailing = { StepMenu(item, i > 0, i < state.items.lastIndex, actions, { editing = item }, { deleting = item }) }) {
-            actions.onDone(item, it)
+    WaCard(label = "خطتي", aside = ofAll(state.items.count { it.done }, state.items.size), padding = ListPadding) {
+        if (state.items.isEmpty()) WaHint("خطوات تكتبها لنفسك، وتبقى على هاتفك وحده.", Modifier.padding(vertical = 6.dp))
+        WaLines {
+            state.items.forEachIndexed { i, item ->
+                val about = listOfNotNull(item.details, item.targetEpochDay?.let { "الموعد: " + WaDates.formatDayShort(it) }).joinToString(" · ").ifEmpty { null }
+                WaCheckRow(item.title, item.done, about = about, trailing = { StepMenu(item, i > 0, i < state.items.lastIndex, actions, { editing = item }, { deleting = item }) }) {
+                    actions.onDone(item, it)
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                WaTextAction("أضف خطوة", { adding = true }, Modifier.testTag("add_step"))
+                WaTextAction("اقتراحات", { suggesting = true })
+                WaTextAction("نيتي وملاحظاتي", { notes = !notes }, Modifier.testTag("ramadan_notes"))
+            }
         }
+        if (notes) Notes(state.plan, actions.onSavePlan)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { adding = true }, modifier = Modifier.testTag("add_step")) { Text("أضف خطوة", style = MaterialTheme.typography.bodyMedium) }
-        TextButton(onClick = { suggesting = true }) { Text("اقتراحات", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary) }
-        TextButton(onClick = { notes = !notes }, modifier = Modifier.testTag("ramadan_notes")) { Text("نيتي وملاحظاتي", style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary) }
-    }
-    if (notes) Notes(state.plan, actions.onSavePlan)
 
     val now = editing
     if (adding || now != null) {
@@ -431,7 +444,6 @@ private fun Notes(plan: RamadanPlanEntity?, onSave: (String, String) -> Unit) {
         OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("ملاحظاتي") }, minLines = 3, modifier = Modifier.fillMaxWidth())
         WaSecondaryButton("حفظ", onClick = { onSave(intention.trim(), notes.trim()) })
     }
-    HorizontalDivider(color = WaTheme.colors.border)
 }
 
 /** Whose announcement the dates follow, and the choice between the regions. */
@@ -446,10 +458,9 @@ private fun Place(state: RamadanHubState, actions: RamadanActions) {
     WaHint(
         if (confirmed) "أُعلن الموعد رسميًا من ${region.authorityAr}."
         else "الموعد متوقع، وقد يتغير بحسب إعلان رؤية الهلال الرسمي من ${region.authorityAr}. الحساب الفلكي وحده لا يُثبت بداية الشهر.",
-        Modifier.padding(top = 16.dp),
     )
     if (state.dates.regions.size > 1) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.dates.regions.forEach { r -> WaChip(r.nameAr, r.id == region.id) { actions.onRegion(r.id) } }
         }
     }
@@ -462,6 +473,7 @@ private fun StepDialog(initial: RamadanPrepItemEntity?, onDismiss: () -> Unit, o
     var target by rememberSaveable { mutableStateOf(initial?.targetEpochDay) }
     var picking by remember { mutableStateOf(false) }
     AlertDialog(
+        containerColor = WaTheme.colors.card,
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "خطوة جديدة" else "تعديل الخطوة", style = MaterialTheme.typography.titleMedium) },
         text = {
@@ -482,12 +494,13 @@ private fun StepDialog(initial: RamadanPrepItemEntity?, onDismiss: () -> Unit, o
 private fun SuggestionsDialog(options: List<String>, onDismiss: () -> Unit, onAdd: (List<String>) -> Unit) {
     val picked = remember { mutableStateListOf<String>() }
     AlertDialog(
+        containerColor = WaTheme.colors.card,
         onDismissRequest = onDismiss,
         title = { Text("اقتراحات للاستعداد", style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 WaHint(if (options.isEmpty()) "أضفت كل الاقتراحات." else "أفكار للتخطيط، وليست شروطًا لصحة الصيام.")
-                options.forEach { o -> WaCheckRow(o, o in picked) { if (it) picked.add(o) else picked.remove(o) } }
+                WaLines { options.forEach { o -> WaCheckRow(o, o in picked) { if (it) picked.add(o) else picked.remove(o) } } }
             }
         },
         confirmButton = { TextButton(onClick = { onAdd(picked.toList()) }, enabled = picked.isNotEmpty()) { Text("إضافة") } },
@@ -507,7 +520,10 @@ fun RamadanPostsScreen(viewModel: RamadanPostsViewModel, onBack: () -> Unit, onO
     val posts by viewModel.posts.collectAsStateWithLifecycle()
     WaScreen(title = "منشورات رمضان", onBack = onBack) { padding ->
         val list = posts ?: return@WaScreen
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = WaTheme.spacing.screenGutter)) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
+        ) {
             if (list.isEmpty()) item(key = "none") { WaHint("لا منشورات عن رمضان الآن.", Modifier.padding(vertical = 16.dp)) }
             items(list, key = { it.id }) { post -> ContentItemCard(post, onClick = { onOpen(post.id) }) }
         }

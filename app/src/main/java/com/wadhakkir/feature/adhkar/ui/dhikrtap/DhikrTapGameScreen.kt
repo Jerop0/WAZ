@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -51,12 +50,14 @@ import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaStepsProgress
+import com.wadhakkir.core.designsystem.component.waCard
+import com.wadhakkir.core.designsystem.theme.WaNaskhSmallStyle
+import com.wadhakkir.core.designsystem.theme.WaNaskhStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.feature.adhkar.domain.DhikrTapMode
 import com.wadhakkir.feature.adhkar.domain.OrbSpawn
-import kotlinx.coroutines.delay
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 /**
  * The play area. Exactly one orb is visible at a time. After every successful tap the ViewModel
@@ -77,13 +78,13 @@ fun DhikrTapGameScreen(
 
     WaScreen(title = "لعبة الذكر", onBack = onExit) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).padding(WaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.md),
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = WaTheme.spacing.screenGutter).padding(top = 4.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
             // ---------- Top: dhikr + progress ----------
             WaCard {
-                Text(dhikrName, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
-                val targetText = session.target?.let { "/ ${WaDates.formatNumber(it.toLong())}" } ?: "— بلا هدف"
+                Text(dhikrName, style = WaNaskhStyle, color = WaTheme.colors.textPrimary)
+                val targetText = session.target?.let { "/ ${WaDates.formatNumber(it.toLong())}" } ?: "· بلا هدف"
                 Text(
                     "هذه الجلسة: ${WaDates.formatNumber(session.count.toLong())} $targetText",
                     style = MaterialTheme.typography.labelMedium,
@@ -105,9 +106,7 @@ fun DhikrTapGameScreen(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(WaTheme.colors.surfaceSecondary)
-                    .border(1.dp, WaTheme.colors.border, RoundedCornerShape(24.dp)),
+                    .waCard(),
             ) {
                 val widthDp = this.maxWidth
                 val heightDp = this.maxHeight
@@ -181,7 +180,7 @@ fun DhikrTapGameScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(WaTheme.spacing.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(WaTheme.spacing.sm)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (session.paused) {
                         WaPrimaryButton(text = "استئناف", onClick = { viewModel.resume() }, modifier = Modifier.weight(1f))
                     } else {
@@ -212,7 +211,7 @@ fun DhikrTapGameScreen(
                     viewModel.acknowledgeCompletion(); onExit()
                 }) { Text("خروج") }
             },
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = WaTheme.colors.card,
         )
     }
 }
@@ -245,7 +244,7 @@ private fun Orb(
     // Fading orb also scales up slightly: visual "collect" gesture.
     val collectScale = 1f + (1f - collectAlpha) * 0.25f
     val interaction = remember { MutableInteractionSource() }
-    val bg = if (enabled) WaTheme.colors.accent else WaTheme.colors.surfaceSecondary
+    val bg = if (enabled) WaTheme.colors.accent else WaTheme.colors.soft
     Box(
         modifier
             .size(diameter)
@@ -263,8 +262,8 @@ private fun Orb(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
-            color = WaTheme.colors.onAccent,
+            style = WaNaskhSmallStyle,
+            color = if (enabled) WaTheme.colors.onAccent else WaTheme.colors.textSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 6.dp),
         )

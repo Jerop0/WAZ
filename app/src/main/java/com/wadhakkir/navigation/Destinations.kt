@@ -4,11 +4,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
-/** The four pages of the bottom bar. Everything else opens from them or from «المزيد». */
+/** The five pages of the bottom bar. Everything else opens from them or from «المزيد». */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", WaIcons.Home),
+    QURAN("quran", "القرآن", WaIcons.Quran),
     WORSHIP("worship_hub", "عبادتي", WaIcons.Mosque),
-    POSTS("posts", "المنشورات", WaIcons.Book),
+    POSTS("posts", "المنشورات", WaIcons.Posts),
     RAMADAN("ramadan", "رمضان", WaIcons.Moon),
 }
 
@@ -27,15 +28,18 @@ object Routes {
     const val HADITH_LIST = "hadith_list"
     const val HADITH_DETAIL = "hadith/{id}"
     fun hadithDetail(id: Long) = "hadith/$id"
-    const val HADITH_SEARCH = "hadith_search"
+    const val HADITH_SEARCH = "hadith_search?check={words}"
+    /** With [check] it opens «هل يصح؟», filled in and not yet sent. */
+    fun hadithSearch(check: String? = null) = if (check == null) "hadith_search" else "hadith_search?check=" + android.net.Uri.encode(check)
     const val HADITH_TYPES = "hadith_types"
 
     const val ADHKAR = "adhkar"
     const val ADHKAR_SECTION = "adhkar/{id}"
     fun adhkarSection(id: String) = "adhkar/$id"
 
-    /** The Quran (text reader): sura list, reader, bookmarks. */
+    /** The Quran (text reader): the tab, the reader, the bookmarks and the search. */
     const val QURAN_SURAHS = "quran_surahs"
+    const val QURAN_SEARCH = "quran_search"
     const val QURAN_BOOKMARKS = "quran_bookmarks"
     const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}"
     fun quranReader(surah: Int, ayah: Int? = null) = "quran_reader/$surah?ayah=${ayah ?: -1}"
@@ -45,6 +49,7 @@ object Routes {
     const val REFLECTIONS = "reflections"
     const val ARCHIVED = "archived_goals"
     const val WORSHIP = "worship"
+    const val WORSHIP_GROUP = "worship/group/{index}"
     const val AVAILABILITY = "availability"
     const val NOTIFICATIONS = "notifications"
     const val PRAYER_TRACKER = "prayer_tracker"

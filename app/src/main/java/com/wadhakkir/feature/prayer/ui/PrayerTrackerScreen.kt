@@ -1,15 +1,9 @@
 package com.wadhakkir.feature.prayer.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,9 +20,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppSettings
+import com.wadhakkir.core.designsystem.component.WaCards
 import com.wadhakkir.core.designsystem.component.WaCheckRow
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaLinkRow
+import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaValueRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
@@ -141,20 +137,22 @@ fun PrayerTrackerScreen(viewModel: PrayerTrackerViewModel, onBack: () -> Unit, o
     var changePlace by rememberSaveable { mutableStateOf(false) }
     WaScreen(title = "الصلاة", onBack = onBack) { padding ->
         if (!state.loaded) return@WaScreen
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter)) {
+        WaCards(padding) {
             val known = state.location.isConfigured
             if (known) {
                 Times(state, viewModel::setDone)
-                Spacer(Modifier.height(18.dp))
-                WaValueRow("المدينة", state.location.cityAr.orEmpty(), Modifier.testTag("change_place")) { changePlace = !changePlace }
+                WaRows {
+                    WaValueRow("المدينة", listOfNotNull(state.location.cityAr, state.location.countryAr).joinToString("، "), Modifier.testTag("change_place")) { changePlace = !changePlace }
+                }
             }
             if (!known || changePlace) {
                 fun picked(save: () -> Unit) { save(); changePlace = false }
                 LocationChooser(state.location, viewModel.cities, { c -> picked { viewModel.selectCity(c) } }, { c -> picked { viewModel.selectDeviceFix(c) } })
             }
-            WaLinkRow("الأذان والإشعارات", about = "كم تنبيهًا، وصوته، والهاتف صامت", onClick = onOpenAdhan)
-            WaLinkRow("تعلّم أحكام الصلاة", about = "الشروط والأركان والواجبات والسنن، مع المصدر والمذهب", onClick = onOpenLearning)
-            Spacer(Modifier.height(32.dp))
+            WaRows {
+                WaLinkRow("الأذان والإشعارات", about = "كم تنبيهًا، وصوته، والهاتف صامت", onClick = onOpenAdhan)
+                WaLinkRow("تعلّم أحكام الصلاة", about = "الشروط والأركان والواجبات والسنن، مع المصدر والمذهب", onClick = onOpenLearning)
+            }
         }
     }
 }
@@ -182,25 +180,26 @@ private fun extrasOf(state: PrayerTrackerState): DayExtras {
 @Composable
 private fun Times(state: PrayerTrackerState, onDone: (PrayerName, Boolean) -> Unit) {
     val extras = remember(state) { extrasOf(state) }
-    WaHint(WaDates.formatDayFull(state.today) + "، اضغط الصلاة بعد أن تصليها.", Modifier.padding(vertical = 6.dp))
     fun clock(minute: Int?) = minute?.let { TaskSchedule.formatClock(it, state.use24h) } ?: "—"
-    PrayerName.entries.forEach { p ->
-        WaCheckRow(
-            p.labelAr, state.row?.isDone(p) == true, Modifier.testTag("prayer_${p.name}"),
-            trailing = { Text(clock(state.row?.minuteOf(p)), style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary) },
-        ) { onDone(p, it) }
-        if (p == PrayerName.FAJR) TimeOnly("الشروق", clock(extras.sunrise))
+    WaHint(WaDates.formatDayFull(state.today) + "، اضغط الصلاة بعد أن تصليها.")
+    WaRows {
+        PrayerName.entries.forEach { p ->
+            WaCheckRow(
+                p.labelAr, state.row?.isDone(p) == true, Modifier.testTag("prayer_${p.name}"),
+                trailing = { Text(clock(state.row?.minuteOf(p)), style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary) },
+            ) { onDone(p, it) }
+            if (p == PrayerName.FAJR) TimeOnly("الشروق", clock(extras.sunrise))
+        }
+        TimeOnly("منتصف الليل", clock(extras.night?.middle))
+        TimeOnly("القيام: الثلث الأخير", clock(extras.night?.lastThird))
     }
-    TimeOnly("منتصف الليل", clock(extras.night?.middle))
-    TimeOnly("القيام: الثلث الأخير", clock(extras.night?.lastThird))
 }
 
 /** A time that is not one of the five prayers, so there is nothing to tick. */
 @Composable
 private fun TimeOnly(label: String, time: String) {
-    Row(Modifier.fillMaxWidth().padding(start = 36.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(start = 36.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
         Text(time, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
     }
-    HorizontalDivider(color = WaTheme.colors.border)
 }
