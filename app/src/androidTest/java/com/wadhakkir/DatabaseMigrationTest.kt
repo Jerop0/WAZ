@@ -429,6 +429,35 @@ class DatabaseMigrationTest {
         }
     }
 
+    /** v29 -> v30 (1.2.0): a bookmark of 1.1.0 is a mark of the Mushaf, and its own table still has it. */
+    @Test
+    fun v29BookmarksJoinTheMarks() = runTest {
+        createV1WithData()
+        val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(ctx).name(name).callback(
+                object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(29) {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        ALL_MIGRATIONS.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }
+                            .sortedBy { it.startVersion }.forEach { it.migrate(db) }
+                    }
+                },
+            ).build(),
+        )
+        helper.writableDatabase.execSQL("INSERT INTO quran_bookmark (ref, surah, ayah, surahNameAr, textAr, savedAtMs) VALUES ('112:1', 112, 1, 'الإخلاص', 'x', 7)")
+        helper.close()
+        val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+        try {
+            val mark = db.quranMarkDao().all().single()
+            assertEquals(com.wadhakkir.feature.quran.marks.MarkPlace.ayah(112, 1), mark.place)
+            assertEquals(com.wadhakkir.feature.quran.marks.MarkKind.BOOKMARK, mark.kindOf)
+            assertEquals(7L, mark.createdAtMs)
+            assertEquals(listOf("112:1"), db.quranBookmarkDao().observeRefs().first())
+        } finally {
+            db.close()
+        }
+    }
+
     /** v28 -> v29 (1.1.0): the two old hadith collections and the two video posts go; everything of the user stays. */
     @Test
     fun v28_losesOnlyTheRetiredHadithsAndVideos() = runTest {
