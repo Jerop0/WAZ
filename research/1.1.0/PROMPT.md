@@ -40,7 +40,8 @@ and texts. Do not commit the folder `research` to main.
 | 14 | Remove focus mode | TODO |
 | 15 | Remove the videos; «كيف أستخدم التطبيق؟» | TODO |
 | 16 | Speed | TODO |
-| 17 | Tests, Actions green, dashboard, signed build, report | TODO |
+| 17 | Tests, Actions green, dashboard, signed build, report (last, after 18) | TODO |
+| 18 | The app updates itself; no more installing by hand | TODO |
 
 What the owner and his users complained about, so that you can check the result: the sound is annoying; it is on by default and
 cannot be changed; too many notifications; the bold font is ugly; the ayah on the first page is drawn badly; focus mode is not wanted;
@@ -203,3 +204,56 @@ baseline profile. Report both numbers.
 - Back up the database, deploy the dashboard after Backend tests are green, then run `Android Release` on `refs/heads/main`.
 - Report in Egyptian Arabic: the finished table; pictures of every new screen; start time and size before and after; the lines turned off;
   the APK and AAB link; and what needs a real phone, above all the sounds and a sound from the phone.
+
+## 18. The app updates itself
+
+The owner should install the app by hand for the last time with 1.1.0. From then on every new version reaches the phone by itself, with all
+its data. Finish this before the signed build of 1.1.0, so that 1.2.0 is the first version that arrives this way.
+
+**Two builds from one code.** Product flavours `direct` and `play`, same applicationId, same key, same version numbers.
+
+| Build | File | How it updates |
+|---|---|---|
+| `direct` | APK, for the owner and anyone who gets it from us | from our server, below |
+| `play` | AAB, for Google Play | Play In-App Updates, flexible mode |
+
+Google does not allow an app from Google Play to update itself in any other way. So the updater code and the permissions
+`REQUEST_INSTALL_PACKAGES` and `UPDATE_PACKAGES_WITHOUT_USER_ACTION` live only in `src/direct`. A test opens the merged manifest of `play` and
+fails if either is there. The flavours rename the Gradle tasks and the output folders: correct android-ci.yml, android-release.yml, store-screenshots.yml
+and tools/device/open_release.sh. The release run gives the `direct` APK and the `play` AAB.
+
+**Server.** `GET https://wazaker.amporia.net/api/v1/app/latest?channel=all|test` returns versionCode, versionName, minSdk, size, sha256, url and
+«ما الجديد» in Arabic. The phone sends nothing about itself. APK files stay outside the web root and are never overwritten.
+`tools/publish_app_update.sh <run id>` runs on the VPS: it takes the APK from the `Android Release` run, checks that it is
+`com.wadhakkir`, that its certificate is our release certificate, that its versionCode is higher than the last one, writes the sha256, copies the file and only
+then changes `latest`. No key or password is needed or sent to the server's web side.
+
+**In the app (`direct`).**
+
+- Look once a day with WorkManager, and when the person presses «ابحث عن تحديث». Download on Wi-Fi, continue a broken download.
+- Install only when all are true: HTTPS; the sha256 is right; the package is ours; the versionCode is higher; the signing certificate is the same as the
+  installed app's. Anything else: delete the file, keep the present version, write it in the local log.
+- Install with a PackageInstaller session. On Android 12 and later ask for no user action (`setRequireUserAction`); read the present
+  conditions in Android's own reference. When Android still wants the person, show one quiet notification «نسخة جديدة جاهزة» that
+  opens Android's own window. On Android 8 to 11 this one tap is always needed.
+- The first time, Android asks to allow installing from this app. Explain it in one sentence, open the right settings page, and come back.
+- Never install while the app is open, while the Adhan, a reminder or a recitation plays, or from 30 minutes before a prayer to 30 minutes after. Night is best.
+- After the update the prayer alarms, notifications, widgets and Ramadan times must be set again without opening the app (the MY_PACKAGE_REPLACED receivers exist:
+  prove it). On the next opening show «ما الجديد» once, three lines at most.
+- Settings → «التحديث»: «تحديث تلقائي» (on), «على الواي فاي فقط» (on), «استقبل النسخ التجريبية» (off), the present version, «ابحث عن تحديث».
+
+**Dashboard, card «نسخة التطبيق».** The version people have now, «ما الجديد» to edit, and three buttons: «جرّبها على هاتفي أولًا» (channel test), «أرسلها
+للجميع» (channel all), «أوقف هذه النسخة». Say beside the last one that it stops new phones only; a phone that has it needs a newer version. Ask before each.
+
+**Tests.** The release run installs the last signed APK (1.0.2) on the test device, saves a city, a bookmark, a wird and a setting, installs the new one over it, and finds
+them all, with the alarms set. Unit tests: wrong hash, wrong certificate, lower version, other package, broken download, no internet, prayer time near.
+Then a real round on the test device: a build with a higher versionCode published on a test server reaches the app and replaces it.
+
+**Tell the owner in the report**, in simple words:
+
+- 1.1.0 is installed by hand over the present app, without removing it. If the phone refuses because the installed copy has another signature (an old test
+  copy), remove it once and install 1.1.0. Then allow «تثبيت التطبيقات» for وَذَكِّر once.
+- Before the first upload to Google Play: in Play Console → App signing, choose to use our own release key, through Google's own tool. Otherwise a phone
+  with the direct copy cannot move to the Play copy without removing the app. He does this himself; never ask him for the key.
+- Google is starting to ask that apps installed outside Google Play belong to a registered developer (from 2027 in more countries; the exact date for Egypt was not
+  clear to me). Check https://developer.android.com/developer-verification and tell him if `com.wadhakkir` must be registered.

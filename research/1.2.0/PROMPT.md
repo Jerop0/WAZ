@@ -1,7 +1,8 @@
 # WaZaker (Jerop0/WAZ) 1.2.0: the Quran
 
 You are Claude on the owner's VPS. Talk to Mostafa in Egyptian Arabic; code and commits stay in English. Do all of it in one go. Do
-not stop at a plan and do not ask between tasks. Finish 1.1.0 first. If 1.1.0 is not released yet, task 1 below still goes into it.
+not stop at a plan and do not ask between tasks. Finish 1.1.0 first, with its task 18 (the app updates
+itself). If 1.1.0 is not released yet, task 1 below still goes into it.
 
 What the owner wants: everything the «سورة» app does with the Quran, in our own calm look, without a bigger app. The printed page with
 its real frame, a tap on any word, ayah, page or surah that opens everything about it, and many voices down to the single word.
@@ -217,6 +218,9 @@ Ayah as a picture (paper or night, the green frame, surah and number, a small «
   1, 2, 187 and 604; turned phone; night; no internet; a broken page file; a source that is down.
 - Attach screenshots of the 9 screens to the run, so the owner can compare them with `design/screens`.
 - Version 1.2.0, the next versionCode. Signed build through the existing workflow. Never upload to Google Play.
+- This is the first version that reaches phones by itself, through the updater of 1.1.0 (task 18 of its prompt; build it now if 1.1.0 went out without it).
+  Publish it to the channel «جرّبها على هاتفي أولًا» only. Tell the owner it is on his phone and what to try. He presses «أرسلها للجميع» in the dashboard
+  himself when he is happy. The update from 1.1.0 keeps his last page, bookmarks, wird, city and settings: test it.
 - Report in Egyptian Arabic, short: what is done, what is not, app size before and after, the screenshots, and what needs a real phone: sound with the
   screen off, a call during recitation, the Adhan during recitation, turning pages on an old phone, memory.
 
