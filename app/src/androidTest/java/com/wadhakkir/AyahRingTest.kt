@@ -24,11 +24,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wadhakkir.core.designsystem.component.WaAyah
+import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
 import com.wadhakkir.core.time.WaDates
 import java.io.File
 import kotlin.math.abs
@@ -54,7 +56,7 @@ class AyahRingTest {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDensity provides Density(2f)) {
                 Column(Modifier.background(Color.White).fillMaxWidth()) {
                     numbers.forEach { n ->
-                        WaAyah("", n, Modifier.testTag("ring_$n").fillMaxWidth().background(Color.White).padding(horizontal = 12.dp), color = Color.Black)
+                        WaAyah("", n, Modifier.testTag("ring_$n").fillMaxWidth().background(Color.White).padding(horizontal = 12.dp), style = WaQuranReadingStyle.copy(fontSize = 30.sp), color = Color.Black)
                     }
                 }
             }

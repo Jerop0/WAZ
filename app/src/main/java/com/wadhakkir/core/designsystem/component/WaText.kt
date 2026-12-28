@@ -30,6 +30,7 @@ import com.wadhakkir.core.designsystem.theme.WaQuranFontFamily
 import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.designsystem.theme.WaUiFontFamily
 import com.wadhakkir.core.text.AyahText
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.quran.data.QuranFile
@@ -83,7 +84,9 @@ fun WaReadingText(text: String, modifier: Modifier = Modifier, style: TextStyle 
         value = withAyat(text, QuranFile.quotes, ring)
         if ('\uFD3F' in text && QuranFile.quotes == null) value = withAyat(text, QuranFile.quotes(context), ring)
     }
-    Text(shown, modifier = modifier, style = style, color = color, textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    // The words of an ayah take the Hafs font by themselves; what stands around them, the brackets too, has the font of the text.
+    val around = if (style.fontFamily == WaQuranFontFamily) style.copy(fontFamily = WaUiFontFamily) else style
+    Text(shown, modifier = modifier, style = around, color = color, textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
 /** A ring that fills clockwise, with [content] inside it. */

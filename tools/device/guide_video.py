@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Records the film of «كيف أستخدم التطبيق؟» on the emulator and writes its words under the picture: no voice, 60 to 90 seconds,
-under 3 MB.   usage: guide_video.py <file.apk> <out folder>
+"""Records the film of «كيف أستخدم التطبيق؟» on the emulator. guide_captions.py then writes the words under the picture.
+usage: guide_video.py <file.apk> <out folder>
 """
+import json
 import subprocess
 import sys
 import time
@@ -10,7 +11,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emulator import OUT, PKG, adb, find, finish, prepare, problems, sh, swipe, tap  # noqa: E402
 
-FONT = Path(__file__).resolve().parents[2] / "app/src/main/res/font"
 captions = []
 
 
@@ -87,27 +87,8 @@ time.sleep(2)
 adb("pull", "/sdcard/guide.mp4", str(OUT / "raw.mp4"), check=True)
 
 
-def stamp(s):
-    return f"{int(s // 3600)}:{int(s // 60) % 60:02d}:{s % 60:05.2f}"
-
-
-lines = ["[Script Info]", "PlayResX: 540", "PlayResY: 1200", "", "[V4+ Styles]",
-         "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-         "Style: C,IBM Plex Sans Arabic,30,&H00F6F2EE,&H00000000,0,0,2,24,24,36,1", "", "[Events]", "Format: Start, End, Style, Text"]
-for (at, text), until in zip(captions, [c[0] for c in captions[1:]] + [end]):
-    lines.append(f"Dialogue: {stamp(at)},{stamp(until)},C,{text}")
-(OUT / "guide.ass").write_text("\n".join(lines), encoding="utf-8")
-# From the first drawn second to the end; the words have 120 rows of their own under the picture.
-rate = int(2_600_000 * 8 / max(end, 1) / 1000)
-look = f"fps=20,scale=540:1080,pad=540:1200:0:0:color=0x0F171E,subtitles={OUT / 'guide.ass'}:fontsdir={FONT}"
-base = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "0", "-t", str(end), "-i", str(OUT / "raw.mp4"), "-vf", look, "-an", "-c:v", "libx264",
-        "-preset", "slow", "-pix_fmt", "yuv420p", "-b:v", f"{rate}k", "-passlogfile", str(OUT / "pass")]
-subprocess.run([*base, "-pass", "1", "-f", "null", "/dev/null"], check=True)
-subprocess.run([*base, "-pass", "2", "-movflags", "+faststart", str(OUT / "guide.mp4")], check=True)
-size = (OUT / "guide.mp4").stat().st_size
-print(f"::notice title=Guide film::{end:.0f} seconds, {size / 1e6:.2f} MB")
-if not 55 <= end <= 95:
-    problems.append(f"the film takes {end:.0f} seconds")
-if size >= 3_000_000:
-    problems.append(f"the film has {size} bytes")
+(OUT / "captions.json").write_text(json.dumps({"end": end, "captions": captions}, ensure_ascii=False), encoding="utf-8")
+print(f"::notice title=Guide film::{end:.0f} seconds, {len(captions)} captions")
+if len(captions) != 10:
+    problems.append("a caption is missing")
 finish()

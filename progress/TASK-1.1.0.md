@@ -22,11 +22,11 @@ Source request: the owner's prompt of 2026-12-28 (`research/1.1.0/PROMPT.md`, no
 | 16 | Speed | DONE (CI green on f9c54c7) |
 | 17 | Tests, Actions green, dashboard, signed build, report (last, after 18) | IN PROGRESS |
 | 18 | The app updates itself; no more installing by hand | DONE (round on the test device) |
-| 19 | Ayah numbers | WRITTEN, waits for CI |
-| 20 | The new look in the shared parts | WRITTEN, waits for CI |
-| 21 | Five tabs and the القرآن tab | WRITTEN, waits for CI |
-| 22 | Nothing may be missing | WRITTEN, waits for CI |
-| 23 | The explaining video | Script written, is recorded after the look |
+| 19 | Ayah numbers | DONE, compared with the pictures on Android 14 and 10 |
+| 20 | The new look in the shared parts | DONE, compared with the pictures on Android 14 and 10 |
+| 21 | Five tabs and the القرآن tab | DONE, compared with the pictures on Android 14 and 10 |
+| 22 | Nothing may be missing | DONE, compared with the pictures on Android 14 and 10 |
+| 23 | The explaining video | DONE: 80 seconds, 2.8 MB, recorded on the test device |
 | 24 | Tests, pictures, a new signed build (versionCode 7) | IN PROGRESS |
 
 ## Decisions

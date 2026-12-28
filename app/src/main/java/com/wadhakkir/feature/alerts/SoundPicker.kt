@@ -154,7 +154,8 @@ fun SoundPicker(
                 },
                 onSelect = { if (choice != null) choose(choice) else actions.onSound(SoundChoice(AlertSound.DEVICE)) },
             )
-            if (on) {
+            val early = moment == SoundMoment.BEFORE && (group == SoundGroup.ADHAN || group == SoundGroup.TAKBIR)
+            if (on && (early || group == SoundGroup.CALM || group == SoundGroup.ADHAN || group == SoundGroup.DEVICE)) {
                 Column(Modifier.fillMaxWidth().padding(start = 38.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (group) {
                         SoundGroup.CALM -> Tones(selected, ::choose)
@@ -162,7 +163,7 @@ fun SoundPicker(
                         SoundGroup.DEVICE -> FromPhone(selected, !SoundFiles.isReady(context, selected), ::choose)
                         else -> Unit
                     }
-                    if (moment == SoundMoment.BEFORE && (group == SoundGroup.ADHAN || group == SoundGroup.TAKBIR)) {
+                    if (early) {
                         WaHint("تسمعه قبل دخول الوقت، لا عند دخوله.")
                     }
                 }

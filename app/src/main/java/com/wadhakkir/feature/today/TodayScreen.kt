@@ -170,7 +170,7 @@ private fun NextPrayer(state: TodayState, actions: TodayActions) {
     WaCard(Modifier.clip(CardShape).clickable(onClickLabel = "المواقيت", onClick = actions.onPrayer).testTag("today_prayer")) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("الصلاة القادمة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textSecondary)
-            Text(DurationWords.after(next.minutesLeft), style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.accent, modifier = Modifier.testTag("today_left"))
+            Text(DurationWords.after(next.minutesLeft), style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.label, modifier = Modifier.testTag("today_left"))
         }
         // Side by side; with a very large text the time goes under the name.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
