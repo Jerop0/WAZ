@@ -40,6 +40,16 @@ object Routes {
     /** The Quran (text reader): the tab, the reader, the bookmarks and the search. */
     const val QURAN_SURAHS = "quran_surahs"
     const val QURAN_SEARCH = "quran_search"
+    const val QURAN_VOICES = "quran_voices/{page}"
+    fun quranVoices(page: Int) = "quran_voices/$page"
+    const val QURAN_PAUSE = "quran_pause"
+    const val QURAN_REFERENCES = "quran_references"
+    const val QURAN_MARKS = "quran_marks"
+    const val QURAN_KHATMA = "quran_khatma"
+    const val QURAN_MEMORISE = "quran_memorise"
+    /** The Mushaf with the words of the page hidden. */
+    const val QURAN_HIDDEN = "quran_hidden/{page}"
+    fun quranHidden(page: Int) = "quran_hidden/$page"
     const val QURAN_BOOKMARKS = "quran_bookmarks"
     const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}"
     fun quranReader(surah: Int, ayah: Int? = null) = "quran_reader/$surah?ayah=${ayah ?: -1}"

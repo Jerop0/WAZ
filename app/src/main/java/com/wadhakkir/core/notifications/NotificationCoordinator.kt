@@ -28,6 +28,7 @@ class NotificationCoordinator(
     private val prayerScheduler: PrayerReminderScheduler,
     private val adhanScheduler: AdhanScheduler,
     private val fastingScheduler: com.wadhakkir.feature.fasting.data.FastingReminderScheduler,
+    private val khatmaReminder: com.wadhakkir.feature.quran.khatma.KhatmaReminder,
     private val dayDisplay: DayDisplay,
 ) {
     private val appContext = context.applicationContext
@@ -50,6 +51,7 @@ class NotificationCoordinator(
             isolate("prayer") { prayerScheduler.scheduleNext() }
             isolate("adhan") { adhanScheduler.scheduleNext() }
             isolate("fasting") { fastingScheduler.scheduleNext() }
+            isolate("quran") { khatmaReminder.schedule() }
             isolate("day line") { dayDisplay.refresh() }
         }
     }

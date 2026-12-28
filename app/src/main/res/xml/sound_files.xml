@@ -2,4 +2,6 @@
 <!-- Only the copies of the sounds the user chose; the phone's notification player reads them. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="sounds" path="sounds/" />
+    <!-- An ayah as a picture, while it is shared. -->
+    <cache-path name="shared" path="shared/" />
 </paths>

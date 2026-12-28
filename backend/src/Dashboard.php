@@ -32,6 +32,8 @@ final class Dashboard
     private $lines;
     /** @var AppDashboard|null */
     private $appPage = null;
+    /** @var QuranDashboard|null */
+    private $quranPage = null;
 
     /** design/brand/wazaker_icon.svg */
     private const MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwMTM5NTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNDIyMkYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0idXJsKCNnKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTgpIj48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDcuNCA0MjAuMSkgc2NhbGUoMC4yMzg5IC0wLjIzODkpIiBkPSJNNzk5IDI4OVE3OTkgMjQ5IDc4MS4wIDE5NS4wUTc2MyAxNDEgNzQwIDEyNVE2MjMgNDYgNTA1LjAgMTcuMFEzODcgLTEyIDI2NCAtMTJRMTkxIC0xMiAxNTAuNSAtOC4wUTExMCAtNCAxMTAgOVExMTAgMTMgMTEzLjUgNDQuNVExMTcgNzYgMTIyLjAgMTE1LjBRMTI3IDE1NCAxMzIuNSAxODMuNVExMzggMjEzIDE0MiAyMTNRMTQ5IDIxMyAxOTcuMCAyMDcuNVEyNDUgMjAyIDI4MyAyMDJRMzM1IDIwMiA0MDUuMCAyMTEuNVE0NzUgMjIxIDU0NC41IDIzNy4wUTYxNCAyNTMgNjY2LjAgMjcyLjVRNzE4IDI5MiA3MzQgMzEyUTcyNiAzODIgNjgxLjUgNDQwLjVRNjM3IDQ5OSA1NzQuMCA1NDMuNVE1MTEgNTg4IDQ0Ni4wIDYxNi41UTM4MSA2NDUgMzMyIDY1NFEzMjMgNjU5IDMyMyA2NzFRMzIzIDY4MyAzMzAuNSA3MTQuNVEzMzggNzQ2IDM0OC4wIDc4MS4wUTM1OCA4MTYgMzY3LjUgODQxLjVRMzc3IDg2NyAzODAgODY3UTM4OCA4NjcgMzk0IDg2NFE1MjcgODIwIDYxNy4wIDcyNi4wUTcwNyA2MzIgNzUzLjAgNTE2LjBRNzk5IDQwMCA3OTkgMjg5WiIgZmlsbD0iI0Y3RkJGQSIvPjxjaXJjbGUgY3g9IjI2MiIgY3k9IjEyOCIgcj0iNDIiIGZpbGw9IiNGRkMxNDUiLz48cGF0aCBkPSJNMjAwLjAgMTI4LjBMMTgyLjAgMTI4LjAiIHN0cm9rZT0iI0ZGQzE0NSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjA4LjMgOTcuMEwxOTIuNyA4OC4wIiBzdHJva2U9IiNGRkMxNDUiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTIzMS4wIDc0LjNMMjIyLjAgNTguNyIgc3Ryb2tlPSIjRkZDMTQ1IiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yNjIuMCA2Ni4wTDI2Mi4wIDQ4LjAiIHN0cm9rZT0iI0ZGQzE0NSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjkzLjAgNzQuM0wzMDIuMCA1OC43IiBzdHJva2U9IiNGRkMxNDUiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTMxNS43IDk3LjBMMzMxLjMgODguMCIgc3Ryb2tlPSIjRkZDMTQ1IiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zMjQuMCAxMjguMEwzNDIuMCAxMjguMCIgc3Ryb2tlPSIjRkZDMTQ1IiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L3N2Zz4=';
@@ -167,8 +169,13 @@ final class Dashboard
 
 JS;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null, ?QuranTexts $quran = null)
     {
+        if ($quran !== null) {
+            $this->quranPage = new QuranDashboard($quran,
+                function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
+                function (): string { return $this->csrf(); });
+        }
         if ($releases !== null) {
             $this->appPage = new AppDashboard($releases,
                 function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
@@ -183,7 +190,7 @@ JS;
             $this->editorial = new EditorialDashboard($editorial, $content, $auth, $lifecycle->pdo(),
                 function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
                 function (): string { return $this->csrf(); },
-                $this->appPage === null ? null : [$this->appPage, 'card']);
+                function (): string { return ($this->appPage === null ? '' : $this->appPage->card()) . ($this->quranPage === null ? '' : $this->quranPage->card()); });
         }
         $this->life = $lifecycle;
         $this->uploads = $uploads;
@@ -266,6 +273,9 @@ JS;
         }
         if ($this->appPage !== null && ($path === '/admin/app' || strpos($path, '/admin/app/') === 0)) {
             return $this->auth->can('admin') ? $this->appPage->route($req, $path) : $this->forbidden();
+        }
+        if ($this->quranPage !== null && $path === '/admin/quran') {
+            return $this->auth->can('admin') ? $this->quranPage->route($req, $path) : $this->forbidden();
         }
         if (preg_match('#^/admin/(slots|bulk|tasks)$#', $path, $m)) {
             return $this->auth->can('admin') ? $this->libraryPage($m[1], $req, $uid) : $this->forbidden();

@@ -44,11 +44,11 @@ class ManifestPolicyTest {
     }
 
     @Test
-    fun onlyTheLauncherIsExported() {
+    fun onlyTheLauncherAndTheRecitationAreExported() {
         val exported = listOf("activity", "service", "receiver", "provider")
             .flatMap { manifest.all(it) }
             .filter { it.a("exported") == "true" }
-        assertEquals(setOf(".MainActivity"), exported.map { it.a("name") }.toSet())
+        assertEquals(setOf(".MainActivity", ".feature.quran.voice.QuranVoiceService"), exported.map { it.a("name") }.toSet())
     }
 
     /** «عرض المنشور»: a window of its own over the current screen, with no overlay permission. */
@@ -128,6 +128,7 @@ class ManifestPolicyTest {
         )
         val FOREGROUND_SERVICES = mapOf(
             "AdhanPlaybackService" to "mediaPlayback",
+            "QuranVoiceService" to "mediaPlayback",
         )
     }
 }

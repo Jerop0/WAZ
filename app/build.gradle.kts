@@ -21,8 +21,8 @@ android {
         // Single source of truth. Bump versionCode monotonically (never reset); use a
         // semantic versionName. See downloads/versions/README.md for the release procedure.
         // Only the round on the test device asks for another number (tools/device/update_round.py).
-        versionCode = providers.gradleProperty("wazTestVersionCode").orNull?.toInt() ?: 7
-        versionName = "1.1.0"
+        versionCode = providers.gradleProperty("wazTestVersionCode").orNull?.toInt() ?: 8
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -143,6 +143,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)

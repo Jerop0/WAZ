@@ -1,0 +1,405 @@
+<?php
+declare(strict_types=1);
+
+namespace Wadhakkir;
+
+use PDO;
+
+/**
+ * Tafsir, words and translations of the Quran page.
+ *   GET /api/v1/quran-text/{work}/{surah}[/{ayah}[/{word}]]    one text
+ *   GET /api/v1/quran-text/{work}/page/{n}                     one page of the Mushaf
+ *   GET /api/v1/quran-works                                    the books and translations that are on
+ *   GET /api/v1/quran-image/{surah}/{ayah}/{word}              the picture of a word
+ *   GET /api/v1/quran-voices[/{id}]                            the recitations that are on, and the times of the words of one
+ *
+ * The phone asks only this server, so no outside site learns what a person reads. A text is asked from its source once,
+ * one request at a time for each source, and kept exactly as it came, with its book, version and date. A source that does
+ * not answer gives an error and never another text.
+ */
+final class QuranTexts
+{
+    public const SURAH = 'https://dev.surahapp.com/api/v1';
+    public const ENC = 'https://quranenc.com/api/v1';
+
+    /** name => [source, kind of place, path, the name of the book as it is shown] */
+    public const WORKS = [
+        'mokhtasar' => ['surah', 'aya', 'aya/tafsir-mokhtasar', 'المختصر في تفسير القرآن الكريم، مركز تفسير للدراسات القرآنية'],
+        'moyassar' => ['enc', 'aya', 'arabic_moyassar', 'التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف'],
+        'saadi' => ['surah', 'aya', 'aya/tafsir-saadi', 'تفسير السعدي، دار ابن الجوزي'],
+        'katheer' => ['surah', 'aya', 'aya/tafsir-katheer', 'تفسير ابن كثير، دار ابن الجوزي'],
+        'nozool' => ['surah', 'aya', 'aya/ayat-nozool', 'صحيح أسباب النزول، إبراهيم محمد العلي'],
+        'tajweed' => ['surah', 'aya', 'aya/tajweed-aya', 'أحكام التجويد في كلمات العزيز الحميد، أحمد الطويل'],
+        'eerab-aya' => ['surah', 'aya', 'aya/eerab-word-aya', 'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية'],
+        'seraj' => ['enc', 'aya', 'arabic_seraj', 'السراج في بيان غريب القرآن'],
+        'eerab' => ['surah', 'word', 'word/eerab-word', 'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية'],
+        'tasreef' => ['surah', 'word', 'word/word-tasreef', 'تصريف كلمات القرآن'],
+        'qeraat' => ['surah', 'word', 'word/word-qeraat', 'بيان القراءات'],
+        'pic' => ['surah', 'word', 'word/word-pic', 'الصور في القرآن الكريم'],
+        'amaaken' => ['surah', 'word', 'word/amaaken-words', 'الأماكن في القرآن الكريم'],
+        'fawaed' => ['surah', 'page', 'page/fawaed-page', 'مختصر الفوائد'],
+        'names' => ['surah', 'sura', 'sura/asmaa-sowar', 'أسماء سور القرآن وفضائلها'],
+        'nozool-sowar' => ['surah', 'sura', 'sura/nozool-sowar', 'المكي والمدني في القرآن الكريم، عبد الرزاق حسين أحمد'],
+        'makki' => ['surah', 'sura', 'sura/makiyu_madaniu_Falih', 'المكي والمدني من السور والآيات، محمد بن عبد العزيز الفالح'],
+        'adad' => ['surah', 'sura', 'sura/adad_ayat-sowar', 'البيان في عد آي القرآن، أبو عمرو الداني'],
+    ];
+
+    public const AUDIO = 'https://everyayah.com/data';
+    private const VOICES = __DIR__ . '/../data/quran_voices';
+    private const NOTHING_AGAIN_DAYS = 30;
+    private const LIST_HOURS = 168;
+
+    /** @var PDO */
+    private $pdo;
+    /** @var callable(string):array{0:int,1:string} status and body; status 0 when the source was not reached */
+    private $fetch;
+    /** @var array<string,array<string,mixed>>|null */
+    private $settings = null;
+
+    public function __construct(PDO $pdo, ?callable $fetch = null)
+    {
+        $this->pdo = $pdo;
+        $this->fetch = $fetch ?? [self::class, 'overHttps'];
+    }
+
+    /** @return array{0:int,1:string} */
+    public static function overHttps(string $url): array
+    {
+        $body = @file_get_contents($url, false, stream_context_create(['http' => [
+            'timeout' => 20, 'ignore_errors' => true, 'follow_location' => 0, 'header' => "Accept: application/json\r\nUser-Agent: wadhakkir-server\r\n",
+        ]]), 0, 4 * 1024 * 1024);
+        $status = isset($http_response_header[0]) && preg_match('#^HTTP/\S+ (\d{3})#', $http_response_header[0], $m) ? (int) $m[1] : 0;
+        return [$body === false ? 0 : $status, (string) $body];
+    }
+
+    /** @return array<string,mixed> */
+    public function setting(string $name): array
+    {
+        if ($this->settings === null) {
+            $this->settings = [];
+            foreach ($this->pdo->query('SELECT * FROM quran_sources')->fetchAll() as $r) {
+                $this->settings[$r['name']] = $r;
+            }
+        }
+        return $this->settings[$name] ?? ['name' => $name, 'is_on' => 1, 'address' => '', 'version' => '', 'ok_at' => null, 'failed_at' => null];
+    }
+
+    /** @param array<string,mixed> $values */
+    public function change(string $name, array $values): void
+    {
+        $cols = array_intersect_key($values, array_flip(['is_on', 'address', 'version', 'ok_at', 'failed_at']));
+        $this->pdo->prepare('INSERT INTO quran_sources (name, ' . implode(', ', array_keys($cols)) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')
+            ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(function ($c) { return "$c = VALUES($c)"; }, array_keys($cols))))
+            ->execute(array_merge([$name], array_values($cols)));
+        $this->settings = null;
+    }
+
+    public function address(string $source): string
+    {
+        $own = (string) $this->setting('source:' . $source)['address'];
+        return rtrim($own !== '' ? $own : ($source === 'enc' ? self::ENC : self::SURAH), '/');
+    }
+
+    public function isOn(string $work): bool
+    {
+        return (int) $this->setting($work)['is_on'] === 1;
+    }
+
+    /** @return array{0:string,1:string,2:string,3:string}|null a book, or a translation written «tr-{key}» */
+    private function work(string $work): ?array
+    {
+        if (isset(self::WORKS[$work])) {
+            return self::WORKS[$work];
+        }
+        if (preg_match('/^tr-([a-z0-9_]{3,40})$/', $work, $m)) {
+            foreach ($this->translations() as $t) {
+                if ($t['key'] === $m[1]) {
+                    return ['enc', 'aya', $m[1], (string) $t['title']];
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return array<int,array<string,mixed>> the recitations whose words have times, as data/quran_voices/voices.json lists them */
+    public static function voices(): array
+    {
+        static $voices = null;
+        return $voices ?? $voices = json_decode((string) file_get_contents(self::VOICES . '/voices.json'), true)['voices'];
+    }
+
+    private function voiceAnswer(string $id, Request $req): Response
+    {
+        if ($id === '') {
+            $list = [];
+            foreach (self::voices() as $v) {
+                if ($this->isOn('voice:' . $v['id'])) {
+                    $own = (string) $this->setting('source:audio')['address'];
+                    $list[] = ['id' => $v['id'], 'name' => $v['name'], 'style' => $v['style'], 'audio' => $own === '' ? $v['audio'] : str_replace(self::AUDIO, rtrim($own, '/'), $v['audio'])];
+                }
+            }
+            $list = ['voices' => $list, 'more' => $this->isOn('source:mp3quran')];
+            return Response::json(200, $list)->withEtag('"' . md5((string) json_encode($list)) . '"', $req);
+        }
+        foreach (self::voices() as $v) {
+            $file = self::VOICES . '/' . $v['word_times'];
+            if ($v['id'] === $id && $this->isOn('voice:' . $id) && is_file($file)) {
+                $r = (new Response(200, ['Content-Type' => 'application/gzip'], (string) file_get_contents($file)))->withEtag('"' . md5_file($file) . '"', $req);
+                $r->headers['Cache-Control'] = 'public, max-age=2592000';
+                return $r;
+            }
+        }
+        return Response::json(404, ['error' => 'not_found']);
+    }
+
+    /** The picture itself: the phone never asks the site it lies on. */
+    private function image(string $place): Response
+    {
+        $row = $this->text('pic', self::WORKS['pic'], $place);
+        if ($row === null) {
+            return Response::json(503, ['error' => 'source_silent'], ['Retry-After' => '30']);
+        }
+        $kept = (int) $row['found'] === 1 ? $this->stored('picture', $place) : null;
+        if ((int) $row['found'] === 0 || !$this->isOn('pic')) {
+            return Response::json(404, ['error' => 'nothing_here']);
+        }
+        if ($kept === null) {
+            $url = strtok((string) $row['body'], "\n");
+            // Only from the source itself, whatever its answer says.
+            if (!preg_match('#^https://([a-z0-9-]+\.)*(surahpedia|surahapp)\.com/#', (string) $url)) {
+                return Response::json(404, ['error' => 'nothing_here']);
+            }
+            [$status, $data] = ($this->fetch)((string) $url);
+            if ($status !== 200 || self::pictureType($data) === null) {
+                return Response::json(503, ['error' => 'source_silent'], ['Retry-After' => '30']);
+            }
+            $kept = $this->keep('picture', $place, true, base64_encode($data), '', '');
+        }
+        $data = (string) base64_decode((string) $kept['body']);
+        return new Response(200, ['Content-Type' => (string) self::pictureType($data), 'Cache-Control' => 'public, max-age=2592000'], $data);
+    }
+
+    private static function pictureType(string $data): ?string
+    {
+        if (strncmp($data, "\xFF\xD8\xFF", 3) === 0) {
+            return 'image/jpeg';
+        }
+        if (strncmp($data, "\x89PNG", 4) === 0) {
+            return 'image/png';
+        }
+        return substr($data, 0, 4) === 'RIFF' && substr($data, 8, 4) === 'WEBP' ? 'image/webp' : null;
+    }
+
+    public function handle(string $path, Request $req): ?Response
+    {
+        if (preg_match('#^/api/v1/quran-voices(?:/([A-Za-z0-9_-]{3,60}))?$#', $path, $m)) {
+            return $this->voiceAnswer($m[1] ?? '', $req);
+        }
+        if (preg_match('#^/api/v1/quran-image/(\d{1,3})/(\d{1,3})/(\d{1,3})$#', $path, $m)) {
+            $place = self::place('word', 0, (int) $m[1], (int) $m[2], (int) $m[3]);
+            return $place === null ? Response::json(404, ['error' => 'not_found']) : $this->image($place);
+        }
+        if ($path === '/api/v1/quran-works') {
+            $works = [];
+            foreach (self::WORKS as $name => $w) {
+                if ($this->isOn($name)) {
+                    $works[] = ['work' => $name, 'place' => $w[1], 'title' => $w[3]];
+                }
+            }
+            $list = ['works' => $works, 'translations' => array_values(array_filter($this->translations(), function ($t) { return $this->isOn('tr-' . $t['key']); }))];
+            return Response::json(200, $list)->withEtag('"' . md5((string) json_encode($list)) . '"', $req);
+        }
+        if (!preg_match('#^/api/v1/quran-text/([a-z0-9_-]{3,48})/(?:page/(\d{1,3})|(\d{1,3})(?:/(\d{1,3})(?:/(\d{1,3}))?)?)$#', $path, $m)) {
+            return null;
+        }
+        $m += [2 => '', 3 => '', 4 => '', 5 => ''];
+        $work = $this->work($m[1]);
+        if ($work === null || !$this->isOn($m[1])) {
+            return Response::json(404, ['error' => 'not_found']);
+        }
+        $place = self::place($work[1], (int) $m[2], (int) $m[3], (int) $m[4], (int) $m[5]);
+        if ($place === null) {
+            return Response::json(404, ['error' => 'not_found']);
+        }
+        $row = $this->text($m[1], $work, $place);
+        if ($row === null) {
+            return Response::json(503, ['error' => 'source_silent'], ['Retry-After' => '30']);
+        }
+        if ((int) $row['found'] === 0) {
+            return Response::json(404, ['error' => 'nothing_here'])->withEtag('"none"', null);
+        }
+        $r = Response::json(200, [
+            'work' => $m[1], 'place' => $place, 'text' => $m[1] === 'pic' ? '/api/v1/quran-image/' . str_replace(':', '/', $place) : $row['body'], 'word' => $row['word'], 'book' => $work[3],
+            'publisher' => $work[0] === 'enc' ? 'QuranEnc.com' : 'مركز تفسير للدراسات القرآنية (تطبيق سورة)',
+            'version' => $row['version'], 'date' => substr((string) $row['fetched_at'], 0, 10),
+        ])->withEtag('"' . md5($row['body'] . $row['version']) . '"', $req);
+        $r->headers['Cache-Control'] = 'public, max-age=86400';
+        return $r;
+    }
+
+    /** The place as it is stored, or null when the Quran has no such place. */
+    private static function place(string $kind, int $page, int $surah, int $ayah, int $word): ?string
+    {
+        if ($kind === 'page') {
+            return $page >= 1 && $page <= 604 ? "p$page" : null;
+        }
+        if ($page || $surah < 1 || $surah > 114) {
+            return null;
+        }
+        if ($kind === 'sura') {
+            return $ayah ? null : (string) $surah;
+        }
+        if ($ayah < 1 || $ayah > QuranText::count($surah)) {
+            return null;
+        }
+        if ($kind === 'aya') {
+            return $word ? null : "$surah:$ayah";
+        }
+        return $word >= 1 && $word <= 130 ? "$surah:$ayah:$word" : null;
+    }
+
+    /** @return array<string,mixed>|null the stored row */
+    private function stored(string $work, string $place): ?array
+    {
+        $st = $this->pdo->prepare('SELECT * FROM quran_texts WHERE work = ? AND place = ?');
+        $st->execute([$work, $place]);
+        $row = $st->fetch();
+        if ($row === false) {
+            return null;
+        }
+        // «Nothing here» is asked again after a while: a book may grow.
+        $old = (int) $row['found'] === 0 && strtotime($row['fetched_at'] . ' UTC') < time() - self::NOTHING_AGAIN_DAYS * 86400;
+        return $old ? null : $row;
+    }
+
+    /**
+     * @param array{0:string,1:string,2:string,3:string} $w
+     * @return array<string,mixed>|null null when the source did not answer
+     */
+    private function text(string $work, array $w, string $place): ?array
+    {
+        $row = $this->stored($work, $place);
+        if ($row !== null) {
+            return $row;
+        }
+        // One request at a time to each source, whatever number of phones ask.
+        $lock = $this->pdo->prepare('SELECT GET_LOCK(?, 25)');
+        $lock->execute(['wdk-quran-' . $w[0]]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            return null;
+        }
+        $lock->closeCursor();
+        try {
+            return $this->stored($work, $place) ?? ($w[0] === 'enc' ? $this->fromEnc($work, $w, $place) : $this->fromSurah($work, $w, $place));
+        } finally {
+            $this->pdo->prepare('DO RELEASE_LOCK(?)')->execute(['wdk-quran-' . $w[0]]);
+        }
+    }
+
+    /** @return array{0:int,1:mixed} */
+    private function ask(string $source, string $path): array
+    {
+        [$status, $body] = ($this->fetch)($this->address($source) . '/' . $path);
+        $data = json_decode($body, true);
+        $answered = $status === 404 || $status === 200 && is_array($data);
+        $this->change('source:' . $source, [$answered ? 'ok_at' : 'failed_at' => gmdate('Y-m-d H:i:s')]);
+        return [$answered ? $status : 0, $data];
+    }
+
+    /** @param array{0:string,1:string,2:string,3:string} $w @return array<string,mixed>|null */
+    private function fromSurah(string $work, array $w, string $place): ?array
+    {
+        [$status, $d] = $this->ask('surah', $w[2] . '/' . str_replace([':', 'p'], ['/', ''], $place));
+        if ($status === 0) {
+            return null;
+        }
+        $content = $status === 200 ? ($d['content'] ?? '') : '';
+        if ($work === 'pic' && $status === 200) {
+            // The pictures come as addresses, not as a text.
+            $content = array_map(function ($p) { return (string) ($p['medium_url'] ?? $p['url'] ?? ''); }, is_array($d['media'] ?? null) ? $d['media'] : []);
+        }
+        // A page or a picture may come as a list.
+        $body = is_array($content) ? implode("\n", array_filter($content, 'is_string')) : (string) $content;
+        return $this->keep($work, $place, trim($body) !== '', $body, (string) ($d['word'] ?? ''), '');
+    }
+
+    /** QuranEnc gives a whole sura, so all its ayat are kept at once. @param array{0:string,1:string,2:string,3:string} $w @return array<string,mixed>|null */
+    private function fromEnc(string $work, array $w, string $place): ?array
+    {
+        [$surah, $ayah] = array_map('intval', explode(':', $place));
+        [$status, $d] = $this->ask('enc', "translation/sura/{$w[2]}/$surah");
+        if ($status !== 200 || !isset($d['result']) || !is_array($d['result'])) {
+            return null;
+        }
+        $version = '';
+        foreach ($this->translations() as $t) {
+            if ($t['key'] === $w[2]) {
+                $version = (string) $t['version'];
+            }
+        }
+        $wanted = null;
+        foreach ($d['result'] as $r) {
+            $text = (string) ($r['translation'] ?? '');
+            $notes = trim((string) ($r['footnotes'] ?? ''));
+            $row = $this->keep($work, $surah . ':' . (int) $r['aya'], trim($text) !== '', $text . ($notes === '' ? '' : "\n\n" . $notes), '', $version);
+            if ((int) $r['aya'] === $ayah) {
+                $wanted = $row;
+            }
+        }
+        return $wanted;
+    }
+
+    /** @return array<string,mixed> */
+    private function keep(string $work, string $place, bool $found, string $body, string $word, string $version): array
+    {
+        $row = ['work' => $work, 'place' => $place, 'found' => $found ? 1 : 0, 'body' => $found ? $body : '', 'word' => mb_substr($word, 0, 120), 'version' => $version, 'fetched_at' => gmdate('Y-m-d H:i:s')];
+        $this->pdo->prepare('REPLACE INTO quran_texts (work, place, found, body, word, version, fetched_at) VALUES (?,?,?,?,?,?,?)')->execute(array_values($row));
+        return $row;
+    }
+
+    /** @return array<int,array<string,string>> the list of QuranEnc, asked again every week */
+    public function translations(): array
+    {
+        $st = $this->pdo->query("SELECT body, fetched_at FROM quran_texts WHERE work = 'list' AND place = 'enc'");
+        $row = $st->fetch();
+        if ($row !== false && strtotime($row['fetched_at'] . ' UTC') > time() - self::LIST_HOURS * 3600) {
+            return json_decode($row['body'], true) ?: [];
+        }
+        [$status, $d] = $this->ask('enc', 'translations/list/?localization=ar');
+        $old = $row !== false ? (json_decode($row['body'], true) ?: []) : [];
+        if ($status !== 200 || empty($d['translations'])) {
+            return $old;
+        }
+        $list = array_map(function ($t) {
+            return ['key' => (string) $t['key'], 'title' => (string) $t['title'], 'language' => (string) $t['language_iso_code'],
+                'direction' => (string) ($t['direction'] ?? 'ltr'), 'version' => (string) $t['version'], 'about' => (string) ($t['description'] ?? '')];
+        }, $d['translations']);
+        $this->keep('list', 'enc', true, (string) json_encode($list, JSON_UNESCAPED_UNICODE), '', '');
+        // A new version of a translation replaces the old one: its terms ask for the newest.
+        $before = array_column($old, 'version', 'key');
+        foreach ($list as $t) {
+            if (isset($before[$t['key']]) && $before[$t['key']] !== $t['version']) {
+                $this->clear('tr-' . $t['key']);
+            }
+        }
+        return $list;
+    }
+
+    /** «أفرغ ما حُفظ»: the next reader brings the text again. */
+    public function clear(string $work): int
+    {
+        $st = $this->pdo->prepare('DELETE FROM quran_texts WHERE work = ?');
+        $st->execute([$work]);
+        $n = $st->rowCount();
+        if ($work === 'pic') {
+            $st->execute(['picture']);
+        }
+        return $n;
+    }
+
+    /** @return array<string,int> how many texts of each book are kept */
+    public function counts(): array
+    {
+        return array_map('intval', $this->pdo->query("SELECT work, COUNT(*) FROM quran_texts WHERE found = 1 AND work NOT IN ('list', 'picture') GROUP BY work")->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+}

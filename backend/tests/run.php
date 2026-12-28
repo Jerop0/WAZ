@@ -26,13 +26,15 @@ if (substr($env->get('DB_NAME'), -5) !== '_test') {
     exit(2);
 }
 $app = App::build($env);
+// The live folder of the app's versions lies beside the media folder: the tests must never write there.
+$app->releases = new Wadhakkir\AppReleases($app->pdo, sys_get_temp_dir() . '/wdk-test-app-files', $env->get('APP_PUBLIC_URL'));
 $pdo = $app->pdo;
 $GLOBALS['failures'] = 0;
 $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases', 'quran_texts', 'quran_sources'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE catalog_state SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -674,6 +676,115 @@ test('media metadata travels in the change feed (thumbnail + video) with verifia
 });
 
 // ---------------------------------------------------------------- hadith, topic codes, legacy import
+// ---------------------------------------------------------------- the texts of the Quran page
+test('quran texts: a source is asked once, its answer is kept whole, and silence is never another text', function () use ($app) {
+    $asked = [];
+    $answers = [];
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$asked, &$answers): array {
+        $asked[] = $url;
+        foreach ($answers as $part => $a) {
+            if (strpos($url, $part) !== false) {
+                return $a;
+            }
+        }
+        return [0, ''];
+    });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/quran-text/' . $path, new Request('GET', '/api/v1/quran-text/' . $path)); };
+    same(503, $get('mokhtasar/67/1')->status, 'the source is silent');
+    $text = '_تعاظم وكثر_ خير الله {الملك} ¬١ حاشية¥';
+    $answers = ['aya/tafsir-mokhtasar/67/1' => [200, json_encode(['content' => $text, 'aya_number' => 1])], 'word/eerab-word/67/1/2' => [200, json_encode(['content' => 'اسم موصول', 'word' => 'الَّذِي'])],
+        'word/word-pic' => [404, '{"error":"Word not found."}'], 'amaaken' => [200, json_encode(['content' => '', 'word' => 'x'])]];
+    $asked = [];
+    $r = $get('mokhtasar/67/1');
+    same([200, $text], [$r->status, decode($r)['text']], 'every sign of the source stays');
+    check(strpos(decode($r)['book'], 'المختصر') === 0, 'with its book');
+    $get('mokhtasar/67/1');
+    same(1, count($asked), 'asked once');
+    same('الَّذِي', decode($get('eerab/67/1/2'))['word'], 'the word goes with the answer');
+    same([404, 404], [$get('pic/2/60/9')->status, $get('amaaken/2/61/20')->status], 'nothing here');
+    foreach (['mokhtasar/115/1', 'mokhtasar/67/31', 'mokhtasar/67', 'eerab/67/1', 'fawaed/page/605', 'fadael-sowar/1', 'tr-unknown_key/1/1'] as $bad) {
+        same(404, $get($bad)->status, $bad);
+    }
+    $q->change('mokhtasar', ['is_on' => 0]);
+    same(404, $get('mokhtasar/67/1')->status, 'switched off in the dashboard');
+    same(1, $q->clear('mokhtasar'));
+});
+
+test('quran texts: a sura of QuranEnc is kept at once, with its version', function () use ($app) {
+    $n = 0;
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$n): array {
+        $n++;
+        if (strpos($url, 'translations/list') !== false) {
+            return [200, json_encode(['translations' => [['key' => 'english_rwwad', 'title' => 'الترجمة الإنجليزية', 'language_iso_code' => 'en', 'version' => '1.0.22']]])];
+        }
+        return [200, json_encode(['result' => [['aya' => '1', 'translation' => 'one', 'footnotes' => 'note'], ['aya' => '2', 'translation' => 'two', 'footnotes' => ''], ['aya' => '3', 'translation' => '', 'footnotes' => '']]])];
+    });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/quran-text/' . $path, new Request('GET', '/x')); };
+    $d = decode($get('tr-english_rwwad/112/1'));
+    same(["one\n\nnote", '1.0.22', 'QuranEnc.com'], [$d['text'], $d['version'], $d['publisher']]);
+    $before = $n;
+    same('two', decode($get('tr-english_rwwad/112/2'))['text']);
+    same(404, $get('tr-english_rwwad/112/3')->status);
+    same($before, $n, 'the whole sura came with the first question');
+});
+
+test('quran texts: a picture passes through this server, and only from its own source', function () use ($app) {
+    $url = 'https://panel.surahpedia.com/storage/media/a-medium.jpg';
+    $jpeg = "\xFF\xD8\xFFpicture";
+    $asked = [];
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $u) use (&$url, $jpeg, &$asked): array {
+        $asked[] = $u;
+        return strpos($u, 'word-pic') !== false ? [200, json_encode(['word' => 'x', 'media' => [['medium_url' => $url]]])] : [200, $jpeg];
+    });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/' . $path, new Request('GET', '/x')); };
+    same('/api/v1/quran-image/2/19/2', decode($get('quran-text/pic/2/19/2'))['text']);
+    $r = $get('quran-image/2/19/2');
+    same([200, 'image/jpeg', $jpeg], [$r->status, $r->headers['Content-Type'], $r->body]);
+    $get('quran-image/2/19/2');
+    same(2, count($asked), 'the address once and the picture once');
+    $url = 'https://example.com/a.jpg';
+    same(404, $get('quran-image/2/19/3')->status, 'another site is never asked');
+    same(false, in_array($url, $asked, true));
+});
+
+test('quran voices: every recitation has its times, and one that is off is not offered', function () use ($app) {
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $u): array { return [0, '']; });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/quran-voices' . $path, new Request('GET', '/x')); };
+    $list = decode($get(''));
+    same([11, true], [count($list['voices']), $list['more']]);
+    foreach ($list['voices'] as $v) {
+        $times = json_decode((string) gzdecode($get('/' . $v['id'])->body), true);
+        check(count($times) > 5500 && strpos($v['audio'], 'https://everyayah.com/data/') === 0, $v['id']);
+    }
+    $q->change('voice:Husary_64kbps', ['is_on' => 0]);
+    $q->change('source:audio', ['address' => 'https://audio.example/data']);
+    $list = decode($get(''));
+    same(10, count($list['voices']));
+    check(strpos($list['voices'][0]['audio'], 'https://audio.example/data/') === 0, 'the address of the dashboard');
+    same([404, 404], [$get('/Husary_64kbps')->status, $get('/unknown')->status]);
+});
+
+test('quran dashboard: books and voices go off and on, saved texts are emptied, and an address must be https', function () use ($app) {
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $u): array { return [200, json_encode(['content' => 'نص'])]; });
+    $page = new Wadhakkir\QuranDashboard($q, function (string $title, string $body, int $status = 200): Wadhakkir\Response { return Wadhakkir\Response::html($status, $body); }, function (): string { return '<csrf>'; });
+    $q->handle('/api/v1/quran-text/saadi/1/1', new Request('GET', '/x'));
+    $post = function (array $values) use ($page): Wadhakkir\Response { $r = new Request('POST', '/admin/quran'); $r->post = $values; return $page->route($r, '/admin/quran'); };
+    $html = $page->route(new Request('GET', '/admin/quran'), '/admin/quran')->body;
+    check(strpos($html, 'تفسير السعدي') !== false && strpos($html, 'محمود خليل الحصري') !== false && strpos($html, '<csrf>') !== false, 'the page');
+    same(303, $post(['do' => 'off', 'name' => 'saadi'])->status);
+    same(false, $q->isOn('saadi'));
+    $post(['do' => 'on', 'name' => 'saadi']);
+    same(true, $q->isOn('saadi'));
+    same(['saadi' => 1], $q->counts());
+    $post(['do' => 'clear', 'name' => 'saadi']);
+    same([], $q->counts());
+    same(404, $post(['do' => 'off', 'name' => 'anything'])->status);
+    $post(['do' => 'address', 'name' => 'source:surah', 'address' => 'http://bad.example']);
+    same(Wadhakkir\QuranTexts::SURAH, $q->address('surah'));
+    $post(['do' => 'address', 'name' => 'source:surah', 'address' => 'https://new.example/api/v1']);
+    same('https://new.example/api/v1', $q->address('surah'));
+});
+
 // ---------------------------------------------------------------- the versions of the app
 /** @return array{0:string,1:string} a file that stands for an APK, and its hash */
 function fakeApk(string $text): array

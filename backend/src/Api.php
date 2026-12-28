@@ -48,9 +48,12 @@ final class Api
     private $lines;
     /** @var AppReleases|null */
     private $releases;
+    /** @var QuranTexts|null */
+    private $quran;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null, ?QuranTexts $quran = null)
     {
+        $this->quran = $quran;
         $this->releases = $releases;
         $this->lines = $lines;
         $this->editorial = $editorial;
@@ -112,6 +115,9 @@ final class Api
             }
             if ($this->releases !== null && strpos($path, '/api/v1/app/') === 0) {
                 return $this->releases->handle($path, $req);
+            }
+            if ($this->quran !== null && strpos($path, '/api/v1/quran-') === 0) {
+                return $this->quran->handle($path, $req) ?? Response::json(404, ['error' => 'not_found']);
             }
             if ($path === '/api/v1/changes') {
                 return $this->changes($req);

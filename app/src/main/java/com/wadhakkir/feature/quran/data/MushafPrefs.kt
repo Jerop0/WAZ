@@ -26,6 +26,7 @@ class MushafPrefs(context: Context) {
         val LAST_PAGE = intPreferencesKey("last_page")
         val BOOKMARKS = stringPreferencesKey("page_bookmarks")
         val LEGACY_POSITION_MIGRATED = booleanPreferencesKey("legacy_position_migrated")
+        val PAGES_CARRIED = booleanPreferencesKey("pages_carried_to_marks")
         val TEXT_POSITION_RESTORED = booleanPreferencesKey("text_position_restored")
     }
 
@@ -51,6 +52,10 @@ class MushafPrefs(context: Context) {
     /** One-time hand-over of the page reader's last page to the restored text reader. */
     suspend fun textPositionRestored(): Boolean = store.data.first()[K.TEXT_POSITION_RESTORED] ?: false
     suspend fun markTextPositionRestored() { store.edit { it[K.TEXT_POSITION_RESTORED] = true } }
+
+    /** The page bookmarks become marks of the Mushaf once; this list stays as it is. */
+    suspend fun pagesCarried(): Boolean = store.data.first()[K.PAGES_CARRIED] ?: false
+    suspend fun markPagesCarried() { store.edit { it[K.PAGES_CARRIED] = true } }
 
     suspend fun toggleBookmark(page: Int) {
         store.edit { p ->

@@ -64,6 +64,16 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- The recitation: goes on with the screen off, with its buttons on the lock screen. Exported for the phone's own media controls. -->
+        <service
+            android:name=".feature.quran.voice.QuranVoiceService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
         <!-- Hands the phone's notification player the one sound file the user chose («صوت من هاتفي»), and nothing else. -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -153,6 +163,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- The reminder of the wird of the Quran, off until it is chosen -->
+        <receiver
+            android:name=".feature.quran.khatma.KhatmaReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The Hijri date and the Ramadan countdown: the home-screen widget, and the change of the day -->
         <receiver

@@ -178,7 +178,7 @@ class DatabaseMigrationTest {
                 com.wadhakkir.feature.quran.data.QuranBookmarkEntity("2:255", 2, 255, "البقرة", "x", 1),
             )
             assertEquals(1, db.quranBookmarkDao().observeRefs().first().size)
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -220,7 +220,7 @@ class DatabaseMigrationTest {
             assertFalse(dao.getItem(3004)!!.notifyEligible) // archived stays hidden
             assertFalse(dao.getItem(1006)!!.notifyEligible) // an article opt-out is the user's choice
             assertEquals(listOf(3003L), dao.notifyEligibleItems().map { it.id })
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -287,7 +287,7 @@ class DatabaseMigrationTest {
                 db.openHelper.writableDatabase.execSQL("INSERT INTO content_item $cols VALUES (8001, 'POSTS', 't', 'ARTICLE', 'x', 'x', 0, 9, 1, 'srv-a', 1, 'PUBLISHED')")
             }
             assertTrue(refused.isFailure)
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -334,7 +334,7 @@ class DatabaseMigrationTest {
             assertEquals(listOf("خطة القرآن"), ramadan.items(1448).map { it.title })
             dao.upsertAttachments(listOf(com.wadhakkir.feature.content.data.ContentAttachmentEntity("srv-1", "m1", "IMAGE", 0, true, altText = "صورة")))
             assertEquals("صورة", dao.observeAttachmentsOf("srv-1").first().single().altText)
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -382,7 +382,7 @@ class DatabaseMigrationTest {
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -423,7 +423,7 @@ class DatabaseMigrationTest {
                 it.moveToFirst()
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }
@@ -478,7 +478,7 @@ class DatabaseMigrationTest {
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             assertTrue(db.purposeDao().getAllActive().isEmpty())
-            assertEquals(29, db.openHelper.readableDatabase.version)
+            assertEquals(30, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

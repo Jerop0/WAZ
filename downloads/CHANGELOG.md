@@ -2,6 +2,13 @@
 
 All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
+## 1.2.0 (versionCode 8)
+- The Mushaf page of our own: the Hafs font, the text and two ornaments of the King Fahd Complex; 604 pages, inside the app, offline from the first second.
+- A touch on a word or an ayah opens its meaning, tafsir, i'rab and more, each with the name of its book. The texts come through our server and are kept.
+- Recitation of a word, an ayah, a page or a sura, with repeat, speed and a stop; it goes on with the screen off.
+- Search, marks with colours and notes, plans for a khatma, memorising, tajweed colours, sharing an ayah as a picture.
+- Room v30.
+
 ## 1.1.0 (versionCode 7)
 - Calm from the start: one notification before the prayer and one at its time, both without a sound. Everything else is a choice.
 - «الأذان والإشعارات» on one page: how many, which sound (four calm tones, the first words of the Adhan, two whole Adhans, or a sound

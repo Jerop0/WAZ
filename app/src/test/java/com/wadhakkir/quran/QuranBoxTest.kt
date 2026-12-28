@@ -1,0 +1,141 @@
+package com.wadhakkir.quran
+
+import com.wadhakkir.feature.quran.box.BoxLine
+import com.wadhakkir.feature.quran.box.BoxLines
+import com.wadhakkir.feature.quran.box.BoxTab
+import com.wadhakkir.feature.quran.box.PauseSign
+import com.wadhakkir.feature.quran.box.PauseSigns
+import com.wadhakkir.feature.quran.box.PlaceOnMap
+import com.wadhakkir.feature.quran.box.QuranBookInfo
+import com.wadhakkir.feature.quran.box.SourceText
+import com.wadhakkir.feature.quran.box.WordPlaces
+import com.wadhakkir.feature.quran.data.QuranFile
+import com.wadhakkir.feature.quran.mushaf.MushafLayout
+import com.wadhakkir.feature.quran.mushaf.MushafWord
+import com.wadhakkir.feature.quran.mushaf.NoteAnswer
+import com.wadhakkir.feature.quran.mushaf.QuranNote
+import com.wadhakkir.feature.quran.mushaf.QuranNotes
+import com.wadhakkir.feature.quran.mushaf.QuranTextsClient
+import com.wadhakkir.feature.quran.mushaf.QuranWork
+import com.wadhakkir.feature.quran.mushaf.QuranWorks
+import com.wadhakkir.feature.quran.mushaf.Tajweed
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The texts of the boxes: whole, under their own book, and never about another word. */
+class QuranBoxTest {
+    private val assets = listOf("src/main/assets", "app/src/main/assets").map(::File).first { it.isDirectory }
+    private val quran = QuranFile.parse(File(assets, QuranFile.ASSET).readText())
+    private fun note(text: String, word: String = "") = QuranNote(text, word, "كتاب", "", "")
+
+    @Test
+    fun theSignsOfASourceBecomeALookAndNoWordIsLost() {
+        val text = "*عنوان*\nقال _تعاظم_ في {ٱلۡمُلۡكُ} ¬حاشية¥ ثم _ وحدها"
+        assertEquals(
+            listOf(SourceText.Kind.HEADING, SourceText.Kind.PLAIN, SourceText.Kind.WORD, SourceText.Kind.PLAIN, SourceText.Kind.AYAH, SourceText.Kind.PLAIN, SourceText.Kind.FOOTNOTE, SourceText.Kind.PLAIN),
+            SourceText.parts(text).map { it.kind },
+        )
+        assertEquals("عنوان\nقال تعاظم في ﴿ٱلۡمُلۡكُ﴾ حاشية ثم _ وحدها", SourceText.plain(text))
+        assertEquals("نص بلا علامات", SourceText.plain("نص بلا علامات"))
+    }
+
+    @Test
+    fun anAnswerAboutAnotherWordIsNotShown() {
+        assertTrue(QuranNotes.isAbout(note("", "طَائِفَةٌ"), "طَآئِفَةٞ"))
+        assertFalse(QuranNotes.isAbout(note("", "المؤمنين"), "طَآئِفَةٞ"))
+        assertFalse("without a word", QuranNotes.isAbout(note("x"), "طَآئِفَةٞ"))
+        assertEquals("جَمَاعَةٌ." , QuranNotes.meaningOf("رَأْفَةٌ: رَحْمَةٌ.\nطَائِفَةٌ: جَمَاعَةٌ.", "طَآئِفَةٞ")?.second)
+        assertNull(QuranNotes.meaningOf("رَأْفَةٌ: رَحْمَةٌ.", "طَآئِفَةٞ"))
+    }
+
+    @Test
+    fun aSilentSourceIsSaidAndWhatCameIsKept() = runBlocking {
+        val folder = Files.createTempDirectory("texts").toFile()
+        var asked = 0
+        var answer: () -> Pair<Int, String> = { throw IOException("down") }
+        val client = QuranTextsClient(folder, "https://example.test/api/v1") { asked++; answer() }
+        suspend fun ask() = client.note(QuranWork.SAADI, 2, 3, 1, 2)
+        assertEquals(NoteAnswer.Silent, ask())
+        answer = { 503 to "" }
+        assertEquals(NoteAnswer.Silent, ask())
+        answer = { 404 to "" }
+        assertEquals(NoteAnswer.Nothing, ask())
+        answer = { 200 to """{"text":"نص كامل","word":"","book":"تفسير السعدي"}""" }
+        assertEquals("نص كامل", (ask() as NoteAnswer.Found).note.text)
+        val before = asked
+        answer = { throw IOException("down") }
+        assertEquals("from the phone", "نص كامل", (ask() as NoteAnswer.Found).note.text)
+        assertEquals(before, asked)
+    }
+
+    @Test
+    fun aLineWithoutContentOrSwitchedOffIsNotShown() {
+        val lines = BoxLines.of(BoxTab.AYAH, 24)
+        assertEquals(listOf("المختصر", "الميسر", "السعدي", "ابن كثير", "النزول", "التجويد", "الإعراب", "الترجمة"), lines.map { it.labelAr })
+        assertFalse(BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Nothing), null).any { it.id == "nozool" })
+        assertTrue("silence hides nothing", BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Silent), null).any { it.id == "nozool" })
+        assertEquals(listOf("saadi", BoxLine.Translation.id), BoxLines.shown(lines, emptyMap(), setOf("saadi")).map { it.id })
+        assertTrue(BoxLines.of(BoxTab.SURAH, 17).any { it.id == QuranWork.MAKKI.id })
+        assertTrue(BoxLines.of(BoxTab.SURAH, 18).any { it.id == QuranWork.MAKKI_LATER.id })
+    }
+
+    @Test
+    fun theListOfTheServerIsRead() {
+        val works = QuranWorks.parse("""{"works":[{"work":"saadi"}],"translations":[{"key":"english_rwwad","title":"الإنجليزية","language":"en","version":"1.0.22"}]}""")
+        assertEquals(setOf("saadi"), works.on)
+        assertEquals("english_rwwad", works.translations.single().key)
+    }
+
+    @Test
+    fun everyTajweedRuleStandsInsideItsWord() {
+        val tajweed = Tajweed.parse(File(assets, Tajweed.ASSET).readText())
+        assertEquals(8, tajweed.legend.size)
+        var spans = 0
+        quran.forEachIndexed { s, ayat ->
+            ayat.forEachIndexed { a, text ->
+                MushafLayout.wordsOf(text).forEachIndexed { w, word ->
+                    val found = tajweed.spans(MushafWord(s + 1, a + 1, w + 1, word, null))
+                    found.forEach { assertTrue("${s + 1}:${a + 1}:${w + 1}", it.start in 0 until it.end && it.end <= word.length) }
+                    found.filter { it.drawn }.zipWithNext().forEach { (x, y) -> assertTrue("${s + 1}:${a + 1}:${w + 1} overlaps", x.end <= y.start) }
+                    // The drawn parts begin at a letter, so no vowel mark is drawn alone.
+                    found.filter { it.drawn }.forEach { assertFalse(Tajweed.isMark(word[it.start])) }
+                    spans += found.size
+                }
+            }
+        }
+        assertEquals(62_488, spans)
+    }
+
+    @Test
+    fun theTextHasTheSixSignsOfPausing() {
+        val all = quran.flatten().joinToString("")
+        PauseSign.entries.forEach { assertTrue(it.nameAr, it.sign in all) }
+        assertFalse("no «لا»", '\u06D9' in all)
+        assertEquals(PauseSign.BETTER_STOP, PauseSigns.inside("كَلِمَةٌۗ"))
+        assertNull(PauseSigns.inside("كَلِمَةٌ"))
+    }
+
+    @Test
+    fun theSameWordIsCountedWithoutItsPauseSign() {
+        assertTrue(WordPlaces.sameWord(quran, "ٱللَّهِۚ") == WordPlaces.sameWord(quran, "ٱللَّهِ") && WordPlaces.sameWord(quran, "ٱللَّهِ") > 500)
+    }
+
+    @Test
+    fun aPlaceIsReadFromTheAddressOfTheSource() {
+        assertEquals(23.77202541 to 38.7897766, PlaceOnMap.of("https://earth.google.com/web/@23.77202541,38.7897766,106.95a,150.8d,35y"))
+        assertNull(PlaceOnMap.of("نص"))
+    }
+
+    @Test
+    fun everyBookThatIsShownIsInTheReferences() {
+        val books = QuranBookInfo.parse(File(assets, QuranBookInfo.ASSET).readText())
+        assertEquals(QuranBookInfo.USED, books.map { it.slug }.toSet())
+    }
+}

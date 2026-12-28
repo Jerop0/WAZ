@@ -45,6 +45,10 @@ enum class AlertChannel(
         "fasting_quiet", "تذكيرات الصيام", "تذكير بأيام الصيام المستحبة، وبصيامك إذا نويته",
         NotificationManager.IMPORTANCE_DEFAULT, listOf("fasting_alerts", "fasting_reminder"),
     ),
+    QURAN(
+        "quran_wird_quiet", "ورد القرآن", "تذكير واحد في اليوم بوردك، إن اخترته",
+        NotificationManager.IMPORTANCE_DEFAULT,
+    ),
     DAY(
         "day_line", "التاريخ الهجري وعداد رمضان", "سطر ثابت صامت على شاشة القفل، إن اخترته من الإعدادات",
         NotificationManager.IMPORTANCE_LOW,

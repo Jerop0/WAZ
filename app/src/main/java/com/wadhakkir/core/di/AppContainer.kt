@@ -1,37 +1,20 @@
 package com.wadhakkir.core.di
 
-import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.net.ConnectivityManager
-import java.io.File
 import androidx.room.Room
 import com.wadhakkir.core.data.db.ALL_MIGRATIONS
 import com.wadhakkir.core.data.db.WaDhakkirDatabase
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.notifications.NotificationCoordinator
+import com.wadhakkir.core.notifications.keepRunning
+import com.wadhakkir.feature.accountability.data.AccountabilityRepository
 import com.wadhakkir.feature.adhkar.data.DhikrRepository
 import com.wadhakkir.feature.availability.data.AvailabilityRepository
-import com.wadhakkir.feature.content.data.ContentRepository
-import com.wadhakkir.feature.learning.data.LearningResourceRepository
-import com.wadhakkir.feature.accountability.data.AccountabilityRepository
 import com.wadhakkir.feature.azkar.data.AdhkarProgressPrefs
 import com.wadhakkir.feature.azkar.data.AzkarRepository
 import com.wadhakkir.feature.content.data.ContentLibraryRepository
-import com.wadhakkir.feature.hadith.data.HadithRepository
-import com.wadhakkir.feature.prayer.data.CityRepository
-import com.wadhakkir.feature.prayer.data.PrayerLearningRepository
-import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
-import com.wadhakkir.feature.prayer.data.PrayerRepository
-import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
-import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
-import com.wadhakkir.feature.quran.data.QuranNotifyPrefs
-import com.wadhakkir.feature.quran.data.QuranTextRepository
-import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
-import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
-import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
-import com.wadhakkir.feature.protectedday.platform.UnlockReminderManager
-import com.wadhakkir.feature.purpose.data.PurposeRepository
-import com.wadhakkir.feature.quran.data.DailyQuranRepository
+import com.wadhakkir.feature.content.data.ContentRepository
 import com.wadhakkir.feature.content.sync.ContentSyncEngine
 import com.wadhakkir.feature.content.sync.ContentSyncPrefs
 import com.wadhakkir.feature.content.sync.HttpContentApi
@@ -39,14 +22,32 @@ import com.wadhakkir.feature.content.sync.HttpMediaFetcher
 import com.wadhakkir.feature.content.sync.MediaCache
 import com.wadhakkir.feature.content.sync.RoomMediaIndex
 import com.wadhakkir.feature.content.sync.RoomSyncStore
+import com.wadhakkir.feature.hadith.data.HadithRepository
+import com.wadhakkir.feature.learning.data.LearningResourceRepository
+import com.wadhakkir.feature.prayer.data.CityRepository
+import com.wadhakkir.feature.prayer.data.PrayerLearningRepository
+import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
+import com.wadhakkir.feature.prayer.data.PrayerReminderScheduler
+import com.wadhakkir.feature.prayer.data.PrayerRepository
+import com.wadhakkir.feature.protectedday.data.AppSelectionRepository
+import com.wadhakkir.feature.protectedday.data.ProtectedDayRepository
+import com.wadhakkir.feature.protectedday.platform.ProtectedDayRestrictionManager
+import com.wadhakkir.feature.protectedday.platform.UnlockReminderManager
+import com.wadhakkir.feature.purpose.data.PurposeRepository
+import com.wadhakkir.feature.quran.data.DailyQuranRepository
+import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
+import com.wadhakkir.feature.quran.data.QuranNotifyPrefs
+import com.wadhakkir.feature.quran.data.QuranTextRepository
 import com.wadhakkir.feature.reminder.data.GeneralStream
 import com.wadhakkir.feature.reminder.data.NotificationHistoryStore
 import com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler
-import com.wadhakkir.feature.reminder.data.ReminderDependencies
 import com.wadhakkir.feature.reminder.data.ReminderNotifier
 import com.wadhakkir.feature.reminder.data.ReminderPreferencesRepository
 import com.wadhakkir.feature.reminder.data.ReminderRepository
 import com.wadhakkir.feature.tasks.data.TaskRepository
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Manual dependency container (ADR-004). One instance per process, created in
@@ -132,6 +133,15 @@ class AppContainer(context: Context) {
 
     val dailyQuranRepository: DailyQuranRepository = DailyQuranRepository(database.dailyQuranDao())
 
+    // --- the Mushaf (1.2.0): the user's marks, the plan of the wird, and what was learned by heart. All of it stays on the phone. ---
+    val quranMarks = com.wadhakkir.feature.quran.marks.QuranMarksRepository(database.quranMarkDao())
+    val memorisePrefs = com.wadhakkir.feature.quran.memorise.MemorisePrefs(context)
+    val khatmaReminder = com.wadhakkir.feature.quran.khatma.KhatmaReminder(context)
+    private val khatmaScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    val khatmaRepository = com.wadhakkir.feature.quran.khatma.KhatmaRepository(
+        com.wadhakkir.feature.quran.khatma.KhatmaPrefs(context), dailyQuranRepository, database.quranTotalsDao(), memorisePrefs.pages, { madinahIndex },
+    ) { khatmaScope.launch { com.wadhakkir.core.notifications.keepRunning("WaQuran", "reminder") { khatmaReminder.schedule() } } }
+
     val dhikrRepository: DhikrRepository = DhikrRepository(database.dhikrDao())
 
     val learningResourceRepository: LearningResourceRepository = LearningResourceRepository(database.learningResourceDao())
@@ -211,6 +221,7 @@ class AppContainer(context: Context) {
         prayerScheduler = prayerReminderScheduler,
         adhanScheduler = adhanScheduler,
         fastingScheduler = fastingScheduler,
+        khatmaReminder = khatmaReminder,
         dayDisplay = dayDisplay,
     )
 

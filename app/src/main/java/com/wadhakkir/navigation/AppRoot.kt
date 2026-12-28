@@ -43,9 +43,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.wadhakkir.core.data.prefs.AppSettings
 import com.wadhakkir.core.designsystem.component.LimitedTextSize
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.di.AppContainer
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.feature.accountability.ui.AccountabilityScreen
 import com.wadhakkir.feature.accountability.ui.AccountabilityViewModel
 import com.wadhakkir.feature.adhkar.domain.DhikrTapMode
@@ -103,18 +105,29 @@ import com.wadhakkir.feature.purpose.ui.PurposeHubScreen
 import com.wadhakkir.feature.purpose.ui.PurposeHubViewModel
 import com.wadhakkir.feature.purpose.ui.ReflectionScreen
 import com.wadhakkir.feature.purpose.ui.ReflectionViewModel
-import com.wadhakkir.feature.quran.data.QuranFile
+import com.wadhakkir.feature.quran.box.PauseSignsScreen
+import com.wadhakkir.feature.quran.box.QuranReferencesScreen
+import com.wadhakkir.feature.quran.find.QuranFindScreen
+import com.wadhakkir.feature.quran.find.QuranFindViewModel
+import com.wadhakkir.feature.quran.find.QuranTabActions
+import com.wadhakkir.feature.quran.find.QuranTabScreen
+import com.wadhakkir.feature.quran.find.QuranTabViewModel
+import com.wadhakkir.feature.quran.khatma.KhatmaScreen
+import com.wadhakkir.feature.quran.khatma.KhatmaViewModel
+import com.wadhakkir.feature.quran.marks.MarkScope
+import com.wadhakkir.feature.quran.marks.MarksScreen
+import com.wadhakkir.feature.quran.marks.QuranMarksViewModel
+import com.wadhakkir.feature.quran.memorise.MemoriseScreen
+import com.wadhakkir.feature.quran.memorise.MemoriseViewModel
+import com.wadhakkir.feature.quran.mushaf.MushafBook
+import com.wadhakkir.feature.quran.mushaf.MushafChoice
+import com.wadhakkir.feature.quran.mushaf.MushafDoors
+import com.wadhakkir.feature.quran.mushaf.MushafRoute
+import com.wadhakkir.feature.quran.mushaf.MushafViewModel
 import com.wadhakkir.feature.quran.ui.DailyQuranScreen
 import com.wadhakkir.feature.quran.ui.DailyQuranViewModel
-import com.wadhakkir.feature.quran.ui.QuranBookmarksScreen
-import com.wadhakkir.feature.quran.ui.QuranBookmarksViewModel
-import com.wadhakkir.feature.quran.ui.QuranHomeActions
-import com.wadhakkir.feature.quran.ui.QuranHomeScreen
-import com.wadhakkir.feature.quran.ui.QuranHomeViewModel
-import com.wadhakkir.feature.quran.ui.QuranReaderScreen
-import com.wadhakkir.feature.quran.ui.QuranReaderViewModel
-import com.wadhakkir.feature.quran.ui.QuranSearchScreen
-import com.wadhakkir.feature.quran.ui.QuranSearchViewModel
+import com.wadhakkir.feature.quran.voice.QuranVoice
+import com.wadhakkir.feature.quran.voice.VoiceScreen
 import com.wadhakkir.feature.ramadan.domain.RamadanCalendar
 import com.wadhakkir.feature.ramadan.ui.RamadanActions
 import com.wadhakkir.feature.ramadan.ui.RamadanHubScreen
@@ -136,6 +149,7 @@ import com.wadhakkir.feature.today.TodayViewModel
 import com.wadhakkir.feature.worship.ui.SavedMarks
 import com.wadhakkir.feature.worship.ui.WorshipActions
 import com.wadhakkir.feature.worship.ui.WorshipHubScreen
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Creates a ViewModel scoped to the current destination from a plain constructor call. */
@@ -617,18 +631,36 @@ fun AppRoot(
                 composable(Routes.QURAN_SURAHS) { QuranRoute(container, ::open, onBack = { navController.popBackStack() }) }
                 composable(Routes.QURAN_SEARCH) {
                     val context = LocalContext.current.applicationContext
-                    val vm = rememberVm { QuranSearchViewModel(container.quranTextRepository) { QuranFile.quotes(context) } }
-                    QuranSearchScreen(vm, onBack = { navController.popBackStack() }, onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) })
+                    val vm = rememberVm { QuranFindViewModel({ QuranFindViewModel.toolsOf(context) }) }
+                    QuranFindScreen(vm, onBack = { navController.popBackStack() }, onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) }, onOpenPage = { openPage(container, it, ::open) })
                 }
-
-                composable(Routes.QURAN_BOOKMARKS) {
-                    val vm = rememberVm { QuranBookmarksViewModel(container.quranBookmarkRepository, container.quranTextRepository, container.contentRepository, container.mushafPrefs) }
-                    QuranBookmarksScreen(
-                        viewModel = vm,
-                        onBack = { navController.popBackStack() },
-                        onOpenAt = { surah, ayah -> navController.navigate(Routes.quranReader(surah, ayah)) },
-                        index = remember { runCatching { container.madinahIndex }.getOrNull() },
+                // The bookmarks of 1.1.0 are among the marks now.
+                composable(Routes.QURAN_BOOKMARKS) { MarksRoute(container, ::open) { navController.popBackStack() } }
+                composable(Routes.QURAN_MARKS) { MarksRoute(container, ::open) { navController.popBackStack() } }
+                composable(Routes.QURAN_VOICES, arguments = listOf(navArgument("page") { type = NavType.IntType })) { entry ->
+                    VoiceScreen(
+                        QuranVoice.of(LocalContext.current.applicationContext), (entry.arguments?.getInt("page") ?: 1).coerceIn(1, 604),
+                        onBack = { navController.popBackStack() }, onStarted = { navController.popBackStack() },
                     )
+                }
+                composable(Routes.QURAN_PAUSE) { PauseSignsScreen(onBack = { navController.popBackStack() }, onReferences = { open(Routes.QURAN_REFERENCES) }) }
+                composable(Routes.QURAN_REFERENCES) { QuranReferencesScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.QURAN_KHATMA) {
+                    val vm = rememberVm { KhatmaViewModel(container.khatmaRepository, dailyQuran, container.appPrefs) { container.madinahIndex } }
+                    KhatmaScreen(vm, onBack = { navController.popBackStack() }, onRead = { openPage(container, it, ::open) }, onDaily = { open(Routes.DAILY_QURAN) })
+                }
+                composable(Routes.QURAN_MEMORISE) {
+                    val context = LocalContext.current.applicationContext
+                    val vm = rememberVm { MemoriseViewModel(container.memorisePrefs) { MushafBook.open(context) } }
+                    val settings by settingsFlow.collectAsStateWithLifecycle(AppSettings())
+                    val last = remember(settings.lastQuranSurah, settings.lastQuranAyah) {
+                        container.madinahIndex.pageForAyah(settings.lastQuranSurah.coerceAtLeast(1), settings.lastQuranAyah.coerceAtLeast(1)) ?: 1
+                    }
+                    MemoriseScreen(vm, last, onBack = { navController.popBackStack() }, onHide = { open(Routes.quranHidden(it)) }, onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) })
+                }
+                composable(Routes.QURAN_HIDDEN, arguments = listOf(navArgument("page") { type = NavType.IntType })) { entry ->
+                    val (surah, ayah) = remember { container.madinahIndex.firstAyahOf((entry.arguments?.getInt("page") ?: 1).coerceIn(1, 604)) }
+                    QuranReaderRoute(container, surah, ayah, navController, hidden = true)
                 }
 
                 composable(
@@ -640,7 +672,7 @@ fun AppRoot(
                 ) { entry ->
                     val surah = (entry.arguments?.getInt("surah") ?: 1).coerceIn(1, 114)
                     val ayah = entry.arguments?.getInt("ayah")?.takeIf { it > 0 }
-                    QuranReaderRoute(container, surah, ayah, onBack = { navController.popBackStack() })
+                    QuranReaderRoute(container, surah, ayah, navController)
                 }
 
                 composable(
@@ -659,7 +691,7 @@ fun AppRoot(
                         page != null -> runCatching { container.madinahIndex.firstAyahOf(page) }.getOrNull()
                         else -> null
                     }
-                    if (target != null) QuranReaderRoute(container, target.first, target.second, onBack = { navController.popBackStack() })
+                    if (target != null) QuranReaderRoute(container, target.first, target.second, navController)
                     else LaunchedEffect(Unit) { navController.navigate(Routes.QURAN_SURAHS) { popUpTo(Routes.MUSHAF) { inclusive = true } } }
                 }
 
@@ -776,20 +808,47 @@ private fun HadithRoute(container: AppContainer, openAt: Long?, onBack: () -> Un
 
 @Composable
 private fun QuranRoute(container: AppContainer, open: (String) -> Unit, onBack: (() -> Unit)? = null) {
+    val context = LocalContext.current.applicationContext
     val vm = rememberVm {
-        QuranHomeViewModel(container.quranTextRepository, container.dailyQuranRepository, container.appPrefs, { container.madinahIndex }, container.mushafPrefs)
+        QuranTabViewModel(container.quranTextRepository, container.dailyQuranRepository, container.khatmaRepository, container.appPrefs, { container.madinahIndex }) { MushafBook.open(context).quran }
     }
-    QuranHomeScreen(
+    // The bookmarks of the oldest reader, which kept pages, join the marks once.
+    LaunchedEffect(Unit) {
+        keepRunning("WaQuran", "page bookmarks") {
+            if (!container.mushafPrefs.pagesCarried()) {
+                container.quranMarks.carryOverPages(container.mushafPrefs.bookmarks.first())
+                container.mushafPrefs.markPagesCarried()
+            }
+        }
+    }
+    QuranTabScreen(
         vm,
-        QuranHomeActions(
+        QuranTabActions(
             onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) },
-            onPlan = { open(Routes.DAILY_QURAN) },
+            onOpenPage = { openPage(container, it, open) },
+            onKhatma = { open(Routes.QURAN_KHATMA) },
+            onMemorise = { open(Routes.QURAN_MEMORISE) },
+            onMarks = { open(Routes.QURAN_MARKS) },
             onSearch = { open(Routes.QURAN_SEARCH) },
-            onBookmarks = { open(Routes.QURAN_BOOKMARKS) },
             onMore = { open(Routes.MORE) },
+            onListen = { open(Routes.quranVoices(1)) },
+            onListenSurah = { surah -> QuranVoice.of(context).surah(surah); open(Routes.quranReader(surah, 1)) },
         ),
         onBack = onBack,
     )
+}
+
+private fun openPage(container: AppContainer, page: Int, open: (String) -> Unit) {
+    val (surah, ayah) = container.madinahIndex.firstAyahOf(page)
+    open(Routes.quranReader(surah, ayah))
+}
+
+@Composable
+private fun MarksRoute(container: AppContainer, open: (String) -> Unit, onBack: () -> Unit) {
+    val vm = rememberVm { QuranMarksViewModel(container.quranMarks, container.quranTextRepository, container.contentRepository) }
+    MarksScreen(vm, onBack) { place ->
+        if (place.scope == MarkScope.PAGE) openPage(container, place.page, open) else open(Routes.quranReader(place.surah, place.ayah.coerceAtLeast(1)))
+    }
 }
 
 /** Five names on the colour of the cards; the open one has the accent, and its icon a soft pill. */
@@ -818,14 +877,26 @@ private fun BottomBar(selected: TopDestination?, onOpen: (TopDestination) -> Uni
     }
 }
 
-/** The text reader for one sura, opened at [ayah] (or the sura start). */
+/** The Mushaf, opened at the page of [ayah] (or of the start of the sura). */
 @Composable
-private fun QuranReaderRoute(container: AppContainer, surah: Int, ayah: Int?, onBack: () -> Unit) {
-    val vm = rememberVm {
-        QuranReaderViewModel(
-            container.quranTextRepository, container.quranBookmarkRepository, container.appPrefs,
-            { container.madinahIndex }, surah, ayah,
-        )
-    }
-    QuranReaderScreen(viewModel = vm, onBack = onBack)
+private fun QuranReaderRoute(container: AppContainer, surah: Int, ayah: Int?, nav: NavHostController, hidden: Boolean = false) {
+    val application = LocalContext.current.applicationContext as Application
+    val vm = rememberVm { MushafViewModel(application, container.appPrefs, container.quranBookmarkRepository, MushafChoice(surah, ayah ?: 1)) }
+    fun open(route: String) = nav.navigate(route)
+    LaunchedEffect(Unit) { keepRunning("WaQuran", "plan") { container.khatmaRepository.startDay(com.wadhakkir.core.time.WaDates.todayEpochDay()) } }
+    MushafRoute(
+        vm, container.quranMarks, container.khatmaRepository,
+        MushafDoors(
+            onBack = { nav.popBackStack() },
+            onIndex = { if (!nav.popBackStack(TopDestination.QURAN.route, inclusive = false)) nav.openTab(TopDestination.QURAN) },
+            onSearch = { open(Routes.QURAN_SEARCH) },
+            onVoices = { open(Routes.quranVoices(it)) },
+            onPauseSigns = { open(Routes.QURAN_PAUSE) },
+            onReferences = { open(Routes.QURAN_REFERENCES) },
+            onPlan = { open(Routes.QURAN_KHATMA) },
+            onMarks = { open(Routes.QURAN_MARKS) },
+            onTest = { open(Routes.QURAN_MEMORISE) },
+        ),
+        hideAtStart = hidden,
+    )
 }
