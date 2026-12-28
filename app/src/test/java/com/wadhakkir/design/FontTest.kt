@@ -52,8 +52,8 @@ class FontTest {
         for (path in listOf("adhkar/adhkar.json", "adhkar/hisn_full.json", "adhkar/benefits.json", "adhkar/meanings.json", "fasting/guide.json", "fasting/sources.json",
             "hadith/hadith_80.json", "hadith/types.json", "worship/library.json", "prayer_learning/lessons.json", "quran/surahs.json")) {
             val text = oldForms.replace(strings(File(main, "assets/$path").readText()), "")
-            val missing = text.filterTo(sortedSetOf()) { it.code > 0x7F && it !in signs && it !in replaced }
-            assertEquals(path, emptySet<Char>(), missing.toSet())
+            val missing: Set<Char> = text.toSet().filter { it.code > 0x7F && it !in signs && it !in replaced }.toSet()
+            assertEquals(path, emptySet<Char>(), missing)
         }
     }
 

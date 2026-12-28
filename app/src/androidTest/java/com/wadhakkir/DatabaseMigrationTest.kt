@@ -153,10 +153,8 @@ class DatabaseMigrationTest {
             )
             assertEquals(true, db.accountabilityDao().get(20_000) != null)
             // v13 hadith.
-            db.hadithDao().insert(
-                com.wadhakkir.feature.hadith.data.HadithEntity(collectionAr = "ص", textAr = "ن"),
-            )
-            assertEquals(1, db.hadithDao().count())
+            db.hadithDao().insertAll(listOf(com.wadhakkir.feature.hadith.data.HadithEntity(collectionAr = "ص", textAr = "ن")))
+            assertEquals(1, db.hadithDao().all().size)
             // v14 sura names (the quran_ayah text table is dropped in v22).
             db.quranTextDao().insertSurahs(
                 listOf(com.wadhakkir.feature.quran.data.QuranSurahEntity(1, "الفاتحة", 7)),
@@ -363,13 +361,24 @@ class DatabaseMigrationTest {
         val w = helper.writableDatabase
         w.execSQL("INSERT INTO hadith (id, collectionAr, numberAr, textAr, gradeAr) VALUES (5, 'الأربعون النووية', '7', 'نص الحديث', NULL)")
         w.execSQL("INSERT INTO hadith (id, collectionAr, numberAr, textAr, gradeAr) VALUES (6, 'مجموعة أخرى', '1', 'نص آخر', 'صحيح')")
+        // The step to v21 alone, taken back afterwards: v29 later retires the first of these two collections.
+        w.beginTransaction()
+        try {
+            ALL_MIGRATIONS.single { it.startVersion == 20 }.migrate(w)
+            w.query("SELECT textAr, hadithKey, verificationStatus FROM hadith WHERE id = 5").use {
+                it.moveToFirst()
+                assertEquals(listOf("نص الحديث", "nawawi40-7", "UNVERIFIED"), listOf(it.getString(0), it.getString(1), it.getString(2)))
+            }
+        } finally {
+            w.endTransaction()
+        }
         helper.close()
 
         val db = Room.databaseBuilder(ctx, WaDhakkirDatabase::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
         try {
             val rows = db.hadithDao().all().associateBy { it.id }
-            assertEquals("نص الحديث", rows.getValue(5).textAr)
-            assertEquals("nawawi40-7", rows.getValue(5).hadithKey)
+            assertNull("retired by the owner in 1.1.0", rows[5])
+            assertEquals("نص آخر", rows.getValue(6).textAr)
             assertNull(rows.getValue(6).hadithKey)
             assertEquals("صحيح", rows.getValue(6).gradeAr) // the source's grade text is kept, not promoted
             assertTrue(rows.values.all { it.verificationStatus == "UNVERIFIED" && it.graderAr == null && it.isnadAr == null })
