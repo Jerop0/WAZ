@@ -124,7 +124,7 @@ No weight above 500.
 
 - Only the words people read, the source, when it appears, and «يظهر للناس». Everything else (category, internal notes, related items, order, numbers) goes under «خيارات أخرى» for the owner. Nothing stored may be lost when a field is not on the page.
 - **An ayah is chosen, never typed**: surah, ayah, and from which word to which word. The picker of the line form does this already.
-- **The words of a hadith are never typed.** He chooses the book (البخاري or مسلم) and the number; the page fetches the text from hdith.com as the app does (task on hadith search in `research/1.1.0/PROMPT.md`), shows it, and he presses «نعم، هذا هو». Store book, number, text, narrator and link.
+- **The words of a hadith are never typed.** He chooses the book (البخاري or مسلم) and the number; the page fetches the text from hdith.com as the app does (task on hadith search in `research/1.1.0/PROMPT.md`), shows it, and he presses the word where the hadith itself begins: before it stands the sanad. You may suggest a word, he confirms it. The app shows only the matn with the narrator, the book and the number; the full text is kept for «افتح المصدر». Store book, number, text, narrator and link.
   Mind the trap of the site's own numbering described in task 9 there: he types the well-known number. Do not store gradings that come from Dorar.net. If the site does not answer, say so and keep his other changes. His own explanation of the hadith he can write.
 - **A scholar's word** needs who said it, the book and the page.
 - Below the field, in words: «الطول مناسب للإشعار» or «أطول من اللازم بحوالي ٣ كلمات», with the limits of `LineBook`. The picture of the notification changes while he writes.

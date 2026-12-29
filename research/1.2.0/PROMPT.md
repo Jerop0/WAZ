@@ -98,7 +98,9 @@ owner's phone. Every page has 15 rows, pages 1 and 2 have 8.
 
 ## 4. The boxes (pictures 4, 5 and 6)
 
-- Touch a word: its ayah gets a soft colour, the word a stronger one, and a small box opens: «المعنى» (the list changes it to الإعراب، التصريف، القراءات),
+**The box of a word changed on 29 December: read `WORD_BOX.md`. Where it differs from this section and from the table in section 5, it wins.**
+
+- Touch a word: its ayah gets a soft colour, the word a stronger one, and a small box opens: the word, a bar with المعنى، الإعراب، التصريف، القراءات,
   the text, its book, then استمع، فاصل، تلوين، تعليق، المزيد. Touch the ayah number: the full box on «الآية».
 - «المزيد» opens the full box with four tabs. A tab or line without content for this place is not shown.
 
@@ -129,7 +131,7 @@ fetches the page's ayat when the page opens.
 | التجويد، إعراب الآية | `aya/tajweed-aya`, `aya/eerab-word-aya` |
 | فوائد الصفحة | `page/fawaed-page` |
 | أسماء السورة، مكية ومدنية، العدد | `sura/asmaa-sowar`; `sura/nozool-sowar` to surah 17 and `sura/makiyu_madaniu_Falih` from 18; `sura/adad_ayat-sowar` |
-| المعنى | QuranEnc `arabic_seraj`: lines «word: meaning»; match the touched word, else show the ayah's lines, else open الإعراب |
+| المعنى | QuranEnc `arabic_seraj`: lines «word: meaning»; the touched word, else the meaning of the ayah: `WORD_BOX.md` |
 | الإعراب، التصريف، القراءات | `word/eerab-word`, `word/word-tasreef`, `word/word-qeraat` |
 | صورة، مكان | `word/word-pic` (404 when none), `word/amaaken-words` (empty when none) |
 | الترجمة | QuranEnc, 79 translations in 59 languages; the reader picks |

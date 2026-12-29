@@ -1,6 +1,6 @@
 # WaZaker: the notifications the owner approved on 29 December
 
-You are Claude on the owner's VPS. Repository `Jerop0/WAZ`. This goes into 1.2.0. The owner sent pictures of his phone: he wants the long notification of 1.0.1 back (five linked sentences), the look of
+You are Claude on the owner's VPS. Repository `Jerop0/WAZ`. This goes into 1.2.1 (code 10); 1.2.0 (code 9) is on his phone. The owner sent pictures of his phone: he wants the long notification of 1.0.1 back (five linked sentences), the look of
 `screens/`, and no shortened words. **He said it himself: «الموضوع ليس في المحتوى ولكن في الكم، استخدم الحالي».** So write no new sentence. Only the number of sentences, their order, their look and their times change.
 
 The rules at the top of `research/dashboard/PROMPT.md` hold here too: no change to an ayah, a hadith, a grade or a scholar's words; nobody but a person approves; no secrets; older phones keep working; `research` is not committed to
@@ -107,5 +107,5 @@ The shortened texts (`short`, `prayerShort`, `lifeShort`, «انوِ بصلات�
 - Room: Android 10, 11, 12 and 14; 320, 360 and 412 dp; letters at 100, 130 and 200 %. Light and dark. Nothing cut.
 - Reading by TalkBack; the lock screen; a phone that updates from 1.0.2 and from 1.1.0 with each setting.
 - Pictures from the test device beside `screens/`: long, short, before, after, sunrise, Maghrib on a fasting day, 9 and القيام. Correct what differs, then send them to the owner.
-- After his yes: version 1.2.0 with the next free versionCode, signed, only to «جرّبها على هاتفي أولًا».
+- After his yes: version 1.2.1, code 10, signed, only to «جرّبها على هاتفي أولًا».
 - Report in Egyptian Arabic: what works, what you tested, what is missing.
