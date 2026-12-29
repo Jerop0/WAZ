@@ -72,8 +72,26 @@ object UpdateRules {
 
     fun nearPrayer(nowMs: Long, prayers: List<Long>): Boolean = prayers.any { kotlin.math.abs(it - nowMs) < PRAYER_MINUTES * 60_000L }
 
-    /** [prayers] are the times of yesterday, today and tomorrow. [soon]: the person asked for the update and has left the app. */
-    fun mayInstall(nowMs: Long, zone: ZoneId, prayers: List<Long>, appOpen: Boolean, soundPlaying: Boolean, soon: Boolean): Boolean {
+    /** The server is asked at most once an hour when the app is opened. A clock that went back does not stop it. */
+    fun mayLook(nowMs: Long, lastMs: Long): Boolean = nowMs < lastMs || nowMs - lastMs >= 60 * 60_000L
+
+    /** Minutes before a prayer in which nothing stands between a person and the app. */
+    const val BEFORE_PRAYER_MINUTES = 10L
+
+    /**
+     * Whether the sheet comes by itself. [later] is the version that was put off and the day it was. When it may not come, the
+     * card on the first page still says that there is a new version.
+     */
+    fun mayOffer(info: UpdateInfo, later: Pair<Long, Long>?, today: Long, nowMs: Long, prayers: List<Long>, adhan: Boolean, inMushaf: Boolean, fromNotice: Boolean): Boolean =
+        !adhan && !inMushaf && !fromNotice && !(later != null && later.first == info.versionCode && later.second == today) &&
+            prayers.none { it - nowMs in 0..BEFORE_PRAYER_MINUTES * 60_000L }
+
+    /**
+     * [prayers] are the times of yesterday, today and tomorrow. [soon]: the person asked for the update and has left the app.
+     * [now]: they pressed «حدّث الآن» and wait for it; only an Adhan that is playing holds it up.
+     */
+    fun mayInstall(nowMs: Long, zone: ZoneId, prayers: List<Long>, appOpen: Boolean, soundPlaying: Boolean, soon: Boolean, now: Boolean = false, adhan: Boolean = false): Boolean {
+        if (now) return !adhan
         if (appOpen || soundPlaying || nearPrayer(nowMs, prayers)) return false
         val clock = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalTime()
         return soon || clock >= NIGHT && clock < NIGHT_END

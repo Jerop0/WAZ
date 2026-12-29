@@ -4,12 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -28,8 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -48,7 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -72,6 +77,7 @@ import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaSearchField
 import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaSegments
+import com.wadhakkir.core.designsystem.component.WaTabBar
 import com.wadhakkir.core.designsystem.component.WaTextAction
 import com.wadhakkir.core.designsystem.component.ayah
 import com.wadhakkir.core.designsystem.component.waCardPart
@@ -91,11 +97,11 @@ import com.wadhakkir.feature.quran.mushaf.MushafState
 import com.wadhakkir.feature.quran.mushaf.MushafViewModel
 import com.wadhakkir.feature.quran.mushaf.MushafWord
 import com.wadhakkir.feature.quran.mushaf.NoteAnswer
-import com.wadhakkir.feature.quran.mushaf.QuranNotes
 import com.wadhakkir.feature.quran.mushaf.QuranTranslation
 import com.wadhakkir.feature.quran.mushaf.QuranWork
 import com.wadhakkir.feature.quran.mushaf.RuleName
 import com.wadhakkir.feature.quran.ui.ayatCount
+import com.wadhakkir.feature.share.domain.ShareText
 import com.wadhakkir.feature.share.ui.TextSharing
 
 /** What the boxes can do with a place. A null action has no button. */
@@ -122,52 +128,74 @@ private fun rememberQuotes(): QuranQuotes? {
 
 // ---- the small box -----------------------------------------------------------------------------------------------
 
-private val SMALL = listOf(QuranWork.MEANING, QuranWork.EERAB, QuranWork.TASREEF, QuranWork.QERAAT)
-
-/** One text about the touched word, its book under it, and what can be done with it. */
+/** The touched word, what the books say about it in four parts, and what can be done with it. */
 @Composable
 fun WordBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, actions: BoxActions, onPauseSigns: () -> Unit) {
     val at = state.choice ?: return
-    val word = at.word?.let { book.layout.word(at.surah, at.ayah, it) }.orEmpty()
-    var list by remember { mutableStateOf(false) }
+    val number = at.word ?: 1
+    val word = book.layout.word(at.surah, at.ayah, number).orEmpty()
+    val parts = BoxLines.PARTS.filter { BoxLines.isOn(BoxLine.Text(it), state.works?.on) }
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.38f))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = viewModel::close).clearAndSetSemantics { },
     )
-    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().clip(CardShape).background(WaTheme.colors.card).testTag("word_box")) {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box {
-                    Row(
-                        Modifier.clip(ChipShape).background(WaTheme.colors.soft).clickable(role = Role.Button, onClickLabel = "غيّر ما يظهر") { list = true }.heightIn(min = 46.dp).padding(horizontal = 18.dp).testTag("box_work"),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(state.work.labelAr, style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.accent)
-                        Icon(QuranIcons.Down, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(18.dp))
-                    }
-                    DropdownMenu(list, onDismissRequest = { list = false }, containerColor = WaTheme.colors.card) {
-                        SMALL.filter { state.works?.on?.contains(it.id) != false }.forEach { w ->
-                            DropdownMenuItem(text = { Text(w.labelAr, style = MaterialTheme.typography.bodyLarge) }, onClick = { list = false; viewModel.openWork(w) })
-                        }
+    Box(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = 520.dp).fillMaxWidth().clip(CardShape).background(WaTheme.colors.card).border(1.dp, WaTheme.colors.border, CardShape)
+                .clickable(remember { MutableInteractionSource() }, indication = null) {}.testTag("word_box"),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepArrow(WaIcons.Back, "الكلمة السابقة", "word_previous", remember(at) { viewModel.hasWord(-1) }) { actions.onStep(-1) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    LimitedTextSize(1.4f) {
+                        Text(word, style = WaQuranReadingStyle.copy(fontSize = 32.sp), color = WaTheme.colors.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() }.testTag("box_the_word"))
+                        Text("سورة ${book.name(at.surah)}، الآية ${n(at.ayah)}", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.textSecondary, textAlign = TextAlign.Center)
                     }
                 }
-                Answer(state.answers[state.work.id], state.work, word, centred = true) { viewModel.openWork(state.work) }
-                state.tajweed?.let { t ->
-                    val rules = remember(at) { t.spans(MushafWord(at.surah, at.ayah, at.word ?: 1, word, null)).map { it.rule }.distinctBy { it.nameAr } }
-                    rules.forEach { RuleName(it, WaTheme.colors.card.run { red + green + blue < 1.5f }, WaTheme.colors.textSecondary) }
+                StepArrow(WaIcons.Forward, "الكلمة التالية", "word_next", remember(at) { viewModel.hasWord(1) }) { actions.onStep(1) }
+            }
+            if (parts.size > 1) {
+                WaTabBar(parts.map { it.labelAr }, parts.indexOf(state.work), Modifier.padding(horizontal = 14.dp).padding(top = 10.dp).testTag("box_parts")) { viewModel.openWork(parts[it]) }
+            }
+            // The box keeps its height while a text is on its way.
+            var tall by remember { mutableStateOf(0) }
+            val meaning = if (state.work == QuranWork.MEANING) rememberMeaning(book, state, at) else null
+            val waits = if (meaning != null) meaning == WordMeaning.Loading else state.answers[state.work.id] == null
+            val least = with(LocalDensity.current) { tall.toDp() }
+            key(at, state.work) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = if (waits) maxOf(least, 110.dp) else 110.dp).onSizeChanged { if (!waits) tall = it.height }
+                        .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp).testTag("box_text_small"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val again = { viewModel.openWork(state.work) }
+                    if (meaning != null) MeaningText(meaning, book, at, viewModel::chooseAt, again) else Answer(state.answers[state.work.id], again)
+                    state.tajweed?.let { t ->
+                        val rules = remember(at) { t.spans(MushafWord(at.surah, at.ayah, number, word, null)).map { it.rule }.distinctBy { it.nameAr } }
+                        rules.forEach { RuleName(it, WaTheme.colors.card.run { red + green + blue < 1.5f }, WaTheme.colors.textSecondary) }
+                    }
+                    // A sign of pausing in the word says that it has a meaning.
+                    remember(word) { PauseSigns.inside(word) }?.let { WaTextAction("علامة الوقف: ${it.nameAr}", onPauseSigns) }
+                    if (state.noWordSound) WaHint("لا يوجد وقت لهذه الكلمة عند هذا القارئ. استمع إلى الآية كاملة من «المزيد».")
                 }
-                // A sign of pausing in the word says that it has a meaning.
-                remember(word) { PauseSigns.inside(word) }?.let { WaTextAction("علامة الوقف: ${it.nameAr}", onPauseSigns) }
-                if (state.noWordSound) WaHint("لا يوجد وقت لهذه الكلمة عند هذا القارئ. استمع إلى الآية كاملة من «المزيد».")
             }
             HorizontalDivider(color = WaTheme.colors.border)
             Actions(state, at, viewModel, actions, repeat = false)
         }
     }
 }
+
+/** An arrow to the word beside this one. At the end of the Quran its place stays empty, so the word does not move. */
+@Composable
+private fun StepArrow(icon: ImageVector, label: String, tag: String, shown: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(48.dp)) {
+        if (shown) IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) { Icon(icon, contentDescription = label, tint = WaTheme.colors.textSecondary, modifier = Modifier.size(23.dp)) }
+    }
+}
+
+@Composable
+private fun rememberMeaning(book: MushafBook, state: MushafState, at: MushafChoice): WordMeaning =
+    remember(at, state.answers, state.works) { WordMeanings.of(state.answers, state.works?.on, book.layout.words(at.surah, at.ayah), at.word ?: 1) }
 
 @Composable
 private fun Actions(state: MushafState, at: MushafChoice, viewModel: MushafViewModel, actions: BoxActions, repeat: Boolean) {
@@ -193,32 +221,97 @@ private fun Action(icon: ImageVector, label: String, modifier: Modifier, onClick
 
 /** The text as its source sent it, whole, and the name of its book. Null: on its way. */
 @Composable
-private fun Answer(answer: NoteAnswer?, work: QuranWork?, word: String, centred: Boolean = false, onAgain: () -> Unit) {
-    val align = if (centred) TextAlign.Center else TextAlign.Start
+private fun Answer(answer: NoteAnswer?, onAgain: () -> Unit) {
     when (answer) {
-        null -> Text("جارٍ التحميل…", style = WaReadingStyle, color = WaTheme.colors.textSecondary)
+        null -> Coming()
         NoteAnswer.Silent -> WaTextAction("تعذّر التحميل، حاول مرة أخرى", onAgain, Modifier.testTag("text_again"))
-        NoteAnswer.Nothing -> Text("لا يوجد هنا شيء في هذا الكتاب.", style = WaReadingStyle, color = WaTheme.colors.textSecondary, textAlign = align)
+        NoteAnswer.Nothing -> Text("لا يوجد هنا شيء في هذا الكتاب.", style = WaReadingStyle, color = WaTheme.colors.textSecondary)
         is NoteAnswer.Found -> {
-            val quotes = rememberQuotes()
-            val accent = WaTheme.colors.accent
-            val quiet = WaTheme.colors.textSecondary
-            val ring = WaTheme.colors.ring
-            val one = if (work == QuranWork.MEANING) remember(answer, word) { QuranNotes.meaningOf(answer.note.text, word) } else null
-            val text = remember(answer, one, quotes, accent, quiet, ring) {
-                if (one == null) SourceText.styled(answer.note.text, quotes, accent, quiet, ring) else buildAnnotatedString {
-                    withStyle(SpanStyle(color = accent)) { append(one.first + ": ") }
-                    append(SourceText.styled(one.second, quotes, accent, quiet, ring))
-                }
-            }
-            Text(text, style = if (centred) WaReadingStyle.copy(fontSize = 18.9.sp) else WaReadingStyle, color = WaTheme.colors.textPrimary, textAlign = align, modifier = Modifier.fillMaxWidth())
-            Text(
+            Written(answer.note.text)
+            BookName(
                 listOf(answer.note.book, answer.note.publisher.takeIf { it.startsWith("QuranEnc") }.orEmpty(), answer.note.version.takeIf { it.isNotBlank() }?.let { "النسخة ${WaDates.digits(it)}" }.orEmpty())
                     .filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall, color = quiet, textAlign = align, modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
             )
         }
     }
+}
+
+@Composable
+private fun Coming() = Text("جارٍ التحميل…", style = WaReadingStyle, color = WaTheme.colors.textSecondary)
+
+@Composable
+private fun BookName(text: String) = Text(text, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
+
+/** A text of a source. «القراءات» has a block for each group of readers: their names, and under them what they read. */
+@Composable
+private fun Written(source: String) {
+    val quotes = rememberQuotes()
+    val accent = WaTheme.colors.accent
+    val quiet = WaTheme.colors.textSecondary
+    val ring = WaTheme.colors.ring
+    val blocks = remember(source) { SourceText.blocks(source).let { b -> if (b.any { it.kind != SourceText.BlockKind.TEXT }) b else listOf(SourceText.Block(SourceText.BlockKind.TEXT, source.trim())) } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        blocks.forEachIndexed { i, b ->
+            when (b.kind) {
+                SourceText.BlockKind.SECTION -> {
+                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp), color = WaTheme.colors.border)
+                    Text(b.text, style = MaterialTheme.typography.labelLarge, color = accent, modifier = Modifier.semantics { heading() })
+                }
+                SourceText.BlockKind.NAMES -> Text(b.text, style = WaReadingStyle, color = accent, modifier = Modifier.padding(top = if (i > 0) 6.dp else 0.dp))
+                SourceText.BlockKind.TEXT -> Text(remember(b, quotes, accent, quiet, ring) { SourceText.styled(b.text, quotes, accent, quiet, ring) }, style = WaReadingStyle, color = WaTheme.colors.textPrimary)
+            }
+        }
+    }
+}
+
+/** «المعنى»: this word in its books, or, when no book explains it, the meaning of the whole ayah under its own title. */
+@Composable
+private fun MeaningText(meaning: WordMeaning, book: MushafBook, at: MushafChoice, onWord: (MushafChoice) -> Unit, onAgain: () -> Unit) {
+    when (meaning) {
+        WordMeaning.Loading -> Coming()
+        WordMeaning.Offline -> {
+            Text("افتح الإنترنت مرة واحدة لتحميل المعنى", style = WaReadingStyle, color = WaTheme.colors.textSecondary)
+            WaTextAction("حاول مرة أخرى", onAgain, Modifier.testTag("text_again"))
+        }
+        WordMeaning.Empty -> Text("لا يوجد هنا شيء في هذا الكتاب.", style = WaReadingStyle, color = WaTheme.colors.textSecondary)
+        is WordMeaning.Own -> {
+            meaning.texts.forEachIndexed { i, t ->
+                if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp), color = WaTheme.colors.border)
+                t.phrase?.let { Text(it, style = WaReadingStyle, color = WaTheme.colors.accent) }
+                Written(t.text)
+                BookName(t.book)
+            }
+            if (meaning.incomplete) WaTextAction("كتاب آخر لم يُحمَّل. حاول مرة أخرى", onAgain, Modifier.testTag("text_again"))
+        }
+        is WordMeaning.OfAyah -> {
+            Text("معنى الآية", style = MaterialTheme.typography.labelLarge, color = WaTheme.colors.accent, modifier = Modifier.semantics { heading() })
+            Written(meaning.note.text)
+            BookName(meaning.note.book)
+            if (meaning.others.isNotEmpty()) {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = WaTheme.colors.border)
+                Others(meaning.others, book.layout.words(at.surah, at.ayah), at, onWord)
+            }
+        }
+    }
+}
+
+/** The words of this ayah that have an entry. One that was not found in the ayah opens its meaning here. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Others(entries: List<MeaningEntry>, words: List<String>, at: MushafChoice, onWord: (MushafChoice) -> Unit) {
+    var open by remember(entries) { mutableStateOf<MeaningEntry?>(null) }
+    WaHint("كلمات لها شرح في هذه الآية")
+    FlowRow(Modifier.fillMaxWidth().testTag("other_words"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        entries.forEach { e ->
+            val place = e.places.firstOrNull()
+            // As the Mushaf writes it, when it stands there.
+            val name = if (place == null) e.phrase.ifEmpty { "شرح" } else words.subList(place.first - 1, place.last).joinToString(" ")
+            WaChip(name, open === e, role = Role.Button, style = if (place == null) null else WaQuranReadingStyle.copy(fontSize = 20.sp)) {
+                if (place != null) onWord(at.copy(word = place.first)) else open = if (open === e) null else e
+            }
+        }
+    }
+    open?.let { Written(it.text) }
 }
 
 // ---- the full box ------------------------------------------------------------------------------------------------
@@ -268,7 +361,9 @@ fun FullBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, ac
                                 if (chosen is BoxLine.Translation) {
                                     val mine = state.works?.translations?.firstOrNull { it.key == state.translation }
                                     WaTextAction(mine?.title ?: "اختر لغة الترجمة", { languages = true }, Modifier.testTag("pick_translation"))
-                                    if (state.translation != null) Answer(state.answers[chosen.id], null, "") { viewModel.openLine(chosen) }
+                                    if (state.translation != null) Answer(state.answers[chosen.id]) { viewModel.openLine(chosen) }
+                                } else if (chosen == BoxLines.MEANING) {
+                                    MeaningText(rememberMeaning(book, state, at), book, at, viewModel::chooseAt) { viewModel.openLine(chosen) }
                                 } else {
                                     val place = (state.answers[chosen.id] as? NoteAnswer.Found)?.takeIf { chosen is BoxLine.Text && chosen.work == QuranWork.PLACE }
                                     if (place != null) {
@@ -278,7 +373,7 @@ fun FullBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, ac
                                         LocalImage(state.picture.path, "صورة الكلمة", Modifier.fillMaxWidth().heightIn(max = 320.dp), contentScale = ContentScale.Fit)
                                         (state.answers[chosen.id] as? NoteAnswer.Found)?.let { WaHint(it.note.book, Modifier.padding(top = 4.dp)) }
                                     } else {
-                                        Answer(state.answers[chosen.id], (chosen as? BoxLine.Text)?.work, at.word?.let { book.layout.word(at.surah, at.ayah, it) }.orEmpty()) { viewModel.openLine(chosen) }
+                                        Answer(state.answers[chosen.id]) { viewModel.openLine(chosen) }
                                     }
                                 }
                             }
@@ -291,8 +386,13 @@ fun FullBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, ac
                 Tool(WaIcons.Close, "إغلاق", "box_close", viewModel::close)
                 val shared = {
                     val found = chosen?.let { state.answers[it.id] } as? NoteAnswer.Found
-                    // An address (of a picture or a map) is not a text.
-                    textOf(book, at, state.tab, found?.takeUnless { chosen is BoxLine.Text && (chosen.work == QuranWork.PICTURE || chosen.work == QuranWork.PLACE) }, chosen?.labelAr)
+                    val texts = when {
+                        chosen == BoxLines.MEANING -> textsOf(WordMeanings.of(state.answers, state.works?.on, book.layout.words(at.surah, at.ayah), at.word ?: 1))
+                        // An address (of a picture or a map) is not a text.
+                        found == null || chosen is BoxLine.Text && (chosen.work == QuranWork.PICTURE || chosen.work == QuranWork.PLACE) -> emptyList()
+                        else -> listOf(withBook(chosen?.labelAr.orEmpty(), found.note.text, found.note.book))
+                    }
+                    textOf(book, at, state.tab, texts)
                 }
                 Tool(WaIcons.Share, "مشاركة", "box_share") { context.startActivity(TextSharing.chooser(shared())) }
                 Tool(WaIcons.Copy, "نسخ", "box_copy") { TextSharing.copy(context, shared()) }
@@ -313,15 +413,23 @@ private fun Tool(icon: ImageVector, label: String, tag: String, onClick: () -> U
 }
 
 /** The place, then the text that is open with its book: never a text without its source. */
-private fun textOf(book: MushafBook, at: MushafChoice, tab: BoxTab, found: NoteAnswer.Found?, label: String?): String {
-    val ayah = "﴿${book.quran[at.surah - 1][at.ayah - 1]}﴾\n[سورة ${book.name(at.surah)}، الآية ${n(at.ayah)}]"
+private fun textOf(book: MushafBook, at: MushafChoice, tab: BoxTab, texts: List<String>): String {
     val head = when (tab) {
         BoxTab.SURAH -> "سورة ${book.name(at.surah)}"
         BoxTab.PAGE -> "الصفحة ${n(book.pageOf(at.surah, at.ayah))} من المصحف"
-        BoxTab.AYAH -> ayah
+        BoxTab.AYAH -> "﴿${book.quran[at.surah - 1][at.ayah - 1]}﴾\n[سورة ${book.name(at.surah)}، الآية ${n(at.ayah)}]"
         BoxTab.WORD -> "«${at.word?.let { book.layout.word(at.surah, at.ayah, it) }.orEmpty()}»\n[سورة ${book.name(at.surah)}، الآية ${n(at.ayah)}]"
     }
-    return listOfNotNull(head, found?.let { "$label:\n${SourceText.plain(it.note.text)}" }, found?.let { "المصدر: ${it.note.book}" }, "من تطبيق وَذَكِّر").joinToString("\n\n")
+    return (listOf(head) + texts + ShareText.SIGNATURE).joinToString("\n\n")
+}
+
+private fun withBook(label: String, text: String, source: String) = "$label:\n${SourceText.plain(text)}\n\nالمصدر: $source"
+
+/** The meaning with the name of each book; the meaning of an ayah is called so. */
+private fun textsOf(meaning: WordMeaning): List<String> = when (meaning) {
+    is WordMeaning.Own -> meaning.texts.map { withBook(it.phrase?.let { p -> "معنى «$p»" } ?: "المعنى", it.text, it.book) }
+    is WordMeaning.OfAyah -> listOf(withBook("معنى الآية", meaning.note.text, meaning.note.book))
+    else -> emptyList()
 }
 
 @Composable

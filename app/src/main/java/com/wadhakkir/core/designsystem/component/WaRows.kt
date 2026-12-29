@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -31,17 +32,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -210,6 +215,35 @@ fun WaSegments(options: List<String>, selected: Int, modifier: Modifier = Modifi
     }
 }
 
+/** A few names that always stand in the same places. When the widest does not fit its part of the row, they stand in two rows. */
+@Composable
+fun WaTabBar(names: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val widest = remember(names, style, density) { with(density) { names.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() } }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val each = if ((maxWidth - 8.dp) / names.size >= widest + 8.dp) names.size else (names.size + 1) / 2
+        Column(Modifier.fillMaxWidth().background(WaTheme.colors.page, shape).border(1.dp, WaTheme.colors.border, shape).padding(4.dp).selectableGroup()) {
+            names.indices.chunked(each).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { i ->
+                        val on = i == selected
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) WaTheme.colors.accent else Color.Transparent)
+                                .selectable(selected = on, role = Role.Tab) { onSelect(i) }.heightIn(min = 48.dp).testTag("tab_$i"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(names[i], style = if (on) style else MaterialTheme.typography.bodyMedium, color = if (on) WaTheme.colors.onAccent else WaTheme.colors.textPrimary, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The parts of one page as chips, one of them chosen. Scrolls when the names do not fit. */
 @Composable
 fun WaTabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
@@ -220,7 +254,7 @@ fun WaTabs(names: List<String>, selected: Int, modifier: Modifier = Modifier, on
 
 /** A filter or a part of the page. The chosen one is soft with the accent around it. */
 @Composable
-fun WaChip(label: String, selected: Boolean, modifier: Modifier = Modifier, role: Role = Role.RadioButton, onClick: () -> Unit) {
+fun WaChip(label: String, selected: Boolean, modifier: Modifier = Modifier, role: Role = Role.RadioButton, style: TextStyle? = null, onClick: () -> Unit) {
     // What is tapped is taller than what is seen.
     Box(
         modifier.clip(ChipShape).selectable(selected = selected, role = role, onClick = onClick).heightIn(min = 46.dp),
@@ -232,7 +266,7 @@ fun WaChip(label: String, selected: Boolean, modifier: Modifier = Modifier, role
                 .heightIn(min = 38.dp).padding(horizontal = 15.dp, vertical = 5.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) WaTheme.colors.accent else WaTheme.colors.textPrimary)
+            Text(label, style = style ?: MaterialTheme.typography.labelMedium, color = if (selected || style != null) WaTheme.colors.accent else WaTheme.colors.textPrimary)
         }
     }
 }

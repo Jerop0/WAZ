@@ -78,6 +78,7 @@ class MushafLayout(quran: List<List<String>>, table: String) {
     private val cache = arrayOfNulls<MushafPage>(PAGES + 1)
 
     fun word(surah: Int, ayah: Int, word: Int): String? = ayat.getOrNull(surah - 1)?.getOrNull(ayah - 1)?.getOrNull(word - 1)
+    fun words(surah: Int, ayah: Int): List<String> = ayat.getOrNull(surah - 1)?.getOrNull(ayah - 1).orEmpty()
     fun wordCount(surah: Int, ayah: Int): Int = ayat.getOrNull(surah - 1)?.getOrNull(ayah - 1)?.size ?: 0
 
     @Synchronized

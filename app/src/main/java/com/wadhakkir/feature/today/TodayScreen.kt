@@ -98,7 +98,7 @@ fun TodayScreen(viewModel: TodayViewModel, fastingViewModel: FastingCardViewMode
         access = SetupStatusReader.read(context, emptyList())
         onPauseOrDispose { }
     }
-    TodayContent(state, actions.copy(onDismissHint = viewModel::dismissReliabilityHint, onSaveAyah = viewModel::saveAyah, onSaveHadith = viewModel::saveHadith), showHijri = showHijri, countdown = countdown, access = access) {
+    TodayContent(state, actions.copy(onDismissHint = viewModel::dismissReliabilityHint, onSaveAyah = viewModel::saveAyah, onSaveHadith = viewModel::saveHadith), showHijri = showHijri, countdown = countdown, access = access, top = { com.wadhakkir.update.AppUpdates.Card() }) {
         fasting?.let { card -> FastingPart(card, fastingViewModel, onOpenFasting) }
     }
 }
@@ -123,6 +123,8 @@ fun TodayContent(
     showHijri: Boolean = true,
     countdown: String? = null,
     access: SetupStatus? = null,
+    /** A short card above everything, such as a new version of the app. */
+    top: @Composable () -> Unit = {},
     fasting: @Composable () -> Unit = {},
 ) {
     if (state.loading) {
@@ -141,6 +143,7 @@ fun TodayContent(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("today_list").padding(horizontal = WaTheme.spacing.screenGutter).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
+            top()
             NextPrayer(state, actions)
             AccessHint(state, access, actions)
             WirdCard(state, actions)

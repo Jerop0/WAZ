@@ -84,6 +84,10 @@ old = version()
 print("installed:", old)
 
 emulator.first_opening()
+if not wait_text("نسخة جديدة جاهزة", 40):
+    problems.append("the sheet did not come on the first opening")
+shot("0-sheet-first")
+tap("لاحقًا", exact=True)
 page("adhkar/morning")
 sh("input tap 540 1200; input tap 540 1200")
 time.sleep(2)
@@ -135,6 +139,68 @@ else:
     if find("تخطي", exact=True, wait=2):
         problems.append("the first opening came again: the data was lost")
     shot("6-after")
+    # The second round: the way of a person who opens the app and presses «حدّث الآن».
+    adb("install", "-r", "-d", APK, check=True)
+    sh("date 123102202026.00; am broadcast -a android.intent.action.TIME_SET")
+
+    def opened():
+        """As from the home screen, and not from a notification."""
+        sh(f"am force-stop {PKG}")
+        sh(f"am start -W -n {PKG}/com.wadhakkir.MainActivity")
+        time.sleep(4)
+
+    if version() != old:
+        problems.append("the older build could not be put back for the second round")
+    opened()
+    if not wait_text("نسخة جديدة جاهزة", 40):
+        problems.append("the sheet did not come")
+    shot("7-sheet")
+    tap("لاحقًا", exact=True)
+    time.sleep(2)
+    if find("حدّث الآن", exact=True, wait=2) or not find("حدّث", exact=True, wait=6):
+        problems.append("after «لاحقًا» only the card should be there")
+    shot("8-card")
+    opened()
+    if find("حدّث الآن", exact=True, wait=6):
+        problems.append("the sheet came again on the same day")
+    sh("cmd uimode night yes")
+    time.sleep(3)
+    shot("9-card-dark")
+    # The next day, without the permission to install.
+    sh(f"date 010102202027.00; am broadcast -a android.intent.action.TIME_SET; appops set {PKG} REQUEST_INSTALL_PACKAGES deny")
+    opened()
+    if not wait_text("حدّث الآن", 40):
+        problems.append("the sheet did not come on the next day")
+    shot("10-sheet-dark")
+    tap("حدّث الآن", exact=True)
+    if not wait_text("افتح صفحة السماح", 10):
+        problems.append("the permission was not explained in the sheet")
+    shot("11-permission")
+    tap("افتح صفحة السماح", exact=True)
+    time.sleep(4)
+    shot("12-android-page")
+    sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
+    sh("input keyevent 4")
+    end = time.time() + 180
+    for n in range(100):
+        if n == 1:
+            shot("13-progress")
+        if version() != old or time.time() > end:
+            break
+        time.sleep(1)
+    print("after «حدّث الآن»:", version())
+    if version() != 900000:
+        problems.append("«حدّث الآن» did not install while the app was open")
+        shot("14-not-installed")
+    time.sleep(6)
+    sh("cmd statusbar expand-notifications")
+    time.sleep(2)
+    shot("15-done-notice")
+    sh("cmd statusbar collapse; cmd uimode night no")
+    opened()
+    if not wait_text("ما الجديد", 20):
+        problems.append("«ما الجديد» was not shown after «حدّث الآن»")
+    shot("16-whats-new")
 print("asked:", *seen, sep="\n  ")
 if not any(r for p, r, _ in seen if p.startswith("/api/v1/app/file") and r):
     problems.append("the broken download was not continued")

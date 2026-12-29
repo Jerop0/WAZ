@@ -2,6 +2,8 @@ package com.wadhakkir.update
 
 import android.app.Activity
 import android.app.Application
+import android.net.ConnectivityManager
+import android.os.Build
 import android.os.Bundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +40,14 @@ import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
+import com.wadhakkir.feature.prayer.data.AdhanPlaybackService
+import java.io.IOException
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The copy that comes from us: it finds, checks and installs its own new versions. The copy from Google Play has none of this. */
@@ -54,7 +63,14 @@ object AppUpdates {
     fun start(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             private var started = 0
-            override fun onActivityStarted(activity: Activity) { started += 1; appOpen = true }
+            override fun onActivityStarted(activity: Activity) {
+                started += 1
+                appOpen = true
+                if (started == 1) {
+                    openings.value += 1
+                    look(app)
+                }
+            }
             override fun onActivityStopped(activity: Activity) {
                 started -= 1
                 appOpen = started > 0
@@ -69,14 +85,90 @@ object AppUpdates {
         UpdateSchedule.daily(app, UpdateStore.of(app).state.value)
     }
 
-    /** «ما الجديد» once, on the first opening after an update. */
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Counts how often the app came to the front. */
+    private val openings = MutableStateFlow(0)
+
+    /** The card on the first page was touched. */
+    private val asked = MutableStateFlow(false)
+
+    /** Asks the server for the newest version, beside everything else that happens at the start. */
+    private fun look(app: Application) {
+        background.launch {
+            val store = UpdateStore.of(app)
+            val now = System.currentTimeMillis()
+            if (!UpdateRules.mayLook(now, store.lookedMs)) return@launch
+            try {
+                val info = UpdateServer(BuildConfig.UPDATE_BASE, testBase).latest(store.state.value.beta)
+                store.lookedMs = now
+                store.change { it.copy(offer = info?.takeIf { i -> UpdateRules.wanted(i, BuildConfig.VERSION_CODE.toLong(), Build.VERSION.SDK_INT) }) }
+            } catch (e: IOException) {
+                // Without internet the last answer stays.
+                store.write("not reached on opening: ${e.message}")
+            }
+        }
+    }
+
+    /** The version to speak of on the pages: never one that already runs. */
+    private fun UpdateState.newer(): UpdateInfo? = offer?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+
+    /**
+     * «ما الجديد» once after an update, and the sheet about a newer version, once for each opening. [inMushaf] and [fromNotice]:
+     * nothing stands in the way there, and the card on the first page speaks instead.
+     */
     @Composable
-    fun News() {
+    fun News(inMushaf: Boolean, fromNotice: Boolean) {
+        val context = LocalContext.current
+        val store = remember { UpdateStore.of(context) }
+        val state by store.state.collectAsStateWithLifecycle()
+        val opening by openings.collectAsStateWithLifecycle()
+        val touched by asked.collectAsStateWithLifecycle()
+        // Saved, because Android may end the app while the person allows it to install.
+        var shown by rememberSaveable { mutableStateOf(store.state.value.now) }
+        var decided by remember { mutableStateOf(0) }
+        LaunchedEffect(touched) {
+            if (touched) { shown = true; asked.value = false }
+        }
+        val offer = state.newer()
+        LaunchedEffect(offer, opening) {
+            if (offer == null || decided == opening) return@LaunchedEffect
+            decided = opening
+            val now = System.currentTimeMillis()
+            val prayers = PrayerMoments.of(context, ZoneId.systemDefault())
+            if (UpdateRules.mayOffer(offer, store.later, WaDates.todayEpochDay(), now, prayers, AdhanPlaybackService.active, inMushaf, fromNotice)) shown = true
+        }
+        if (offer != null && shown) {
+            UpdateSheet(
+                state, offer, BuildConfig.VERSION_NAME, metered = remember { context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered },
+                onNow = { UpdateSchedule.rightNow(context) },
+                onLater = {
+                    shown = false
+                    if (!state.now) store.later = offer.versionCode to WaDates.todayEpochDay()
+                },
+            )
+        }
+        NewsOfThisVersion()
+    }
+
+    /** «نسخة جديدة جاهزة · حدّث»: on the first page as long as there is one. */
+    @Composable
+    fun Card() {
+        val store = LocalContext.current.let { c -> remember { UpdateStore.of(c) } }
+        val state by store.state.collectAsStateWithLifecycle()
+        if (state.newer() != null) UpdateCard { asked.value = true }
+    }
+
+    @Composable
+    private fun NewsOfThisVersion() {
         val context = LocalContext.current
         var lines by rememberSaveable { mutableStateOf(emptyList<String>()) }
         LaunchedEffect(Unit) {
             val news = withContext(Dispatchers.IO) { UpdateStore.of(context).takeNews(BuildConfig.VERSION_CODE.toLong()) }
-            if (news.isNotEmpty()) lines = news
+            if (news.isNotEmpty()) {
+                lines = news
+                UpdateNotice.hide(context)
+            }
         }
         if (lines.isNotEmpty()) NewsDialog(lines) { lines = emptyList() }
     }
@@ -121,7 +213,7 @@ private fun UpdateState.words(): String? = when (stage) {
     UpdateStage.IDLE -> null
     UpdateStage.LOOKING -> "نبحث الآن…"
     UpdateStage.DOWNLOADING -> "نُنزّل النسخة الجديدة…"
-    UpdateStage.READY -> "النسخة ${WaDates.digits(readyName.orEmpty())} جاهزة. تُثبَّت وحدها بعد أن تخرج من التطبيق، بعيدًا عن أوقات الصلاة."
+    UpdateStage.READY -> "النسخة ${readyName.orEmpty()} جاهزة. تُثبَّت وحدها بعد أن تخرج من التطبيق، بعيدًا عن أوقات الصلاة."
     UpdateStage.UP_TO_DATE -> "عندك أحدث نسخة."
     UpdateStage.OFFLINE -> "لم نصل إلى الخادم. نحاول مرة أخرى وحدنا، ويكمل التنزيل من حيث توقف."
     UpdateStage.REFUSED -> "لم نثبّت النسخة الجديدة: ${refusal.orEmpty()} نسختك الحالية كما هي."
@@ -133,7 +225,7 @@ fun UpdatePage(state: UpdateState, allowed: Boolean, versionName: String, onBack
     WaScreen(title = "التحديث", onBack = onBack) { padding ->
         WaCards(padding, Modifier.testTag("updates")) {
             WaCard(label = "النسخة الحالية") {
-                Text(WaDates.digits(versionName), style = MaterialTheme.typography.headlineLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.testTag("version"))
+                Text(versionName, style = MaterialTheme.typography.headlineLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.testTag("version"))
                 state.words()?.let {
                     Text(
                         it, style = MaterialTheme.typography.bodyLarge, color = if (state.stage == UpdateStage.REFUSED) WaTheme.colors.error else WaTheme.colors.textPrimary,

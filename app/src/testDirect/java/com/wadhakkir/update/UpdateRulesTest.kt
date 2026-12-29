@@ -130,4 +130,38 @@ class UpdateRulesTest {
         assertTrue(UpdateRules.addressAllowed("http://10.0.2.2:8099/x", "http://10.0.2.2:8099"))
         assertFalse(UpdateRules.addressAllowed("http://other/x", "http://10.0.2.2:8099"))
     }
+
+    @Test
+    fun theServerIsAskedOnceAnHour() {
+        val now = ms("2026-12-29T10:00")
+        assertTrue(UpdateRules.mayLook(now, 0))
+        assertFalse(UpdateRules.mayLook(now, now - 59 * 60_000L))
+        assertTrue(UpdateRules.mayLook(now, now - 60 * 60_000L))
+        assertTrue("a clock that went back", UpdateRules.mayLook(now, now + 60_000L))
+    }
+
+    @Test
+    fun theSheetComesOnlyWhenNothingIsInTheWay() {
+        val now = ms("2026-12-29T10:00")
+        fun may(later: Pair<Long, Long>? = null, today: Long = 100, prayers: List<Long> = emptyList(), adhan: Boolean = false, mushaf: Boolean = false, notice: Boolean = false) =
+            UpdateRules.mayOffer(info, later, today, now, prayers, adhan, mushaf, notice)
+        assertTrue(may())
+        assertFalse(may(adhan = true))
+        assertFalse(may(mushaf = true))
+        assertFalse(may(notice = true))
+        assertFalse("ten minutes before a prayer", may(prayers = listOf(now + 10 * 60_000L)))
+        assertTrue(may(prayers = listOf(now + 11 * 60_000L, now - 60_000L)))
+        assertFalse("put off today", may(later = 7L to 100L))
+        assertTrue("the next day", may(later = 7L to 99L))
+        assertTrue("another version", may(later = 6L to 100L))
+    }
+
+    @Test
+    fun whoeverPressedNowDoesNotWaitForTheNight() {
+        val now = ms("2026-12-29T12:00")
+        val prayer = listOf(now)
+        assertTrue(UpdateRules.mayInstall(now, zone, prayer, appOpen = true, soundPlaying = true, soon = false, now = true, adhan = false))
+        assertFalse("an Adhan is never cut", UpdateRules.mayInstall(now, zone, prayer, appOpen = true, soundPlaying = true, soon = false, now = true, adhan = true))
+        assertFalse(UpdateRules.mayInstall(now, zone, prayer, appOpen = true, soundPlaying = false, soon = true))
+    }
 }

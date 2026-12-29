@@ -172,6 +172,8 @@ fun AppRoot(
     alertStepsPending: Boolean = false,
     initialRoute: String? = null,
     initialRouteNonce: Int = 0,
+    /** The app was opened from a notification, and nothing may stand before what it leads to. */
+    fromNotice: Boolean = false,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -207,7 +209,7 @@ fun AppRoot(
     val ramadanDates by container.ramadanRepository.dates.collectAsStateWithLifecycle()
     val ramadanRegionId by container.ramadanRepository.regionId.collectAsStateWithLifecycle()
 
-    if (!startOnboarding) com.wadhakkir.update.AppUpdates.News()
+    if (!startOnboarding) com.wadhakkir.update.AppUpdates.News(inMushaf = currentRoute in mushafPages, fromNotice = fromNotice)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {

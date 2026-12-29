@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emulator import find, finish, first_opening, page, prepare, problems, sh, shot, swipe, tap  # noqa: E402
+from emulator import OUT, PKG, adb, box_of, find, finish, first_opening, page, prepare, problems, sh, shot, swipe, tap  # noqa: E402
 
 prepare()
 sh("wm size 1080x2337; wm density 443; cmd uimode night no")
@@ -97,4 +97,105 @@ for route, name in (("quran_reader/1", "first"), ("quran_reader/112", "last")):
 sh("settings put system user_rotation 0")
 time.sleep(4)
 shot("turned-back")
+
+# ---- the strip of the tajweed colours, the moon, and the box of a word -----------------------------------------------
+sh("cmd uimode night no")
+page("quran_reader/24")
+if tap("المزيد", exact=True, wait=6):
+    tap("أظهر ألوان التجويد", exact=True, wait=5)
+time.sleep(3)
+shot("strip-shown")
+if tap("أخفِ", exact=True, wait=5):
+    shot("strip-hidden")
+if tap("الألوان", exact=True, wait=5):
+    shot("strip-again")
+    tap("الألوان", exact=True, wait=5)
+if tap("ورق الليل", exact=True, wait=5):
+    shot("strip-night-hidden")
+    tap("الألوان", exact=True, wait=5)
+    shot("strip-night-shown")
+    tap("ورق النهار", exact=True, wait=5)
+    shot("strip-day-again")
+sh("wm density 540")  # 320 dp wide
+time.sleep(4)
+shot("strip-small-phone")
+sh("wm density 443")
+time.sleep(3)
+if tap("المزيد", exact=True, wait=6):
+    tap("أخفِ ألوان التجويد", exact=True, wait=5)
+
+# The texts that our server gives, so that the pictures do not wait for it; then no internet, as on a phone that kept them.
+TEXTS = Path(__file__).resolve().parent / "quran_texts"
+HOME = f"/data/data/{PKG}/files/quran_texts"
+
+
+def keep_texts(without=()):
+    sh(f"am force-stop {PKG}; rm -rf {HOME} /data/local/tmp/quran_texts")
+    adb("push", str(TEXTS), "/data/local/tmp/quran_texts")
+    for book in without:
+        sh(f"rm -rf /data/local/tmp/quran_texts/{book}; sed -i 's/{{\"work\":\"{book}\"[^}}]*}},//' /data/local/tmp/quran_texts/works.json")
+    sh(f"cp -r /data/local/tmp/quran_texts {HOME}; chown -R $(stat -c %u:%g /data/data/{PKG}/files) {HOME}; restorecon -R {HOME}")
+
+
+def open_word(surah, ayah, steps=0):
+    """Touches the first word of an ayah, then goes on with the arrow."""
+    page(f"quran_reader/{surah}?ayah={ayah}")
+    time.sleep(2)
+    at = box_of(f"، الآية {ayah}")
+    if at is None:
+        problems.append(f"ayah {surah}:{ayah} is not on the page")
+        return
+    sh(f"input tap {at[2] - 45} {(at[1] + at[3]) // 2}")
+    time.sleep(2)
+    for _ in range(steps):
+        tap("الكلمة التالية", exact=True, wait=4)
+
+
+sh("svc wifi disable; svc data disable; cmd connectivity airplane-mode enable")
+keep_texts()
+for night, theme in (("no", "light"), ("yes", "dark")):
+    sh(f"cmd uimode night {night}")
+    time.sleep(2)
+    open_word(2, 142, 1)
+    shot(f"word-{theme}-meaning")
+    for part, name in (("الإعراب", "eerab"), ("التصريف", "tasreef"), ("القراءات", "qeraat")):
+        if tap(part, exact=True, wait=4):
+            shot(f"word-{theme}-{name}")
+    open_word(1, 4)
+    if tap("القراءات", exact=True, wait=4):
+        shot(f"word-{theme}-readings")
+        tap("الكلمة التالية", exact=True, wait=4)
+        shot(f"word-{theme}-readings-next")
+    open_word(7, 111, 1)
+    if tap("القراءات", exact=True, wait=4):
+        shot(f"word-{theme}-many-readings")
+    open_word(112, 1)
+    shot(f"word-{theme}-ikhlas")
+    open_word(114, 1)
+    shot(f"word-{theme}-no-internet")
+open_word(2, 142, 1)
+if tap("المزيد", exact=True, wait=4) and tap("الكلمة", exact=True, wait=4):
+    shot("word-full-meaning")
+    if tap("القراءات", exact=True, wait=4):
+        shot("word-full-qeraat")
+sh("cmd uimode night no; settings put system font_scale 2.0")
+open_word(2, 142, 1)
+shot("word-200-meaning")
+sh("wm density 540")
+time.sleep(3)
+open_word(2, 142, 1)
+shot("word-200-small")
+sh("settings put system font_scale 1.0; wm density 443")
+# Without the book of all words: a phrase, then the meaning of the ayah with the words that have an entry, then an ayah without any.
+keep_texts(without=["maani"])
+sh("cmd uimode night no")
+open_word(24, 2)
+shot("word-only-seraj")
+for step in range(2, 7):
+    tap("الكلمة التالية", exact=True, wait=4)
+    shot(f"word-only-seraj-{step}")
+open_word(112, 1)
+shot("word-only-seraj-ikhlas")
+sh("cmd connectivity airplane-mode disable; svc wifi enable; svc data enable")
+(OUT / "done.txt").write_text("done")
 finish()

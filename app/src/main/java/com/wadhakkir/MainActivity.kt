@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
     // cold-started or already running in the background.
     private val openRoute = mutableStateOf<String?>(null)
     private val openRouteNonce = mutableIntStateOf(0)
+    /** A notification brought the person here; true until the app is left. */
+    private val fromNotice = mutableStateOf(false)
     private lateinit var appContainer: AppContainer
     private var notificationReconcileJob: Job? = null
 
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(EXTRA_OPEN_ROUTE)?.let {
             openRoute.value = it
             openRouteNonce.intValue += 1
+            fromNotice.value = true
         }
     }
 
@@ -69,6 +72,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openRoute.value = intent?.getStringExtra(EXTRA_OPEN_ROUTE)
+        fromNotice.value = openRoute.value != null && savedInstanceState == null
         appContainer = (application as WaDhakkirApp).container
         val container = appContainer
         setContent {
@@ -91,11 +95,17 @@ class MainActivity : ComponentActivity() {
                             alertStepsPending = s.alertStepsPending,
                             initialRoute = openRoute.value,
                             initialRouteNonce = openRouteNonce.intValue,
+                            fromNotice = fromNotice.value,
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        fromNotice.value = false
     }
 
     override fun onResume() {

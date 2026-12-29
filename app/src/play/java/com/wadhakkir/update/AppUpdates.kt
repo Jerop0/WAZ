@@ -15,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.InstallStateUpdatedListener
@@ -32,30 +32,35 @@ object AppUpdates {
     @Composable
     fun Page(onBack: () -> Unit) = onBack()
 
-    /** Google offers the version once while the app is open and brings it in the background; one quiet question ends it. */
     @Composable
-    fun News() {
+    fun Card() = Unit
+
+    /** Google offers the version on each opening of the app and brings it in the background; one quiet question ends it. */
+    @Composable
+    fun News(inMushaf: Boolean, fromNotice: Boolean) {
         val context = LocalContext.current
         val manager = remember { AppUpdateManagerFactory.create(context) }
-        var asked by rememberSaveable { mutableStateOf(false) }
+        /** Google's own question was just answered: coming back from it is not a new opening. */
+        var answered by rememberSaveable { mutableStateOf(false) }
         var ready by remember { mutableStateOf(false) }
-        val flow = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+        val flow = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { answered = true }
         DisposableEffect(manager) {
             val listener = InstallStateUpdatedListener { if (it.installStatus() == InstallStatus.DOWNLOADED) ready = true }
             manager.registerListener(listener)
             onDispose { manager.unregisterListener(listener) }
         }
-        LifecycleResumeEffect(manager) {
+        LifecycleStartEffect(manager) {
+            val back = answered
+            answered = false
             // Fails where the app did not come from Google Play; there is then nothing to offer.
             manager.appUpdateInfo.addOnSuccessListener { info ->
                 if (info.installStatus() == InstallStatus.DOWNLOADED) {
                     ready = true
-                } else if (!asked && info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
-                    asked = true
+                } else if (!back && !inMushaf && !fromNotice && info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
                     runCatching { manager.startUpdateFlowForResult(info, flow, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()) }
                 }
             }
-            onPauseOrDispose { }
+            onStopOrDispose { }
         }
         if (ready) {
             AlertDialog(

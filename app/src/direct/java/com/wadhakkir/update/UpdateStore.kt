@@ -19,6 +19,10 @@ data class UpdateState(
     val progress: Float = 0f,
     val readyName: String? = null,
     val refusal: String? = null,
+    /** A newer version for this phone, as the server named it. Nothing of it has to be on the phone yet. */
+    val offer: UpdateInfo? = null,
+    /** «حدّث الآن» was pressed: it is brought and installed at once, also while the app is open. */
+    val now: Boolean = false,
     val lastCheckMs: Long = 0,
 )
 
@@ -29,7 +33,8 @@ class UpdateStore private constructor(context: Context) {
     private val log = File(folder, "log.txt")
 
     private val _state = MutableStateFlow(
-        UpdateState(prefs.getBoolean(AUTO, true), prefs.getBoolean(WIFI, true), prefs.getBoolean(BETA, false), lastCheckMs = prefs.getLong(CHECKED, 0))
+        UpdateState(prefs.getBoolean(AUTO, true), prefs.getBoolean(WIFI, true), prefs.getBoolean(BETA, false), lastCheckMs = prefs.getLong(CHECKED, 0), offer = prefs.getString(OFFER, null)?.let(UpdateInfo::parse),
+            now = System.currentTimeMillis() - prefs.getLong(NOW_AT, 0) in 0..WAITS_MS)
             .let { s -> prefs.getString(READY, null)?.let(UpdateInfo::parse)?.let { s.copy(stage = UpdateStage.READY, readyName = it.versionName) } ?: s },
     )
     val state: StateFlow<UpdateState> = _state
@@ -37,7 +42,8 @@ class UpdateStore private constructor(context: Context) {
     @Synchronized
     fun change(f: (UpdateState) -> UpdateState) {
         val next = f(_state.value)
-        prefs.edit().putBoolean(AUTO, next.automatic).putBoolean(WIFI, next.wifiOnly).putBoolean(BETA, next.beta).putLong(CHECKED, next.lastCheckMs).apply()
+        if (next.now != _state.value.now) prefs.edit().putLong(NOW_AT, if (next.now) System.currentTimeMillis() else 0).apply()
+        prefs.edit().putBoolean(AUTO, next.automatic).putBoolean(WIFI, next.wifiOnly).putBoolean(BETA, next.beta).putLong(CHECKED, next.lastCheckMs).putString(OFFER, next.offer?.let(::json)).apply()
         _state.value = next
     }
 
@@ -51,6 +57,16 @@ class UpdateStore private constructor(context: Context) {
         get() = prefs.getBoolean(SOON, false)
         set(value) = prefs.edit().putBoolean(SOON, value).apply()
 
+    /** When the server was last asked on an opening of the app. */
+    var lookedMs: Long
+        get() = prefs.getLong(LOOKED, 0)
+        set(value) = prefs.edit().putLong(LOOKED, value).apply()
+
+    /** «لاحقًا»: the version that was put off, and the day. */
+    var later: Pair<Long, Long>?
+        get() = prefs.getLong(LATER_CODE, 0).takeIf { it > 0 }?.let { it to prefs.getLong(LATER_DAY, 0) }
+        set(value) = prefs.edit().putLong(LATER_CODE, value?.first ?: 0).putLong(LATER_DAY, value?.second ?: 0).apply()
+
     private fun json(i: UpdateInfo): String = org.json.JSONObject()
         .put("versionCode", i.versionCode).put("versionName", i.versionName).put("minSdk", i.minSdk).put("size", i.size).put("sha256", i.sha256)
         .put("url", i.url).put("notesAr", org.json.JSONArray(i.notesAr)).toString()
@@ -61,7 +77,7 @@ class UpdateStore private constructor(context: Context) {
         if (info.versionCode > runningCode) return emptyList()
         ready = null
         soon = false
-        change { it.copy(stage = UpdateStage.IDLE, readyName = null) }
+        change { it.copy(stage = UpdateStage.IDLE, readyName = null, offer = it.offer?.takeIf { o -> o.versionCode > runningCode }, now = false) }
         folder.listFiles { f -> f.name.endsWith(".apk") || f.name.endsWith(".part") }?.forEach { it.delete() }
         write("installed ${info.versionName}")
         return if (info.versionCode == runningCode) info.notesAr else emptyList()
@@ -93,6 +109,13 @@ class UpdateStore private constructor(context: Context) {
         private const val CHECKED = "last_check"
         private const val READY = "ready"
         private const val SOON = "soon"
+        private const val OFFER = "offer"
+        private const val LOOKED = "looked"
+        private const val NOW_AT = "now_at"
+        /** After this nobody waits before the sheet any more. */
+        private const val WAITS_MS = 30 * 60_000L
+        private const val LATER_CODE = "later_code"
+        private const val LATER_DAY = "later_day"
         @Volatile private var one: UpdateStore? = null
 
         fun of(context: Context): UpdateStore = one ?: synchronized(this) { one ?: UpdateStore(context.applicationContext).also { one = it } }

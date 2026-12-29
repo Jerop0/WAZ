@@ -2,6 +2,7 @@ package com.wadhakkir.feature.quran.mushaf
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wadhakkir.core.data.prefs.AppPrefs
@@ -10,6 +11,7 @@ import com.wadhakkir.feature.quran.box.BoxLine
 import com.wadhakkir.feature.quran.box.BoxLines
 import com.wadhakkir.feature.quran.box.BoxTab
 import com.wadhakkir.feature.quran.box.Occurrences
+import com.wadhakkir.feature.quran.box.WordMeanings
 import com.wadhakkir.feature.quran.box.WordPlaces
 import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
 import com.wadhakkir.feature.quran.find.QuranQuarters
@@ -44,6 +46,8 @@ data class MushafState(
     val textSize: Int = QURAN_TEXT_DEFAULT,
     /** Null while the colours are off. */
     val tajweed: Tajweed? = null,
+    /** The strip that names the colours is open. The letters keep their colours without it. */
+    val legend: Boolean = true,
     val choice: MushafChoice? = null,
     val box: BoxKind = BoxKind.NONE,
     val tab: BoxTab = BoxTab.AYAH,
@@ -79,6 +83,7 @@ class MushafViewModel(
         MushafState(
             paper = MushafPaper.entries.firstOrNull { it.name == own.getString(PAPER, null) } ?: MushafPaper.CREAM,
             flowing = own.getBoolean(FLOWING, false),
+            legend = own.getBoolean(LEGEND, true),
             tab = BoxTab.entries.firstOrNull { it.name == own.getString(TAB, null) } ?: BoxTab.AYAH,
             translation = own.getString(TRANSLATION, null),
         ),
@@ -113,12 +118,26 @@ class MushafViewModel(
             for ((surah, ayah) in words.map { it.surah to it.ayah }.distinct()) for (work in AHEAD) {
                 if (texts.note(work, surah, ayah, 1, page) == NoteAnswer.Silent) return@launch
             }
+            // On Wi-Fi also what the small box says about each word.
+            if (getApplication<Application>().getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) return@launch
+            for (work in WORDS_AHEAD) for ((surah, ayah) in words.map { it.surah to it.ayah }.distinct()) texts.words(work, surah, ayah) ?: return@launch
         }
     }
 
     fun setPaper(paper: MushafPaper) {
-        own.edit().putString(PAPER, paper.name).apply()
+        own.edit().putString(PAPER, paper.name).apply { if (paper != MushafPaper.NIGHT) putString(LIGHT, paper.name) }.apply()
         inner.update { it.copy(paper = paper) }
+    }
+
+    /** Night, or back to the light paper that was used last. */
+    fun turnNight() = setPaper(
+        if (inner.value.paper != MushafPaper.NIGHT) MushafPaper.NIGHT
+        else MushafPaper.entries.firstOrNull { it != MushafPaper.NIGHT && it.name == own.getString(LIGHT, null) } ?: MushafPaper.CREAM,
+    )
+
+    fun setLegend(open: Boolean) {
+        own.edit().putBoolean(LEGEND, open).apply()
+        inner.update { it.copy(legend = open) }
     }
 
     fun setFlowing(on: Boolean) {
@@ -138,8 +157,15 @@ class MushafViewModel(
     /** A touched word: the small box. */
     fun choose(word: MushafWord) {
         place(MushafChoice(word.surah, word.ayah, word.word), BoxKind.SMALL)
-        inner.update { it.copy(work = QuranWork.MEANING) }
-        ask(listOf(BoxLine.Text(QuranWork.MEANING)))
+        inner.update { it.copy(work = BoxLines.PARTS.firstOrNull { w -> BoxLines.isOn(BoxLine.Text(w), it.works?.on) } ?: QuranWork.MEANING) }
+        askParts()
+    }
+
+    /** A word named inside the open box: the box goes there and stays as it is. */
+    fun chooseAt(at: MushafChoice) {
+        val s = inner.value
+        place(at, s.box)
+        if (s.box == BoxKind.SMALL) askParts() else openTab(BoxTab.WORD)
     }
 
     /** A touched ayah number: the full box on «الآية». */
@@ -173,16 +199,21 @@ class MushafViewModel(
     fun openLine(line: BoxLine) {
         val s = inner.value
         inner.update { it.copy(line = it.line + (s.tab to line.id)) }
-        if (line.id !in s.answers || s.answers[line.id] == NoteAnswer.Silent) {
-            inner.update { it.copy(answers = it.answers - line.id) }
+        val books = BoxLines.asked(listOf(line)).map { it.id } + if (line == BoxLines.MEANING) listOf(QuranWork.MOYASSAR.id) else emptyList()
+        if (line.id !in s.answers || books.any { s.answers[it] == NoteAnswer.Silent }) {
+            inner.update { it.copy(answers = it.answers.filterNot { (id, a) -> id in books && a == NoteAnswer.Silent }) }
             ask(listOf(line) + BoxLines.of(s.tab, s.choice?.surah ?: return).filter { it != line })
         }
     }
 
+    /** Another part of the small box. What did not come is asked again; the rest is there already. */
     fun openWork(work: QuranWork) {
-        inner.update { it.copy(work = work, answers = if (it.answers[work.id] == NoteAnswer.Silent) it.answers - work.id else it.answers) }
-        ask(listOf(BoxLine.Text(work)))
+        inner.update { it.copy(work = work, answers = it.answers.filterValues { a -> a != NoteAnswer.Silent }) }
+        askParts()
     }
+
+    /** All four parts, the chosen one first, so that changing between them does not wait. */
+    private fun askParts() = ask(BoxLines.PARTS.sortedByDescending { it == inner.value.work }.map { BoxLine.Text(it) })
 
     private fun ask(lines: List<BoxLine>) {
         loading?.cancel()
@@ -190,14 +221,20 @@ class MushafViewModel(
         val book = inner.value.book ?: return
         loading = viewModelScope.launch {
             if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
-            for (line in lines) {
+            val waiting = ArrayDeque(BoxLines.asked(lines))
+            while (waiting.isNotEmpty()) {
+                val line = waiting.removeFirst()
                 val s = inner.value
                 if (s.choice != c) return@launch
-                if (line.id in s.answers || line !in BoxLines.shown(listOf(line), s.answers, s.works?.on)) continue
+                if (line.id in s.answers || !BoxLines.isOn(line, s.works?.on)) continue
                 when (line) {
                     is BoxLine.Text -> answer(c, line, note(book, c, line.work))
                     BoxLine.Translation -> s.translation?.let { answer(c, line, texts.translation(it, c.surah, c.ayah)) }
                     BoxLine.Count -> WordPlaces.of(book, c)?.let { found -> inner.update { if (it.choice == c) it.copy(occurrences = found) else it } }
+                }
+                if (line == BoxLines.MEANING || line.id == QuranWork.MAANI.id) inner.value.let { now ->
+                    // Neither book explains the word: the meaning of the ayah comes next.
+                    if (now.choice == c && WordMeanings.needsAyah(now.answers, now.works?.on, book.layout.words(c.surah, c.ayah), c.word ?: 1)) waiting.addFirst(BoxLine.Text(QuranWork.MOYASSAR))
                 }
             }
         }
@@ -218,9 +255,6 @@ class MushafViewModel(
 
     private fun answer(c: MushafChoice, line: BoxLine, answer: NoteAnswer) {
         inner.update { if (it.choice == c) it.copy(answers = it.answers + (line.id to answer)) else it }
-        // A word that the book of rare words does not have: the small box goes on to its grammar.
-        val s = inner.value
-        if (s.box == BoxKind.SMALL && s.choice == c && s.work == QuranWork.MEANING && line.id == QuranWork.MEANING.id && answer == NoteAnswer.Nothing) openWork(QuranWork.EERAB)
     }
 
     fun setTranslation(key: String) {
@@ -234,13 +268,24 @@ class MushafViewModel(
         val s = inner.value
         val book = s.book ?: return null
         val c = s.choice ?: return null
+        val to = neighbour(book, c, if (s.box == BoxKind.SMALL) BoxTab.WORD else s.tab, by) ?: return null
+        place(to, s.box)
+        // The chosen part stays while going from word to word.
+        if (s.box == BoxKind.SMALL) askParts() else openTab(s.tab)
+        return book.pageOf(to.surah, to.ayah)
+    }
+
+    /** False at the first and the last word of the Quran: the arrow is gone there. */
+    fun hasWord(by: Int): Boolean = inner.value.let { s -> neighbour(s.book ?: return false, s.choice ?: return false, BoxTab.WORD, by) != null }
+
+    private fun neighbour(book: MushafBook, c: MushafChoice, tab: BoxTab, by: Int): MushafChoice? {
         val counts = book.index.suraAyahCounts
         fun ayah(surah: Int, ayah: Int): MushafChoice? = when {
             ayah < 1 -> if (surah > 1) MushafChoice(surah - 1, counts[surah - 2]) else null
             ayah > counts[surah - 1] -> if (surah < 114) MushafChoice(surah + 1, 1) else null
             else -> MushafChoice(surah, ayah)
         }
-        val to = when (s.tab) {
+        return when (tab) {
             BoxTab.SURAH -> (c.surah + by).takeIf { it in 1..114 }?.let { MushafChoice(it, 1) }
             BoxTab.PAGE -> (book.pageOf(c.surah, c.ayah) + by).takeIf { it in 1..MushafLayout.PAGES }?.let { p -> book.index.firstAyahOf(p).let { MushafChoice(it.first, it.second) } }
             BoxTab.AYAH -> ayah(c.surah, c.ayah + by)
@@ -252,10 +297,7 @@ class MushafViewModel(
                     else -> c.copy(word = word)
                 }
             }
-        } ?: return null
-        place(to, BoxKind.FULL)
-        openTab(s.tab)
-        return book.pageOf(to.surah, to.ayah)
+        }
     }
 
     fun toggleBookmark(at: MushafChoice) {
@@ -284,11 +326,14 @@ class MushafViewModel(
 
     private companion object {
         const val PAPER = "paper"
+        const val LIGHT = "light_paper"
+        const val LEGEND = "legend"
         const val FLOWING = "flowing"
         const val COLOURS = "tajweed"
         const val TAB = "box_tab"
         const val TRANSLATION = "translation"
         const val STAYS = 1_500L
         val AHEAD = listOf(QuranWork.MEANING, QuranWork.MOKHTASAR)
+        val WORDS_AHEAD = listOf(QuranWork.MAANI, QuranWork.EERAB, QuranWork.TASREEF)
     }
 }

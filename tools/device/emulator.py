@@ -44,6 +44,16 @@ def nodes():
     return []
 
 
+def box_of(ending):
+    """The place (left, top, right, bottom) of what a screen reader reads out with these last words."""
+    raw = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
+    m = re.search(r"<hierarchy.*</hierarchy>", raw, re.S)
+    for n in ET.fromstring(m.group(0)).iter("node") if m else []:
+        if n.get("content-desc", "").endswith(ending):
+            return tuple(map(int, re.findall(r"-?\d+", n.get("bounds"))))
+    return None
+
+
 def find(text, exact=False, wait=15):
     end = time.time() + wait
     while True:

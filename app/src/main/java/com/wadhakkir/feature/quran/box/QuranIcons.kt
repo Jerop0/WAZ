@@ -25,6 +25,8 @@ object QuranIcons {
     val Expand by line("expand", "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7")
     val Down by line("down", "M7 10l5 5 5-5")
     val Eye by line("eye", "M4 12c2-4 5-6 8-6s6 2 8 6c-2 4-5 6-8 6s-6-2-8-6zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z")
+    val Colours by line("colours", "M12 4a8 8 0 0 0 0 16c1.500 0 2-1 1.600-2.200-.6-1.500 .3-2.800 1.900-2.800H17a3 3 0 0 0 3-3c0-4.500-3.600-8-8-8zM7.800 11.500v.01M10.200 8v.01M14.300 8v.01")
+    val Sun by line("sun", "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.400 1.400M17 17l1.400 1.400M5.6 18.4l1.400-1.400M17 7l1.400-1.400")
     val Speed by line("speed", "M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8")
     val Timer by line("timer", "M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM12 8v4.5l3 2")
     val Pause by line("pause", "M8 5.5v13M16 5.5v13")

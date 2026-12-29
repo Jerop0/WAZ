@@ -38,9 +38,10 @@ class UpdateWork(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 // Also after «أوقف هذه النسخة»: a file that waits here is not installed any more.
                 store.ready = null
                 store.clean(null)
-                store.change { it.copy(stage = UpdateStage.UP_TO_DATE, readyName = null) }
+                store.change { it.copy(stage = UpdateStage.UP_TO_DATE, readyName = null, offer = null, now = false) }
                 return@withContext Result.success()
             }
+            store.change { it.copy(offer = info) }
             val file = store.file(info)
             store.clean(info)
             val hash = if (file.isFile) UpdateDownload.sha256(file) else {
@@ -52,7 +53,7 @@ class UpdateWork(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 file.delete()
                 store.ready = null
                 store.write("refused ${info.versionName}: $refusal")
-                store.change { it.copy(stage = UpdateStage.REFUSED, refusal = refusal.textAr, readyName = null) }
+                store.change { it.copy(stage = UpdateStage.REFUSED, refusal = refusal.textAr, readyName = null, now = false) }
                 return@withContext Result.success()
             }
             store.ready = info
@@ -62,8 +63,10 @@ class UpdateWork(context: Context, params: WorkerParameters) : CoroutineWorker(c
             Result.success()
         } catch (e: IOException) {
             store.write("not reached: ${e.message}")
-            store.change { it.copy(stage = UpdateStage.OFFLINE) }
-            if (runAttemptCount < 4) Result.retry() else Result.success()
+            // Whoever waits before the sheet is told, and presses again; the part that came is kept.
+            val waited = store.state.value.now
+            store.change { it.copy(stage = UpdateStage.OFFLINE, now = false) }
+            if (!waited && runAttemptCount < 4) Result.retry() else Result.success()
         }
     }
 }
@@ -74,13 +77,14 @@ class InstallWork(context: Context, params: WorkerParameters) : CoroutineWorker(
         val app = applicationContext
         val store = UpdateStore.of(app)
         val info = store.ready ?: return Result.success()
-        if (!store.state.value.automatic && !store.soon) return Result.success()
+        val asked = store.state.value.now
+        if (!store.state.value.automatic && !store.soon && !asked) return Result.success()
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
-        val prayers = prayerTimes(app, zone)
+        val prayers = PrayerMoments.of(app, zone)
         val playing = AdhanPlaybackService.active || (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
-        if (!UpdateRules.mayInstall(now, zone, prayers, AppUpdates.appOpen, playing, store.soon)) {
-            UpdateSchedule.later(app, UpdateRules.nextTry(now, zone, prayers, store.soon) - now)
+        if (!UpdateRules.mayInstall(now, zone, prayers, AppUpdates.appOpen, playing, store.soon, asked, AdhanPlaybackService.active)) {
+            UpdateSchedule.later(app, if (asked) 60_000L else UpdateRules.nextTry(now, zone, prayers, store.soon) - now)
             return Result.success()
         }
         // «أوقف هذه النسخة» may have been pressed since the file came. Without internet the checked file is still good.
@@ -89,7 +93,7 @@ class InstallWork(context: Context, params: WorkerParameters) : CoroutineWorker(
             store.write("${info.versionName} is not offered any more")
             store.ready = null
             store.clean(null)
-            store.change { it.copy(stage = UpdateStage.IDLE, readyName = null) }
+            store.change { it.copy(stage = UpdateStage.IDLE, readyName = null, offer = null, now = false) }
             return Result.success()
         }
         // The file is checked again: it may have waited here for hours.
@@ -101,16 +105,19 @@ class InstallWork(context: Context, params: WorkerParameters) : CoroutineWorker(
             file.delete()
             store.ready = null
             store.write("refused before installing: $refusal")
-            store.change { it.copy(stage = UpdateStage.REFUSED, refusal = refusal.textAr, readyName = null) }
+            store.change { it.copy(stage = UpdateStage.REFUSED, refusal = refusal.textAr, readyName = null, now = false) }
             return Result.success()
         }
         if (Installer.allowed(app)) Installer.install(app, file, info) else UpdateNotice.show(app, null)
         return Result.success()
     }
 
-    /** The five prayers of yesterday, today and tomorrow; empty while no city is chosen. */
-    private suspend fun prayerTimes(app: Context, zone: ZoneId): List<Long> {
-        val place = (app as WaDhakkirApp).container.prayerLocationPrefs.location.first()
+}
+
+/** The five prayers of yesterday, today and tomorrow; empty while no city is chosen. */
+internal object PrayerMoments {
+    suspend fun of(app: Context, zone: ZoneId): List<Long> {
+        val place = (app.applicationContext as WaDhakkirApp).container.prayerLocationPrefs.location.first()
         if (!place.isConfigured) return emptyList()
         return (-1L..1L).flatMap { offset ->
             val day = LocalDate.now(zone).plusDays(offset)
@@ -144,6 +151,12 @@ object UpdateSchedule {
     /** The person asked, so any network will do. */
     fun now(context: Context) {
         UpdateStore.of(context).soon = true
+        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<UpdateWork>().setConstraints(net(false)).build())
+    }
+
+    /** «حدّث الآن»: brings the version on any network and installs it as soon as it is checked. */
+    fun rightNow(context: Context) {
+        UpdateStore.of(context).change { it.copy(now = true, stage = UpdateStage.LOOKING, refusal = null) }
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<UpdateWork>().setConstraints(net(false)).build())
     }
 

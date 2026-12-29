@@ -52,8 +52,6 @@ class QuranBoxTest {
         assertTrue(QuranNotes.isAbout(note("", "طَائِفَةٌ"), "طَآئِفَةٞ"))
         assertFalse(QuranNotes.isAbout(note("", "المؤمنين"), "طَآئِفَةٞ"))
         assertFalse("without a word", QuranNotes.isAbout(note("x"), "طَآئِفَةٞ"))
-        assertEquals("جَمَاعَةٌ." , QuranNotes.meaningOf("رَأْفَةٌ: رَحْمَةٌ.\nطَائِفَةٌ: جَمَاعَةٌ.", "طَآئِفَةٞ")?.second)
-        assertNull(QuranNotes.meaningOf("رَأْفَةٌ: رَحْمَةٌ.", "طَآئِفَةٞ"))
     }
 
     @Test

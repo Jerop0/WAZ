@@ -30,8 +30,29 @@ object SourceText {
         if (from < text.length) add(Part(Kind.PLAIN, text.substring(from)))
     }
 
+    /** A piece of «القراءات»: a small title such as «عند الوصل», the names of readers, or what they read. */
+    data class Block(val kind: BlockKind, val text: String)
+    enum class BlockKind { SECTION, NAMES, TEXT }
+
+    // «---{عند الوصل}---» (once also «﴿»), and «@names/text».
+    private val BLOCKS = Regex("-{2,}\\s*[{\uFD3F]([^{}\uFD3E\uFD3F]+)[}\uFD3E]\\s*-{2,}|@([^@/\\n]+)/")
+
+    /** The blocks of a text that has them; a text without these signs is one block. */
+    fun blocks(text: String): List<Block> = buildList {
+        fun words(piece: String) { if (piece.any { it.isLetterOrDigit() }) add(Block(BlockKind.TEXT, piece.trim())) }
+        var from = 0
+        for (m in BLOCKS.findAll(text)) {
+            words(text.substring(from, m.range.first))
+            add(if (m.groups[1] != null) Block(BlockKind.SECTION, m.groupValues[1].trim()) else Block(BlockKind.NAMES, m.groupValues[2].trim()))
+            from = m.range.last + 1
+        }
+        words(text.substring(from))
+    }
+
     /** The same words for copying and sharing: the ayah in its brackets, and no other sign. */
-    fun plain(text: String): String = parts(text).joinToString("") { if (it.kind == Kind.AYAH) "﴿${it.text}﴾" else it.text }
+    fun plain(text: String): String = blocks(text).takeIf { b -> b.any { it.kind != BlockKind.TEXT } }?.joinToString("\n") { plainPart(it.text) } ?: plainPart(text)
+
+    private fun plainPart(text: String): String = parts(text).joinToString("") { if (it.kind == Kind.AYAH) "﴿${it.text}﴾" else it.text }
 
     fun styled(text: String, quotes: QuranQuotes?, accent: Color, quiet: Color, ring: Color): AnnotatedString = buildAnnotatedString {
         for (p in parts(text)) when (p.kind) {

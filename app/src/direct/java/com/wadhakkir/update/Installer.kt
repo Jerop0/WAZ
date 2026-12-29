@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
+import com.wadhakkir.BuildConfig
 import com.wadhakkir.MainActivity
 import com.wadhakkir.R
 import com.wadhakkir.core.notifications.NotificationAccess
@@ -57,6 +58,7 @@ object Installer {
             }
         } catch (e: Exception) {
             runCatching { installer.abandonSession(id) }
+            UpdateStore.of(context).change { it.copy(now = false) }
             UpdateStore.of(context).write("the installer failed: ${e.javaClass.simpleName}")
         }
     }
@@ -69,10 +71,15 @@ class InstallAnswer : BroadcastReceiver() {
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 store.write("Android asks the person")
-                UpdateNotice.show(context, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java))
+                val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                // Whoever pressed «حدّث الآن» and is still here sees Android's question at once.
+                val here = store.state.value.now && AppUpdates.appOpen && confirm != null &&
+                    runCatching { context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+                if (!here) UpdateNotice.show(context, confirm)
             }
             PackageInstaller.STATUS_SUCCESS -> store.write("installed")
             else -> {
+                store.change { it.copy(now = false) }
                 store.write("not installed, $status: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
                 if (status == PackageInstaller.STATUS_FAILURE_INVALID || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE || status == PackageInstaller.STATUS_FAILURE_CONFLICT) {
                     store.ready = null
@@ -80,6 +87,13 @@ class InstallAnswer : BroadcastReceiver() {
                 }
             }
         }
+    }
+}
+
+/** Runs in the new version, right after it was installed. */
+class UpdateDone : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && UpdateStore.of(context).state.value.now) UpdateNotice.done(context)
     }
 }
 
@@ -99,6 +113,21 @@ object UpdateNotice {
             .setContentTitle("نسخة جديدة جاهزة")
             .setContentText("اضغط لتثبيتها. تبقى بياناتك كما هي.")
             .setContentIntent(PendingIntent.getActivity(context, ID, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .setAutoCancel(true).setSilent(true).build()
+        runCatching { NotificationManagerCompat.from(context).notify(ID, notification) }
+    }
+
+    /** Android does not open an app again after an update. Whoever pressed «حدّث الآن» finds the way back here. */
+    fun done(context: Context) {
+        if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(context)) return
+        context.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(CHANNEL, "تحديث التطبيق", NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null) })
+        val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("تم التحديث إلى ${BuildConfig.VERSION_NAME}")
+            .setContentText("اضغط لتعود إلى التطبيق.")
+            .setContentIntent(PendingIntent.getActivity(context, ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true).setSilent(true).build()
         runCatching { NotificationManagerCompat.from(context).notify(ID, notification) }
     }

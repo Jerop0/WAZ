@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,9 +23,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
@@ -173,8 +177,9 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
         val recited = voice.now?.takeIf { !it.isBasmala }?.let { MushafChoice(it.surah, it.ayah, it.word ?: voice.word) }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             val page = MushafSpread.first(pager.currentPage, each)
-            if (bars) TopBar(book, state, page, colors, actions) else PlaceLine(book, page, colors)
-            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, key = { it }) { i ->
+            if (bars) TopBar(book, state, page, colors, actions, viewModel::turnNight) else PlaceLine(book, page, colors)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { i ->
                 if (state.flowing) {
                     FlowingPage(book, i + 1, state, recited, colors, viewModel::choose, viewModel::chooseAyah) { bars = !bars }
                 } else {
@@ -196,8 +201,12 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
                     }
                 }
             }
+            // Over the page and never beside it, so that the page keeps its size and place.
             val tajweed = state.tajweed
-            if (tajweed != null && bars && hiding == null && !state.flowing) Legend(tajweed, colors)
+            if (tajweed != null && state.legend && bars && hiding == null && voice.now == null && !state.flowing) {
+                Legend(tajweed, colors, Modifier.align(Alignment.BottomCenter)) { viewModel.setLegend(false) }
+            }
+            }
             val hidden = hiding
             when {
                 // Never two bars: the player and the hiding take the place of the reading bar.
@@ -248,7 +257,7 @@ private fun PlaceLine(book: MushafBook, page: Int, colors: QuranColors) {
 
 /** Back to القرآن, the place, and the search. */
 @Composable
-private fun TopBar(book: MushafBook, state: MushafState, page: Int, colors: QuranColors, actions: MushafActions) {
+private fun TopBar(book: MushafBook, state: MushafState, page: Int, colors: QuranColors, actions: MushafActions, onNight: () -> Unit) {
     val surah = remember(page) { surahOf(book, page) }
     val juz = book.index.juzForPage(page)
     val hizb = remember(page, state.quarters) { state.quarters.takeIf { it.isNotEmpty() }?.let { q -> book.layout.page(page).words.first().let { QuranQuarters.at(q, it.surah, it.ayah).hizb } } }
@@ -262,6 +271,9 @@ private fun TopBar(book: MushafBook, state: MushafState, page: Int, colors: Qura
                     style = MaterialTheme.typography.labelSmall, color = colors.text2, textAlign = TextAlign.Center,
                 )
             }
+        }
+        IconButton(onClick = onNight, modifier = Modifier.testTag("mushaf_night")) {
+            Icon(if (colors.dark) QuranIcons.Sun else WaIcons.Moon, contentDescription = if (colors.dark) "ورق النهار" else "ورق الليل", tint = colors.action)
         }
         IconButton(onClick = actions.onSearch) { Icon(WaIcons.Search, contentDescription = "ابحث في القرآن", tint = colors.text2) }
     }
@@ -280,6 +292,9 @@ private fun ReadingBar(state: MushafState, page: Int, colors: QuranColors, viewM
             actions.onBookmark?.invoke(null, page) ?: viewModel.toggleBookmark(MushafChoice(first.first, first.second))
         }
         BarItem(QuranIcons.Index, "الفهرس", colors, each, onClick = actions.onIndex)
+        if (state.tajweed != null && !state.flowing) {
+            BarItem(QuranIcons.Colours, "الألوان", colors, each.testTag("bar_colours"), on = state.legend) { viewModel.setLegend(!state.legend) }
+        }
         BarItem(WaIcons.TextSize, "الخط", colors, each.testTag("bar_letters"), onClick = onLetters)
         Box(each) {
             BarItem(QuranIcons.More, "المزيد", colors, Modifier.fillMaxWidth().testTag("bar_more")) { more = true }
@@ -303,9 +318,13 @@ private fun ReadingBar(state: MushafState, page: Int, colors: QuranColors, viewM
 
 /** One button of a bar under the page: an icon and a word, on the colour of the paper. */
 @Composable
-internal fun BarItem(icon: ImageVector, label: String, colors: QuranColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = null, tint = colors.action, modifier = Modifier.size(23.dp))
+internal fun BarItem(icon: ImageVector, label: String, colors: QuranColors, modifier: Modifier = Modifier, on: Boolean? = null, onClick: () -> Unit) {
+    // [on]: the button opens and hides something, and says which it is now.
+    val press = if (on == null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.toggleable(value = on, role = Role.Switch) { onClick() }
+    Column(modifier.then(press).heightIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(if (on == true) Modifier.background(colors.action.copy(alpha = 0.14f), CircleShape).padding(horizontal = 13.dp) else Modifier) {
+            Icon(icon, contentDescription = null, tint = colors.action, modifier = Modifier.size(23.dp))
+        }
         LimitedTextSize(1.15f) { Text(label, style = MaterialTheme.typography.labelSmall, color = colors.text, maxLines = 1, softWrap = false) }
     }
 }
@@ -325,9 +344,27 @@ private fun HidingBar(hidden: HiddenPage, colors: QuranColors, onChange: (Hidden
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend(tajweed: Tajweed, colors: QuranColors) {
-    FlowRow(Modifier.fillMaxWidth().background(colors.surface).padding(horizontal = 16.dp, vertical = 6.dp).testTag("tajweed_legend"), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        tajweed.legend.forEach { rule -> RuleName(rule, colors.dark, colors.text2) }
+private fun Legend(tajweed: Tajweed, colors: QuranColors, modifier: Modifier, onHide: () -> Unit) {
+    val shape = MaterialTheme.shapes.medium
+    LimitedTextSize(1.3f) {
+        Column(
+            modifier.padding(horizontal = 8.dp, vertical = 6.dp).widthIn(max = 520.dp).fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.line, shape)
+                .pointerInput(Unit) { detectTapGestures { } }.padding(start = 16.dp, end = 8.dp, bottom = 10.dp).testTag("tajweed_legend"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("ألوان التجويد", style = MaterialTheme.typography.labelLarge, color = colors.text, modifier = Modifier.weight(1f))
+                Row(
+                    Modifier.clip(shape).clickable(role = Role.Button, onClickLabel = "أخفِ شريط الألوان", onClick = onHide).heightIn(min = 48.dp).padding(horizontal = 8.dp).testTag("hide_legend"),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(QuranIcons.Down, contentDescription = null, tint = colors.action, modifier = Modifier.size(20.dp))
+                    Text("أخفِ", style = MaterialTheme.typography.labelMedium, color = colors.action)
+                }
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                tajweed.legend.forEach { rule -> RuleName(rule, colors.dark, colors.text2) }
+            }
+        }
     }
 }
 

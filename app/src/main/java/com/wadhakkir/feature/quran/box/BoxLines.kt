@@ -32,5 +32,16 @@ object BoxLines {
 
     /** A line whose book has nothing here is not shown, nor one that the dashboard has off. [answers] holds what is known already. */
     fun shown(lines: List<BoxLine>, answers: Map<String, NoteAnswer>, on: Set<String>?): List<BoxLine> =
-        lines.filter { answers[it.id] != NoteAnswer.Nothing && (it !is BoxLine.Text || on == null || it.work.id in on) }
+        lines.filter { (it == MEANING || answers[it.id] != NoteAnswer.Nothing) && isOn(it, on) }
+
+    /** «المعنى» has two books, and stays while the dashboard shows one of them. */
+    fun isOn(line: BoxLine, on: Set<String>?): Boolean =
+        line !is BoxLine.Text || on == null || line.work.id in on || line == MEANING && QuranWork.MAANI.id in on
+
+    /** The four parts of the small box, always in this order. */
+    val PARTS: List<QuranWork> = listOf(QuranWork.MEANING, QuranWork.EERAB, QuranWork.TASREEF, QuranWork.QERAAT)
+    val MEANING: BoxLine = BoxLine.Text(QuranWork.MEANING)
+
+    /** What has to be asked for [lines]: the meaning of a word comes from two books. */
+    fun asked(lines: List<BoxLine>): List<BoxLine> = lines.flatMap { if (it == MEANING) listOf(it, BoxLine.Text(QuranWork.MAANI)) else listOf(it) }
 }
