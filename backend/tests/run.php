@@ -710,6 +710,33 @@ test('quran texts: a source is asked once, its answer is kept whole, and silence
     same(1, $q->clear('mokhtasar'));
 });
 
+test('quran words: a whole ayah in one request, one word as a single object, and a silent source is asked again', function () use ($app) {
+    $asked = [];
+    $answers = [];
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$asked, &$answers): array {
+        $asked[] = substr($url, strpos($url, '/word/'));
+        return $answers[count($asked) - 1] ?? [0, ''];
+    });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/quran-words/' . $path, new Request('GET', '/x')); };
+    $w = function (int $n, string $word, string $text): array { return ['word_number' => $n, 'word' => $word, 'content' => $text]; };
+    // 112:1 has four words; the third is missing in the answer and the fourth is empty.
+    $answers = [[0, ''], [200, json_encode([$w(2, 'هُوَ', 'ضمير'), $w(1, 'قُلْ', 'أمر من القول.'), $w(4, 'أَحَدٌ', ' ')])], [200, json_encode($w(1, 'يس', 'حروف'))]];
+    same(503, $get('maani/112/1')->status, 'silence is not an empty book');
+    $r = decode($get('maani/112/1'));
+    same([[1, 'قُلْ', 'أمر من القول.'], [2, 'هُوَ', 'ضمير']], array_map('array_values', $r['words']), 'each word under its own number, as it came');
+    check(strpos($r['book'], 'الإصدار الأول') !== false, 'the edition is named');
+    $get('maani/112/1');
+    same(['يس'], array_column(decode($get('maani/36/1'))['words'], 'word'), 'a single object');
+    same(['/word/meaning-word-oldv/112/1/1/4', '/word/meaning-word-oldv/112/1/1/4', '/word/meaning-word-oldv/36/1/1/1'], $asked, 'nothing is asked twice');
+    same('أمر من القول.', decode($q->handle('/api/v1/quran-text/maani/112/1/1', new Request('GET', '/x')))['text'], 'one word from the same store');
+    foreach (['maani/112/5', 'maani/115/1', 'saadi/112/1', 'pic/112/1'] as $bad) {
+        same(404, $get($bad)->status, $bad);
+    }
+    $q->change('maani', ['is_on' => 0]);
+    same(404, $get('maani/112/1')->status, 'switched off in the dashboard');
+    same([4, 1, 21], [Wadhakkir\QuranText::wordCount(112, 1), Wadhakkir\QuranText::wordCount(36, 1), Wadhakkir\QuranText::wordCount(2, 142)], 'the words of an ayah');
+});
+
 test('quran texts: a sura of QuranEnc is kept at once, with its version', function () use ($app) {
     $n = 0;
     $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$n): array {

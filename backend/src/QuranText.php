@@ -29,6 +29,14 @@ final class QuranText
         return count(self::text()[(string) $surah] ?? []);
     }
 
+    /** The number of words as the app counts them (MushafLayout.wordsOf): split at spaces, and the sign ۞ alone is not a word. */
+    public static function wordCount(int $surah, int $number): int
+    {
+        static $hafs = null;
+        $hafs = $hafs ?? json_decode((string) file_get_contents(__DIR__ . '/../data/quran_hafs20.json'), true);
+        return count(array_diff(explode(' ', (string) $hafs[(string) $surah][$number - 1]), ['۞']));
+    }
+
     /** @return array<string,array<int,string>> */
     private static function text(): array
     {

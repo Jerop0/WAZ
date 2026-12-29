@@ -9,6 +9,7 @@ use PDO;
  * Tafsir, words and translations of the Quran page.
  *   GET /api/v1/quran-text/{work}/{surah}[/{ayah}[/{word}]]    one text
  *   GET /api/v1/quran-text/{work}/page/{n}                     one page of the Mushaf
+ *   GET /api/v1/quran-words/{work}/{surah}/{ayah}              every word of one ayah in one of the books of words
  *   GET /api/v1/quran-works                                    the books and translations that are on
  *   GET /api/v1/quran-image/{surah}/{ayah}/{word}              the picture of a word
  *   GET /api/v1/quran-voices[/{id}]                            the recitations that are on, and the times of the words of one
@@ -32,6 +33,7 @@ final class QuranTexts
         'tajweed' => ['surah', 'aya', 'aya/tajweed-aya', 'أحكام التجويد في كلمات العزيز الحميد، أحمد الطويل'],
         'eerab-aya' => ['surah', 'aya', 'aya/eerab-word-aya', 'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية'],
         'seraj' => ['enc', 'aya', 'arabic_seraj', 'السراج في بيان غريب القرآن'],
+        'maani' => ['surah', 'word', 'word/meaning-word-oldv', 'معاني الكلمات، الفريق العلمي بمركز تفسير، الإصدار الأول'],
         'eerab' => ['surah', 'word', 'word/eerab-word', 'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية'],
         'tasreef' => ['surah', 'word', 'word/word-tasreef', 'تصريف كلمات القرآن'],
         'qeraat' => ['surah', 'word', 'word/word-qeraat', 'بيان القراءات'],
@@ -43,6 +45,9 @@ final class QuranTexts
         'makki' => ['surah', 'sura', 'sura/makiyu_madaniu_Falih', 'المكي والمدني من السور والآيات، محمد بن عبد العزيز الفالح'],
         'adad' => ['surah', 'sura', 'sura/adad_ayat-sowar', 'البيان في عد آي القرآن، أبو عمرو الداني'],
     ];
+
+    /** The books of words whose source answers a whole ayah in one request: {ayah}/1/{number of words}. */
+    public const BY_AYAH = ['maani', 'eerab', 'tasreef', 'qeraat'];
 
     public const AUDIO = 'https://everyayah.com/data';
     private const VOICES = __DIR__ . '/../data/quran_voices';
@@ -199,6 +204,9 @@ final class QuranTexts
             $place = self::place('word', 0, (int) $m[1], (int) $m[2], (int) $m[3]);
             return $place === null ? Response::json(404, ['error' => 'not_found']) : $this->image($place);
         }
+        if (preg_match('#^/api/v1/quran-words/([a-z]{3,20})/(\d{1,3})/(\d{1,3})$#', $path, $m)) {
+            return $this->wordsAnswer($m[1], (int) $m[2], (int) $m[3], $req);
+        }
         if ($path === '/api/v1/quran-works') {
             $works = [];
             foreach (self::WORKS as $name => $w) {
@@ -237,6 +245,103 @@ final class QuranTexts
         return $r;
     }
 
+    /** Every word of an ayah that the book speaks about. A word that is missing in the list has nothing there. */
+    private function wordsAnswer(string $work, int $surah, int $ayah, Request $req): Response
+    {
+        if (!in_array($work, self::BY_AYAH, true) || !$this->isOn($work) || self::place('aya', 0, $surah, $ayah, 0) === null) {
+            return Response::json(404, ['error' => 'not_found']);
+        }
+        $rows = $this->ayahWords($work, $surah, $ayah);
+        if ($rows === null) {
+            return Response::json(503, ['error' => 'source_silent'], ['Retry-After' => '30']);
+        }
+        $words = [];
+        foreach ($rows as $n => $row) {
+            if ((int) $row['found'] === 1) {
+                $words[] = ['n' => $n, 'word' => $row['word'], 'text' => $row['body']];
+            }
+        }
+        $answer = ['work' => $work, 'place' => "$surah:$ayah", 'book' => self::WORKS[$work][3], 'publisher' => 'مركز تفسير للدراسات القرآنية (تطبيق سورة)', 'words' => $words];
+        $r = Response::json(200, $answer)->withEtag('"' . md5((string) json_encode($answer)) . '"', $req);
+        $r->headers['Cache-Control'] = 'public, max-age=86400';
+        return $r;
+    }
+
+    /**
+     * The words 1..n of an ayah, from here or in one request from the source.
+     * @return array<int,array<string,mixed>>|null null when the source did not answer
+     */
+    public function ayahWords(string $work, int $surah, int $ayah): ?array
+    {
+        $count = QuranText::wordCount($surah, $ayah);
+        $kept = $this->storedWords($work, $surah, $ayah, $count);
+        if (count($kept) === $count) {
+            return $kept;
+        }
+        $lock = $this->pdo->prepare('SELECT GET_LOCK(?, 25)');
+        $lock->execute(['wdk-quran-surah']);
+        if ((int) $lock->fetchColumn() !== 1) {
+            return null;
+        }
+        $lock->closeCursor();
+        try {
+            $kept = $this->storedWords($work, $surah, $ayah, $count);
+            if (count($kept) === $count) {
+                return $kept;
+            }
+            [$status, $d] = $this->ask('surah', self::WORKS[$work][2] . "/$surah/$ayah/1/$count");
+            if ($status === 0) {
+                return null;
+            }
+            // An ayah of one word comes as a single object and not as a list.
+            $list = $status !== 200 ? [] : (isset($d['word_number']) ? [$d] : $d);
+            $came = [];
+            foreach ($list as $w) {
+                if (is_array($w) && isset($w['word_number'])) {
+                    $came[(int) $w['word_number']] = $w;
+                }
+            }
+            for ($n = 1; $n <= $count; $n++) {
+                $content = is_string($came[$n]['content'] ?? null) ? $came[$n]['content'] : '';
+                $kept[$n] = $this->keep($work, "$surah:$ayah:$n", trim($content) !== '', $content, (string) ($came[$n]['word'] ?? ''), '');
+            }
+            ksort($kept);
+            return $kept;
+        } finally {
+            $this->pdo->prepare('DO RELEASE_LOCK(?)')->execute(['wdk-quran-surah']);
+        }
+    }
+
+    /** True when no request is needed for the words of this ayah. */
+    public function hasWords(string $work, int $surah, int $ayah): bool
+    {
+        $count = QuranText::wordCount($surah, $ayah);
+        return count($this->storedWords($work, $surah, $ayah, $count)) === $count;
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function storedWords(string $work, int $surah, int $ayah, int $count): array
+    {
+        // The places are named one by one, so that the primary key is used.
+        $places = array_map(function ($n) use ($surah, $ayah) { return "$surah:$ayah:$n"; }, range(1, $count));
+        $st = $this->pdo->prepare('SELECT * FROM quran_texts WHERE work = ? AND place IN (' . implode(',', array_fill(0, $count, '?')) . ')');
+        $st->execute(array_merge([$work], $places));
+        $out = [];
+        foreach ($st->fetchAll() as $row) {
+            if (!self::isOld($row)) {
+                $out[(int) substr((string) strrchr($row['place'], ':'), 1)] = $row;
+            }
+        }
+        ksort($out);
+        return $out;
+    }
+
+    /** «Nothing here» is asked again after a while: a book may grow. @param array<string,mixed> $row */
+    private static function isOld(array $row): bool
+    {
+        return (int) $row['found'] === 0 && strtotime($row['fetched_at'] . ' UTC') < time() - self::NOTHING_AGAIN_DAYS * 86400;
+    }
+
     /** The place as it is stored, or null when the Quran has no such place. */
     private static function place(string $kind, int $page, int $surah, int $ayah, int $word): ?string
     {
@@ -264,12 +369,7 @@ final class QuranTexts
         $st = $this->pdo->prepare('SELECT * FROM quran_texts WHERE work = ? AND place = ?');
         $st->execute([$work, $place]);
         $row = $st->fetch();
-        if ($row === false) {
-            return null;
-        }
-        // «Nothing here» is asked again after a while: a book may grow.
-        $old = (int) $row['found'] === 0 && strtotime($row['fetched_at'] . ' UTC') < time() - self::NOTHING_AGAIN_DAYS * 86400;
-        return $old ? null : $row;
+        return $row === false || self::isOld($row) ? null : $row;
     }
 
     /**
