@@ -27,6 +27,8 @@ It goes into 1.2.1.
 
 ## «المعنى» is never empty
 
+**First the source for all words: task 1 of `research/apk/PROMPT.md`.** What follows is for the words that have no meaning there.
+
 1. **The book explains this word:** only this explanation. An entry can be a phrase («word word: meaning») that holds the touched word: show the phrase, then its meaning. If the word stands twice in the ayah with two entries, take the one of the same turn; if that is not sure, show both.
 2. **It does not:** the title «معنى الآية», then the whole text of الميسر for this ayah, and its book. Never call it the meaning of the word.
 3. Below, only in case 2 and only if the ayah has entries: «كلمات لها شرح في هذه الآية», each word as a button that goes to that word. An entry whose word is not found in the ayah is shown there with its meaning when pressed.

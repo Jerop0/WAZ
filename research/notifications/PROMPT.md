@@ -35,7 +35,9 @@ The rules at the top of `research/dashboard/PROMPT.md` hold here too: no change 
 - A name and its ayah are never parted. A name that is switched off, or has no ayah, does not appear.
 - **The name's own line:** `prayer` when its moments include this one, otherwise `life`. 46 names have no `prayer`; every name has one of the two.
 - All five always. If the group is small, a sentence comes back earlier; the place is never left empty.
-- The turns stay as they are: nothing comes back at the same notification before its group was used. The name before a prayer is the name at that prayer.
+- **Links first, with a rest of 7 days** (decided on 29 December; it replaces the old rule of turns for these sentences). The names keep their equal turns. For the other sentences take a text that is linked to the name and was not used at this same notification in the last 7 days; among several the one used longest ago. If there is none, the one of the group used longest
+  ago. I tried it for 365 days at Maghrib: all five linked on about 35 days, four on about 68, and nothing came back before 7 days. A group with fewer than 7 texts simply goes round.
+- The name before a prayer is the name at that prayer.
 - On Friday and Saturday sentence 1 at sunrise comes from `daily_intentions`, as work intentions rest on these days today.
 - What no longer stands in the notification (الفائدة, a scholar's words, the line of the hour) stays in the window «عرض المنشور», with the titles, the sources and the posts. The window loses nothing.
 - The other notifications (the question on the eve of a fast, midday, before iftar, الختمة) keep their own words and buttons and take the look of task 3.
