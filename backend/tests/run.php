@@ -2077,7 +2077,7 @@ test('dashboard worship library: category filter, previews, combo preview, admin
 
 test('the privacy page names no missing file and is public', function () {
     $html = (string) file_get_contents(__DIR__ . '/../data/privacy.html');
-    check(strpos($html, 'سياسة خصوصية تطبيق وَذَكِّر') !== false && strpos($html, 'privacy policy') !== false, 'both languages');
+    check(strpos($html, 'سياسة خصوصية تطبيق WaZaker') !== false && strpos($html, 'privacy policy') !== false, 'both languages');
     check(strpos($html, '[[') === false, 'no field is left to fill');
 });
 
