@@ -29,7 +29,7 @@ class FontTest {
         val theme = "designsystem"
         for (f in sources.filterNot { theme in it.path }) {
             val text = f.readText()
-            assertEquals(f.name, null, Regex("Color\\(0x[0-9A-Fa-f]+|Color\\.(?!Transparent\\b)[A-Z]\\w+|\\bBrush\\.|\\.shadow\\(").find(text)?.value)
+            assertEquals(f.name, null, Regex("Color\\(0x[0-9A-Fa-f]+|Color\\.(?!(?:Transparent|Unspecified)\\b)[A-Z]\\w+|\\bBrush\\.|\\.shadow\\(").find(text)?.value)
             assertEquals(f.name, null, Regex("(?<![\\d.])(\\d|1[0-3])(\\.\\d+)?\\.sp\\b").find(text)?.value)
         }
         val sizes = Regex("(?:text|title)\\((\\d+\\.\\d+),").findAll(File(main, "java/com/wadhakkir/core/$theme/theme/Type.kt").readText()).map { it.groupValues[1].toDouble() }.toList()

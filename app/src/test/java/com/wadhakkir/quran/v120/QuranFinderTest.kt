@@ -71,6 +71,7 @@ class QuranFinderTest {
     fun arabicInEnglishLetters() {
         assertEquals(1 to 2, finder.find("alhamdu lillah").ayat.first().let { it.surah to it.ayah })
         assertTrue(finder.find("alhamd").ayat.any { it == FoundAyah(1, 2, setOf(1)) })
+        assertTrue("«الله وما ضعفوا» is not it", finder.find("alhamd").ayat.none { it.surah == 3 && it.ayah == 146 })
         assertEquals(1 to 1, finder.find("bismillah").ayat.first().let { it.surah to it.ayah })
         assertTrue(finder.find("ar-rahman").ayat.any { it.surah == 55 && it.ayah == 1 })
     }

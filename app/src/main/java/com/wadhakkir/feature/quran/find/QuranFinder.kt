@@ -89,7 +89,10 @@ class QuranFinder(
 
     private fun inLatin(text: String): List<FoundAyah> {
         val keys = LatinWords.ofLatin(text)
-        return latin.mapNotNull { l -> keys.firstNotNullOfOrNull { key -> if (key !in l.whole) null else run(l.keys, key) { LatinWords.joined(it.toList()) } }?.let { FoundAyah(l.surah, l.ayah, it) } }
+        val found = latin.mapNotNull { l -> keys.firstNotNullOfOrNull { key -> if (key !in l.whole) null else run(l.keys, key) { LatinWords.joined(it.toList()) } }?.let { FoundAyah(l.surah, l.ayah, it) } }
+        // «alhamd» is one word of the Quran, so letters that only meet across two words are not it; «bismillah» has no such word.
+        val inOneWord = found.filter { it.words.size == 1 }
+        return if (' ' in text || inOneWord.isEmpty()) found else inOneWord
     }
 
     private fun wordsIn(surah: Int, ayah: Int, asked: String): Set<Int> {
