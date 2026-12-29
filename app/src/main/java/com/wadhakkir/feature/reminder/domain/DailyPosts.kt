@@ -49,8 +49,11 @@ object DailyPosts {
     private fun offset(date: LocalDate, zone: ZoneId) = date.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0
     private fun ms(date: LocalDate, minute: Int, zone: ZoneId) = date.atTime(minute / 60, minute % 60).atZone(zone).toInstant().toEpochMilli()
 
-    private fun sunrise(date: LocalDate, zone: ZoneId, place: PrayerLocation): Long? =
-        PrayerTimes.sunrise(date, place.lat ?: return null, place.lon ?: return null, offset(date, zone))?.let { ms(date, it, zone) }
+    private fun sunrise(date: LocalDate, zone: ZoneId, place: PrayerLocation): Long? {
+        val lat = place.lat ?: return null
+        val lon = place.lon ?: return null
+        return PrayerTimes.sunrise(date, lat, lon, offset(date, zone))?.let { ms(date, it, zone) }
+    }
 
     private fun lastThird(date: LocalDate, zone: ZoneId, place: PrayerLocation): Long? {
         val evening = place.timesOn(date, offset(date, zone))

@@ -89,6 +89,7 @@ class SetupViewModel(
     fun setBefore(prayer: PrayerName, on: Boolean) = save { choices.setBefore(prayer, on) }
     fun setForm(form: NoticeForm) = save { choices.setForm(form) }
     fun setExtra(extra: AlertExtra, on: Boolean) = save { choices.setExtra(extra, on) }
+    fun setBySun(extra: AlertExtra, on: Boolean) = save { choices.setBySun(extra, on) }
 
     /** Here one sound is for both alerts of every prayer; the settings can part them. */
     fun setSound(choice: SoundChoice) = save { SoundMoment.entries.forEach { choices.setSound(it, choice) } }
