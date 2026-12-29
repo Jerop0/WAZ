@@ -1,0 +1,1104 @@
+{
+ "ap_istighfar": {
+  "mark": "انوِ باستغفارك"
+ },
+ "ap_shukr": {
+  "mark": "انوِ بأذكارك"
+ },
+ "ap_tathbit": {
+  "mark": "انوِ أن يبقى"
+ },
+ "ap_qurb": {
+  "mark": "انوِ بجلوسك"
+ },
+ "ap_ittiba": {
+  "mark": "انوِ بهذه الأذكار"
+ },
+ "ap_qabul": {
+  "mark": "انوِ أن تسأل"
+ },
+ "ap_khuluq": {
+  "mark": "انوِ أن يظهر"
+ },
+ "ap_tawakkul": {
+  "mark": "انوِ أن تخرج"
+ },
+ "ap_dua": {
+  "mark": "انوِ أن تذكر"
+ },
+ "ap_intizar": {
+  "mark": "انوِ من الآن الصلاة القادمة"
+ },
+ "int_daily_principle": {
+  "mark": "حوّل عادتك"
+ },
+ "int_daily_eating": {
+  "mark": "كُل بنية"
+ },
+ "int_daily_sleep": {
+  "mark": "نم بنية"
+ },
+ "int_daily_waking": {
+  "mark": "انوِ مع استيقاظك"
+ },
+ "int_daily_study": {
+  "mark": "انوِ بدراستك"
+ },
+ "int_daily_quran_learning": {
+  "mark": "انوِ أن تتعلم من القرآن"
+ },
+ "int_daily_sport": {
+  "mark": "مارس رياضتك"
+ },
+ "int_daily_rest": {
+  "mark": "خذ راحتك"
+ },
+ "int_daily_parents": {
+  "mark": "زر والديك"
+ },
+ "int_daily_ties": {
+  "mark": "صِل رحمك"
+ },
+ "int_daily_helping": {
+  "mark": "أعِن أخاك"
+ },
+ "int_daily_children": {
+  "mark": "رعايتك لأبنائك"
+ },
+ "int_daily_family_needs": {
+  "mark": "انوِ بقضاء حاجات بيتك"
+ },
+ "int_daily_spending": {
+  "mark": "انوِ بما تنفقه على أهلك"
+ },
+ "int_daily_travel": {
+  "mark": "اجعل سفرك"
+ },
+ "int_daily_cleanliness": {
+  "mark": "نظّف بيتك"
+ },
+ "int_daily_skill": {
+  "mark": "تعلّم مهارة"
+ },
+ "int_daily_time": {
+  "mark": "انوِ أن تستعمل"
+ },
+ "int_daily_smile": {
+  "mark": "انوِ ببشاشتك"
+ },
+ "int_daily_mercy": {
+  "mark": "انوِ أن ترحم"
+ },
+ "int_daily_tongue": {
+  "mark": "انوِ أن تقول"
+ },
+ "ae_sayyid_istighfar": {
+  "mark": "سيد الاستغفار"
+ },
+ "ae_evening_mulk": {
+  "mark": "أمسينا وأمسى الملك لله"
+ },
+ "ae_subhan_100": {
+  "mark": "سبحان الله وبحمده"
+ },
+ "ae_kalimat_tammat": {
+  "mark": "أعوذ بكلمات الله التامات"
+ },
+ "am_sayyid_istighfar": {
+  "mark": "سيد الاستغفار"
+ },
+ "am_morning_mulk": {
+  "mark": "أصبحنا وأصبح الملك لله"
+ },
+ "am_subhan_100": {
+  "mark": "سبحان الله وبحمده"
+ },
+ "am_tahlil_100": {
+  "mark": "لا إله إلا الله"
+ },
+ "am_juwayriya": {
+  "mark": "سبحان الله وبحمده"
+ },
+ "np_001_best_after_fard": {
+  "mark": "نصيبًا من الصلاة والدعاء"
+ },
+ "np_002_descent": {
+  "mark": "الثلث الأخير من الليل"
+ },
+ "np_003_how_computed": {
+  "mark": "الثلث الأخير"
+ },
+ "np_004_hour": {
+  "mark": "في الليل ساعة"
+ },
+ "np_005_sahar_istighfar": {
+  "mark": "من صفات المتقين"
+ },
+ "np_006_gradual": {
+  "mark": "أحب الأعمال"
+ },
+ "np_007_light_start": {
+  "mark": "إذا قمت من الليل"
+ },
+ "np_008_knots": {
+  "mark": "فاذكر الله"
+ },
+ "np_009_wake_dhikr": {
+  "mark": "إن استيقظت من الليل"
+ },
+ "np_010_dawud": {
+  "mark": "صلاة داود"
+ },
+ "np_011_shukr": {
+  "mark": "عبدًا شكورًا"
+ },
+ "np_012_quran_night": {
+  "mark": "يتركون فراشهم"
+ },
+ "np_013_ikhlas_night": {
+  "mark": "قيام الليل"
+ },
+ "np_014_family": {
+  "mark": "فأيقظ أهلك برفق"
+ },
+ "pa_001_istighfar_salam": {
+  "mark": "أستغفر الله ثلاثًا"
+ },
+ "pa_002_la_mani": {
+  "mark": "لا إله إلا الله"
+ },
+ "pa_003_ibn_zubayr": {
+  "mark": "لا إله إلا الله"
+ },
+ "pa_004_tasbih_100": {
+  "mark": "سبحان الله ٣٣"
+ },
+ "pb_001_river": {
+  "mark": "الصلوات الخمس"
+ },
+ "pb_002_kaffara": {
+  "mark": "الصلوات الخمس"
+ },
+ "pb_003_best_deed": {
+  "mark": "الصلاة على وقتها"
+ },
+ "pb_005_bardayn": {
+  "mark": "من صلى البردين"
+ },
+ "pb_006_angels": {
+  "mark": "في الفجر والعصر"
+ },
+ "pb_007_no_fire": {
+  "mark": "لن يلج النار"
+ },
+ "pb_008_fajr_dhimma": {
+  "mark": "من صلى الصبح"
+ },
+ "pb_009_asr_warning": {
+  "mark": "صلاة العصر"
+ },
+ "pb_010_isha_fajr_jamaah": {
+  "mark": "صلى العشاء في جماعة"
+ },
+ "pb_011_times": {
+  "mark": "أقم الصلاة"
+ },
+ "pb_012_sujud": {
+  "mark": "ما من سجدة"
+ },
+ "pb_013_companion": {
+  "mark": "بكثرة السجود"
+ },
+ "pb_014_angels_pray": {
+  "mark": "ابقَ قليلًا في مصلاك"
+ },
+ "int_prayer_obey": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_prayer_near": {
+  "mark": "انوِ التقرب إلى الله"
+ },
+ "int_prayer_fard": {
+  "mark": "انوِ المحافظة على الصلاة"
+ },
+ "int_prayer_shukr": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_prayer_dhikr": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_prayer_huda": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_prayer_sunnah": {
+  "mark": "انوِ أن تصلي"
+ },
+ "int_prayer_jamaah": {
+  "mark": "فانوِ أداء الصلاة"
+ },
+ "int_prayer_mujahada": {
+  "mark": "فانوِ مجاهدة نفسك"
+ },
+ "int_prayer_heart": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_prayer_kaffara": {
+  "mark": "انوِ أن تكون"
+ },
+ "int_prayer_dua": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_prayer_ihsan": {
+  "mark": "انوِ أن تصلي"
+ },
+ "int_prayer_fajr": {
+  "mark": "انوِ أن تبدأ"
+ },
+ "int_prayer_asr": {
+  "mark": "انوِ المحافظة على العصر"
+ },
+ "int_prayer_isha_fajr": {
+  "mark": "فانوِ صلاة العشاء"
+ },
+ "int_prayer_family": {
+  "mark": "انوِ أن تكون قدوة"
+ },
+ "int_prayer_tawbah": {
+  "mark": "انوِ بصلاتك"
+ },
+ "int_night_near": {
+  "mark": "انوِ بقيامك"
+ },
+ "int_duha_shukr": {
+  "mark": "انوِ بركعتي الضحى"
+ },
+ "int_witr_sunnah": {
+  "mark": "انوِ بوترك"
+ },
+ "int_rawatib_near": {
+  "mark": "انوِ بالسنن الرواتب"
+ },
+ "pk_001_five_levels": {
+  "mark": "من يجاهد الوساوس"
+ },
+ "pk_002_three_presences": {
+  "mark": "احفظ قلبك"
+ },
+ "pk_003_munajat": {
+  "mark": "تناجي ربك"
+ },
+ "pk_004_wandering": {
+  "mark": "إذا كثرت عليك"
+ },
+ "pk_005_looking": {
+  "mark": "الالتفات في الصلاة"
+ },
+ "pk_006_distractions": {
+  "mark": "إن حضر طعامك"
+ },
+ "pk_007_tumanina": {
+  "mark": "اركع حتى تطمئن"
+ },
+ "pk_008_rest": {
+  "mark": "الصلاة راحة"
+ },
+ "pk_010_khashi_in": {
+  "mark": "خفيفة على الخاشع"
+ },
+ "pk_011_forbids": {
+  "mark": "علامة الصلاة الحية"
+ },
+ "pk_012_dhikr": {
+  "mark": "شُرعت الصلاة"
+ },
+ "pk_013_drowsy": {
+  "mark": "يغلبنا النعاس"
+ },
+ "pm_001_secret": {
+  "mark": "روح الصلاة"
+ },
+ "pm_002_wudu_inner": {
+  "mark": "الماء يطهّر"
+ },
+ "pm_003_wudu_after": {
+  "mark": "بعد الوضوء قل"
+ },
+ "pm_004_two_rakahs": {
+  "mark": "جرّب اليوم"
+ },
+ "pm_005_walking": {
+  "mark": "امشِ إلى الصلاة"
+ },
+ "pm_006_waiting": {
+  "mark": "تنتظر الصلاة"
+ },
+ "pm_007_qibla": {
+  "mark": "وجهك إلى الكعبة"
+ },
+ "pm_008_niyyah": {
+  "mark": "قبل أن تكبّر"
+ },
+ "pm_009_takbir": {
+  "mark": "«الله أكبر»"
+ },
+ "pm_010_istiftah": {
+  "mark": "في الاستفتاح"
+ },
+ "pm_011_istiadha": {
+  "mark": "الاستعاذة قبل القراءة"
+ },
+ "pm_012_fatiha_dialogue": {
+  "mark": "حين تقرأ الفاتحة"
+ },
+ "pm_013_hamd": {
+  "mark": "«الحمد لله»"
+ },
+ "pm_014_rahman": {
+  "mark": "«الرحمن الرحيم»"
+ },
+ "pm_015_malik": {
+  "mark": "«مالك يوم الدين»"
+ },
+ "pm_016_iyyaka": {
+  "mark": "«إياك نعبد وإياك نستعين»"
+ },
+ "pm_017_ihdina": {
+  "mark": "تسأل الله الهداية"
+ },
+ "pm_018_amin": {
+  "mark": "«آمين»"
+ },
+ "pm_019_ruku": {
+  "mark": "في الركوع"
+ },
+ "pm_020_itidal": {
+  "mark": "حين ترفع من الركوع"
+ },
+ "pm_021_sujud_near": {
+  "mark": "أقرب ما تكون"
+ },
+ "pm_022_sujud_ala": {
+  "mark": "«سبحان ربي الأعلى»"
+ },
+ "pm_023_sujud_dua": {
+  "mark": "في السجود"
+ },
+ "pm_024_jalsa": {
+  "mark": "بين السجدتين"
+ },
+ "pm_025_tashahhud": {
+  "mark": "في التشهد"
+ },
+ "pm_026_salawat": {
+  "mark": "الصلاة على النبي"
+ },
+ "pm_027_dua_before_salam": {
+  "mark": "قبل السلام"
+ },
+ "pm_028_taslim": {
+  "mark": "تخرج من الصلاة بالسلام"
+ },
+ "pm_029_after_istighfar": {
+  "mark": "تستغفر ثلاثًا"
+ },
+ "pm_030_repetition": {
+  "mark": "تكرار الركوع والسجود"
+ },
+ "pp_001_stand_before": {
+  "mark": "اقترب موعد الصلاة"
+ },
+ "pp_002_leave_busy": {
+  "mark": "اترك ما يشغل قلبك"
+ },
+ "pp_003_wudu_calm": {
+  "mark": "توضأ واستحضر"
+ },
+ "pp_004_not_movements": {
+  "mark": "تذكّر أن الصلاة"
+ },
+ "pp_005_no_rush": {
+  "mark": "حاول أن تدخل"
+ },
+ "pp_006_fatiha_meanings": {
+  "mark": "استحضر معاني الفاتحة"
+ },
+ "pp_007_siwak": {
+  "mark": "السواك"
+ },
+ "pp_008_adornment": {
+  "mark": "البس للصلاة"
+ },
+ "pp_009_phone": {
+  "mark": "اجعل هاتفك"
+ },
+ "pp_010_early": {
+  "mark": "بادر إلى الصلاة"
+ },
+ "pp_011_mosque_steps": {
+  "mark": "إن تيسر لك المسجد"
+ },
+ "pp_012_complete_wudu": {
+  "mark": "أحسن وضوءك"
+ },
+ "sl_001_aslamtu": {
+  "mark": "قبل نومك"
+ },
+ "sl_002_bismika": {
+  "mark": "إذا أخذت مضجعك"
+ },
+ "sl_003_wake": {
+  "mark": "إذا استيقظت"
+ },
+ "sl_004_muawwidhat_nafth": {
+  "mark": "قبل النوم"
+ },
+ "sl_005_kursi": {
+  "mark": "اقرأ آية الكرسي"
+ },
+ "sl_006_baqarah_end": {
+  "mark": "الآيتين من آخر سورة البقرة"
+ },
+ "sl_007_tasbih_33_34": {
+  "mark": "سبحان الله ٣٣"
+ },
+ "sl_008_atamana": {
+  "mark": "احمد الله"
+ },
+ "sp_001_twelve": {
+  "mark": "ثنتي عشرة ركعة"
+ },
+ "sp_002_ten": {
+  "mark": "ركعتان قبل الظهر"
+ },
+ "sp_003_fajr_world": {
+  "mark": "ركعتا الفجر"
+ },
+ "sp_004_fajr_recitation": {
+  "mark": "ركعتي الفجر"
+ },
+ "sp_005_light": {
+  "mark": "ركعتي الفجر"
+ },
+ "sp_006_dhuhr_four": {
+  "mark": "أربعًا قبل الظهر"
+ },
+ "sp_007_home": {
+  "mark": "اجعل لبيتك نصيبًا"
+ },
+ "sd_001_sunrise_not_duha": {
+  "mark": "طلعت الشمس"
+ },
+ "sd_002_after_fajr_sitting": {
+  "mark": "جلس في مصلاه"
+ },
+ "sd_003_duha_window": {
+  "mark": "وقت صلاة الضحى"
+ },
+ "sd_004_awwabin": {
+  "mark": "أفضل وقت للضحى"
+ },
+ "sd_005_joints": {
+  "mark": "استحضر نية شكر الله"
+ },
+ "sd_007_advice": {
+  "mark": "ركعتا الضحى"
+ },
+ "sd_008_rakahs": {
+  "mark": "أقل الضحى"
+ },
+ "sd_009_ishraq": {
+  "mark": "صلاة الإشراق"
+ },
+ "sd_010_intention_health": {
+  "mark": "انوِ بركعتي الضحى"
+ },
+ "wt_001_last": {
+  "mark": "آخر صلاتك بالليل وترًا"
+ },
+ "wt_002_when": {
+  "mark": "فليوتر"
+ },
+ "wt_003_one_rakah": {
+  "mark": "الوتر ركعة"
+ },
+ "wt_004_eleven": {
+  "mark": "إحدى عشرة ركعة"
+ },
+ "wt_006_advice": {
+  "mark": "إلا على وتر"
+ },
+ "int_work_halal": {
+  "mark": "انوِ بعملك"
+ },
+ "int_work_family": {
+  "mark": "انوِ بعملك"
+ },
+ "int_work_no_asking": {
+  "mark": "انوِ بعملك"
+ },
+ "int_work_benefit": {
+  "mark": "استحضر نية نفع الناس"
+ },
+ "int_work_amanah": {
+  "mark": "انوِ بعملك"
+ },
+ "int_work_ihsan": {
+  "mark": "انوِ أن تحسن"
+ },
+ "int_work_honesty": {
+  "mark": "انوِ الصدق في تعاملك"
+ },
+ "int_work_charity": {
+  "mark": "انوِ أن يكون"
+ },
+ "int_work_rights": {
+  "mark": "انوِ بعملك"
+ },
+ "int_work_strength": {
+  "mark": "انوِ أن تبدأ"
+ },
+ "int_work_ease": {
+  "mark": "انوِ في عملك"
+ },
+ "int_work_colleagues": {
+  "mark": "انوِ أن تحب"
+ },
+ "int_work_knowledge": {
+  "mark": "انوِ أن تتعلم"
+ },
+ "int_work_effort_reward": {
+  "mark": "انوِ أن تحتسب"
+ },
+ "int_work_lasting": {
+  "mark": "انوِ أن يكون"
+ },
+ "int_work_balance": {
+  "mark": "انوِ أن تعطي"
+ },
+ "name_rahman": {
+  "mark": "الرحمن",
+  "ayah": "ٱلرَّحْمَٰنِ",
+  "prayer": "الرحمن",
+  "life": "الرحمن"
+ },
+ "name_rahim": {
+  "mark": "الرحيم",
+  "ayah": "ٱلرَّحِيمُ",
+  "prayer": "الرحيم",
+  "life": "الرحيم"
+ },
+ "name_malik": {
+  "mark": "الملك",
+  "ayah": "ٱلْمَلِكُ",
+  "prayer": "الملك",
+  "life": "ملك لله"
+ },
+ "name_quddus": {
+  "mark": "القدوس",
+  "ayah": "ٱلْقُدُّوسُ",
+  "prayer": "قدوس",
+  "life": "نزّه لسانك"
+ },
+ "name_salam": {
+  "mark": "السلام",
+  "ayah": "ٱلسَّلَٰمُ",
+  "prayer": "السلام",
+  "life": "السلام"
+ },
+ "name_aziz": {
+  "mark": "العزيز",
+  "ayah": "ٱلْعَزِيزُ",
+  "prayer": "حين تركع",
+  "life": "لا تذل"
+ },
+ "name_khaliq": {
+  "mark": "الخالق",
+  "ayah": "ٱلْخَٰلِقُ",
+  "prayer": "سيد الاستغفار",
+  "life": "الخالق"
+ },
+ "name_ghaffar": {
+  "mark": "الغفار",
+  "ayah": "ٱلْغَفَّٰرُ",
+  "prayer": "غفار",
+  "life": "اجعل لك"
+ },
+ "name_ghafur": {
+  "mark": "الغفور",
+  "ayah": "ٱلْغَفُورُ",
+  "life": "الغفور"
+ },
+ "name_wahhab": {
+  "mark": "الوهاب",
+  "ayah": "ٱلْوَهَّابُ",
+  "prayer": "ادعُ في سجودك",
+  "life": "أعطِ اليوم"
+ },
+ "name_razzaq": {
+  "mark": "الرزاق",
+  "ayah": "ٱلرَّزَّاقُ",
+  "prayer": "الرزاق",
+  "life": "الرزاق"
+ },
+ "name_fattah": {
+  "mark": "الفتاح",
+  "ayah": "ٱلْفَتَّاحُ",
+  "prayer": "عند دخول المسجد",
+  "life": "الفتاح"
+ },
+ "name_alim": {
+  "mark": "العليم",
+  "ayah": "ٱلْعَلِيمُ",
+  "life": "العليم"
+ },
+ "name_sami": {
+  "mark": "السميع",
+  "ayah": "ٱلسَّمِيعُ",
+  "prayer": "السميع",
+  "life": "قبل أن تتكلم"
+ },
+ "name_basir": {
+  "mark": "البصير",
+  "ayah": "ٱلْبَصِيرُ",
+  "prayer": "صلِّ هذه الصلاة",
+  "life": "البصير"
+ },
+ "name_latif": {
+  "mark": "اللطيف",
+  "ayah": "ٱللَّطِيفُ",
+  "prayer": "اللطيف",
+  "life": "ما فاتك"
+ },
+ "name_khabir": {
+  "mark": "الخبير",
+  "ayah": "ٱلْخَبِيرُ",
+  "prayer": "الخبير",
+  "life": "الخبير"
+ },
+ "name_halim": {
+  "mark": "الحليم",
+  "ayah": "حَلِيمٌۭ",
+  "life": "احلم اليوم"
+ },
+ "name_azim": {
+  "mark": "العظيم",
+  "ayah": "ٱلْعَظِيمُ",
+  "prayer": "العظيم",
+  "life": "همّك اليوم"
+ },
+ "name_shakur": {
+  "mark": "الشكور",
+  "ayah": "شَكُورٌ",
+  "life": "الشكور"
+ },
+ "name_karim": {
+  "mark": "الكريم",
+  "ayah": "ٱلْكَرِيمِ",
+  "prayer": "الكريم",
+  "life": "الكريم"
+ },
+ "name_raqib": {
+  "mark": "الرقيب",
+  "ayah": "رَقِيبًۭا",
+  "prayer": "الرقيب",
+  "life": "الرقيب"
+ },
+ "name_mujib": {
+  "mark": "المجيب",
+  "ayah": "مُّجِيبٌۭ",
+  "prayer": "المجيب",
+  "life": "المجيب"
+ },
+ "name_wadud": {
+  "mark": "الودود",
+  "ayah": "ٱلْوَدُودُ",
+  "prayer": "صلِّ هذه الصلاة",
+  "life": "تودّد اليوم"
+ },
+ "name_hakim": {
+  "mark": "الحكيم",
+  "ayah": "ٱلْحَكِيمُ",
+  "life": "الحكيم"
+ },
+ "name_hayy": {
+  "mark": "الحي",
+  "ayah": "ٱلْحَىُّ",
+  "prayer": "الحي",
+  "life": "الحي"
+ },
+ "name_qayyum": {
+  "mark": "القيوم",
+  "ayah": "ٱلْقَيُّومُ",
+  "prayer": "وقوفك في الصلاة",
+  "life": "القيوم"
+ },
+ "name_tawwab": {
+  "mark": "التواب",
+  "ayah": "ٱلتَّوَّابُ",
+  "prayer": "اجعل سجودك",
+  "life": "التواب"
+ },
+ "name_afuw": {
+  "mark": "العفو",
+  "ayah": "عَفُوًّۭا",
+  "prayer": "العفو",
+  "life": "اعفُ اليوم"
+ },
+ "name_nasir": {
+  "mark": "النصير",
+  "ayah": "ٱلنَّصِيرُ",
+  "prayer": "النصير",
+  "life": "النصير"
+ },
+ "name_asma_001": {
+  "mark": "الله",
+  "ayah": "لِلَّهِ",
+  "prayer": "حين تبدأ"
+ },
+ "name_asma_002": {
+  "mark": "الأحد",
+  "ayah": "أَحَدٌ",
+  "life": "اختر عملًا"
+ },
+ "name_asma_003": {
+  "mark": "الأعلى",
+  "ayah": "ٱلْأَعْلَى",
+  "prayer": "الأعلى",
+  "life": "تواضع اليوم"
+ },
+ "name_asma_004": {
+  "mark": "الأكرم",
+  "ayah": "ٱلْأَكْرَمُ",
+  "life": "عندما تتعلم"
+ },
+ "name_asma_005": {
+  "mark": "الإله",
+  "ayah": "إِلَٰهٌۭ",
+  "prayer": "عندما تقول"
+ },
+ "name_asma_006": {
+  "mark": "الأول",
+  "ayah": "ٱلْأَوَّلُ",
+  "prayer": "اجعل الصلاة أول",
+  "life": "قبل أول عمل اليوم"
+ },
+ "name_asma_007": {
+  "mark": "الآخر",
+  "ayah": "وَٱلْءَاخِرُ",
+  "life": "عند نهاية"
+ },
+ "name_asma_008": {
+  "mark": "الظاهر",
+  "ayah": "وَٱلظَّٰهِرُ",
+  "life": "إذا خفت صاحب"
+ },
+ "name_asma_009": {
+  "mark": "الباطن",
+  "ayah": "وَٱلْبَاطِنُ",
+  "life": "اذكر في دعائك"
+ },
+ "name_asma_010": {
+  "mark": "البارئ",
+  "ayah": "ٱلْبَارِئُ",
+  "life": "تأمل اختلاف"
+ },
+ "name_asma_011": {
+  "mark": "البر",
+  "ayah": "ٱلْبَرُّ",
+  "prayer": "صلاتك من برّ",
+  "life": "برّ اليوم"
+ },
+ "name_asma_014": {
+  "mark": "الجبار",
+  "ayah": "ٱلْجَبَّارُ",
+  "prayer": "قل بين السجدتين",
+  "life": "الجبار"
+ },
+ "name_asma_015": {
+  "mark": "الحافظ",
+  "ayah": "حَٰفِظًۭا",
+  "life": "قبل سفر"
+ },
+ "name_asma_016": {
+  "mark": "الحسيب",
+  "ayah": "حَسِيبًا",
+  "life": "انتبه اليوم"
+ },
+ "name_asma_017": {
+  "mark": "الحفيظ",
+  "ayah": "حَفِيظٌۭ",
+  "prayer": "احفظ صلاتك",
+  "life": "خرجت من بيتك"
+ },
+ "name_asma_018": {
+  "mark": "الحق",
+  "ayah": "ٱلْحَقُّ",
+  "life": "إذا دعتك مصلحة"
+ },
+ "name_asma_019": {
+  "mark": "المبين",
+  "ayah": "ٱلْمُبِينُ",
+  "life": "توقّف قبل"
+ },
+ "name_asma_022": {
+  "mark": "الحميد",
+  "ayah": "ٱلْحَمِيدُ",
+  "prayer": "«ربنا ولك الحمد»",
+  "life": "الحميد"
+ },
+ "name_asma_027": {
+  "mark": "الخلاق",
+  "ayah": "ٱلْخَلَّٰقُ",
+  "life": "إذا رأيت نباتًا"
+ },
+ "name_asma_028": {
+  "mark": "الرؤوف",
+  "ayah": "لَرَءُوفٌۭ",
+  "prayer": "الرؤوف",
+  "life": "رؤوف"
+ },
+ "name_asma_035": {
+  "mark": "الشاكر",
+  "ayah": "شَاكِرٌ",
+  "life": "بادر بخدمة"
+ },
+ "name_asma_037": {
+  "mark": "الشهيد",
+  "ayah": "شَهِيدٌ",
+  "prayer": "شهيد",
+  "life": "شهيد"
+ },
+ "name_asma_038": {
+  "mark": "الصمد",
+  "ayah": "ٱلصَّمَدُ",
+  "prayer": "الصمد",
+  "life": "الصمد"
+ },
+ "name_asma_039": {
+  "mark": "العالم",
+  "ayah": "عَٰلِمُ",
+  "life": "اترك الحكم"
+ },
+ "name_asma_044": {
+  "mark": "العلي",
+  "ayah": "ٱلْعَلِىُّ",
+  "life": "إذا أعجبك منصب"
+ },
+ "name_asma_047": {
+  "mark": "الغني",
+  "ayah": "ٱلْغَنِىُّ",
+  "prayer": "غني",
+  "life": "الغني"
+ },
+ "name_asma_049": {
+  "mark": "القادر",
+  "ayah": "بِقَٰدِرٍ",
+  "life": "أمام صعوبة"
+ },
+ "name_asma_050": {
+  "mark": "القاهر",
+  "ayah": "ٱلْقَاهِرُ",
+  "life": "إذا قدرت على رد"
+ },
+ "name_asma_052": {
+  "mark": "القدير",
+  "ayah": "قَدِيرٌۭ",
+  "prayer": "قدير",
+  "life": "تعذّر عليك"
+ },
+ "name_asma_053": {
+  "mark": "القريب",
+  "ayah": "قَرِيبٌ",
+  "prayer": "أقرب ما تكون",
+  "life": "قريب"
+ },
+ "name_asma_054": {
+  "mark": "القوي",
+  "ayah": "ٱلْقَوِىُّ",
+  "prayer": "القوي",
+  "life": "أمامك عمل"
+ },
+ "name_asma_055": {
+  "mark": "القهار",
+  "ayah": "ٱلْقَهَّٰرُ",
+  "prayer": "اخضع في ركوعك",
+  "life": "القهار"
+ },
+ "name_asma_056": {
+  "mark": "الكبير",
+  "ayah": "ٱلْكَبِيرُ",
+  "prayer": "كلما انتقلت",
+  "life": "كبُر عليك"
+ },
+ "name_asma_059": {
+  "mark": "المؤمن",
+  "ayah": "ٱلْمُؤْمِنُ",
+  "prayer": "ادخل صلاتك",
+  "life": "المؤمن"
+ },
+ "name_asma_060": {
+  "mark": "المتعال",
+  "ayah": "ٱلْمُتَعَالِ",
+  "life": "إذا أعجبك علمك"
+ },
+ "name_asma_061": {
+  "mark": "المتكبر",
+  "ayah": "ٱلْمُتَكَبِّرُ",
+  "life": "اقبل التصحيح"
+ },
+ "name_asma_062": {
+  "mark": "المتين",
+  "ayah": "ٱلْمَتِينُ",
+  "prayer": "المتين",
+  "life": "تقلّبت بك"
+ },
+ "name_asma_064": {
+  "mark": "المجيد",
+  "ayah": "مَّجِيدٌۭ",
+  "prayer": "مجيد",
+  "life": "المجيد"
+ },
+ "name_asma_065": {
+  "mark": "المحيط",
+  "ayah": "مُّحِيطًۭا",
+  "life": "قبل الحكم"
+ },
+ "name_asma_066": {
+  "mark": "المستعان",
+  "ayah": "ٱلْمُسْتَعَانُ",
+  "prayer": "«وإياك نستعين»"
+ },
+ "name_asma_067": {
+  "mark": "المصور",
+  "ayah": "ٱلْمُصَوِّرُ",
+  "prayer": "سجد وجهك",
+  "life": "نظرت في المرآة"
+ },
+ "name_asma_068": {
+  "mark": "المقتدر",
+  "ayah": "مُّقْتَدِرٍۭ",
+  "life": "استحضر قدرة"
+ },
+ "name_asma_069": {
+  "mark": "المقيت",
+  "ayah": "مُّقِيتًۭا",
+  "life": "استخدم معرفتك"
+ },
+ "name_asma_071": {
+  "mark": "المليك",
+  "ayah": "مَلِيكٍۢ",
+  "life": "فكّر في منزلة"
+ },
+ "name_asma_072": {
+  "mark": "المولى",
+  "ayah": "ٱلْمَوْلَىٰ",
+  "life": "إذا تخلى عنك"
+ },
+ "name_asma_073": {
+  "mark": "المهيمن",
+  "ayah": "ٱلْمُهَيْمِنُ",
+  "life": "راجع ما اؤتمنت"
+ },
+ "name_asma_075": {
+  "mark": "الواحد",
+  "ayah": "ٱلْوَٰحِدُ",
+  "life": "أخلص لله"
+ },
+ "name_asma_076": {
+  "mark": "الوارث",
+  "life": "انظر في مال"
+ },
+ "name_asma_077": {
+  "mark": "الواسع",
+  "ayah": "وَٰسِعٌ",
+  "prayer": "الواسع",
+  "life": "الواسع"
+ },
+ "name_asma_079": {
+  "mark": "الوكيل",
+  "ayah": "ٱلْوَكِيلُ",
+  "prayer": "سلّم همّك",
+  "life": "الوكيل"
+ },
+ "name_asma_080": {
+  "mark": "الولي",
+  "ayah": "ٱلْوَلِىُّ",
+  "prayer": "سلّم أمرك",
+  "life": "حرت في أمرك"
+ },
+ "name_asma_082": {
+  "mark": "الجميل",
+  "life": "اعتنِ بملبسك"
+ },
+ "name_asma_083": {
+  "mark": "الجواد",
+  "life": "شارك خبرة"
+ },
+ "name_asma_084": {
+  "mark": "الحكم",
+  "ayah": "حَكَمًۭا",
+  "life": "إذا خاصمت أحدًا"
+ },
+ "name_asma_085": {
+  "mark": "الحيي",
+  "life": "لا تستصغر"
+ },
+ "name_asma_086": {
+  "mark": "الرب",
+  "ayah": "رَبِّ",
+  "prayer": "عند الركوع"
+ },
+ "name_asma_087": {
+  "mark": "الرفيق",
+  "life": "اختر عبارة"
+ },
+ "name_asma_088": {
+  "mark": "السبوح",
+  "prayer": "سبوح"
+ },
+ "name_asma_089": {
+  "mark": "السيد",
+  "life": "اشكر من أحسن"
+ },
+ "name_asma_090": {
+  "mark": "الشافي",
+  "life": "ادعُ لمريض"
+ },
+ "name_asma_091": {
+  "mark": "الطيب",
+  "ayah": "ٱلطَّيِّبُ",
+  "life": "قبل أن تتصدق"
+ },
+ "name_asma_092": {
+  "mark": "القابض",
+  "life": "عند ضيق"
+ },
+ "name_asma_093": {
+  "mark": "الباسط",
+  "life": "إذا زاد دخلك"
+ },
+ "name_asma_094": {
+  "mark": "المقدم",
+  "life": "بادر إلى خير"
+ },
+ "name_asma_095": {
+  "mark": "المؤخر",
+  "life": "عند تأخّر"
+ },
+ "name_asma_096": {
+  "mark": "المحسن",
+  "life": "عند أداء"
+ },
+ "name_asma_097": {
+  "mark": "المعطي",
+  "life": "تذكّر نعمة"
+ },
+ "name_asma_098": {
+  "mark": "المنان",
+  "life": "اذكر نعمة"
+ },
+ "name_asma_099": {
+  "mark": "الوتر",
+  "prayer": "الوتر"
+ }
+}

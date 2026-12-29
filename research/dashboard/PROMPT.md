@@ -30,6 +30,7 @@ asking anyone. When two ways are possible, take the one with fewer things on the
 | 10 | Nothing of today's dashboard is lost | TODO |
 | 11 | The texts that are only inside the app | TODO |
 | 12 | Tests, pictures, putting it live | TODO |
+| 13 | New on 29 December: the bar, the notifications, the links, more filters | TODO |
 
 ## 1. One list of every text
 
@@ -37,9 +38,9 @@ One class reads all places and gives each text the same shape: type, id, group, 
 
 | Group on the page | Small line under it | Where it is today | Count |
 |---|---|---|---|
-| النوايا | السطر الأول في الإشعار | lines of type `niyyah` | 69 |
-| أسماء الله | السطر الثاني في الإشعار | `name` | 99 |
-| الفوائد والأذكار | السطر الثالث في الإشعار | `faidah`, `dhikr`, `moment` | 123 |
+| النوايا | الجملة الأولى في الإشعار | lines of type `niyyah` | 69 |
+| أسماء الله | الجمل ٢ و٣ و٤: الاسم وآيته | `name` | 99 |
+| الفوائد والأذكار | الجملة الخامسة | `faidah`, `dhikr`, `moment` | 123 |
 | المنشورات | الكلام الطويل | items without a line, and the table `posts` | 60 + posts |
 | أقوال العلماء | من الكتب | `qawl` | 73 |
 | الأحاديث | البخاري ومسلم | the table `hadith` | 80 |
@@ -48,7 +49,7 @@ One class reads all places and gives each text the same shape: type, id, group, 
 The counts are from the import package and the app; the page always shows the real ones. Explain every difference (the import package has 424 records, the bundled file 421) in the task file. Lines written in the dashboard, templates,
 combos and the posts of the morning and evening belong to the group they fit. If a text fits none, it still appears under «كل شيء». **No text that people can read may be missing from this list**: write a test for it.
 
-The first, second and third line are those of the short notification (`LineBook::shortRows`: niyyah, name, then dhikr/benefit or the line of the hour).
+The numbers are those of the long notification when the time of a prayer comes (`research/notifications/PROMPT.md`).
 
 ## 2. Approval
 
@@ -92,13 +93,13 @@ No weight above 500.
 - An error says in plain words what to do next, and never loses what he wrote.
 - Digits are Arabic (٣). Ayah numbers follow task 19 of `research/1.1.0/look/LOOK.md`.
 
-**Start** (picture 1), the first page after signing in: how many he approved and how many are left, then راجع ووافق، ابحث وعدّل، أضف جديدًا، كما يظهر في الهاتف. For the owner also: «أخطاء كتبها المراجع» with its number when there are any, and
+**Start** (picture 1), the first page after signing in: how many he approved and how many are left, then راجع ووافق، ابحث وعدّل، أضف جديدًا، الإشعارات. For the owner also: «أخطاء كتبها المراجع» with its number when there are any, and
 «صفحات متقدمة» at the bottom.
 
 ## 5. Search and filters (pictures 2 and 9)
 
 - Search in every part of a text, its title, source, narrator and number. It ignores tashkeel, hamza forms, ة/ه, ى/ي and «ال». It works from two letters.
-- Three questions: «ماذا تريد أن ترى؟»، «هل وافقت عليه؟»، «هل يظهر للناس؟». Behind «اختيارات أكثر»: the time (قبل الصلاة، عند الأذان، بعد الصلاة، صباحًا، مساءً), the prayer, and the source (قرآن، حديث، كلام عالم، من كلامنا). All combine with
+- Three questions: «ماذا تريد أن ترى؟»، «هل وافقت عليه؟»، «هل يظهر للناس؟». Behind «اختيارات أكثر» the questions of task 13, the prayer, and the source (قرآن، حديث، كلام عالم، من كلامنا). All combine with
   each other and with the search. Every count is the real one for what is chosen now.
 - The choices are in the address, so going back from a text returns to the same list and the same place. «امسح الاختيارات» clears all.
 - «راجعها واحدًا بعد واحد» opens task 6 with exactly these results in this order. This is how he reads, for example, all first lines that are not approved.
@@ -132,10 +133,9 @@ No weight above 500.
 - **Add** (picture 6): نية، فائدة أو ذكر، منشور، حديث، قول عالم. Then one question per page: the words, the source, when it appears, how it looks. A post also takes a picture or a video with today's upload.
 - If a very similar text exists, show it: «عندنا كلام قريب من هذا».
 
-## 8. As it looks on the phone (picture 7)
+## 8. The notifications page (picture 7)
 
-Today's page «سطور الإشعارات» in the new look, with the same engine (`LineBook`), so it shows exactly what a phone builds: the prayer, the time, the three lines with their names, «مثال آخر», «افتح المنشور», and pressing a line opens task 7. The choice «مختصر / كامل», the order of the sections and
-switching a section off stay for the owner under «خيارات أخرى».
+Today's page «سطور الإشعارات» in the new look; task 13 says what it holds. The order of the sections and switching a section off belong to phones before 1.2.0 and stay for the owner under «خيارات أخرى».
 
 ## 9. The explanation (picture 5)
 
@@ -167,8 +167,46 @@ The adhkar (`adhkar/hisn_full.json`: 132 chapters, with `adhkar.json`, `benefits
 - `backend/tests/run.php`, for each rule above, at least: every text is in the list; the count of each filter equals the count of its results; no approval without the three checks, without the right, or for a text that has changed; an edit removes the approval; approving never switches a hidden text
   on; the owner's switch off gives byte for byte the same public answers as before; a «مراجع شرعي» is refused on every other route; restoring an old text; two people on the same text.
 - The public answers of `/api/v1/` are the same before and after the migration, as long as nobody pressed anything.
-- Pictures of the nine pages at 390, 768 and 1,280 px beside `screens/`. Correct what differs. Then a walk with only the keyboard, and one at 200 % letters.
+- Pictures of the ten pages at 390, 768 and 1,280 px beside `screens/`. Correct what differs. Then a walk with only the keyboard, and one at 200 % letters.
 - **The real test:** go through these as someone who has never seen it, using only what the page says: approve three intentions; find «باستغفارك» and correct a word; report a mistake in a hadith; go back to an old text. Whatever needs an explanation gets simpler.
 - First on a copy with its own database. Send the owner pictures of every page. **Only after he says yes**: a backup of the database that you have opened and checked, then `deploy.sh`, then reload PHP-FPM, then check `/api/v1/` and signing in. Keep the previous release for going back, and
   write down the commands to do it.
 - Report in Egyptian Arabic: what works, what you tested, what is missing, how many texts are in each group, and every text whose source is missing or whose link does not open. Do not correct those yourself.
+
+## 13. New on 29 December
+
+The owner saw the dashboard, likes it, and asked for a bar and easy switching between pages. The pictures in `screens/` were drawn again with it: compare **all** pages with them, also the ones that are done.
+
+**The bar.** Always the same five, on every page: البداية، راجع (with the number that is left)، ابحث، الإشعارات، أضف.
+
+- Below 1,000 px at the bottom, fixed, the chosen one in a soft pill (pictures 1 to 8 and 10). From 1,000 px at the top, fixed, with the full names (picture 9). «صفحات متقدمة» at its end, for the owner only. «اشرح لي» stays on top of each page.
+- It never covers a button or the last line, also with the phone's keyboard open. Each part at least 48 px high. It is a `nav` with a name; the chosen part has `aria-current`.
+- Each part opens where he left it: the search with its choices, the review with the text he was on, the notification he was looking at. Pressing the part he is in goes back to its first page. Unsaved words are kept.
+- «محرر» does not see «راجع». On the advanced pages the bar is there too, and the way back.
+
+**Three tabs on each text:** «اقرأ ووافق»، «عدّل»، «الربط» (pictures 3, 4 and 10). They change the view of the same text and keep its place in the list. So «عدّل» is no longer a button below «أوافق».
+
+**الإشعارات** (picture 7)
+
+- Which one: the five prayers, الشروق، الليل، إفطار الصائم. When (only for prayers): before, at, after. Which form: long or short.
+- The five sentences as the phone builds them, with the coloured words. The small titles «١. النية» are only here, not on the phone. Under each its state, beside it the pencil.
+- «مثال آخر»؛ «راجع كل أسطره» opens the review with every text that can appear in this notification and is not approved. The line with the chain opens «الربط» of its name.
+
+**الربط** (picture 10)
+
+- For a name: its ayah, its line in the prayer and in the day, and all that is linked to it by kind: intentions, work, eating, meanings, القيام, dhikr, posts, a scholar's words. For any other text: its names, then the rest.
+- «غيّر» opens a search with only what fits this place; one press changes it. «اربط شيئًا آخر» adds one. Removing asks nothing and offers «تراجع».
+- It writes `relatedItems`, so both sides show it. It changes no word, so the approval stays. An ayah is changed only with the picker, and then the name needs an approval again.
+- «يظهر معًا في»: the notifications in which they can meet.
+
+**The coloured words** (picture 4). The words of the sentence as buttons; he presses those that are to be coloured, next to each other. They are saved as an exact piece of the text (`research/notifications/marks.json` has the first ones). If the text changes and the piece is gone, take the rule of task 3 there. Colour needs no
+approval and reaches phones like a switch.
+
+**More filters** (picture 2), closed at first behind «اختيارات أكثر»:
+
+- «في أي إشعار؟»: قبل الصلاة، عند الأذان، بعد الصلاة، الشروق، الليل، إفطار الصائم.
+- «عن ماذا؟»: العمل والرزق (`work_intentions`), الأكل, القيام (`night_prayer`, `witr`), الموت والحساب (the section «الموت»، `pm_015_malik`), الذكر (the adhkar categories). Fixed lists by category and id, no guessing by words.
+- «هل هو مرتبط؟»: linked to a name, or not.
+- If one of them is chosen, the part is open and its count shows.
+
+**Tests:** the bar on every address for each role; the place is kept in all five parts; tabs with unsaved words; every filter alone and together; a link made on one side is seen on the other; the public answers change only for what was changed.
