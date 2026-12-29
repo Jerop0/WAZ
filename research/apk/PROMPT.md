@@ -20,17 +20,26 @@ Do 1 to 6 in this order, 7 when nothing changes in the look any more, 8 last.
 
 ## 1. The meaning of every word
 
-Ayman pressed «السفهاء» and got nothing; for him nearly no meaning works. The reason: «السراج» explains only about 10 % of the words. The owner says «سورة» has the meaning of all words. He is right:
+Ayman pressed «السفهاء» and got nothing; for him nearly no meaning works. The reason: «السراج» explains only about 10 % of the words. The owner said «سورة» has the meaning of all words, and he was right. I had missed it.
 
-- Their web app shows it under the name `meaning-word`. It asks, without signing in: `https://panel.surahpedia.com/api/v1/projects/meaning-word/content?sura_number=2&aya_number=13&from_word_number=10&to_word_number=10`.
-- The public API knows the name but has it closed: `dev.surahapp.com/api/v1/word/meaning-word/…` answered «Word not found.» for 62 of 62 words, while an unknown name gives an error 500.
-- I could not open the first address from here. **So test it first:** 300 words spread over the Quran, and السفهاء in البقرة ١٣ and ١٤٢, النساء ٥, الأعراف ١٥٥. How many have a meaning? Is the word in the answer the word in our text (numbering)? What is the name of the book, and who wrote it?
+**The address, in their public API** (https://dev.surahapp.com/api/docs/, no key):
 
-Then:
+- one word: `https://dev.surahapp.com/api/v1/word/meaning-word-oldv/2/142/2`
+- a whole ayah in one request: `https://dev.surahapp.com/api/v1/word/meaning-word-oldv/{sura}/{ayah}/1/{number of words}`. It answers a list; for an ayah of one word a single object, not a list.
+- Each answer has `word_number`, `word` and `content`. Checked on 29 December: 2,401 of 2,401 words in 175 random ayat have a meaning, and every word stands at the same number as in our text (three differ only in how «الليل» is spelled). السفهاء in البقرة ١٤٢، النساء ٥ and الأعراف ١٥٥ is there.
+- `meaning-word`, without `-oldv`, is the second edition. It is still being written and is closed: do not use it.
 
-1. If it answers openly and covers the words, it is the source of «المعنى». As all others: through our server, one request at a time, kept as it came, with the name of its book. Word and answer must match; a neighbour's meaning is never shown.
-2. If it asks for a login, a key, or refuses us: do not work around it and take no key from their pages. Tell the owner, and give him the message to مركز تفسير in `research/1.2.0/README.md` with one more sentence: please open `meaning-word` in the public API.
-3. Where a word has no meaning there: «السراج», then «معنى الآية», as in `research/1.2.0/WORD_BOX.md`. The box is never empty.
+**What to do**
+
+1. A new work on our server, `maani` => `word/meaning-word-oldv`. Ask for a whole ayah and keep each word. The answer belongs to the touched word only if `word` agrees with ours (compare as in `WORD_BOX.md`).
+2. **Bring all 6,236 ayat ahead of time**, at night, one request at a time with a pause, so that a phone never waits and the app does not stop if their server does. Do the same for الإعراب and التصريف if their range address works too. It can be stopped and goes on where it was. Report how many are kept.
+3. In the box: if «السراج» explains the word, it stands first, and «معاني الكلمات» below it. Otherwise «معاني الكلمات» alone. Under each text its book: «معاني الكلمات، الفريق العلمي بمركز تفسير، الإصدار الأول». Add it to المصادر والمراجع.
+4. «معنى الآية» from `WORD_BOX.md` is only for the case that a word is missing in both.
+5. The text as it comes, with nothing added or shortened. The app keeps what was opened, and brings the words of the open page ahead, on Wi-Fi.
+6. A test with السفهاء at its three places, a one-word ayah (يس ١), and 300 words over the whole Quran.
+
+**The owner should know:** the center itself calls this book «إصدار 1 - غير منشور» and notes that a newer edition is coming. So the switch for it in the dashboard stays, the reviewer can report a mistake in it, and the owner writes to the center: «نستخدم في تطبيقنا المجاني كتاب معاني الكلمات (meaning-word-oldv) من واجهتكم البرمجية مع ذكر اسم المركز. هل
+تسمحون بعرضه، وهل ننتظر الإصدار الثاني؟». If they say no, switch it off; the box still works.
 
 The bar المعنى، الإعراب، التصريف، القراءات instead of the list, and القراءات without the signs of the source, stay as in `WORD_BOX.md`. The owner asked for the bar himself.
 
