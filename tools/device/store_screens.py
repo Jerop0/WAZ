@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from notice_screens import notices  # noqa: E402
 from emulator import PKG, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
 
 prepare()
@@ -63,4 +64,5 @@ time.sleep(3)
 for name in ("today", "adhkar/morning"):
     page(name)
     shot("turned-" + name.replace("/", "-"))
+notices()
 finish()

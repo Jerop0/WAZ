@@ -47,11 +47,14 @@ data class AppSettings(
     val notificationPermissionAsked: Boolean = false,
     /** The user dismissed the background-reminder hint; the settings screen still shows the real state. */
     val backgroundHintDismissed: Boolean = false,
-    /** «مختصر» or «كامل». Whoever never chose, also after an update, keeps «كامل». */
+    /** «القصير» or «الطويل». Whoever never chose, also after an update, keeps «الطويل». */
     val noticeForm: NoticeForm = NoticeForm.FULL,
-    /** The two posts outside the prayers. Each is an addition the user chooses. */
-    val morningPost: Boolean = false,
-    val eveningPost: Boolean = false,
+    /** «إشعار الشروق» and «إشعار الليل». Null: never switched, so they follow the mode (PrayerLocation.dailyByMode). */
+    val morningPost: Boolean? = null,
+    val eveningPost: Boolean? = null,
+    /** At sunrise, or at 7; before sleep at 9, or at the start of the last third of the night. */
+    val morningAtSunrise: Boolean = true,
+    val eveningAtQiyam: Boolean = false,
     /** Set once by the update to 1.1.0: the app opens with the two steps about the alerts and their sound. */
     val alertStepsPending: Boolean = false,
 )
@@ -80,6 +83,8 @@ class AppPrefs(context: Context) {
         val NOTICE_FORM = stringPreferencesKey("notice_form")
         val MORNING_POST = booleanPreferencesKey("morning_post")
         val EVENING_POST = booleanPreferencesKey("evening_post")
+        val MORNING_SUN = booleanPreferencesKey("morning_at_sunrise")
+        val EVENING_QIYAM = booleanPreferencesKey("evening_at_qiyam")
         val ALERT_STEPS = booleanPreferencesKey("alert_steps_pending")
         val CALM_DEFAULTS = booleanPreferencesKey("calm_defaults_110")
         val BACKGROUND_HINT_DISMISSED = booleanPreferencesKey("background_hint_dismissed")
@@ -100,8 +105,10 @@ class AppPrefs(context: Context) {
             notificationPermissionAsked = p[Keys.NOTIF_PERMISSION_ASKED] ?: false,
             backgroundHintDismissed = p[Keys.BACKGROUND_HINT_DISMISSED] ?: false,
             noticeForm = NoticeForm.entries.firstOrNull { it.name == p[Keys.NOTICE_FORM] } ?: NoticeForm.FULL,
-            morningPost = p[Keys.MORNING_POST] ?: false,
-            eveningPost = p[Keys.EVENING_POST] ?: false,
+            morningPost = p[Keys.MORNING_POST],
+            eveningPost = p[Keys.EVENING_POST],
+            morningAtSunrise = p[Keys.MORNING_SUN] ?: true,
+            eveningAtQiyam = p[Keys.EVENING_QIYAM] ?: false,
             alertStepsPending = p[Keys.ALERT_STEPS] ?: false,
         )
     }
@@ -121,6 +128,8 @@ class AppPrefs(context: Context) {
     suspend fun setNoticeForm(form: NoticeForm) { store.edit { it[Keys.NOTICE_FORM] = form.name } }
     suspend fun setMorningPost(on: Boolean) { store.edit { it[Keys.MORNING_POST] = on } }
     suspend fun setEveningPost(on: Boolean) { store.edit { it[Keys.EVENING_POST] = on } }
+    suspend fun setMorningAtSunrise(on: Boolean) { store.edit { it[Keys.MORNING_SUN] = on } }
+    suspend fun setEveningAtQiyam(on: Boolean) { store.edit { it[Keys.EVENING_QIYAM] = on } }
     suspend fun setAlertStepsPending(pending: Boolean) { store.edit { it[Keys.ALERT_STEPS] = pending } }
     suspend fun calmDefaultsApplied(): Boolean = store.data.first()[Keys.CALM_DEFAULTS] ?: false
     suspend fun setCalmDefaultsApplied() { store.edit { it[Keys.CALM_DEFAULTS] = true } }

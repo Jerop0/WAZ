@@ -24,8 +24,14 @@ object AlertHeight {
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
-    fun fits(context: Context, text: CharSequence): Boolean =
-        layout(context, text).height <= roomDp * context.resources.displayMetrics.density
+    /** What the row of buttons takes from the text, in dp; a little less than in Android's layouts. */
+    private const val BUTTONS_DP = 38f
+
+    fun fits(context: Context, text: CharSequence, buttons: Boolean = true): Boolean =
+        layout(context, text).height <= (roomDp + if (buttons) 0f else BUTTONS_DP) * context.resources.displayMetrics.density
+
+    /** How many lines a sentence takes on this phone. */
+    fun linesOf(context: Context, text: CharSequence): Int = layout(context, text).lineCount
 
     /** The text as the notification lays it out. */
     internal fun layout(context: Context, text: CharSequence): StaticLayout {

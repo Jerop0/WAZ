@@ -95,7 +95,7 @@ object PrayerNotice {
         val title = title(prayer, moment, minutesBefore)
         return Notices.compose(context, NoticeSlot(moment, prayer.name.lowercase()), title, buttons(prayer, moment))
             // Only when the library cannot be read at all: the alert itself must never be lost.
-            ?: NoticeMessage("none", title, "حيّ على الصلاة", listOf("الصلاة" to title))
+            ?: NoticeMessage.plain(title, "حيّ على الصلاة")
     }
 }
 

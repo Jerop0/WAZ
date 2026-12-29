@@ -3,9 +3,6 @@ package com.wadhakkir
 import kotlinx.coroutines.flow.first
 import com.wadhakkir.feature.notice.ui.NoticeFormCards
 import com.wadhakkir.feature.notice.domain.NoticeForm
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -126,20 +123,21 @@ class NoticeWindowTest {
         val message = Notices.compose(context, NoticeSlot(Moment.AFTER, "maghrib"), "بعد صلاة المغرب", page.buttons)
         assertNotNull(message)
         val saved = NoticeStore.load(context, message!!.key)!!
-        assertTrue(message.sections.size in 3..5)
-        assertTrue(saved.sections.map { it.label to it.text }.containsAll(message.sections))
+        val sentences = message.forms.first()
+        assertEquals(5, sentences.size)
+        assertTrue(sentences.all { s -> saved.sections.any { s.text in it.text } })
         val n = Notices.builder(context, AlertChannel.AFTER.id, 77, message).build()
         assertEquals("عرض المنشور", n.actions.first().title.toString())
         assertEquals("the tap and the button open the same window", n.contentIntent, n.actions.first().actionIntent)
         val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
-        message.sections.forEach { (label, body) -> assertTrue(text.contains(label + (if (message.rows) ": " else "\n") + body)) }
+        assertEquals("each sentence on its own line, and nothing else", sentences.joinToString("\n") { it.text }, text)
     }
 
     @Test
     fun atMostThreeButtonsTheOldOnesStayAndShareComesLast(): Unit = runBlocking {
         val message = Notices.compose(context, NoticeSlot(Moment.AFTER, "fajr"), "بعد صلاة الفجر")!!
         assertEquals("the text of the button is the page that was shown", ShareText.notice(NoticeStore.load(context, message.key)!!), message.share)
-        message.sections.forEach { (label, body) -> assertTrue(message.share!!.contains(label + "\n" + body)) }
+        message.forms.first().forEach { assertTrue(message.share!!.contains(it.text)) }
         fun titles(message: NoticeMessage, vararg own: String): List<String> {
             val actions = own.map { NotificationCompat.Action(0, it, Notices.openApp(context, 78, "today")) }
             return Notices.builder(context, AlertChannel.AFTER.id, 78, message, actions = actions).build().actions.map { it.title.toString() }
@@ -168,19 +166,24 @@ class NoticeWindowTest {
         val highest = dp(if (android.os.Build.VERSION.SDK_INT >= 31) 358 else 294)
         val slots = listOf("fajr", "dhuhr", "asr", "maghrib", "isha").flatMap { p -> listOf(Moment.BEFORE, Moment.AT, Moment.AFTER).map { NoticeSlot(it, p) } } +
             NoticeSlot(Moment.MORNING) + NoticeSlot(Moment.EVENING)
-        var stacked = 0
+        val hadiths = com.wadhakkir.feature.notice.data.DeathHadiths.of(context)
+        var whole = 0
         var all = 0
-        for (form in NoticeForm.entries) for (slot in slots) {
+        for (form in NoticeForm.entries) for (slot in slots) for (must in listOf(false, true)) {
             var history = com.wadhakkir.feature.notice.domain.NoticeHistory.EMPTY
             for (day in 20_800L until 20_808L) {
-                val (result, message) = Notices.whole(context, "حان وقت صلاة المغرب", form) { room ->
-                    com.wadhakkir.feature.notice.domain.NoticeComposer.compose(library, slot, day, history, room, form = form)
-                }!!
+                val result = com.wadhakkir.feature.notice.domain.NoticeBuilder.compose(
+                    library, slot, day, history, hadiths, linesOf = { com.wadhakkir.core.notifications.AlertHeight.linesOf(context, it) },
+                )!!
                 history = result.history
                 all++
-                if (!message.rows) stacked++
-                val action = NotificationCompat.Action(0, "إيقاف الأذان", Notices.openApp(context, 90, "today"))
-                val n = Notices.builder(context, AlertChannel.AFTER.id, 90, message.copy(key = "test-page", share = "نص"), actions = listOf(action)).build()
+                val message = NoticeMessage("test-page", "حان وقت صلاة المغرب", result.notice.forms(form), "نص")
+                val stop = NotificationCompat.Action(0, "إيقاف الأذان", Notices.openApp(context, 90, "today"))
+                val n = Notices.builder(context, AlertChannel.AFTER.id, 90, message, must = if (must) listOf(stop) else emptyList()).build()
+                val (shown, buttons) = Notices.visible(context, message, must)
+                if (shown == message.forms.first()) whole++
+                if (must) assertTrue("the button that stops the Adhan is always there", n.actions.any { it.title.toString() == "إيقاف الأذان" })
+                assertEquals(buttons, n.actions != null)
                 rule.runOnUiThread {
                     val views = Notification.Builder.recoverBuilder(context, n).createBigContentView()
                     val view = views.apply(context, android.widget.FrameLayout(context))
@@ -189,20 +192,32 @@ class NoticeWindowTest {
                         android.view.View.MeasureSpec.makeMeasureSpec(highest, android.view.View.MeasureSpec.AT_MOST),
                     )
                     view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-                    val whole = Notices.expanded(message, 1f).toString()
-                    val body = texts(view).firstOrNull { it.text.toString() == whole }
+                    val text = shown.joinToString("\n") { it.text }
+                    val body = texts(view).firstOrNull { it.text.toString() == text }
                     assertNotNull("the text is in the notification: ${slot.key} $day", body)
                     val last = body!!.layout.lineCount - 1
-                    val where = "$form ${slot.key} $day rows=${message.rows}: ${body.layout.lineCount} lines, ${body.layout.height} in ${body.height} of ${view.height}: " +
-                        "drawn ${lines(body.layout)} at ${body.layout.width} | reckoned ${lines(com.wadhakkir.core.notifications.AlertHeight.layout(context, body.text))} | ${whole.replace('\n', '/')}"
-                    assertEquals(where, whole.length, body.layout.getLineEnd(last))
+                    val where = "$form ${slot.key} $day buttons=$buttons: ${body.layout.lineCount} lines, ${body.layout.height} in ${body.height} of ${view.height} at density $density: " +
+                        "drawn ${lines(body.layout)} at ${body.layout.width} | reckoned ${lines(com.wadhakkir.core.notifications.AlertHeight.layout(context, body.text))} | ${text.replace('\n', '/')}"
+                    assertEquals(where, text.length, body.layout.getLineEnd(last))
                     assertEquals(where, 0, (0..last).sumOf { body.layout.getEllipsisCount(it) })
                     assertTrue(where, body.layout.height <= body.height)
                 }
             }
         }
-        // On a phone of an ordinary size the full form keeps its headings on their own lines.
-        if (android.os.Build.VERSION.SDK_INT >= 31) assertTrue("$stacked of $all", stacked >= slots.size * 7)
+        // With letters of the ordinary size the wanted form comes nearly always whole.
+        assertTrue("$whole of $all", whole >= all * 9 / 10)
+    }
+
+    /** Colour is only a look: the words are drawn at the same places with and without it. */
+    @Test
+    fun colourMovesNoLetter() {
+        val library = runBlocking { com.wadhakkir.feature.worship.data.WorshipLibraryStore.current(context) }
+        val notice = com.wadhakkir.feature.notice.domain.NoticeSample.of(library)!!
+        val plain = com.wadhakkir.core.notifications.AlertHeight.layout(context, Notices.expanded(notice.long, 42f))
+        val coloured = com.wadhakkir.core.notifications.AlertHeight.layout(context, Notices.expanded(notice.long, 42f, android.graphics.Color.GREEN))
+        assertEquals(plain.text.toString(), coloured.text.toString())
+        assertEquals(lines(plain), lines(coloured))
+        for (i in 0 until plain.lineCount) assertEquals("line $i", plain.getLineWidth(i), coloured.getLineWidth(i), 1.5f)
     }
 
     /** The height of each line, to see at once which one differs. */
@@ -245,21 +260,19 @@ class NoticeWindowTest {
     }
 
     @Test
-    fun theShortFormSendsThreeRowsAndItsWindowAndShareAreFull(): Unit = runBlocking {
+    fun theShortFormSendsThreeWholeSentencesAndItsWindowIsFull(): Unit = runBlocking {
         val prefs = (context as WaDhakkirApp).container.appPrefs
-        assertEquals("who never chose keeps the full form", NoticeForm.FULL, prefs.settings.first().noticeForm)
+        assertEquals("who never chose keeps the long form", NoticeForm.FULL, prefs.settings.first().noticeForm)
         try {
             prefs.setNoticeForm(NoticeForm.SHORT)
             assertEquals("a new reader of the same store, as after a restart", NoticeForm.SHORT, com.wadhakkir.core.data.prefs.AppPrefs(context).settings.first().noticeForm)
             for (slot in listOf(NoticeSlot(Moment.AT, "asr"), NoticeSlot(Moment.AFTER, "fajr"), NoticeSlot(Moment.EVENING))) {
                 val message = Notices.compose(context, slot, "حان وقت صلاة العصر")!!
-                assertTrue(message.rows)
-                assertEquals(3, message.sections.size)
+                assertEquals("three, and the ayah with its name", 4, message.forms.first().size)
                 val n = Notices.builder(context, AlertChannel.AFTER.id, 81, message).build()
-                assertEquals(message.sections.joinToString("\n") { (label, text) -> "$label: $text" }, n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
-                assertEquals("عرض المنشور", n.actions.first().title.toString())
+                assertEquals(message.forms.first().joinToString("\n") { it.text }, n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
                 val saved = NoticeStore.load(context, message.key)!!
-                assertTrue("the ayah is in the window and in the shared text", saved.sections.any { "﴿" in it.text } && "﴿" in message.share!!)
+                assertTrue("the window has more than the notification", saved.sections.size > 3 && saved.sections.any { "﴿" in it.text })
                 assertEquals(ShareText.notice(saved), message.share)
             }
         } finally {
@@ -268,7 +281,7 @@ class NoticeWindowTest {
     }
 
     @Test
-    fun oneTapChoosesTheFormAndTheMarkShowsIt() {
+    fun oneTapChoosesTheFormAndThePreviewIsARealNotification() {
         runBlocking { com.wadhakkir.feature.worship.data.WorshipLibraryStore.restore(context) }
         var form by androidx.compose.runtime.mutableStateOf(NoticeForm.FULL)
         rule.setContent {
@@ -276,10 +289,11 @@ class NoticeWindowTest {
                 WaDhakkirTheme(darkTheme = false) { Column(Modifier.verticalScroll(rememberScrollState())) { NoticeFormCards(form, { form = it }) } }
             }
         }
-        rule.onNodeWithTag("form_FULL").performScrollTo().assertIsSelected()
-        rule.onNodeWithTag("form_SHORT").performScrollTo().assertIsNotSelected().performClick()
-        rule.onNodeWithTag("form_SHORT").assertIsSelected().assertTextContains("النية: انوِ المحافظة على العصر")
-        rule.onNodeWithTag("form_FULL").performScrollTo().assertIsNotSelected()
+        val own = "الخبير يعلم أين قلبك الآن؛ فأعده إلى صلاتك."
+        rule.onNodeWithText(own).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("القصير").performScrollTo().performClick()
+        assertEquals(NoticeForm.SHORT, form)
+        assertTrue("the short one has not the name's own line", rule.onAllNodesWithText(own).fetchSemanticsNodes().isEmpty())
     }
 
     @Test

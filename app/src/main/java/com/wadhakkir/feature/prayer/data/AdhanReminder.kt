@@ -64,7 +64,7 @@ object AdhanNotifier {
     ): Notification {
         val builder = Notices.builder(
             context, channel, id, message,
-            actions = listOfNotNull(stop?.let { NotificationCompat.Action(0, "إيقاف الأذان", it) }),
+            must = listOfNotNull(stop?.let { NotificationCompat.Action(0, "إيقاف الأذان", it) }),
         )
             .setPriority(if (stop == null) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

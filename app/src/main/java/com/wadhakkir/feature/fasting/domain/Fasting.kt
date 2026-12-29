@@ -1,5 +1,6 @@
 package com.wadhakkir.feature.fasting.domain
 
+import com.wadhakkir.feature.notice.domain.EatingDay
 import com.wadhakkir.feature.ramadan.domain.RamadanSeason
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -78,6 +79,21 @@ object FastingCalendar {
     /** The occasions of [day] that the user wants to hear about. */
     fun wanted(day: FastingDay, groups: Set<OccasionGroup>): List<FastingOccasion> =
         if (day.suggested) day.occasions.filter { it.group in groups } else emptyList()
+}
+
+/**
+ * Whether the person eats on this day: a day of Ramadan and a day for which they pressed «ناوي أصوم» is a fasting day; on a
+ * recommended day without an answer they may be fasting. «ليس الآن», the two feasts and أيام التشريق are ordinary days.
+ */
+fun FastingDay.eating(answers: FastingAnswers): EatingDay {
+    val day = date.toEpochDay()
+    return when {
+        noFast == NoFastReason.RAMADAN -> EatingDay.FASTING
+        noFast == NoFastReason.EID || noFast == NoFastReason.TASHREEQ || day in answers.declined -> EatingDay.ORDINARY
+        day in answers.intended -> EatingDay.FASTING
+        suggested -> EatingDay.MAYBE
+        else -> EatingDay.ORDINARY
+    }
 }
 
 /** Short Egyptian-Arabic messages. One message per day, whatever the number of occasions. */

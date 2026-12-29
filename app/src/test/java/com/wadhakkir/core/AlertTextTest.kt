@@ -1,37 +1,14 @@
 package com.wadhakkir.core
 
-import com.wadhakkir.core.notifications.AlertRoom
 import com.wadhakkir.core.notifications.AlertText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What a notification can show: whole lines only, never half a sentence. */
+/** The opening of a post in the lists of the app: whole sentences, and never half an ayah. */
 class AlertTextTest {
     private fun line(letters: Int) = "ك".repeat(letters)
-
-    @Test
-    fun aTextTakesWholeLines() {
-        val text = listOf(line(90), line(40), line(130), line(20)).joinToString("\n") // 2 + 1 + 3 + 1 lines
-        assertEquals(7, AlertText.linesOf(text, 46))
-        assertEquals(1, AlertText.linesOf(line(46), 46))
-        assertEquals(2, AlertText.linesOf(line(47), 46))
-    }
-
-    @Test
-    fun largerTextLeavesLessRoomAndSmallerTextNoMore() {
-        val room = AlertRoom.MODERN
-        assertEquals(room, room.forFontScale(0.85f))
-        val large = room.forFontScale(1.3f)
-        assertTrue(large.lines < room.lines && large.letters < room.letters)
-        assertTrue(AlertRoom.of(30, 1f).lines < AlertRoom.of(31, 1f).lines)
-    }
-
-    @Test
-    fun vowelMarksDoNotCountAsLetters() {
-        assertEquals(AlertText.linesOf("ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ", 21), AlertText.linesOf("الحمد لله رب العالمين", 21))
-    }
 
     @Test
     fun aSummaryEndsAtASentence() {

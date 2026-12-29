@@ -3,7 +3,7 @@ package com.wadhakkir.worship
 import com.wadhakkir.feature.content.data.LibraryPosts
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.worship.domain.WorshipTimes
-import com.wadhakkir.notice.NoticeComposerTest
+import com.wadhakkir.notice.NoticeBuilderTest
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorshipTimesTest {
-    private val library by lazy { NoticeComposerTest.bundledLibrary() }
+    private val library by lazy { NoticeBuilderTest.bundledLibrary() }
 
     @Test fun libraryPostsHaveUniqueStableIds() {
         val posts = LibraryPosts.items(library)

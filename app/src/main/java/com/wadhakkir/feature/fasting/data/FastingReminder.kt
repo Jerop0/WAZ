@@ -28,6 +28,7 @@ import com.wadhakkir.feature.fasting.domain.FastingOccasion
 import com.wadhakkir.feature.fasting.domain.FastingPlan
 import com.wadhakkir.feature.notice.data.NoticeMessage
 import com.wadhakkir.feature.notice.data.Notices
+import com.wadhakkir.feature.notice.domain.NoticeSection
 import com.wadhakkir.feature.notice.domain.NoticeSlot
 import com.wadhakkir.feature.notice.domain.PageButton
 import com.wadhakkir.feature.notice.domain.PagePost
@@ -35,7 +36,6 @@ import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.worship.domain.Moment
-import com.wadhakkir.feature.worship.domain.SectionKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,25 +62,21 @@ object FastingNotifier {
         val id = idOf(alert)
         val day = alert.date.toEpochDay()
         val virtue = FastingMessages.virtue(sources, occasions, day + alert.kind.ordinal)
-        val message = Notices.compose(
-            context, NoticeSlot(Moment.EVENING, tag = "fasting"), title,
-            buttons = listOf(PageButton("أسرار الصيام وقواعده", "fasting")),
-            own = buildMap {
-                put(SectionKind.INTENTION, Notices.Own("النية", FastingMessages.intention(day)))
-                virtue?.let {
-                    val quote = "«${it.quoteAr}»"
-                    put(SectionKind.BENEFIT, Notices.Own("الفائدة", quote, PagePost("fasting_${it.id}", "من فضل الصيام", quote, listOf(it.citationAr))))
-                }
-                put(SectionKind.MOMENT, Notices.Own(label(alert.kind), text))
-            },
-            route = "fasting",
-        ) ?: NoticeMessage("none", title, text, listOf(label(alert.kind) to text))
+        val quote = virtue?.let { "«${it.quoteAr}»" to it }?.let { (words, v) ->
+            NoticeSection("الفائدة", words, post = PagePost("fasting_${v.id}", "من فضل الصيام", words, listOf(v.citationAr)))
+        }
+        val message = (
+            Notices.remind(
+                context, NoticeSlot(Moment.EVENING, tag = "fasting"), title, FastingMessages.intention(day), quote, label(alert.kind), text,
+                buttons = listOf(PageButton("أسرار الصيام وقواعده", "fasting")), route = "fasting",
+            ) ?: NoticeMessage.plain(title, text)
+        ).copy(line = text)
         val asks = alert.kind == FastingAlertKind.EVE
         val answers = if (!asks) emptyList() else listOf(
             NotificationCompat.Action(0, "ناوي أصوم", answer(context, alert, id, intend = true)),
             NotificationCompat.Action(0, "ليس الآن", answer(context, alert, id, intend = false)),
         )
-        val builder = Notices.builder(context, CHANNEL, id, message.copy(body = text), keep = asks, actions = answers)
+        val builder = Notices.builder(context, CHANNEL, id, message, keep = asks, must = answers)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
         return try {
             NotificationManagerCompat.from(context).notify(id, builder.build())

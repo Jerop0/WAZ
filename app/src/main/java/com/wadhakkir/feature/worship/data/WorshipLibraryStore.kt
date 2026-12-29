@@ -3,6 +3,7 @@ package com.wadhakkir.feature.worship.data
 import android.content.Context
 import android.util.AtomicFile
 import com.wadhakkir.feature.content.sync.HttpContentApi
+import com.wadhakkir.feature.notice.domain.LineMarks
 import com.wadhakkir.feature.worship.domain.LineUpdates
 import com.wadhakkir.feature.worship.domain.WorshipLibrary
 import java.io.File
@@ -30,9 +31,8 @@ object WorshipLibraryStore {
     private fun cache(context: Context) = AtomicFile(File(context.noBackupFilesDir, "lines.json"))
 
     private fun bundled(context: Context): WorshipLibrary = bundled ?: synchronized(this) {
-        bundled ?: WorshipLibrary.parse(
-            context.assets.open(BUNDLED_ASSET).use { it.readBytes().toString(Charsets.UTF_8) },
-        ).also { bundled = it }
+        fun text(path: String) = context.assets.open(path).use { it.readBytes().toString(Charsets.UTF_8) }
+        bundled ?: WorshipLibrary.parse(text(BUNDLED_ASSET), LineMarks.parse(text(LineMarks.ASSET))).also { bundled = it }
     }
 
     /** The library to use now. Reads the bundled one if a receiver runs before [restore]; call off the main thread. */

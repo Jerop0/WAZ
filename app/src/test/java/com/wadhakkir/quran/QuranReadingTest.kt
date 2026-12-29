@@ -10,7 +10,7 @@ import com.wadhakkir.feature.quran.domain.QuranReading
 import com.wadhakkir.feature.quran.domain.ReadingAyah
 import java.io.File
 import com.wadhakkir.core.time.WaDates
-import com.wadhakkir.notice.NoticeComposerTest
+import com.wadhakkir.notice.NoticeBuilderTest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -87,7 +87,7 @@ class QuranReadingTest {
         val reference = Regex("^\\s*\\[\\s*(?:سورة )?([^\\]:،]+)[:،] ?(?:الآي(?:ة|ات) )?([0-9٠-٩]+)(?:-([0-9٠-٩]+))?")
         val quotes = QuranQuotes(quran)
         var checked = 0
-        for (item in NoticeComposerTest.bundledLibrary().items.values) {
+        for (item in NoticeBuilderTest.bundledLibrary().items.values) {
             for (text in listOfNotNull(item.fullPost, item.arabicText, item.line?.ayah)) {
                 val pieces = AyahText.pieces(text)
                 pieces.forEachIndexed { i, piece ->

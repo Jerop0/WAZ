@@ -23,33 +23,55 @@ import com.wadhakkir.core.notifications.AlertRoom
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.content.data.ContentItemEntity
 import com.wadhakkir.feature.content.data.ContentStatus
-import com.wadhakkir.feature.notice.domain.Notice
-import com.wadhakkir.feature.notice.domain.NoticeComposer
+import com.wadhakkir.feature.notice.domain.EatingDay
+import com.wadhakkir.feature.notice.domain.LineMarks
+import com.wadhakkir.feature.notice.domain.NoticeBuilder
+import com.wadhakkir.feature.notice.domain.NoticeHistory
 import com.wadhakkir.feature.notice.domain.NoticePage
+import com.wadhakkir.feature.notice.domain.NoticeSection
 import com.wadhakkir.feature.notice.domain.NoticeSlot
 import com.wadhakkir.feature.notice.domain.PageButton
 import com.wadhakkir.feature.notice.domain.PagePost
+import com.wadhakkir.feature.notice.domain.Part
+import com.wadhakkir.feature.notice.domain.Sentence
 import com.wadhakkir.feature.notice.ui.NoticeActivity
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 import com.wadhakkir.feature.worship.domain.Moment
-import com.wadhakkir.feature.worship.domain.SectionKind
+import com.wadhakkir.feature.worship.domain.WorshipLibrary
+import com.wadhakkir.feature.fasting.domain.eating
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * What a notification shows, and the [key] of the page its tap opens. [share] is the whole text of that page for
- * «مشاركة»; null for an alert that has no page, only the time.
+ * What a notification shows, and the [key] of the page its tap opens. [forms] are the same notification from the wanted size to
+ * smaller ones: the first that is visible whole is sent. [share] is the whole text of its page for «مشاركة»; null for an alert that
+ * has no page, only the time.
  */
-data class NoticeMessage(
-    val key: String, val title: String, val body: String, val sections: List<Pair<String, String>>, val share: String? = null,
-    /** Each section starts beside its name: the form «مختصر», or a full text that needs the room of the headings. */
-    val rows: Boolean = false,
-)
+data class NoticeMessage(val key: String, val title: String, val forms: List<List<Sentence>>, val share: String? = null, val line: String? = null) {
+    /** The one line of the closed notification: the first sentence, or a [line] of its own. */
+    val body: String get() = line ?: forms.first().first().text
 
-/** Builds every notification of the app in one shape: three to five sections, and «عرض المنشور». */
+    fun toJson(): String = JSONObject().put("key", key).put("title", title).put("share", share).put("line", line)
+        .put("forms", JSONArray(forms.map { f -> JSONArray(f.map { JSONObject().put("part", it.part.name).put("text", it.text).put("mark", it.mark) }) })).toString()
+
+    companion object {
+        /** An alert without a page. */
+        fun plain(title: String, text: String) = NoticeMessage("none", title, listOf(listOf(Sentence(Part.TEXT, text))))
+
+        fun parse(raw: String): NoticeMessage = JSONObject(raw).let { o ->
+            fun rows(a: JSONArray) = List(a.length()) { a.getJSONObject(it).let { s -> Sentence(Part.valueOf(s.getString("part")), s.getString("text"), s.getString("mark")) } }
+            NoticeMessage(o.getString("key"), o.getString("title"), o.getJSONArray("forms").let { a -> List(a.length()) { rows(a.getJSONArray(it)) } }, o.optString("share").ifEmpty { null }, o.optString("line").ifEmpty { null })
+        }
+    }
+}
+
+/** Builds every notification of the app in one shape: whole sentences, one below the other, and «عرض المنشور». */
 object Notices {
     private const val TAG = "WaNotice"
     const val READ_LABEL = "عرض المنشور"
@@ -57,52 +79,52 @@ object Notices {
     const val MAX_BUTTONS = 3
     /** A post longer than a small book chapter is shared from the window: it must not travel inside the notification. */
     private const val MAX_SHARED_LETTERS = 50_000
-    /** Below this many lines there is no room for three whole sections. */
-    private const val LEAST_LINES = 5f
     private val lock = Mutex()
 
-    /** The text a post brings into the notification in place of a library line, with the post behind it. */
-    data class Own(val label: String, val text: String, val post: PagePost? = null)
+    /** Whether people eat today; see [EatingDay]. */
+    suspend fun eatingToday(context: Context, day: Long): EatingDay {
+        val fasting = container(context)?.fastingRepository ?: return EatingDay.ORDINARY
+        return fasting.dayOf(LocalDate.ofEpochDay(day)).eating(fasting.answers())
+    }
 
     /**
-     * Chooses the lines, saves the page and remembers what was used. Null only when the library itself cannot be
-     * read; callers then send the plain time of the prayer, because the alert must never be lost.
+     * Chooses the sentences, saves the page and remembers what was used. [post] was chosen in the dashboard for this time: it stands first
+     * in the window. Null only when the library itself cannot be read; callers then send the plain time of the prayer, because
+     * the alert must never be lost.
      */
     suspend fun compose(
-        context: Context,
-        slot: NoticeSlot,
-        title: String,
-        buttons: List<PageButton> = emptyList(),
-        own: Map<SectionKind, Own> = emptyMap(),
-        route: String? = null,
+        context: Context, slot: NoticeSlot, title: String, buttons: List<PageButton> = emptyList(), post: PagePost? = null, route: String? = null,
+    ): NoticeMessage? = send(context, slot, title, buttons, route) { library, day, history ->
+        val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
+        val session = "$day:${slot.prayer}:"
+        val prefer = prefs.getString("prayer_name", null)?.takeIf { slot.moment == Moment.AT && it.startsWith(session) }?.removePrefix(session)
+        NoticeBuilder.compose(library, slot, day, history, DeathHadiths.of(context), eatingToday(context, day), prefer, { AlertHeight.linesOf(context, it) }, post)
+            ?.also { if (slot.moment == Moment.BEFORE) prefs.edit().putString("prayer_name", it.nameId?.let { id -> session + id }).apply() }
+    }
+
+    /** A reminder with its own words, see [NoticeBuilder.remind]. */
+    suspend fun remind(
+        context: Context, slot: NoticeSlot, title: String, intention: String, quote: NoticeSection?, label: String, text: String, buttons: List<PageButton>, route: String,
+    ): NoticeMessage? = send(context, slot, title, buttons, route) { library, day, history ->
+        NoticeBuilder.remind(library, slot, day, history, intention, quote, label, text) { AlertHeight.linesOf(context, it) }
+    }
+
+    private suspend fun send(
+        context: Context, slot: NoticeSlot, title: String, buttons: List<PageButton>, route: String?,
+        choose: suspend (WorshipLibrary, Long, NoticeHistory) -> NoticeBuilder.Result?,
     ): NoticeMessage? = lock.withLock {
         try {
             val library = WorshipLibraryStore.current(context)
-            val day = WaDates.todayEpochDay()
-            val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
             val form = container(context)?.appPrefs?.settings?.first()?.noticeForm ?: NoticeForm.FULL
-            val session = "$day:${slot.prayer}:"
-            val prefer = prefs.getString("prayer_name", null)
-                ?.takeIf { slot.moment == Moment.AT && it.startsWith(session) }?.removePrefix(session)
-            val history = NoticeStore.history(context)
-            val (result, shown) = whole(context, title, form) { room ->
-                NoticeComposer.compose(library, slot, day, history, room, prefer, own.mapValues { NoticeComposer.Fixed(it.value.label, it.value.text) }, form)
-            } ?: return@withLock null
-            if (slot.moment == Moment.BEFORE) {
-                prefs.edit().putString("prayer_name", result.nameId?.let { session + it }).apply()
-            }
-            val ticked = result.notice.sections.mapNotNull { it.itemId }.flatMap { library.items[it]?.line?.posts.orEmpty() }.distinct()
+            val result = choose(library, WaDates.todayEpochDay(), NoticeStore.history(context)) ?: return@withLock null
+            val ticked = result.notice.window.mapNotNull { it.itemId }.flatMap { library.items[it]?.line?.posts.orEmpty() }.distinct()
             val key = slot.key.replace(':', '-') + "-" + System.currentTimeMillis()
-            val page = NoticePage.of(
-                library, result.notice, title, timeNow(context), buttons, route,
-                fixedPosts = own.mapNotNull { (kind, value) -> value.post?.let { kind to it } }.toMap(),
-                linked = serverPosts(context, ticked),
-            )
+            val page = NoticePage.of(library, result.notice, title, timeNow(context), buttons, route, linked = serverPosts(context, ticked))
             NoticeStore.save(context, key, page)
             NoticeStore.saveHistory(context, result.history)
-            shown.copy(key = key, share = ShareText.notice(page))
+            NoticeMessage(key, title, result.notice.forms(form), ShareText.notice(page))
         } catch (e: java.io.IOException) {
-            Log.e(TAG, "the sections could not be prepared", e)
+            Log.e(TAG, "the sentences could not be prepared", e)
             null
         } catch (e: org.json.JSONException) {
             Log.e(TAG, "the lines could not be read", e)
@@ -111,38 +133,17 @@ object Notices {
     }
 
     /**
-     * The lines, and a message whose every word is visible on this phone. Android would cut the end, which is the ayah, so
-     * the text is measured first: with the headings on their own lines; then beside their texts; then with fewer or
-     * shorter lines; and when the user's text is too large for any of it, the short form.
+     * What this phone shows whole. Android would cut the end, which is the ayah, so each form is measured with the phone's own font: with
+     * the buttons, then without them, because a tap opens the window that has them; then the next smaller form. [must]: the
+     * notification has a button that may not be missing, such as the one that stops the Adhan.
      */
-    internal fun whole(
-        context: Context, title: String, form: NoticeForm, choose: (AlertRoom) -> NoticeComposer.Result?,
-    ): Pair<NoticeComposer.Result, NoticeMessage>? {
-        val start = room(context)
-        fun visible(message: NoticeMessage) = AlertHeight.fits(context, expanded(message, AlertHeight.textPx(context)))
-        val first = choose(start) ?: return null
-        var lines = start.lines
-        var result = first
-        while (true) {
-            val current = result
-            val notice = current.notice
-            if (form == NoticeForm.SHORT && notice.short.isNotEmpty()) return current to short(title, notice)
-            val full = NoticeMessage("", title, notice.body, notice.shown.map { it.label to it.text })
-            if (visible(full)) return current to full
-            val beside = full.copy(rows = true)
-            if (visible(beside)) return current to beside
-            lines -= 1f
-            if (lines < LEAST_LINES) break
-            result = choose(start.copy(lines = lines)) ?: break
+    fun visible(context: Context, message: NoticeMessage, must: Boolean = false): Pair<List<Sentence>, Boolean> {
+        val px = AlertHeight.textPx(context)
+        for (form in message.forms) for (buttons in if (must) listOf(true) else listOf(true, false)) {
+            if (AlertHeight.fits(context, expanded(form, px), buttons)) return form to buttons
         }
-        val notice = first.notice
-        return first to if (notice.short.isNotEmpty()) short(title, notice) else NoticeMessage("", title, notice.body, notice.shown.map { it.label to it.text }, rows = true)
+        return message.forms.last() to must
     }
-
-    private fun short(title: String, notice: Notice) =
-        NoticeMessage("", title, notice.short.first().text, notice.short.map { it.label to it.text }, rows = true)
-
-    private fun room(context: Context): AlertRoom = AlertRoom.of(Build.VERSION.SDK_INT, context.resources.configuration.fontScale)
 
     private suspend fun timeNow(context: Context): String {
         val use24h = container(context)?.appPrefs?.settings?.first()?.use24hTime ?: false
@@ -163,28 +164,33 @@ object Notices {
     )
 
     /**
-     * Title, sections and the button that opens the reading window; the tap opens it too. The window is an
-     * activity started by the user's own tap and nothing else: the app never opens it by itself. [keep] leaves the
-     * notification in place after reading, for one that still waits for an answer. After «عرض المنشور» come the
-     * notification's own [actions], then «مشاركة» when there is still room for it.
+     * Title, sentences and the button that opens the reading window; the tap opens it too. The window is an activity started by the
+     * user's own tap and nothing else: the app never opens it by itself. [keep] leaves the notification in place after reading, for one that
+     * still waits for an answer. After «عرض المنشور» come [must], which are never left out, and [actions], then «مشاركة» when there is
+     * still room for it.
      */
     fun builder(
         context: Context, channel: String, id: Int, message: NoticeMessage, keep: Boolean = false,
-        actions: List<NotificationCompat.Action> = emptyList(),
+        actions: List<NotificationCompat.Action> = emptyList(), must: List<NotificationCompat.Action> = emptyList(),
     ): NotificationCompat.Builder {
         val read = read(context, id, message.key, keep)
         // The action colour of the app; Android chooses the background, and keeps the contrast itself.
         val accent = ContextCompat.getColor(context, R.color.notification_accent)
+        val (sentences, buttons) = visible(context, message, must.isNotEmpty())
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(accent)
             .setContentTitle(message.title)
             .setContentText(message.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(message, AlertHeight.textPx(context), accent)))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded(sentences, AlertHeight.textPx(context), accent)))
             .setAutoCancel(!keep)
             .setContentIntent(read)
-            .addAction(R.drawable.ic_notification, READ_LABEL, read)
-            .apply { (actions + listOfNotNull(share(context, id, message))).take(MAX_BUTTONS - 1).forEach { addAction(it) } }
+            .apply {
+                if (buttons) {
+                    addAction(R.drawable.ic_notification, READ_LABEL, read)
+                    (must + actions + listOfNotNull(share(context, id, message))).take(MAX_BUTTONS - 1).forEach { addAction(it) }
+                }
+            }
     }
 
     /** Opens the phone's own share list, not the app. */
@@ -197,29 +203,18 @@ object Notices {
     }
 
     /**
-     * Each section starts with its short name in the action colour, on its own line or, with [NoticeMessage.rows], beside its
-     * text. There is no bold: the app has one weight. [textPx] is the phone's text size: the lines are set closer than the Arabic
-     * font alone would put them. The size of the letters is left alone: Android drops such spans from a notification, so the
-     * text would be measured smaller than drawn.
+     * Each sentence on a new line, without a title and without an empty line; its important words in the action colour. There is no bold:
+     * the app has one weight. [textPx] is the phone's text size: the lines are set closer than the Arabic font alone would put them.
      */
-    fun expanded(message: NoticeMessage, textPx: Float, accent: Int? = null): CharSequence {
+    fun expanded(sentences: List<Sentence>, textPx: Float, accent: Int? = null): CharSequence {
         val text = SpannableStringBuilder()
-        fun add(part: String, height: Float, name: Boolean) {
+        sentences.forEachIndexed { i, s ->
             val start = text.length
-            text.append(part)
-            fun span(what: Any) = text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (name && accent != null) span(ForegroundColorSpan(accent))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) span(LineHeightSpan.Standard((textPx * height * AlertRoom.LINE / AlertHeight.SPACING).toInt().coerceAtLeast(1)))
-        }
-        message.sections.forEachIndexed { i, (label, body) ->
             // The line break belongs to the line it ends.
-            val end = if (i < message.sections.lastIndex) "\n" else ""
-            if (message.rows) {
-                add("$label:", 1f, name = true)
-                add(" $body$end", 1f, name = false)
-            } else {
-                add("$label\n", AlertRoom.HEADING, name = true)
-                add("$body$end", 1f, name = false)
+            text.append(s.text).append(if (i < sentences.lastIndex) "\n" else "")
+            if (accent != null) LineMarks.place(s.text, s.mark)?.let { text.setSpan(ForegroundColorSpan(accent), start + it.first, start + it.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                text.setSpan(LineHeightSpan.Standard((textPx * AlertRoom.LINE / AlertHeight.SPACING).toInt().coerceAtLeast(1)), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
         return text

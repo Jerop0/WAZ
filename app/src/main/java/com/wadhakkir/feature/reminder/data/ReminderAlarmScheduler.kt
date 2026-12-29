@@ -8,18 +8,21 @@ import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.feature.reminder.domain.DailyPost
+import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
+import com.wadhakkir.feature.reminder.domain.DailyPostDue
 import com.wadhakkir.feature.reminder.domain.DailyPosts
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.time.ZoneId
 
 /**
- * One alarm for the next morning or evening post ([DailyPosts]). Exact when the user allowed it, approximate
+ * One alarm for the next notification of sunrise or of the night ([DailyPosts]). Exact when the user allowed it, approximate
  * otherwise. Setting it again replaces the earlier one, the hourly alarm of an older version included.
  */
 class ReminderAlarmScheduler(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = AppPrefs(appContext)
+    private val places = PrayerLocationPrefs(appContext)
     private val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     @Synchronized
@@ -28,12 +31,17 @@ class ReminderAlarmScheduler(context: Context) {
             cancel()
             return
         }
-        val atMs = DailyPosts.next(System.currentTimeMillis(), zone, runBlocking { chosen() })?.atMs
-        if (atMs == null) {
+        val due = runBlocking {
+            val s = prefs.settings.first()
+            val bySun = setOfNotNull(DailyPost.MORNING.takeIf { s.morningAtSunrise }, DailyPost.EVENING.takeIf { s.eveningAtQiyam })
+            DailyPosts.next(System.currentTimeMillis(), zone, chosen(), bySun, places.location.first())
+        }
+        if (due == null) {
             cancel()
             return
         }
-        val alarm = pendingIntent(atMs)
+        val atMs = due.atMs
+        val alarm = pendingIntent(due)
         if (canScheduleExactAlarms()) {
             try {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm)
@@ -45,19 +53,24 @@ class ReminderAlarmScheduler(context: Context) {
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm)
     }
 
+    /** Whoever never switched them follows the mode: on in «معتاد», off in «هادئ». */
     suspend fun chosen(): Set<DailyPost> = prefs.settings.first().let { s ->
-        setOfNotNull(DailyPost.MORNING.takeIf { s.morningPost }, DailyPost.EVENING.takeIf { s.eveningPost })
+        val usual = places.location.first().dailyByMode
+        setOfNotNull(DailyPost.MORNING.takeIf { s.morningPost ?: usual }, DailyPost.EVENING.takeIf { s.eveningPost ?: usual })
     }
 
-    fun cancel() = alarmManager.cancel(pendingIntent(0L))
+    fun cancel() = alarmManager.cancel(pendingIntent(null))
 
     fun canScheduleExactAlarms(): Boolean = NotificationAccess.canScheduleExactAlarms(appContext)
 
-    private fun pendingIntent(dueMs: Long): PendingIntent = PendingIntent.getBroadcast(
+    private fun pendingIntent(due: DailyPostDue?): PendingIntent = PendingIntent.getBroadcast(
         appContext, REQUEST_CODE,
         Intent(appContext, ReminderAlarmReceiver::class.java).apply {
             action = ReminderAlarmReceiver.ACTION_REMINDER
-            putExtra(ReminderAlarmReceiver.EXTRA_DUE, dueMs)
+            putExtra(ReminderAlarmReceiver.EXTRA_DUE, due?.atMs ?: 0L)
+            // Sunrise moves every day, so the alarm says itself what it is.
+            putExtra(ReminderAlarmReceiver.EXTRA_KIND, due?.post?.name)
+            putExtra(ReminderAlarmReceiver.EXTRA_BY_SUN, due?.bySun == true)
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

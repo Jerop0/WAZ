@@ -155,6 +155,7 @@ class AlertSettingsViewModel(
     fun setForm(form: NoticeForm) = change(arm = false) { setForm(form) }
     fun setExtra(extra: AlertExtra, on: Boolean) = change { setExtra(extra, on) }
     fun setAfterMinutes(minutes: Int) = change { setAfterMinutes(minutes) }
+    fun setBySun(extra: AlertExtra, on: Boolean) = change { setBySun(extra, on) }
 
     /** The one switch over everything the app sends; every choice stays saved. */
     fun setMaster(on: Boolean) = change { prefs.setNotificationsEnabled(on) }
@@ -210,8 +211,11 @@ fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, onBack: () -> Unit, o
             Problems(s, access, viewModel)
             AlertChoicesSection(s, viewModel, preview)
             SectionHeader("إضافات تختارها أنت")
+            listOf(AlertExtra.MORNING, AlertExtra.EVENING).forEach { extra ->
+                DailyAlertCard(extra, s, onSwitch = { viewModel.setExtra(extra, it) }, onSun = { viewModel.setBySun(extra, it) })
+            }
             WaRows {
-                AlertExtra.entries.forEach { extra ->
+                listOf(AlertExtra.AFTER, AlertExtra.FASTING).forEach { extra ->
                     WaSwitchRow(extra.labelAr, s.isOn(extra), Modifier.testTag("extra_${extra.name}")) { viewModel.setExtra(extra, it) }
                     if (extra == AlertExtra.AFTER && s.isOn(extra)) {
                         Column { MinuteChips("كم دقيقة بعد دخول الوقت؟", PrayerLocationPrefs.AFTER_OPTIONS, s.place.afterMinutes) { viewModel.setAfterMinutes(it) } }
@@ -313,9 +317,8 @@ private fun AlertChoicesSection(s: AlertState, viewModel: AlertSettingsViewModel
                 WaHint("ومثله «عدم الإزعاج»، ما دمت تسمح فيه بالمنبّهات. ولا يُسمع شيء في «الصمت التام».", Modifier.padding(top = 8.dp))
             }
         }
-        WaValueRow("شكل الإشعار", s.app.noticeForm.labelAr, Modifier.testTag("row_form")) { toggle("form") }
-        if (open == "form") NoticeFormCards(s.app.noticeForm, viewModel::setForm, Modifier.padding(vertical = 12.dp))
     }
+    NoticeFormCards(s.app.noticeForm, viewModel::setForm)
 }
 
 private fun summaryOf(s: AlertState, prayer: PrayerName): String = when {

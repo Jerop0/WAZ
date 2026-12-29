@@ -70,7 +70,7 @@ class ReopenAfterSetupTest {
             SetupStep.entries.forEach { step ->
                 waitForText(step.titleAr)
                 if (step == SetupStep.ALERTS) {
-                    rule.onNodeWithTag("form_SHORT").performScrollTo().performClick()
+                    rule.onNodeWithText("القصير").performScrollTo().performClick()
                     rule.waitUntil(10_000) { runBlocking { container.appPrefs.settings.first().noticeForm == NoticeForm.SHORT } }
                 }
                 rule.onNodeWithTag("setup_next").performClick()
@@ -93,5 +93,6 @@ class ReopenAfterSetupTest {
         assertNotNull(container.prayerReminderScheduler.nextReminderMs(System.currentTimeMillis()))
         assertNotNull(container.adhanScheduler.nextDue(System.currentTimeMillis()))
         container.notificationCoordinator.reconcile()
+        assertTrue("sunrise and the night follow «معتاد»", com.wadhakkir.feature.reminder.data.ReminderAlarmScheduler(ApplicationProvider.getApplicationContext()).chosen().size == 2)
     }
 }

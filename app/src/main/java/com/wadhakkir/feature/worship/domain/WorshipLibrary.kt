@@ -65,8 +65,10 @@ data class Line(
     val quote: Quote? = null,
     /** Posts from the dashboard that the editor linked to this line (server ids). */
     val posts: List<String> = emptyList(),
-    /** Its text for the form «مختصر», one row of the phone. Empty: the line appears in «كامل» only. */
+    /** The shortened text of the versions before 1.2.1. It stays in the data for them and is shown nowhere here. */
     val short: String = "",
+    /** The words in colour, by the field of the server («mark», «ayahMark»…); the bundled ones are in [WorshipLibrary.marks]. */
+    val marks: Map<String, String> = emptyMap(),
 ) {
     /** The one check that keeps a line of one prayer away from another. [prayer] is null in the morning and evening. */
     fun fits(moment: Moment, prayer: String?): Boolean =
@@ -135,7 +137,11 @@ data class LineUpdates(
     }
 }
 
-data class WorshipLibrary(val items: Map<String, WorshipItem>, val layout: NoticeLayout = NoticeLayout()) {
+data class WorshipLibrary(
+    val items: Map<String, WorshipItem>, val layout: NoticeLayout = NoticeLayout(),
+    /** worship/marks.json: the words of each text that stand in colour. */
+    val marks: Map<String, Map<String, String>> = emptyMap(),
+) {
     fun byCategory(category: String): List<WorshipItem> = items.values.filter { it.category == category }
 
     /** This bundled library with the dashboard's [updates] on top. Null: nothing was ever received. */
@@ -150,17 +156,17 @@ data class WorshipLibrary(val items: Map<String, WorshipItem>, val layout: Notic
                 else -> item
             }
         }
-        return WorshipLibrary(merged, updates.layout)
+        return WorshipLibrary(merged, updates.layout, marks)
     }
 
     companion object {
         val EMPTY = WorshipLibrary(emptyMap())
 
         /** The bundled asset (schemaVersion 1). */
-        fun parse(raw: String): WorshipLibrary {
+        fun parse(raw: String, marks: Map<String, Map<String, String>> = emptyMap()): WorshipLibrary {
             val json = JSONObject(raw)
             require(json.optInt("schemaVersion") == 1 && json.has("items")) { "unknown worship payload" }
-            return WorshipLibrary(items(json.getJSONArray("items")))
+            return WorshipLibrary(items(json.getJSONArray("items")), marks = marks)
         }
 
         internal fun items(rows: JSONArray): Map<String, WorshipItem> = List(rows.length()) { item(rows.getJSONObject(it)) }.associateBy { it.id }
@@ -196,6 +202,7 @@ data class WorshipLibrary(val items: Map<String, WorshipItem>, val layout: Notic
                 },
                 posts = o.optJSONArray("posts").strings(),
                 short = o.optString("short").trim(),
+                marks = listOf("mark", "ayahMark", "prayerMark", "lifeMark").mapNotNull { f -> o.optString(f).takeIf { it.isNotBlank() }?.let { f to it } }.toMap(),
             )
         }
 

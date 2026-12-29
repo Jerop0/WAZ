@@ -59,6 +59,7 @@ import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.alerts.AlertExtra
 import com.wadhakkir.feature.alerts.AlertState
+import com.wadhakkir.feature.alerts.DailyAlertCard
 import com.wadhakkir.feature.alerts.SoundActions
 import com.wadhakkir.feature.alerts.SoundPicker
 import com.wadhakkir.feature.alerts.rememberSoundPreview
@@ -169,9 +170,12 @@ private fun AlertsStep(state: AlertState, viewModel: SetupViewModel, updating: B
     SectionHeader("إضافات تختارها أنت", Modifier.padding(top = 12.dp, bottom = 8.dp))
     // Whoever updates may have used the fasting reminders before: they are offered here too.
     WaRows {
-        AlertExtra.entries.filter { it != AlertExtra.FASTING || updating }.forEach { extra ->
+        listOf(AlertExtra.AFTER, AlertExtra.FASTING).filter { it != AlertExtra.FASTING || updating }.forEach { extra ->
             WaSwitchRow(extra.labelAr, state.isOn(extra), Modifier.testTag("extra_${extra.name}")) { viewModel.setExtra(extra, it) }
         }
+    }
+    listOf(AlertExtra.MORNING, AlertExtra.EVENING).forEach { extra ->
+        DailyAlertCard(extra, state, { viewModel.setExtra(extra, it) }, { viewModel.setBySun(extra, it) }, Modifier.padding(top = 12.dp))
     }
 }
 

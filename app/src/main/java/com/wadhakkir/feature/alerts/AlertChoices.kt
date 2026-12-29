@@ -19,11 +19,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
-/** The four additions, each off until the user switches it on. */
+/** The additions around the prayers. «إشعار الشروق» and «إشعار الليل» follow the mode until the user switches them. */
 enum class AlertExtra(val labelAr: String) {
     AFTER("بعد الصلاة"),
-    MORNING("منشور الصباح"),
-    EVENING("منشور المساء"),
+    MORNING("إشعار الشروق"),
+    EVENING("إشعار الليل"),
     FASTING("تذكير الصيام"),
 }
 
@@ -38,8 +38,8 @@ data class AlertState(
 
     fun isOn(extra: AlertExtra): Boolean = when (extra) {
         AlertExtra.AFTER -> place.after.isNotEmpty()
-        AlertExtra.MORNING -> app.morningPost
-        AlertExtra.EVENING -> app.eveningPost
+        AlertExtra.MORNING -> app.morningPost ?: place.dailyByMode
+        AlertExtra.EVENING -> app.eveningPost ?: place.dailyByMode
         AlertExtra.FASTING -> fasting
     }
 
@@ -97,6 +97,9 @@ class AlertChoices(
     suspend fun setQuiet(choice: QuietAlert) = places.setQuietAlert(choice)
     suspend fun setForm(form: NoticeForm) = app.setNoticeForm(form)
     suspend fun setAfterMinutes(minutes: Int) = places.setAfterMinutes(minutes)
+
+    /** The time of «إشعار الشروق» or «إشعار الليل»: with the sun, or at its fixed hour. */
+    suspend fun setBySun(extra: AlertExtra, on: Boolean) = if (extra == AlertExtra.MORNING) app.setMorningAtSunrise(on) else app.setEveningAtQiyam(on)
 
     suspend fun setExtra(extra: AlertExtra, on: Boolean) = when (extra) {
         AlertExtra.AFTER -> places.setAfter(if (on) all else emptySet())

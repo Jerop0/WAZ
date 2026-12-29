@@ -11,6 +11,7 @@ import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.notifications.ReminderDeliveryLog
 import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.feature.reminder.domain.DailyPost
+import com.wadhakkir.feature.reminder.domain.DailyPostDue
 import com.wadhakkir.feature.reminder.domain.DailyPosts
 import com.wadhakkir.feature.worship.data.WorshipCatalog
 import java.time.Instant
@@ -35,9 +36,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             try {
                 val now = System.currentTimeMillis()
                 val due = intent.getLongExtra(EXTRA_DUE, now)
-                // An alarm that an older version set for an hourly intention belongs to no post: nothing is shown.
-                val post = DailyPosts.of(due, ZoneId.systemDefault())
-                if (NotificationGate.masterEnabled && post != null && post in scheduler.chosen()) deliver(app, notifier, scheduler, post, due, now)
+                val named = DailyPost.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_KIND) }
+                // An alarm that an older version set for an hourly intention belongs to nothing: nothing is shown.
+                val post = named ?: DailyPosts.of(due, ZoneId.systemDefault())
+                val what = post?.let { DailyPostDue(it, due, intent.getBooleanExtra(EXTRA_BY_SUN, false)) }
+                if (NotificationGate.masterEnabled && what != null && post in scheduler.chosen()) deliver(app, notifier, scheduler, what, now)
             } catch (e: Exception) {
                 // A database or delivery failure must not crash the process or strand the next alarm.
                 Log.e(TAG, "the daily post could not be shown", e)
@@ -48,15 +51,16 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun deliver(app: Context, notifier: ReminderNotifier, scheduler: ReminderAlarmScheduler, post: DailyPost, due: Long, now: Long) {
+    private suspend fun deliver(app: Context, notifier: ReminderNotifier, scheduler: ReminderAlarmScheduler, what: DailyPostDue, now: Long) {
+        val due = what.atMs
         val day = Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
-        val slot = "${post.name}:$day"
+        val slot = "${what.post.name}:$day"
         val log = ReminderDeliveryLog.get(app)
         val outcome = when {
             // Android may hold an alarm back for hours: a morning post at noon is skipped, not shown late.
             DeliveryPolicy.isTooLate(due, now, DeliveryPolicy.MAX_LATE_GENERAL_MS) -> DeliveryOutcome.SKIPPED_LATE
             DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.GENERAL, slot, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
-            show(app, notifier, post, day, now) -> DeliveryOutcome.POSTED
+            show(app, notifier, what, day, now) -> DeliveryOutcome.POSTED
             else -> DeliveryOutcome.BLOCKED
         }
         log.record(
@@ -71,14 +75,14 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     }
 
     /**
-     * The post the editor linked to this hour, else the next one in the rotation, takes the place of the second
-     * section; without a post the notification is made of lines of the morning or the evening.
+     * The post the editor linked to this time, else the next one in the rotation, stands first in the window «عرض المنشور». It
+     * takes the place of no sentence.
      */
-    private suspend fun show(app: Context, notifier: ReminderNotifier, post: DailyPost, day: Long, now: Long): Boolean {
+    private suspend fun show(app: Context, notifier: ReminderNotifier, what: DailyPostDue, day: Long, now: Long): Boolean {
         val stream = ReminderDependencies.generalStream
-        val linked = WorshipCatalog.state.value?.postPool(post.pool).orEmpty()
+        val linked = WorshipCatalog.state.value?.postPool(what.post.pool).orEmpty()
         val candidate = stream?.linked(now, linked, day) ?: stream?.next(now)?.candidate
-        val shown = notifier.show(post, candidate)
+        val shown = notifier.show(what, candidate)
         // History is written only for what the user was actually shown.
         if (shown && stream != null && candidate != null) stream.recordDelivered(candidate, now)
         return shown
@@ -87,6 +91,8 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_REMINDER = "com.wadhakkir.action.REMINDER_ALARM"
         const val EXTRA_DUE = "scheduled_ms"
+        const val EXTRA_KIND = "kind"
+        const val EXTRA_BY_SUN = "by_sun"
         private const val TAG = "WaDailyPost"
         private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }

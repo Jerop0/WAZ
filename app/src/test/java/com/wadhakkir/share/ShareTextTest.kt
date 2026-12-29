@@ -1,6 +1,5 @@
 package com.wadhakkir.share
 
-import com.wadhakkir.core.notifications.AlertRoom
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.azkar.data.AzkarJson
@@ -11,7 +10,7 @@ import com.wadhakkir.feature.content.data.LibraryPosts
 import com.wadhakkir.feature.fasting.data.FastingGuide
 import com.wadhakkir.feature.fasting.data.FastingSources
 import com.wadhakkir.feature.hadith.data.HadithSeeder
-import com.wadhakkir.feature.notice.domain.NoticeComposer
+import com.wadhakkir.feature.notice.domain.NoticeBuilder
 import com.wadhakkir.feature.notice.domain.NoticeHistory
 import com.wadhakkir.feature.notice.domain.NoticePage
 import com.wadhakkir.feature.notice.domain.NoticeSlot
@@ -19,7 +18,7 @@ import com.wadhakkir.feature.notice.domain.PagePost
 import com.wadhakkir.feature.notice.domain.PageSection
 import com.wadhakkir.feature.share.domain.ShareText
 import com.wadhakkir.feature.worship.domain.Moment
-import com.wadhakkir.notice.NoticeComposerTest
+import com.wadhakkir.notice.NoticeBuilderTest
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,7 +28,7 @@ import org.junit.Test
 /** «نسخ» and «مشاركة»: the whole text of every kind of content, with its source, and nothing that is not for the reader. */
 class ShareTextTest {
     private val main = listOf("src/main", "app/src/main").map(::File).first { it.isDirectory }
-    private val library by lazy { NoticeComposerTest.bundledLibrary() }
+    private val library by lazy { NoticeBuilderTest.bundledLibrary() }
     private val website = Regex("(?i)https?:|www\\.|\\.(com|net|org|info)\\b")
     private val lineNumber = Regex("سطر [0-9٠-٩]")
 
@@ -120,10 +119,10 @@ class ShareTextTest {
         val slots = listOf("fajr", "dhuhr", "asr", "maghrib", "isha").flatMap { p -> listOf(Moment.BEFORE, Moment.AT, Moment.AFTER).map { NoticeSlot(it, p) } } +
             NoticeSlot(Moment.MORNING) + NoticeSlot(Moment.EVENING)
         for (slot in slots) for (day in 0L until 20L) {
-            val notice = NoticeComposer.compose(library, slot, NoticeComposerTest.FIRST_DAY + day, NoticeHistory.EMPTY, AlertRoom.MODERN)!!.notice
+            val notice = NoticeBuilder.compose(library, slot, NoticeBuilderTest.FIRST_DAY + day, NoticeHistory.EMPTY)!!.notice
             val page = NoticePage.of(library, notice, "بعد صلاة المغرب", "٥:٢٠ م", emptyList())
             val shared = ShareText.notice(page)
-            val parts = notice.sections.map { WaDates.textDigits("\n\n${it.label}\n${it.text}") }
+            val parts = notice.window.map { WaDates.textDigits("\n\n${it.label}\n${it.text}") }
             check(slot.key, shared, *parts.toTypedArray())
             assertTrue(shared.startsWith("بعد صلاة المغرب\n\n"))
             assertEquals("the order stays", parts.map(shared::indexOf).sorted(), parts.map(shared::indexOf))

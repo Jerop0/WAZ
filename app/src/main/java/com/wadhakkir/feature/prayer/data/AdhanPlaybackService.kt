@@ -54,9 +54,7 @@ class AdhanPlaybackService : Service() {
         }
         AlertChannels.ensure(this)
         moment = SoundMoment.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_MOMENT) } ?: SoundMoment.AT
-        val shown = message?.takeIf { playing != null } ?: from(intent) ?: NoticeMessage(
-            "none", PrayerNotice.title(prayer, Moment.AT, 0), "حيّ على الصلاة", listOf("الصلاة" to PrayerNotice.title(prayer, Moment.AT, 0)),
-        )
+        val shown = message?.takeIf { playing != null } ?: from(intent) ?: NoticeMessage.plain(PrayerNotice.title(prayer, Moment.AT, 0), "حيّ على الصلاة")
         message = shown
         ServiceCompat.startForeground(
             this,
@@ -118,26 +116,17 @@ class AdhanPlaybackService : Service() {
         const val ACTION_STOP = "com.wadhakkir.adhan.STOP"
         const val EXTRA_PRAYER = "prayer_name"
         private const val EXTRA_MOMENT = "moment"
+        private const val EXTRA_MESSAGE = "message"
 
-        private fun from(intent: Intent): NoticeMessage? {
-            val labels = intent.getStringArrayExtra("labels") ?: return null
-            val texts = intent.getStringArrayExtra("texts") ?: return null
-            return NoticeMessage(
-                intent.getStringExtra("key") ?: return null, intent.getStringExtra("title") ?: return null,
-                intent.getStringExtra("body") ?: return null, labels.zip(texts), intent.getStringExtra("share"),
-                intent.getBooleanExtra("rows", false),
-            )
-        }
+        private fun from(intent: Intent): NoticeMessage? =
+            intent.getStringExtra(EXTRA_MESSAGE)?.let { raw -> runCatching { NoticeMessage.parse(raw) }.getOrNull() }
 
         /** @return false when Android refuses to start playback from the background right now. */
         fun start(context: Context, prayer: PrayerName, moment: SoundMoment, message: NoticeMessage): Boolean = try {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, AdhanPlaybackService::class.java).setAction(ACTION_PLAY).putExtra(EXTRA_PRAYER, prayer.name).putExtra(EXTRA_MOMENT, moment.name)
-                    .putExtra("key", message.key).putExtra("title", message.title).putExtra("body", message.body)
-                    .putExtra("share", message.share).putExtra("rows", message.rows)
-                    .putExtra("labels", message.sections.map { it.first }.toTypedArray())
-                    .putExtra("texts", message.sections.map { it.second }.toTypedArray()),
+                    .putExtra(EXTRA_MESSAGE, message.toJson()),
             )
             true
         } catch (e: IllegalStateException) { // ForegroundServiceStartNotAllowedException on Android 12+

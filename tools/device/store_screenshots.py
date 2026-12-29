@@ -26,7 +26,6 @@ for name, route in (("4-names", "worship/names"), ("5-adhkar", "adhkar/morning")
     page(route)
     shot(name)
 page("notifications")
-tap("شكل الإشعار", exact=True)
 swipe(400)
 shot("9-notification-forms")
 
@@ -50,12 +49,11 @@ if asr:
         sh("cmd statusbar collapse")
     else:
         problems.append("no reminder before Asr")
-    # The alert at the prayer time in the short form: three rows.
+    # The alert at the prayer time in the short form: three whole sentences.
     page("notifications")
-    tap("شكل الإشعار", exact=True)
-    if find("مختصر", exact=True, wait=3) is None:
-        swipe(400)
-    tap("مختصر", exact=True)
+    if find("القصير", exact=True, wait=3) is None:
+        swipe(700)
+    tap("القصير", exact=True)
     sh("input keyevent 3")
     clock(at - 25)
     if wait_notification("حان وقت صلاة العصر", 90):
@@ -63,11 +61,11 @@ if asr:
         sh("cmd statusbar expand-notifications")
         time.sleep(3)
         for _ in range(2):  # the older reminder may still be open above it
-            if find("النية:", wait=3):
+            if find("﴾ [", wait=3):
                 break
             tap("Expand", exact=True, wait=3)
         shot("check-adhan-short")
-        rows = [t for t, _, _ in nodes() if "النية:" in t and "الاسم:" in t and "الصلاة:" in t]
+        rows = [t for t, _, _ in nodes() if t.count("\n") == 3 and "﴾ [" in t]
         print("the short form:", rows[0].replace("\n", " / ") if rows else None)
         if not rows:
             problems.append("the alert at Asr was not in the short form")

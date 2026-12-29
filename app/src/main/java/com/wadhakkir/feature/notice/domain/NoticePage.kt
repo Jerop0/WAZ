@@ -59,8 +59,8 @@ data class NoticePage(
         }
 
         /**
-         * The page of [notice]. [fixedPosts] are the posts behind the sections that are not library lines, by section
-         * kind; [linked] are the dashboard's posts by server id, for the lines whose editor ticked them.
+         * The page of [notice]: its window, with the post behind each part. [linked] are the dashboard's posts by server id, for the
+         * lines whose editor ticked them.
          */
         fun of(
             library: WorshipLibrary,
@@ -69,15 +69,14 @@ data class NoticePage(
             time: String,
             buttons: List<PageButton>,
             route: String? = null,
-            fixedPosts: Map<com.wadhakkir.feature.worship.domain.SectionKind, PagePost> = emptyMap(),
             linked: Map<String, PagePost> = emptyMap(),
         ): NoticePage {
-            val items = notice.sections.mapNotNull { it.itemId }.distinct().mapNotNull(library.items::get)
+            val items = notice.window.mapNotNull { it.itemId }.distinct().mapNotNull(library.items::get)
             return NoticePage(
                 title = title,
                 time = time,
-                sections = notice.sections.map { s ->
-                    PageSection(s.label, s.text, s.lineNo, s.itemId?.let(library.items::get)?.let(::post) ?: fixedPosts[s.kind])
+                sections = notice.window.map { s ->
+                    PageSection(s.label, s.text, s.lineNo, s.itemId?.let(library.items::get)?.let(::post) ?: s.post)
                 },
                 related = related(library, items, linked),
                 buttons = buttons,

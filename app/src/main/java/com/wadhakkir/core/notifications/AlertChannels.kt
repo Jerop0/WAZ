@@ -37,7 +37,7 @@ enum class AlertChannel(
         NotificationManager.IMPORTANCE_LOW,
     ),
     DAILY(
-        "daily_posts_quiet", "منشور الصباح ومنشور المساء", "منشور واحد صباحًا ومنشور واحد مساءً، إن اخترتهما",
+        "daily_posts_quiet", "إشعار الشروق وإشعار الليل", "واحد وقت الشروق وواحد قبل النوم، إن اخترتهما",
         NotificationManager.IMPORTANCE_DEFAULT,
         listOf("daily_posts", "scheduled_remembrance", "repeating_reminder", "low_interruption_reminder"),
     ),

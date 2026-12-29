@@ -58,6 +58,9 @@ data class PrayerLocation(
     val before: Set<PrayerName> get() = if (remindersEnabled) PrayerName.entries.toSet() - beforeOff else emptySet()
     val after: Set<PrayerName> get() = if (remindersEnabled) PrayerName.entries.toSet() - afterOff else emptySet()
 
+    /** «إشعار الشروق» and «إشعار الليل» for whoever never switched them: with the reminders before the prayers, so on in «معتاد» and off in «هادئ». */
+    val dailyByMode: Boolean get() = before.isNotEmpty()
+
     val isConfigured: Boolean get() = lat != null && lon != null
     val asrMethod: PrayerTimes.AsrMethod
         get() = if (asrHanafi) PrayerTimes.AsrMethod.HANAFI else PrayerTimes.AsrMethod.STANDARD
