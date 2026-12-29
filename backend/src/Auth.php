@@ -11,6 +11,19 @@ use PDO;
  */
 final class Auth
 {
+    /** Role => its name, and what it can do in one sentence. */
+    public const ROLES = [
+        'admin' => ['مدير', 'يرى كل الصفحات، وينشر، ويوافق على النصوص، ويدير الحسابات.'],
+        'scholar' => ['مراجع شرعي', 'يقرأ النصوص ويصححها ويضيف إليها ويوافق عليها. لا يرى الحسابات ولا الصفحات المتقدمة. اكتب اسمه الحقيقي، لأنه يُحفظ مع كل موافقة.'],
+        'editor' => ['محرر', 'يكتب ويصحح، ولا يوافق.'],
+    ];
+
+    /**
+     * The only addresses «مراجع شرعي» may open; every other one is refused, also when it is typed by hand. A new page of the
+     * dashboard is closed to him until it is named here.
+     */
+    private const SCHOLAR_PAGES = '#^/admin(?:/(?:logout|login|assets|uploads|start|find|read|source|wrong|change|older|add|phone|explain|practice|seen|quran-words|hadith-text|similar)(?:/.*)?)?$#';
+
     private const IDLE_TIMEOUT = 7200;      // 2 hours without activity
     private const ABSOLUTE_TIMEOUT = 43200; // 12 hours maximum session age
     private const MAX_FAILED = 8;
@@ -71,13 +84,15 @@ final class Auth
             $this->logout();
             return null;
         }
-        $stmt = $this->pdo->prepare('SELECT id, email, display_name, role, active FROM editor_accounts WHERE id = ?');
+        $stmt = $this->pdo->prepare('SELECT id, email, display_name, role, active, password_hash FROM editor_accounts WHERE id = ?');
         $stmt->execute([(int) $_SESSION['editor_id']]);
         $row = $stmt->fetch();
-        if ($row === false || !(int) $row['active']) {
+        // A new password signs the account out everywhere: a session is good for the password it was opened with.
+        if ($row === false || !(int) $row['active'] || !hash_equals((string) ($_SESSION['key'] ?? ''), self::key((string) $row['password_hash']))) {
             $this->logout();
             return null;
         }
+        unset($row['password_hash']);
         $_SESSION['last_seen'] = $now;
         $this->editor = $row;
         return $row;
@@ -115,8 +130,9 @@ final class Auth
             return $generic;
         }
         if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
             $this->pdo->prepare('UPDATE editor_accounts SET password_hash = ? WHERE id = ?')
-                ->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
+                ->execute([$hash, $row['id']]);
         }
         $this->pdo->prepare('UPDATE editor_accounts SET failed_logins = 0, locked_until = NULL, last_login_at = ? WHERE id = ?')
             ->execute([gmdate('Y-m-d H:i:s'), $row['id']]);
@@ -125,6 +141,7 @@ final class Auth
         $_SESSION['started'] = time();
         $_SESSION['last_seen'] = time();
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
+        $_SESSION['key'] = self::key($hash);
         $this->editor = null;
         return ['ok' => true, 'error' => null];
     }
@@ -152,14 +169,44 @@ final class Auth
         return $token !== null && $token !== '' && !empty($_SESSION['csrf']) && hash_equals((string) $_SESSION['csrf'], $token);
     }
 
-    /** Roles: admin > editor. Returns true when the signed-in editor may perform an action needing [role]. */
+    private static function key(string $passwordHash): string
+    {
+        return hash('sha256', 'session:' . $passwordHash);
+    }
+
+    /** The owner gives an account a new password. The old one and every open session of the account end at once. */
+    public function setPassword(int $id, string $password): void
+    {
+        if (!$this->can('admin')) {
+            throw new ValidationError('كلمة السر يغيّرها المدير فقط.');
+        }
+        Validation::password($password);
+        $st = $this->pdo->prepare('UPDATE editor_accounts SET password_hash = ?, failed_logins = 0, locked_until = NULL WHERE id = ?');
+        $st->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+        if ($st->rowCount() !== 1) {
+            throw new ValidationError('الحساب غير موجود.');
+        }
+    }
+
+    /** Whether the signed-in account may open this address of the dashboard at all. */
+    public function mayOpen(string $path): bool
+    {
+        $e = $this->editor();
+        return $e !== null && ($e['role'] !== 'scholar' || preg_match(self::SCHOLAR_PAGES, $path) === 1);
+    }
+
+    /**
+     * Returns true when the signed-in account may do something that needs [role]: 'admin', 'editor' (writes on the older pages),
+     * 'approve' (المدير والمراجع الشرعي) or 'review' (reads, corrects and reports: every account).
+     */
     public function can(string $role): bool
     {
         $e = $this->editor();
         if ($e === null) {
             return false;
         }
-        return $role === 'editor' ? in_array($e['role'], ['editor', 'admin'], true) : $e['role'] === 'admin';
+        $may = ['editor' => ['editor', 'admin'], 'approve' => ['admin', 'scholar'], 'review' => ['admin', 'scholar', 'editor']];
+        return in_array($e['role'], $may[$role] ?? ['admin'], true);
     }
 
     public function createEditor(string $email, string $name, string $password, string $role): int
@@ -167,7 +214,7 @@ final class Auth
         $email = Validation::email($email);
         $name = Validation::text($name, 'الاسم', 2, 120);
         Validation::password($password);
-        $role = Validation::oneOf($role, ['admin', 'editor'], 'الدور');
+        $role = Validation::oneOf($role, array_keys(self::ROLES), 'الدور');
         $this->pdo->prepare(
             'INSERT INTO editor_accounts (email, display_name, password_hash, role, active, created_at) VALUES (?, ?, ?, ?, 1, ?)'
         )->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT), $role, gmdate('Y-m-d H:i:s')]);

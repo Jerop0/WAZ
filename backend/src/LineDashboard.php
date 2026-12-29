@@ -417,7 +417,7 @@ final class LineDashboard
             if ($l['dirty']) {
                 $notes = array_merge($notes, LineBook::missing($item));
                 if (!Editorial::isReviewed($this->ed->row($l['id'])['data'] ?? []) && !$this->book->ownerMayPublish($l)) {
-                    $notes[] = 'تعديلك محفوظ ولم يصل إلى الهواتف. الآية والحديث وكلام العلماء لا تُنشر قبل مراجعة شرعية باسم المراجع.';
+                    $notes[] = 'تعديلك محفوظ ولم يصل إلى الهواتف. الآية والحديث وكلام العلماء لا تُنشر قبل مراجعة شرعية: يوافق عليها المراجع الشرعي من حسابه.';
                 } elseif ($l['live'] !== null) {
                     $notes[] = 'تعديلك محفوظ ولم يُنشر بعد. ما زال الناس يرون النص السابق.';
                 }
@@ -442,8 +442,8 @@ final class LineDashboard
         $form .= '<details class="rowcard"><summary>المنشور الكامل</summary><label>نص المنشور الذي يظهر في «عرض المنشور»<textarea name="full_post" rows="8" maxlength="20000">' . "\n" . self::h($item['fullPost']) . '</textarea></label></details>';
         $form .= $this->relatedFields($item);
         $needs = $line['type'] === 'name' || $line['type'] === 'qawl' || LineBook::origin($item) !== 'own';
-        $form .= '<details class="rowcard" data-review' . ($needs ? '' : ' hidden') . '><summary>المراجعة الشرعية</summary><p class="hint">الآية والحديث وكلام العلماء لا تصل إلى الهواتف إلا بعد مراجعة عالم. اكتب اسم من راجع النص وتاريخ مراجعته، ولا تكتب اسمًا لم يراجع. إن غيّرت النص بعد المراجعة احتاج مراجعة جديدة.</p>'
-            . '<label>اسم المراجع<input name="reviewer" maxlength="120" value="' . self::h($data['reviewer'] ?? '') . '"></label><label>تاريخ المراجعة<input type="date" name="reviewed_at" value="' . self::h($data['reviewed_at'] ?? '') . '"></label></details>';
+        $form .= '<details class="rowcard" data-review' . ($needs ? '' : ' hidden') . '><summary>المراجعة الشرعية</summary><p class="hint">الآية والحديث وكلام العلماء لا تصل إلى الهواتف إلا بعد مراجعة عالم. يكتب النظام اسم المراجع وتاريخه حين يدخل بحسابه ويضغط «أوافق». إن تغيّر النص بعد المراجعة احتاج مراجعة جديدة.</p>'
+            . (Editorial::isReviewed($data) ? '<p>راجعه ' . self::h($data['reviewer']) . '، ' . self::h($data['reviewed_at']) . '</p>' : '<p>لم يراجعه عالم بعد.</p>') . '</details>';
         $form .= '<div class="actions">' . ($admin ? '<button class="big" name="action" value="publish">احفظ وانشر</button>' : '') . '<button class="secondary big" name="action" value="draft">احفظ كمسودة</button></div></form>';
         $out .= '<div class="lineeditor"><div>' . $form . ($isNew ? '' : $this->history($l, $moment, $prayer, $admin)) . '</div><aside>' . $preview . '</aside></div>';
         return $this->page($title, $out);

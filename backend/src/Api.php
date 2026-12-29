@@ -50,9 +50,12 @@ final class Api
     private $releases;
     /** @var QuranTexts|null */
     private $quran;
+    /** @var Approvals|null */
+    private $approvals;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null, ?QuranTexts $quran = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, RateLimiter $limiter, Env $env, ?MushafPackage $mushaf = null, ?ContentLifecycle $lifecycle = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null, ?QuranTexts $quran = null, ?Approvals $approvals = null)
     {
+        $this->approvals = $approvals;
         $this->quran = $quran;
         $this->releases = $releases;
         $this->lines = $lines;
@@ -110,6 +113,9 @@ final class Api
             }
             if ($path === '/api/v1/lines' && $this->lines !== null) {
                 // The notification lines that differ from the ones bundled in the app (1.0.2 and newer).
+                if ($this->approvals !== null) {
+                    $this->approvals->applySwitch($this->lines); // «أظهر للناس ما وافقت عليه فقط»; off, it changes nothing
+                }
                 $c = $this->lines->payload();
                 return Response::json(200, $c)->withEtag('"lines-' . $c['checksum'] . '"', $req);
             }
@@ -194,6 +200,9 @@ final class Api
         }
         if ($req->method !== 'GET' && !$this->auth->verifyCsrf($req->header('x-csrf-token'))) {
             return Response::json(403, ['error' => 'csrf']);
+        }
+        if (!$this->auth->can('editor')) {
+            return Response::json(403, ['error' => 'forbidden']); // «مراجع شرعي» works on the pages of the dashboard only
         }
         $uid = (int) $editor['id'];
         $body = $req->json() ?? [];

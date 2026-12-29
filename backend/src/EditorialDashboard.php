@@ -76,7 +76,7 @@ final class EditorialDashboard
         if ($path === '/admin/users') {
             return $this->auth->can('admin') ? $this->users($req, $uid) : $this->forbidden();
         }
-        if (preg_match('#^/admin/users/(\d+)/(toggle|role)$#', $path, $m) && $req->method === 'POST') {
+        if (preg_match('#^/admin/users/(\d+)/(toggle|role|password)$#', $path, $m) && $req->method === 'POST') {
             return $this->auth->can('admin') ? $this->userAction((int) $m[1], $m[2], $req, $uid) : $this->forbidden();
         }
         if ($path === '/admin/worship-import') {
@@ -102,7 +102,7 @@ final class EditorialDashboard
             if ($want === 'publish' && !$this->auth->can('admin')) {
                 return $this->forbidden();
             }
-            $newId = $this->ed->create($kind, $this->forms->fromForm($kind, $req->post, null), $uid);
+            $newId = $this->ed->create($kind, self::withoutReview($this->forms->fromForm($kind, $req->post, null), null), $uid);
             $saved = 'draft';
             if ($want === 'review') {
                 $this->ed->submitForReview($newId, $uid);
@@ -134,7 +134,7 @@ final class EditorialDashboard
                 if ($want === 'publish' && !$admin) {
                     return $this->forbidden();
                 }
-                $this->ed->save($id, $this->forms->fromForm($kind, $req->post, $row['data']), $uid, (int) ($req->post['_version'] ?? 0));
+                $this->ed->save($id, self::withoutReview($this->forms->fromForm($kind, $req->post, $row['data']), $row['data']), $uid, (int) ($req->post['_version'] ?? 0));
                 if ($want === 'review' && $this->ed->row($id)['status'] === 'DRAFT') {
                     $this->ed->submitForReview($id, $uid);
                     return Response::redirect($base . '?saved=review');
@@ -178,6 +178,17 @@ final class EditorialDashboard
         return null;
     }
 
+    /** A review is written by the approval of a signed-in person. A form can neither set it nor keep it over changed words. */
+    private static function withoutReview(array $in, ?array $old): array
+    {
+        $review = ['review_state' => 'unreviewed', 'reviewer' => '', 'reviewed_at' => ''];
+        if ($old !== null) {
+            $words = function (array $d): array { return array_map(function ($k) use ($d) { return is_string($d[$k] ?? null) ? TextNormalizer::normalize($d[$k]) : ($d[$k] ?? null); }, ['title', 'notification_short', 'full_post', 'practical_action', 'arabic_text', 'meaning', 'text', 'name', 'reference', 'sources', 'extra']); };
+            $review = $words($in) === $words($old) ? array_intersect_key($old, $review) + $review : $review;
+        }
+        return $review + $in;
+    }
+
     // ---- home -----------------------------------------------------------------------------------
 
     private function home(): Response
@@ -203,8 +214,8 @@ final class EditorialDashboard
             . '<li><b>٩ مساءً</b><span>' . $this->slotToday('21:00', $published) . '</span></li></ul>'
             . '<p class="hint">يصل كل تنبيه لمن فعّله في هاتفه. من جديد: قبل الصلاة وعند وقتها فقط، والباقي لمن يختاره.</p>';
         $out .= '<h3>المحتوى الآن</h3><div class="kpis">'
-            . $card('منشورات ظاهرة', $published, '/admin?status=PUBLISHED')
-            . $card('مسودات', $n("SELECT COUNT(*) FROM posts WHERE status = 'DRAFT'"), '/admin?status=DRAFT')
+            . $card('منشورات ظاهرة', $published, '/admin/posts?status=PUBLISHED')
+            . $card('مسودات', $n("SELECT COUNT(*) FROM posts WHERE status = 'DRAFT'"), '/admin/posts?status=DRAFT')
             . $card('تنتظر موعدها', $n("SELECT COUNT(DISTINCT post_id) FROM scheduled_publications WHERE status = 'pending'"))
             . $card('أحاديث ظاهرة', $n("SELECT COUNT(*) FROM hadith WHERE status = 'PUBLISHED'"), '/admin/hadith')
             . '</div><p class="sub">آخر تحديث: ' . self::h(CairoTime::show($this->content->manifest()['updatedAt'])) . '</p>';
@@ -758,27 +769,34 @@ final class EditorialDashboard
 
     private function users(Request $req, int $uid): Response
     {
-        $msg = '';
+        $msg = ($req->query['saved'] ?? '') === 'password' ? '<p class="ok">تغيّرت كلمة السر، وخرج هذا الحساب من كل الأجهزة.</p>' : '';
         if ($req->method === 'POST') {
             $this->auth->createEditor((string) ($req->post['email'] ?? ''), (string) ($req->post['name'] ?? ''), (string) ($req->post['password'] ?? ''), (string) ($req->post['role'] ?? 'editor'));
             $this->content->audit($uid, 'account.create', 'account', strtolower(trim((string) ($req->post['email'] ?? ''))), null);
             $msg = '<p class="ok">أُنشئ الحساب.</p>';
         }
-        $rows = $this->pdo->query('SELECT id, email, display_name, role, active, last_login_at FROM editor_accounts ORDER BY id')->fetchAll();
-        $o = $msg . '<div class="table-wrap"><table><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>';
-        foreach ($rows as $r) {
-            $self = (int) $r['id'] === $uid;
-            $o .= '<tr><td>' . self::h($r['display_name']) . '</td><td>' . self::h($r['email']) . '</td><td>'
-                . ($self ? self::h($r['role'] === 'admin' ? 'مدير ومراجع' : 'محرر')
-                    : '<form method="post" action="/admin/users/' . (int) $r['id'] . '/role" class="rowform">' . $this->csrf() . $this->selectHtml('role', ['editor' => 'محرر', 'admin' => 'مدير ومراجع'], (string) $r['role']) . '<button class="mini">تغيير</button></form>')
-                . '</td><td>' . ((int) $r['active'] ? 'فعّال' : 'موقوف') . '</td><td>' . self::h(CairoTime::show($r['last_login_at'])) . '</td><td>'
-                . ($self ? '' : '<form method="post" action="/admin/users/' . (int) $r['id'] . '/toggle">' . $this->csrf() . '<button class="mini' . ((int) $r['active'] ? ' danger' : '') . '">' . ((int) $r['active'] ? 'إيقاف' : 'تفعيل') . '</button></form>')
-                . '</td></tr>';
+        $roles = array_map(function ($r) { return $r[0]; }, Auth::ROLES);
+        $explain = '';
+        foreach (Auth::ROLES as [$label, $can]) {
+            $explain .= '<li><b>' . self::h($label) . ':</b> ' . self::h($can) . '</li>';
         }
-        $o .= '</table></div><form method="post" action="/admin/users" class="card"><h3>حساب جديد</h3>' . $this->csrf()
-            . '<label>الاسم<input name="name" required maxlength="120"></label><label>البريد الإلكتروني<input type="email" name="email" required></label>'
+        $o = $msg . '<ul class="roles">' . $explain . '</ul><ul class="posts">';
+        foreach ($this->pdo->query('SELECT id, email, display_name, role, active, last_login_at FROM editor_accounts ORDER BY id')->fetchAll() as $r) {
+            $id = (int) $r['id'];
+            $o .= '<li><div class="ptitle">' . self::h($r['display_name']) . '</div><div class="psnip">' . self::h($r['email']) . '</div><div class="pmeta"><span>' . self::h($roles[$r['role']] ?? $r['role']) . '</span><span>'
+                . ((int) $r['active'] ? 'فعّال' : 'موقوف') . '</span><span>آخر دخول: ' . self::h(CairoTime::show($r['last_login_at'])) . '</span></div>';
+            if ($id !== $uid) {
+                $o .= '<form method="post" action="/admin/users/' . $id . '/role" class="rowform">' . $this->csrf() . $this->selectHtml('role', $roles, (string) $r['role']) . '<button class="mini">غيّر الدور</button></form>'
+                    . '<form method="post" action="/admin/users/' . $id . '/password" class="rowform">' . $this->csrf()
+                    . '<label>كلمة سر جديدة<input type="password" name="password" required minlength="12" autocomplete="new-password"><span class="hint">١٢ حرفًا على الأقل. تتوقف القديمة، ويخرج الحساب من كل الأجهزة.</span></label><button class="mini">احفظ كلمة السر</button></form>'
+                    . '<form method="post" action="/admin/users/' . $id . '/toggle" class="rowform">' . $this->csrf() . '<button class="mini' . ((int) $r['active'] ? ' danger' : '') . '">' . ((int) $r['active'] ? 'إيقاف' : 'تفعيل') . '</button></form>';
+            }
+            $o .= '</li>';
+        }
+        $o .= '</ul><form method="post" action="/admin/users" class="card"><h3>حساب جديد</h3>' . $this->csrf()
+            . '<label>الاسم<input name="name" required maxlength="120"><span class="hint">للمراجع الشرعي: اسمه الحقيقي، لأنه يُكتب مع كل نص يوافق عليه.</span></label><label>البريد الإلكتروني<input type="email" name="email" required></label>'
             . '<label>كلمة مرور أولية<input type="password" name="password" required minlength="12" autocomplete="new-password"><span class="hint">١٢ حرفًا على الأقل.</span></label>'
-            . '<label>الدور' . $this->selectHtml('role', ['editor' => 'محرر: يكتب ويرسل للمراجعة', 'admin' => 'مدير ومراجع: ينشر ويدير الحسابات'], 'editor') . '</label>'
+            . '<label>الدور' . $this->selectHtml('role', $roles, 'scholar') . '</label>'
             . '<button>إنشاء الحساب</button></form>';
         return $this->page('المستخدمون والصلاحيات', $o);
     }
@@ -788,11 +806,16 @@ final class EditorialDashboard
         if ($id === $uid) {
             throw new ValidationError('لا يمكنك تغيير حسابك أنت من هنا.');
         }
+        if ($action === 'password') {
+            $this->auth->setPassword($id, (string) ($req->post['password'] ?? ''));
+            $this->content->audit($uid, 'account.password', 'account', (string) $id, null);
+            return Response::redirect('/admin/users?saved=password');
+        }
         if ($action === 'toggle') {
             $this->pdo->prepare('UPDATE editor_accounts SET active = 1 - active WHERE id = ?')->execute([$id]);
             $this->content->audit($uid, 'account.toggle', 'account', (string) $id, null);
         } else {
-            $role = Validation::oneOf((string) ($req->post['role'] ?? ''), ['admin', 'editor'], 'الدور');
+            $role = Validation::oneOf((string) ($req->post['role'] ?? ''), array_keys(Auth::ROLES), 'الدور');
             $this->pdo->prepare('UPDATE editor_accounts SET role = ? WHERE id = ?')->execute([$role, $id]);
             $this->content->audit($uid, 'account.role', 'account', (string) $id, $role);
         }

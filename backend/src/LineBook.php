@@ -45,6 +45,10 @@ final class LineBook
     private $all;
     /** @var array<string,array<string,mixed>>|null */
     private static $bundled;
+    /** @var string see [notice] */
+    private $notice = '';
+    /** @var (callable(string,array<string,mixed>):bool)|null says whether a live line may be read; null: no such limit */
+    private $allow;
 
     public function __construct(PDO $pdo, Editorial $ed, ContentService $content)
     {
@@ -167,6 +171,12 @@ final class LineBook
             ];
         }
         return $this->all;
+    }
+
+    /** Something was changed outside this class. */
+    public function refresh(): void
+    {
+        $this->forget();
     }
 
     private function forget(): void
@@ -525,11 +535,11 @@ final class LineBook
         }
         if ($on) {
             if ($l['live'] === null) {
-                throw new ValidationError('هذا السطر لم يُنشر بعد. انشره أولًا فيظهر.');
+                throw new ValidationError('هذا كلام جديد. يظهر للناس بعد أن توافق عليه.');
             }
             $missing = self::missing($l['live']);
             if ($missing) {
-                throw new ValidationError('لا يمكن تشغيل السطر الآن: ' . implode(' ', $missing));
+                throw new ValidationError('لا يمكن إظهار هذا الكلام الآن: ' . implode(' ', $missing));
             }
         }
         $this->content->transaction(function () use ($l, $id, $on, $uid): void {
@@ -585,7 +595,7 @@ final class LineBook
             $out[] = 'اكتب كتاب الحديث ورقمه.';
         }
         if ($line['type'] !== '' && !$line['moments']) {
-            $out[] = 'اختر متى يظهر السطر.';
+            $out[] = 'اختر متى يظهر الكلام.';
         }
         return $out;
     }
@@ -632,16 +642,18 @@ final class LineBook
      * Saves the working text of a line from the form. Fields the form did not send stay as they are.
      *
      * @param array<string,mixed> $form
+     * @param array<string,string>|null $hadith a hadith as this server has just read it (TextEditor), never words from a form
      * @return string the item id
      */
-    public function save(?string $id, array $form, ?int $uid, int $expectedVersion = 0): string
+    public function save(?string $id, array $form, ?int $uid, int $expectedVersion = 0, ?array $hadith = null): string
     {
+        $this->notice = '';
         $row = $id !== null ? $this->ed->row($id) : null;
         if ($id !== null && $row === null) {
             throw new ValidationError('السطر غير موجود في اللوحة بعد. اطلب من المطوّر إضافة محتوى التطبيق إليها.');
         }
         $data = $row['data'] ?? null;
-        $new = $this->fromForm($id, $form, $data);
+        $new = $this->fromForm($id, $form, $data, $hadith);
         $this->content->transaction(function () use (&$id, $new, $row, $uid, $expectedVersion): void {
             if ($row === null) {
                 $no = max(self::FIRST_OWN_NUMBER, 1 + (int) $this->pdo->query('SELECT COALESCE(MAX(line_no), 0) FROM line_state FOR UPDATE')->fetchColumn());
@@ -667,18 +679,18 @@ final class LineBook
         }
         $missing = self::missing($l['work']);
         if ($missing) {
-            throw new ValidationError('السطر محفوظ كمسودة، ولا يُنشر قبل أن يكتمل: ' . implode(' ', $missing));
+            throw new ValidationError('هذا الكلام محفوظ، ولا يظهر للناس قبل أن يكتمل: ' . implode(' ', $missing));
         }
         if (self::rows(self::text($l['work']['extra']['line'])) > self::mostRows($l['work']['extra']['line']['type'])) {
-            throw new ValidationError('السطر محفوظ كمسودة. هو أطول من مساحة الإشعار، فاختصره ثم انشره.');
+            throw new ValidationError('هذا الكلام أطول من مساحة الإشعار. اضغط «عدّل» واختصره.');
         }
         if (self::tooLong($l['work']['extra']['line'])) {
-            throw new ValidationError('السطر محفوظ كمسودة. نصه المختصر أطول من سطر واحد، فاختصره أو اتركه فارغًا ثم انشره.');
+            throw new ValidationError('السطر المختصر أطول من مساحته في الإشعار. اضغط «عدّل» واختصره، أو اتركه فارغًا.');
         }
         $row = $this->ed->row($id);
         $reviewed = Editorial::isReviewed($row['data']);
         if (!$reviewed && !$this->ownerMayPublish($l)) {
-            throw new ValidationError('السطر محفوظ، ولم يصل إلى الهواتف. الآية والحديث وكلام العلماء لا تُنشر قبل مراجعة شرعية: اكتب اسم المراجع وتاريخ مراجعته.');
+            throw new ValidationError('هذا الكلام محفوظ، ولم يظهر للناس بعد. فيه آية أو حديث أو قول عالم، فيظهر بعد أن يوافق عليه المراجع الشرعي.');
         }
         $this->content->transaction(function () use ($id, $uid, $l): void {
             $this->ed->publishLine($id, $uid);
@@ -706,6 +718,14 @@ final class LineBook
         return false;
     }
 
+    /** The old text becomes the text being corrected again. People keep theirs until it is approved. */
+    public function restoreText(string $id, int $versionRowId, ?int $uid): void
+    {
+        $this->ed->rollback($id, $versionRowId, $uid);
+        $this->state($id, ['edited' => 1], $uid);
+        $this->forget();
+    }
+
     /** «رجوع إلى النص السابق»: the old text becomes the current one, and reaches the phones when it may. @return bool published */
     public function goBack(string $id, int $versionRowId, ?int $uid): bool
     {
@@ -721,7 +741,7 @@ final class LineBook
     }
 
     /** @param array<string,mixed> $form @param array<string,mixed>|null $old @return array<string,mixed> */
-    private function fromForm(?string $id, array $form, ?array $old): array
+    private function fromForm(?string $id, array $form, ?array $old, ?array $hadith = null): array
     {
         $clean = function (string $key) use ($form): string { return trim(TextNormalizer::normalize(is_scalar($form[$key] ?? null) ? (string) $form[$key] : '')); };
         $list = function (string $key, array $allowed) use ($form): array { return array_values(array_intersect($allowed, array_filter((array) ($form[$key] ?? []), 'is_string'))); };
@@ -778,6 +798,15 @@ final class LineBook
         if ($d['full_post'] === '') {
             $d['full_post'] = $d['extra']['line']['text'];
         }
+        if (!in_array($type, ['name', 'qawl'], true)) {
+            if ($hadith !== null) {
+                $d = $this->withFetchedHadith($d, $hadith);
+            }
+            if ((int) ($form['surah'] ?? 0) > 0 && (($form['origin'] ?? '') === 'quran' || in_array('quran', array_column((array) $d['sources'], 'type'), true))) {
+                $number = (int) strtr($clean('ayah'), array_combine(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], range(0, 9)));
+                $d = $this->withAyah($d, (int) $form['surah'], $number, isset($form['from']) ? (int) $form['from'] : null, isset($form['to']) ? (int) $form['to'] : null);
+            }
+        }
         // The short text. A line that never had one gets no empty field, so that it stays exactly as it was.
         $was = $id !== null ? self::publicItem($id, $old ?? $d)['extra']['line'] : [];
         unset($d['extra']['line']['short']);
@@ -791,16 +820,9 @@ final class LineBook
         }
         // Always the same order of keys, so that an untouched line is never taken for a changed one.
         $d['extra']['line'] = array_replace(array_intersect_key(array_flip(['no', 'type', 'on', 'moments', 'prayers', 'label', 'why', 'name', 'quote', 'posts', 'text', 'short']), $d['extra']['line']), $d['extra']['line']);
-        // The review: written by hand only, and it does not outlive a change of the text it was made on.
-        $reviewer = $clean('reviewer');
-        $date = $clean('reviewed_at');
-        $changed = $before !== null && $before !== self::sacred(self::publicItem((string) $id, $d));
-        $same = $reviewer === (string) $d['reviewer'] && $date === (string) $d['reviewed_at'];
-        if ($reviewer !== '' && $date !== '' && !($changed && $same)) {
-            $d['review_state'] = 'scholar_reviewed';
-            $d['reviewer'] = $reviewer;
-            $d['reviewed_at'] = $date;
-        } elseif ($changed || $reviewer === '') {
+        // The review comes from the approval of a signed-in person (Approvals), never from a name in a form, and it does not
+        // outlive a change of the text it was made on.
+        if ($before !== null && $before !== self::sacred(self::publicItem((string) $id, $d))) {
             $d['review_state'] = 'unreviewed';
             $d['reviewer'] = '';
             $d['reviewed_at'] = '';
@@ -826,16 +848,100 @@ final class LineBook
         $d['content_type'] = $was === $origin && $d['content_type'] !== '' && $origin !== 'own' ? $d['content_type'] : $now;
         if ($origin === 'hadith') {
             $d['sources'] = self::withHadith((array) $d['sources'], $clean('book'), $clean('number'), $clean('grade'));
-        } elseif ($origin === 'quran' && (int) ($form['surah'] ?? 0) > 0) {
-            $surah = (int) $form['surah'];
-            $ayah = (int) strtr($clean('ayah'), array_combine(['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], range(0, 9)));
-            $citation = 'سورة ' . (QuranText::surahs()[$surah] ?? '') . '، الآية ' . $ayah;
-            if (!in_array($citation, array_column($d['sources'], 'citation'), true)) {
-                array_unshift($d['sources'], ['type' => 'quran', 'ref' => "$surah:$ayah", 'citation' => $citation, 'text' => QuranText::ayah($surah, $ayah)]);
-                $d['full_post'] = trim($d['full_post'] . "\n\n" . QuranText::line($surah, $ayah));
-            }
         }
         $d['extra']['line'] = $line;
+        return $d;
+    }
+
+    /** What the last [save] could not do by itself, in plain words for the person; '' when there is nothing to say. */
+    public function notice(): string
+    {
+        return $this->notice;
+    }
+
+    /** Replaces the one place where [old] stands in the post. Anything less certain changes nothing. */
+    private static function replaceOnce(string $post, string $old, string $new): ?string
+    {
+        foreach (array_unique([$old, TextNormalizer::normalize($old)]) as $o) {
+            if ($o !== '' && substr_count($post, $o) === 1) {
+                return str_replace($o, $new, $post);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Another ayah for a line: it takes the place of the first ayah among the sources, and of the same quotation in the post. Its
+     * words come from the Quran text. [from] and [to] are parts between stopping marks; null means the whole ayah.
+     */
+    private function withAyah(array $d, int $surah, int $ayah, ?int $from, ?int $to): array
+    {
+        $short = QuranText::line($surah, $ayah, $from ?? 0, $to ?? -1); // refuses what does not exist
+        $parts = QuranText::parts($surah, $ayah);
+        $first = $from ?? 0;
+        $last = $to === null || $to < 0 ? count($parts) - 1 : $to;
+        $whole = $first === 0 && $last === count($parts) - 1;
+        $words = ($whole ? QuranText::ayah($surah, $ayah) : implode(' ', array_slice($parts, $first, $last - $first + 1))) . ($last === count($parts) - 1 ? " ﴿{$ayah}﴾" : '');
+        $citation = 'سورة ' . QuranText::surahs()[$surah] . '، الآية ' . $ayah;
+        $new = ['type' => 'quran', 'ref' => "$surah:$ayah", 'citation' => $citation, 'text' => $words, 'edition' => 'Tanzil Uthmani (bundled quran_uthmani.json)'];
+        $at = array_search('quran', array_column(array_map(function ($s) { return ['type' => $s['type'] ?? '']; }, $d['sources']), 'type'), true);
+        if ($at === false) {
+            array_unshift($d['sources'], $new);
+            if (strpos($d['full_post'], $short) === false) {
+                $d['full_post'] = trim($d['full_post'] . "\n\n" . $short);
+            }
+            return $d;
+        }
+        $old = $d['sources'][$at];
+        preg_match('/^(\d+):(\d+)(?:-(\d+))?$/', (string) ($old['ref'] ?? ''), $ref);
+        $bare = function (string $s): string { return trim((string) preg_replace(['/﴿\d+﴾|[\x{06D6}-\x{06DB}]/u', '/\s+/u'], ['', ' '], $s)); };
+        // The form sends the ayah that is already there, too. Of several ayat it names only the first.
+        if ($ref && [(int) $ref[1], (int) $ref[2]] === [$surah, $ayah] && ($from === null || $bare((string) ($old['text'] ?? '')) === $bare($words) || ($whole && isset($ref[3])))) {
+            return $d;
+        }
+        $d['sources'][$at] = $new;
+        $quoted = [['﴿' . ($old['text'] ?? '') . '﴾ [' . ($old['citation'] ?? '') . ']', "﴿{$words}﴾ [$citation]"]];
+        if ($ref && !isset($ref[3])) {
+            $quoted[] = [QuranText::line((int) $ref[1], (int) $ref[2]), $short];
+        }
+        foreach ($quoted as [$was, $is]) {
+            $post = self::replaceOnce($d['full_post'], $was, $is);
+            if ($post !== null) {
+                $d['full_post'] = $post;
+                return $d;
+            }
+        }
+        $this->notice = 'تغيّرت الآية في المصدر. أما المنشور فبقي كما هو، لأننا لم نجد فيه الآية القديمة بنصها. اضغط «عدّل» وراجع المنشور.';
+        return $d;
+    }
+
+    /** A hadith with its words, narrator and address as the site gave them, in the place of the first hadith among the sources. */
+    private function withFetchedHadith(array $d, array $h): array
+    {
+        $new = ['type' => 'hadith', 'collection' => $h['collection'], 'number' => (int) $h['number_text'], 'narrator' => $h['narrator'], 'citation' => "{$h['collection']} ({$h['number_text']})",
+            'text' => $h['text'], 'url' => $h['link'], 'text_source' => 'hdith.com', 'grade' => $h['grade'], 'number_confirmed' => false];
+        foreach ($d['sources'] as $i => $s) {
+            if (($s['type'] ?? '') !== 'hadith') {
+                continue;
+            }
+            if (($s['citation'] ?? '') === $new['citation'] && ($s['text'] ?? '') === '') {
+                $d['sources'][$i] = $new; // the same hadith, now with its words
+                return $d;
+            }
+            $d['sources'][$i] = $new;
+            // Only a quotation that stands alone can be exchanged. One inside a sentence belongs to its narrator and to the words around it.
+            $was = '«' . ($s['text'] ?? '') . '» [' . ($s['citation'] ?? '') . ']';
+            $rows = explode("\n", $d['full_post']);
+            $at = array_keys($rows, $was, true);
+            if (count($at) === 1) {
+                $rows[$at[0]] = "«{$new['text']}» [{$new['citation']}]";
+                $d['full_post'] = implode("\n", $rows);
+            } else {
+                $this->notice = 'تغيّر الحديث في المصدر. أما المنشور فبقي كما هو. اضغط «عدّل» وراجع المنشور.';
+            }
+            return $d;
+        }
+        $d['sources'][] = $new;
         return $d;
     }
 
@@ -1119,6 +1225,12 @@ final class LineBook
 
     // ---- the phones -----------------------------------------------------------------------------
 
+    /** «أظهر للناس ما وافقت عليه فقط»: a filter while reading. It changes nothing that is stored. */
+    public function limitTo(?callable $allow): void
+    {
+        $this->allow = $allow;
+    }
+
     /** GET /api/v1/lines: only what differs from the lines bundled in the app. @return array<string,mixed> */
     public function payload(): array
     {
@@ -1136,8 +1248,9 @@ final class LineBook
                 $live['extra']['line']['no'] = $l['no'];
                 $items[] = $live;
             }
-            if ($live['extra']['line']['type'] !== '' && $l['on'] !== !empty($live['extra']['line']['on'])) {
-                if ($l['on']) {
+            $seen = $l['on'] && ($this->allow === null || ($this->allow)((string) $id, $live));
+            if ($live['extra']['line']['type'] !== '' && $seen !== !empty($live['extra']['line']['on'])) {
+                if ($seen) {
                     $on[] = (string) $id;
                 } else {
                     $off[] = (string) $id;

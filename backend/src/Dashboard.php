@@ -32,6 +32,8 @@ final class Dashboard
     private $lines;
     /** @var AppDashboard|null */
     private $appPage = null;
+    /** @var ReaderDashboard|null the simple pages: read, check, approve */
+    private $reader = null;
     /** @var QuranDashboard|null */
     private $quranPage = null;
 
@@ -169,8 +171,15 @@ final class Dashboard
 
 JS;
 
-    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null, ?QuranTexts $quran = null)
+    public function __construct(ContentService $content, Auth $auth, MediaService $media, Env $env, ContentLifecycle $lifecycle, ?UploadService $uploads = null, ?Editorial $editorial = null, ?LineBook $lines = null, ?AppReleases $releases = null, ?QuranTexts $quran = null,
+        ?TextBook $texts = null, ?Approvals $approvals = null, ?TextEditor $textEditor = null)
     {
+        if ($texts !== null && $approvals !== null && $textEditor !== null && $lines !== null) {
+            $this->reader = new ReaderDashboard($texts, $approvals, $textEditor, $lines, $auth, $lifecycle->pdo(),
+                function (): string { return $this->csrf(); },
+                function (): string { return $this->nonce; },
+                function (): array { return [$this->videoUploader(), $this->uploads === null ? '' : $this->uploaderScript()]; });
+        }
         if ($quran !== null) {
             $this->quranPage = new QuranDashboard($quran,
                 function (string $title, string $body, int $status = 200): Response { return $this->page($title, $body, $status, true, false); },
@@ -214,7 +223,11 @@ JS;
         $path = rtrim($req->path, '/');
         $path = $path === '' ? '/admin' : $path;
         $this->nonce = base64_encode(random_bytes(16));
-        $csp = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; "
+        $asset = $req->method === 'GET' ? ReaderDashboard::asset($req, $path) : null;
+        if ($asset !== null) {
+            return $asset;
+        }
+        $csp = "default-src 'none'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; "
             . "script-src 'nonce-" . $this->nonce . "'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
         try {
@@ -228,10 +241,10 @@ JS;
                 if ($req->method === 'POST' && !$this->auth->verifyCsrf((string) ($req->post['_csrf'] ?? ''))) {
                     return $this->page('خطأ', '<p class="err">انتهت مدة الدخول أو فُتحت الصفحة منذ وقت طويل. لم يُحفظ شيء. حدّث الصفحة وحاول مرة أخرى.</p>', 403);
                 }
-                $r = $this->route($req, $path, (int) $editor['id']);
+                $r = $this->auth->mayOpen($path) ? $this->route($req, $path, (int) $editor['id']) : $this->forbidden();
             }
         } catch (ValidationError $e) {
-            $r = $this->page('تعذّر الحفظ', '<p class="err">' . self::h($e->getMessage()) . '</p><p class="sub">لم يُحفظ شيء. ارجع بزر الرجوع في المتصفح لتكمل من حيث توقفت.</p><p><a class="btn ghost" href="/admin/home">الرئيسية</a></p>', 422);
+            $r = $this->page('تعذّر الحفظ', '<p class="err">' . self::h($e->getMessage()) . '</p><p class="sub">لم يُحفظ شيء. ارجع بزر الرجوع في المتصفح لتكمل من حيث توقفت.</p><p><a class="btn ghost" href="/admin/start">البداية</a></p>', 422);
         } catch (\Throwable $e) {
             error_log('dashboard error: ' . get_class($e) . ' ' . $e->getMessage());
             $r = $this->page('خطأ', '<p class="err">تعذّر إكمال الطلب. حاول مرة أخرى بعد دقيقة. إن تكرّر ذلك فأخبر المطوّر بما كنت تفعله.</p>', 500);
@@ -248,7 +261,7 @@ JS;
         if ($req->method === 'POST') {
             $res = $this->auth->login((string) ($req->post['email'] ?? ''), (string) ($req->post['password'] ?? ''), $req->ip);
             if ($res['ok']) {
-                return Response::redirect('/admin/home');
+                return Response::redirect('/admin/start');
             }
             $error = '<p class="err">' . self::h($res['error']) . '</p>';
         }
@@ -262,6 +275,17 @@ JS;
     private function route(Request $req, string $path, int $uid): Response
     {
         $m = [];
+        if ($this->reader !== null) {
+            // The dashboard begins with the simple pages. The list of posts that stood here is at /admin/posts, and an old address
+            // with a choice in it, such as /admin?status=DRAFT, still opens it.
+            if ($path === '/admin' && $req->method === 'GET' && !$req->query) {
+                return Response::redirect('/admin/start');
+            }
+            $r = $this->reader->route($req, $path, $uid);
+            if ($r !== null) {
+                return $r;
+            }
+        }
         if ($this->uploads !== null && preg_match('#^/admin/uploads(?:/([0-9a-f-]{36})(/complete)?)?$#', $path, $m)) {
             return $this->uploadRoute($req, $uid, $m[1] ?? '', !empty($m[2]));
         }
@@ -280,8 +304,8 @@ JS;
         if (preg_match('#^/admin/(slots|bulk|tasks)$#', $path, $m)) {
             return $this->auth->can('admin') ? $this->libraryPage($m[1], $req, $uid) : $this->forbidden();
         }
-        if ($path === '/admin' && $req->method === 'GET') {
-            return $this->postsHome($req);
+        if (($path === '/admin' || $path === '/admin/posts') && $req->method === 'GET') {
+            return $this->auth->can('editor') ? $this->postsHome($req) : $this->forbidden();
         }
         if ($this->editorial !== null) {
             $r = $this->editorial->route($req, $path, $uid);
@@ -417,7 +441,7 @@ JS;
                     // Sends the post again exactly as it is: no edit, no new revision, a new delivery event.
                     $this->content->repost($m[1], $uid);
                     return ($req->post['back'] ?? '') === 'list'
-                        ? Response::redirect('/admin?reposted=1')
+                        ? Response::redirect('/admin/posts?reposted=1')
                         : Response::redirect('/admin/posts/' . $m[1] . '?saved=reposted');
                 case 'unschedule':
                     $this->life->cancelSchedules($m[1]);
@@ -518,7 +542,7 @@ JS;
                     throw new ValidationError('أكّد أنك تريد حذف الموضوع نهائيًا.');
                 }
                 $this->life->deleteTopic($m[1], (string) ($req->post['posts'] ?? ''), $uid);
-                return Response::redirect('/admin?deleted=1');
+                return Response::redirect('/admin/posts?deleted=1');
             }
             return $this->confirmTopicDelete($topic);
         }
@@ -725,7 +749,7 @@ JS;
         $titles = $this->topicTitles();
         $qs = function (array $over) use ($status, $q, $page): string {
             $p = array_merge(['status' => $status, 'q' => $q, 'page' => $page], $over);
-            return '/admin?' . http_build_query(array_filter($p, function ($v) { return $v !== '' && $v !== 1; }));
+            return '/admin/posts?' . http_build_query(array_filter($p, function ($v) { return $v !== '' && $v !== 1; }));
         };
         $out = (!empty($req->query['deleted']) ? '<p class="ok">تم الحذف النهائي.</p>' : '')
             . (!empty($req->query['reposted']) ? '<p class="ok">تمت إعادة الإرسال. سيظهر الإشعار على الهواتف المتصلة بالإنترنت خلال ربع ساعة تقريبًا.</p>' : '')
@@ -908,7 +932,7 @@ JS;
         $topic = $this->content->topicRow((string) $v['topic_id']);
         $topicTitle = $topic ? (string) $topic['title'] : '';
         $action = $isNew ? '/admin/posts' : '/admin/posts/' . self::h($p['post_id']);
-        $f = '<p class="crumbs"><a href="/admin">المنشورات</a> ‹ <a href="/admin/topics/' . self::h($v['topic_id']) . '">' . self::h($topicTitle) . '</a> ‹ '
+        $f = '<p class="crumbs"><a href="/admin/posts">المنشورات</a> ‹ <a href="/admin/topics/' . self::h($v['topic_id']) . '">' . self::h($topicTitle) . '</a> ‹ '
             . ($isNew ? 'منشور جديد' : 'تحرير') . '</p>';
         if ($saved === 'published') {
             $f .= '<p class="ok">تم النشر. سيظهر المنشور في التطبيق خلال ربع ساعة تقريبًا.</p>';
@@ -1205,10 +1229,11 @@ JS;
     private static function auditAction(string $action, string $type): string
     {
         $what = ['post' => 'منشور', 'topic' => 'موضوع', 'hadith' => 'حديث', 'media' => 'ملف', 'account' => 'حساب', 'names' => 'اسم', 'intentions' => 'نية',
-            'slots' => 'منشور الصباح أو المساء', 'posts' => 'منشورات'] + array_column(array_map(function ($k, $m) { return [$k, $m['label']]; }, array_keys(EditorialSchema::KINDS), EditorialSchema::KINDS), 1, 0);
+            'slots' => 'منشور الصباح أو المساء', 'posts' => 'منشورات', 'line' => 'سطر', 'dhikr' => 'ذكر', 'fasting' => 'كلام عن الصيام', 'other' => 'نص داخل التطبيق'] + array_column(array_map(function ($k, $m) { return [$k, $m['label']]; }, array_keys(EditorialSchema::KINDS), EditorialSchema::KINDS), 1, 0);
         $verbs = ['create' => 'إضافة', 'update' => 'تعديل', 'save' => 'تعديل', 'draft' => 'حفظ مسودة', 'revise' => 'نشر تعديل', 'publish' => 'نشر', 'unpublish' => 'إلغاء نشر',
             'archive' => 'أرشفة', 'restore' => 'استعادة', 'delete' => 'حذف نهائي', 'repost' => 'إعادة إرسال إشعار', 'schedule' => 'تحديد موعد نشر', 'attach' => 'إضافة مرفق', 'attach.edit' => 'تعديل مرفق',
-            'detach' => 'إزالة مرفق', 'review' => 'إرسال للمراجعة', 'rollback' => 'استعادة نسخة سابقة', 'import_worship' => 'إضافة من ملف', 'toggle' => 'إيقاف أو تفعيل', 'role' => 'تغيير صلاحية'];
+            'detach' => 'إزالة مرفق', 'review' => 'إرسال للمراجعة', 'rollback' => 'استعادة نسخة سابقة', 'import_worship' => 'إضافة من ملف', 'toggle' => 'إيقاف أو تفعيل', 'role' => 'تغيير صلاحية', 'password' => 'كلمة سر جديدة',
+            'approved' => 'موافقة', 'mistake' => 'بلاغ عن خطأ', 'undone' => 'تراجع', 'fixed' => 'تم إصلاح خطأ', 'on' => 'إظهار الموافَق عليه فقط', 'off' => 'إظهار كل النصوص'];
         $verb = substr($action, (int) strpos($action, '.') + 1);
         return ($verbs[$verb] ?? 'تعديل') . (isset($what[$type]) ? ': ' . $what[$type] : '');
     }
@@ -1219,6 +1244,12 @@ JS;
         static $known = [];
         if ($id === '') {
             return '—';
+        }
+        if ($type === 'line') {
+            return $this->editorialTitle($id);
+        }
+        if (in_array($type, ['dhikr', 'fasting', 'other'], true)) {
+            return (string) (AppTexts::all()[$type][$id]['title'] ?? '—');
         }
         if (!isset($known[$type . $id])) {
             $sql = ['post' => 'SELECT title FROM posts WHERE post_id = ?', 'topic' => 'SELECT title FROM topics WHERE topic_id = ?',
@@ -1236,6 +1267,13 @@ JS;
             $known[$type . $id] = $title !== '' ? $title : '—';
         }
         return $known[$type . $id];
+    }
+
+    private function editorialTitle(string $id): string
+    {
+        $st = $this->life->pdo()->prepare('SELECT title FROM editorial_items WHERE item_id = ?');
+        $st->execute([$id]);
+        return (string) ($st->fetchColumn() ?: LineBook::bundled()[$id]['title'] ?? '—');
     }
 
     /** @return array<string,string> topic_id => Arabic title */
@@ -1463,9 +1501,9 @@ JS;
     private function page(string $title, string $body, int $status = 200, bool $nav = true, bool $heading = true): Response
     {
         $menu = '';
-        if ($nav) {
+        if ($nav && $this->auth->can('editor')) { // «مراجع شرعي» may open none of these
             $admin = $this->auth->editor() !== null && $this->auth->can('admin');
-            $links = ['/admin/home' => 'الرئيسية', '/admin/lines' => 'سطور الإشعارات', '/admin/names' => 'أسماء الله الحسنى', '/admin/intentions' => 'النوايا', '/admin' => 'المنشورات']
+            $links = ['/admin/home' => 'الرئيسية', '/admin/lines' => 'سطور الإشعارات', '/admin/names' => 'أسماء الله الحسنى', '/admin/intentions' => 'النوايا', '/admin/posts' => 'المنشورات']
                 + ($admin ? ['/admin/slots' => 'منشور الصباح والمساء'] : []) + ['/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'];
             foreach ($links as $href => $label) {
                 $menu .= '<a href="' . $href . '">' . $label . '</a>';
@@ -1473,40 +1511,41 @@ JS;
             $menu = '<nav aria-label="القائمة">' . $menu . '</nav>';
             $this->script = self::FORM_SCRIPT . $this->script;
         }
-        // The colours of the app, light (docs/DESIGN_SYSTEM.md).
-        $css = ':root{--navy:#0b2a36;--navy2:#0f6f64;--accent:#7fd1c1;--accent2:#0f6f64;--bg:#fbfcfa;--card:#fff;--line:#dae5e2;--text:#0b2a36;--muted:#48636d;--danger:#b3261e}'
-            . '*{box-sizing:border-box}body{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}'
-            . 'header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}header h1{margin:0;font-size:1.05rem;font-weight:700}header .brand{color:var(--accent)}'
+        // The colours and the letters of the new pages (assets/reader.css).
+        $css = '@font-face{font-family:Plex;src:url(/admin/assets/ibm_plex_sans_arabic_regular.ttf);font-weight:400;font-display:swap}@font-face{font-family:Plex;src:url(/admin/assets/ibm_plex_sans_arabic_medium.ttf);font-weight:500 900;font-display:swap}'
+            . ':root{--navy:#0E6B5E;--navy2:#0B554B;--accent:#0E6B5E;--accent2:#0E6B5E;--bg:#F6F5F1;--card:#fff;--line:#E3E0D8;--text:#1D2528;--muted:#5E686B;--danger:#9C2F22}'
+            . '*{box-sizing:border-box}body{font-family:Plex,Tahoma,sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}'
+            . 'header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}header h1{margin:0;font-size:1.05rem;font-weight:500}header .brand{color:#fff}header .home{margin-inline-start:auto;color:#fff}'
             . 'nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}'
             . 'nav a{color:var(--muted);text-decoration:none;padding:12px 14px;border-bottom:2px solid transparent;white-space:nowrap}nav a:hover{color:var(--navy);border-bottom-color:var(--accent)}'
             . 'nav .logout{margin-inline-start:auto}main{max-width:1120px;margin:0 auto;padding:24px 20px 48px}'
             . 'h2{margin:0 0 4px;font-size:1.35rem}h3{margin:0 0 6px;font-size:1.05rem}.sub{margin:0;color:var(--muted)}'
             . '.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:0 0 20px;flex-wrap:wrap}'
             . '.crumbs{color:var(--muted);font-size:.85rem;margin:0 0 10px}.crumbs a{color:var(--muted)}'
-            . '.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 1px 2px #0a2a3a0d}'
+            . '.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px;}'
             . '.card.narrow{max-width:400px;margin:40px auto}'
             . '.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}'
             . '.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;transition:box-shadow .15s,transform .15s}'
             . '.topic:hover{box-shadow:0 8px 24px #0a2a3a1a;transform:translateY(-2px)}.topic-main{display:block;padding:20px 20px 12px;color:inherit;text-decoration:none;flex:1;border-top:4px solid var(--accent)}'
             . '.topic-main p{color:var(--muted);margin:0 0 10px;font-size:.92rem}.stats{display:flex;gap:14px;align-items:center;color:var(--muted);font-size:.88rem}.stats b{color:var(--navy);font-size:1.1rem}'
             . '.topic-actions{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--line);background:#fafcfd}'
-            . 'label{display:block;margin:0 0 16px;font-weight:600;font-size:.92rem}.flabel{display:block;font-weight:600;font-size:.92rem;margin-bottom:8px}'
+            . 'label{display:block;margin:0 0 16px;font-weight:500;font-size:.92rem}.flabel{display:block;font-weight:500;font-size:.92rem;margin-bottom:8px}'
             . 'input,select,textarea{display:block;width:100%;padding:11px 12px;border:1px solid #c4d3dc;border-radius:10px;font:inherit;font-weight:400;margin-top:6px;background:#fff;color:var(--text)}'
             . 'textarea{resize:vertical;min-height:220px;line-height:1.8}input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent2)}'
             . 'label.check{display:flex;gap:8px;align-items:center;font-weight:400}label.check input{width:auto;margin:0}label.file input{padding:9px;background:#f7fafb}'
             . '.hint{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}'
-            . 'button,.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}'
+            . 'button,.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block}'
             . 'button:hover,.btn:hover{background:var(--navy2)}.btn.small{padding:7px 14px;font-size:.88rem}.btn.ghost,button.secondary{background:#fff;color:var(--navy);border:1px solid #c4d3dc}'
             . 'button.danger{background:#fff;color:var(--danger);border:1px solid #e7b9b5}'
             . 'button.dangerfill{background:var(--danger)}button.dangerfill:hover{background:#8f1d17}.btn.dangerlink{background:#fff;color:var(--danger);border:1px solid #e7b9b5}'
             . '.actbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.actbar form{margin:0}.danger-card{border-color:#e7b9b5}'
             . 'blockquote{margin:10px 0;padding:10px 14px;background:#fafcfd;border-inline-start:3px solid var(--danger);border-radius:8px}'
-            . '.mini{background:none;border:0;padding:2px 6px;color:var(--navy);font-size:.8rem;font-weight:600;text-decoration:none;cursor:pointer}.mini:hover{background:none;text-decoration:underline}'
+            . '.mini{background:none;border:0;padding:2px 6px;color:var(--navy);font-size:.8rem;font-weight:500;text-decoration:none;cursor:pointer}.mini:hover{background:none;text-decoration:underline}'
             . '.mini.danger{color:var(--danger)}form.rowform{display:inline-flex;gap:4px;margin:0;align-items:center}form.rowform select{margin:0;padding:3px;width:auto;font-size:.8rem}'
             . '.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:16px 0}@media (max-width:640px){.posts li{flex-direction:column;align-items:stretch}.pmeta{flex-wrap:wrap;white-space:normal}.search input{min-width:0;width:100%}.toolbar{flex-direction:column;align-items:stretch}}'
             . '.progress{height:8px;background:#e6edf1;border-radius:999px;overflow:hidden;margin:8px 0}.progress .bar{height:100%;width:0;background:var(--accent2);transition:width .2s}'
             . '.uploader video{margin-top:10px}.hint.err{color:var(--danger)}'
-            . 'fieldset.choice{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 14px}fieldset.choice legend{font-weight:600}button.link{background:none;color:var(--muted);padding:12px 8px}'
+            . 'fieldset.choice{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 14px}fieldset.choice legend{font-weight:500}button.link{background:none;color:var(--muted);padding:12px 8px}'
             . 'a.quiet{color:var(--muted);font-size:.85rem;text-decoration:none}a.quiet:hover{color:var(--navy)}'
             . '.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}.editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}'
             . '@media (max-width:900px){.editor{grid-template-columns:1fr}}details summary{cursor:pointer;color:var(--muted);margin-bottom:10px}details form{margin:8px 0}'
@@ -1516,37 +1555,37 @@ JS;
             . '.search input{margin:0;min-width:260px;border-radius:999px}'
             . '.posts{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}'
             . '.posts li{display:flex;justify-content:space-between;gap:16px;padding:14px 18px;border-top:1px solid var(--line);align-items:center}.posts li:first-child{border-top:0}'
-            . '.posts li>a{color:inherit;text-decoration:none;flex:1;min-width:0}.ptitle{font-weight:700}.psnip{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            . '.posts li>a{color:inherit;text-decoration:none;flex:1;min-width:0}.ptitle{font-weight:500}.psnip{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
             . '.pmeta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.8rem;white-space:nowrap}'
-            . '.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:600;background:#eef3f6;color:var(--muted)}'
+            . '.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:500;background:#eef3f6;color:var(--muted)}'
             . '.pill.published{background:#e3f6f1;color:#1c7a68}.pill.draft{background:#fff4d9;color:#8a6200}.pill.archived{background:#eceff1;color:#6b7c86}.pill.video{background:#e7eefc;color:#2b4f9e}'
             . '.empty{text-align:center;padding:48px 16px;background:#fff;border:1px dashed #c4d3dc;border-radius:16px;color:var(--muted)}'
             . '.table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px}table{border-collapse:collapse;width:100%}'
-            . 'th,td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:right;font-size:.88rem}th{background:#fafcfd;color:var(--muted);font-weight:600}'
+            . 'th,td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:right;font-size:.88rem}th{background:#fafcfd;color:var(--muted);font-weight:500}'
             . '.err{color:var(--danger);background:#fdeceb;border:1px solid #f3c9c5;padding:10px 14px;border-radius:10px}.ok{color:#1c7a68;background:#e3f6f1;border:1px solid #bfe7dc;padding:10px 14px;border-radius:10px}'
             . '.note{background:#fff7e0;border:1px solid #ecd994;padding:10px 14px;border-radius:10px}form.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}form.inline input,form.inline select{width:auto;margin:0}'
             . '.fcard{display:flex;flex-direction:column;gap:6px;background:var(--navy);color:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px #01395640}'
-            . '.fhead{display:flex;justify-content:space-between;align-items:center}.fhead small{color:var(--accent);font-weight:700}.fhead .x{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#ffffff24;align-items:center;justify-content:center}'
+            . '.fhead{display:flex;justify-content:space-between;align-items:center}.fhead small{color:#fff;font-weight:500}.fhead .x{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#ffffff24;align-items:center;justify-content:center}'
             . '.fvideo{height:150px;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;font-size:2rem}'
             . '.fcard b{font-size:1.05rem}.fcard span{color:#e6eef2;font-size:.92rem;white-space:pre-line}.fact{display:flex;gap:8px;margin-top:6px}'
-            . '.fact a{background:var(--accent);color:var(--navy);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem}.fact a.muted{background:none;color:#fff;border:1px solid #b8c7d1}code{font-size:.8rem;word-break:break-all}'
+            . '.fact a{background:#fff;color:var(--navy);border-radius:999px;padding:6px 14px;font-weight:500;font-size:.85rem}.fact a.muted{background:none;color:#fff;border:1px solid #b8c7d1}code{font-size:.8rem;word-break:break-all}'
             . '.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:8px 0 22px}.kpi{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:inherit;text-decoration:none}'
             . 'a.kpi:hover{border-color:var(--accent2)}.klabel{color:var(--muted);font-size:.85rem}.kval{font-size:1.6rem;color:var(--navy)}.ksub{color:var(--muted);font-size:.75rem}'
             . '.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:0;font-size:.85rem;background:#fafcfd}.chip:has(input:checked){background:#e3f6f1;border-color:#bfe7dc}'
             . '.pill.review{background:#fde8d7;color:#9a4a10}.req{color:var(--danger)}details.slots{font-weight:400;margin-top:6px}details.slots ul{margin:0;padding-inline-start:18px;font-size:.85rem}'
-            . '.notif{background:#f1f4f6;border-radius:18px;padding:12px 14px;margin:10px 0;border:1px solid var(--line)}.nhead{display:flex;gap:6px;color:var(--muted);font-size:.8rem}.napp{color:var(--navy);font-weight:700}'
-            . '.notif b{display:block;margin-top:4px}.nbody{margin:2px 0;white-space:pre-line}.nexp{margin:6px 0 0;color:var(--muted);white-space:pre-line;font-size:.9rem}.nact{display:flex;gap:16px;margin-top:8px;color:var(--accent2);font-weight:700;font-size:.85rem}'
-            . '[hidden]{display:none!important}header .logout{margin-inline-start:auto}header button.link{color:#fff;padding:6px 8px}'
+            . '.notif{background:#f1f4f6;border-radius:18px;padding:12px 14px;margin:10px 0;border:1px solid var(--line)}.nhead{display:flex;gap:6px;color:var(--muted);font-size:.8rem}.napp{color:var(--navy);font-weight:500}'
+            . '.notif b{display:block;margin-top:4px}.nbody{margin:2px 0;white-space:pre-line}.nexp{margin:6px 0 0;color:var(--muted);white-space:pre-line;font-size:.9rem}.nact{display:flex;gap:16px;margin-top:8px;color:var(--accent2);font-weight:500;font-size:.85rem}'
+            . '[hidden]{display:none!important}header .logout{margin-inline-start:0}header button.link{color:#fff;padding:6px 8px}'
             . '.bigactions{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 24px}.bigactions .btn{flex:1 1 240px;text-align:center;padding:18px 16px;font-size:1.1rem;border-radius:16px}'
             . '.today{list-style:none;padding:4px 18px}.today li{display:flex;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}.today li:first-child{border-top:0}.today b{min-width:110px}.today span{flex:1 1 200px;color:var(--muted)}'
             . '.morecard .btn{min-width:120px;text-align:center}.picker input[type=search]{margin:0 0 8px}.picklist{max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:4px 12px;background:#fff}'
             . '.picklist label.check{margin:0;padding:10px 0;border-top:1px solid var(--line)}.picklist label.check:first-child{border-top:0}label.check input[type=checkbox],label.check input[type=radio]{width:20px;height:20px;flex:none}'
             . '.inserts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-8px 0 16px}button.chip{color:var(--navy);background:#eef6f8;padding:6px 12px;font-weight:400}.rowcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fafcfd}'
-            . '.rowcard summary{margin:0;color:var(--text);font-weight:600}.rowcard[open] summary{margin-bottom:12px}.rowcard.add summary{color:var(--accent2)}fieldset{min-width:0}'
-            . '.rowmore summary{margin:0;font-size:.8rem;padding:6px}.rowmore form,.rowmore a{display:inline-flex}details.card>summary{margin:0;font-weight:600;padding:4px 0}details.card[open]>summary{margin-bottom:12px}'
+            . '.rowcard summary{margin:0;color:var(--text);font-weight:500}.rowcard[open] summary{margin-bottom:12px}.rowcard.add summary{color:var(--accent2)}fieldset{min-width:0}'
+            . '.rowmore summary{margin:0;font-size:.8rem;padding:6px}.rowmore form,.rowmore a{display:inline-flex}details.card>summary{margin:0;font-weight:500;padding:4px 0}details.card[open]>summary{margin-bottom:12px}'
             . '@media (max-width:640px){header{padding:10px 14px}main{padding:16px 12px 40px}nav{padding:4px 8px;justify-content:center;overflow:visible}nav a{padding:10px 9px;font-size:.92rem}.card{padding:14px}'
             . '.actions button,.actbar .btn,.actbar button{min-height:46px}.actions button{flex:1 1 100%}.mini{padding:10px 8px;font-size:.88rem}.psnip{white-space:normal}.posts li{padding:14px 12px;gap:8px}.toolbar .search{width:100%}.topics{grid-template-columns:minmax(0,1fr)}}'
-            . '.bigchips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}.bigchip{flex:1 1 auto;min-width:92px;min-height:52px;display:flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:14px;background:#fff;border:2px solid var(--line);color:var(--navy);font-weight:700;text-decoration:none}.bigchip.on{background:var(--navy);border-color:var(--navy);color:#fff}'
+            . '.bigchips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}.bigchip{flex:1 1 auto;min-width:92px;min-height:52px;display:flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:14px;background:#fff;border:2px solid var(--line);color:var(--navy);font-weight:500;text-decoration:none}.bigchip.on{background:var(--navy);border-color:var(--navy);color:#fff}'
             . '.big{min-height:52px;font-size:1.02rem;display:inline-flex;align-items:center;justify-content:center}.twopics{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}.findline{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.findline label{flex:1 1 220px;margin:0}'
             . '.notif.phone{max-width:430px;background:#fff;box-shadow:0 6px 22px #0a2a3a1f}.phone .ntitle,.readwin .ntitle{font-size:1.02rem;margin:4px 0 6px;display:block}.nsec{display:block;color:inherit;text-decoration:none;padding:5px 8px;margin:0 -8px;border-radius:10px;border:1px solid transparent}a.nsec:hover,a.nsec:focus{background:#eef6f8;border-color:var(--accent)}.nsec.off{display:none}'
             . '.notif .nlabel{font-size:.82rem;margin:0;color:var(--navy)}.notif .nlabel.inline{display:inline}.nrow{display:block;color:inherit;text-decoration:none;padding:3px 8px;margin:0 -8px;border-radius:10px}.nrow.edited{background:#fff4d9}[data-formview][hidden]{display:none}[data-left]{display:block;margin:6px 0}button.bigchip.on{background:var(--navy);color:#fff}.ntext{font-size:.95rem;line-height:1.75}.nsec.edited,.wsec.edited{background:#fff4d9;border:1px solid #e9c46a}.readwin{max-width:430px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 10px 30px #0a2a3a26;max-height:620px;overflow-y:auto}'
@@ -1554,12 +1593,16 @@ JS;
             . '.orderrow{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 8px;background:#fafcfd}.orderrow label{flex:1;margin:0}.orderrow button{min-width:48px;min-height:48px;padding:6px}'
             . '.lineeditor{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}.lineeditor .sticky{position:sticky;top:12px}.lineform textarea{min-height:0}.lineform .linetext{font-size:1.08rem;line-height:1.9}.ayahnow{font-size:1.15rem;line-height:2;margin:8px 0}.ptitle.wrap,.psnip.wrap{white-space:normal;overflow:visible}.why{color:#8a6200;font-size:.85rem;margin-top:4px}'
             . '@media (max-width:900px){.lineeditor{grid-template-columns:minmax(0,1fr)}.lineeditor aside{order:-1}.lineeditor .sticky{position:static}}@media (max-width:640px){.bigchip{flex:1 1 28%}.chip{padding:10px 14px}.lineform .actions{position:sticky;bottom:0;background:#fff;padding:10px 0;margin:0}}'
-            . '.posts li label.check{margin:0}.bulkbar{margin-top:12px}aside .card ul{padding-inline-start:18px;margin:6px 0}.ed textarea{min-height:0}';
+            . '.posts li label.check{margin:0}.bulkbar{margin-top:12px}aside .card ul{padding-inline-start:18px;margin:6px 0}.ed textarea{min-height:0}'
+            . 'b,strong,h1,h2,h3,h4{font-weight:500}'
+            // The pages that everybody can meet: signing in, and what went wrong. As large as the new pages.
+            . 'body.plain,.plain *{font-size:1.125rem}.plain h2{font-size:1.5rem}.plain button,.plain .btn,.plain main input{min-height:56px}.plain header button,.plain header a{min-height:44px;display:inline-flex;align-items:center}';
+        $plain = !$nav || $status >= 400;
         return Response::html($status,
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><link rel="icon" href="' . self::MARK . '"><style>' . $css . '</style></head><body>'
+            . '<meta name="robots" content="noindex,nofollow"><title>' . self::h($title) . ' — وَذَكِّر</title><link rel="icon" href="' . self::MARK . '"><style>' . $css . '</style></head><body' . ($plain ? ' class="plain"' : '') . '>'
             . '<header><img src="' . self::MARK . '" alt="" width="32" height="32" style="border-radius:8px"><h1><span class="brand">وَذَكِّر</span> · إدارة المحتوى</h1>'
-            . ($nav ? '<form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form>' : '') . '</header>' . $menu . '<main>' . ($heading ? '<h2>' . self::h($title) . '</h2>' : '') . $body . '</main>'
+            . ($nav ? '<a class="home" href="/admin/start">البداية</a><form method="post" action="/admin/logout" class="logout">' . $this->csrf() . '<button class="link">خروج</button></form>' : '') . '</header>' . $menu . '<main>' . ($heading ? '<h2>' . self::h($title) . '</h2>' : '') . $body . '</main>'
             . ($this->script !== '' ? '<script nonce="' . self::h($this->nonce) . '">' . $this->script . '</script>' : '')
             . '</body></html>');
     }

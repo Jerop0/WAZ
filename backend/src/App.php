@@ -32,6 +32,12 @@ final class App
     public $releases;
     /** @var QuranTexts */
     public $quran;
+    /** @var TextBook */
+    public $texts;
+    /** @var Approvals */
+    public $approvals;
+    /** @var TextEditor */
+    public $textEditor;
 
     public static function build(Env $env, ?PDO $pdo = null, ?MediaStorage $storage = null): self
     {
@@ -60,6 +66,9 @@ final class App
             rtrim($env->get('MEDIA_DIR'), '/') . '-incoming',
             self::videoLimitBytes($env)
         );
+        $app->texts = new TextBook($app->pdo, $app->lines, $app->editorial, $app->content);
+        $app->approvals = new Approvals($app->pdo, $app->texts, $app->lines, $app->editorial, $app->content, $app->lifecycle);
+        $app->textEditor = new TextEditor($app->pdo, $app->texts, $app->lines, $app->editorial, $app->content, null, $app->media, $app->uploads);
         return $app;
     }
 
@@ -75,11 +84,12 @@ final class App
 
     public function api(): Api
     {
-        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial, $this->lines, $this->releases, $this->quran);
+        return new Api($this->content, $this->auth, $this->media, $this->limiter, $this->env, null, $this->lifecycle, $this->editorial, $this->lines, $this->releases, $this->quran, $this->approvals);
     }
 
     public function dashboard(): Dashboard
     {
-        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial, $this->lines, $this->releases, $this->quran);
+        return new Dashboard($this->content, $this->auth, $this->media, $this->env, $this->lifecycle, $this->uploads, $this->editorial, $this->lines, $this->releases, $this->quran,
+            $this->texts, $this->approvals, $this->textEditor);
     }
 }

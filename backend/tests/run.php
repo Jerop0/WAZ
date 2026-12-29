@@ -34,7 +34,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases', 'quran_texts', 'quran_sources'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases', 'quran_texts', 'quran_sources', 'text_approvals', 'text_versions', 'dashboard_state'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE catalog_state SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -1401,7 +1401,7 @@ test('dashboard home is one posts list across topics with tabs, search, paginati
     $get = function (string $path, array $query = []) use ($app) {
         return $app->dashboard()->handle(new Request('GET', $path, $query, [], [], [], '', '10.0.0.1', true));
     };
-    $home = $get('/admin');
+    $home = $get('/admin/posts');
     same(200, $home->status);
     same(25, substr_count($home->body, 'class="ptitle"'), 'first page');
     check(strpos($home->body, 'صفحة 1 من 2') !== false, 'pagination');
@@ -1580,7 +1580,7 @@ test('dashboard repost sends a published post again without any content change',
     $dash = function (string $method, string $path, array $post = [], array $query = []) use ($app) {
         return $app->dashboard()->handle(new Request($method, $path, $query, [], $post, [], '', '10.0.0.1', true));
     };
-    check(strpos($dash('GET', '/admin')->body, "/admin/posts/$pid/repost") !== false, 'repost on the posts list row');
+    check(strpos($dash('GET', '/admin/posts')->body, "/admin/posts/$pid/repost") !== false, 'repost on the posts list row');
     check(strpos($dash('GET', "/admin/posts/$pid")->body, "/admin/posts/$pid/repost") !== false, 'repost on the editor');
     check(strpos($dash('GET', "/admin/posts/$pid")->body, 'إعادة إرسال الإشعار الآن') !== false, 'explicit resend label');
     $rev = $c->manifest()['revision'];
@@ -1688,6 +1688,7 @@ function dash(App $app, string $method, string $path, array $post = [], array $q
     if ($method === 'POST' && !isset($post['_csrf'])) {
         $post['_csrf'] = $app->auth->csrfToken();
     }
+    $app->texts->forget(); // on the server every request reads the texts anew
     return $app->dashboard()->handle(new Request($method, $path, $query, [], $post, [], '', '10.0.0.1', true));
 }
 
@@ -2244,7 +2245,7 @@ test('the menu holds the lines, the names and the intentions, the pages the app 
         preg_match_all('#<a href="([^"]+)">([^<]+)</a>#u', $m[1], $a);
         return array_combine($a[1], $a[2]);
     };
-    same(['/admin/home' => 'الرئيسية', '/admin/lines' => 'سطور الإشعارات', '/admin/names' => 'أسماء الله الحسنى', '/admin/intentions' => 'النوايا', '/admin' => 'المنشورات',
+    same(['/admin/home' => 'الرئيسية', '/admin/lines' => 'سطور الإشعارات', '/admin/names' => 'أسماء الله الحسنى', '/admin/intentions' => 'النوايا', '/admin/posts' => 'المنشورات',
         '/admin/slots' => 'منشور الصباح والمساء', '/admin/hadith' => 'الأحاديث', '/admin/more' => 'المزيد'], $menu($home));
     $more = dash($app, 'GET', '/admin/more')->body;
     foreach (['template', 'intention', 'name', 'benefit'] as $kind) {
@@ -2301,7 +2302,7 @@ test('no dashboard page shows technical words, codes or raw times', function () 
     $hid = $c->saveHadith(null, ['collection' => 'صحيح مسلم', 'number_text' => '482', 'text' => 'نص للاختبار'], $uid);
     $row = $e->row('tpl_fajr_editorial');
     $e->save('tpl_fajr_editorial', ['weight' => 2, 'slots' => array_reverse(array_slice($row['data']['slots'], 0, 1, true), true) + $row['data']['slots']] + $row['data'], $uid, (int) $row['version']);
-    $paths = ['/admin/home', '/admin', '/admin/more', '/admin/slots', '/admin/hadith', '/admin/hadith/new', "/admin/hadith/$hid", '/admin/topics', '/admin/topics/new', '/admin/topics/death_hereafter',
+    $paths = ['/admin/home', '/admin/posts', '/admin/more', '/admin/slots', '/admin/hadith', '/admin/hadith/new', "/admin/hadith/$hid", '/admin/topics', '/admin/topics/new', '/admin/topics/death_hereafter',
         '/admin/topics/death_hereafter/edit', '/admin/topics/death_hereafter/delete', '/admin/posts/new', "/admin/posts/$pid", "/admin/posts/$pid/history", "/admin/posts/$pid/delete", "/admin/posts/$pid/preview",
         '/admin/media', '/admin/archived', '/admin/deleted', '/admin/names', '/admin/intentions', '/admin/bulk', '/admin/lines', '/admin/lines/check', '/admin/lines/new', '/admin/lines/new?type=qawl', '/admin/lines/21', '/admin/lines/193', '/admin/lines/390', '/admin/lines/266', '/admin/lines/search?q=الرزاق', '/admin/tasks', '/admin/users', '/admin/audit', '/admin/worship-import',
         '/admin/e/worship', '/admin/e/worship/pm_021_sujud_near', '/admin/e/worship/name_razzaq', '/admin/e/worship/new', '/admin/e/combo', '/admin/e/combo/new', '/admin/e/combo/tpl_fajr_editorial',
@@ -2330,20 +2331,23 @@ test('no dashboard page shows technical words, codes or raw times', function () 
 function withLines(App $app, string $role = 'admin'): Wadhakkir\LineBook
 {
     // The import takes seconds and always gives the same rows: the first test keeps a copy for the others.
-    static $ready = false;
-    foreach (['editorial_items', 'editorial_versions', 'editorial_links'] as $t) {
-        if ($ready) {
-            $app->pdo->exec("INSERT INTO $t SELECT * FROM kept_$t");
+    static $kept = null;
+    if ($kept !== null) {
+        $app->pdo->beginTransaction();
+        foreach ($kept as $t => $rows) {
+            foreach (array_chunk($rows, 50) as $some) {
+                $cols = array_keys($some[0]);
+                $one = '(' . implode(',', array_fill(0, count($cols), '?')) . ')';
+                $app->pdo->prepare("INSERT INTO $t (`" . implode('`,`', $cols) . '`) VALUES ' . implode(',', array_fill(0, count($some), $one)))->execute(array_merge(...array_map('array_values', $some)));
+            }
         }
-    }
-    if (!$ready) {
-        $kept = (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn();
+        $app->pdo->commit();
+    } else {
+        $empty = (int) $app->pdo->query('SELECT COUNT(*) FROM editorial_items')->fetchColumn() === 0;
         $app->editorial->importWorship(worshipPackage(), false, null);
-        foreach ($kept === 0 ? ['editorial_items', 'editorial_versions', 'editorial_links'] : [] as $t) {
-            $app->pdo->exec("CREATE TEMPORARY TABLE kept_$t LIKE $t");
-            $app->pdo->exec("INSERT INTO kept_$t SELECT * FROM $t");
+        foreach ($empty ? ['editorial_items', 'editorial_versions', 'editorial_links'] : [] as $t) {
+            $kept[$t] = $app->pdo->query("SELECT * FROM $t")->fetchAll();
         }
-        $ready = $kept === 0;
     }
     signIn($app, $role, $role . '@example.org');
     return $app->lines;
@@ -2378,6 +2382,17 @@ function lineForm(App $app, int $no): array
     }
     parse_str(implode('&', $pairs), $form);
     return $form;
+}
+
+/** One press of «أوافق» with all three checks, by an account of this role. */
+function approveAs(App $app, string $role, string $type, string $id): array
+{
+    static $n = 0;
+    $uid = makeEditor($app, $role . ++$n . '@example.org', 'correct horse battery', $role);
+    $app->texts->forget();
+    $r = $app->approvals->approve($type, $id, $app->texts->get($type, $id)['fingerprint'], ['read', 'source', 'wording'], $uid);
+    $app->lines = new Wadhakkir\LineBook($app->pdo, $app->editorial, $app->content);
+    return $r;
 }
 
 function phoneLines(App $app): array
@@ -2523,8 +2538,10 @@ test('lines: a hadith, an ayah or a scholar\'s words wait for a named review; th
     same([], phoneLines($app)['items']);
     check(strpos(dash($app, 'GET', "/admin/lines/$no")->body, 'لا تُنشر قبل مراجعة شرعية') !== false, 'and the page says why');
     same('', $app->editorial->row('pb_003_best_deed')['data']['reviewer'], 'no reviewer is ever filled in');
-    dash($app, 'POST', "/admin/lines/$no", ['reviewer' => 'مراجع الاختبار', 'reviewed_at' => '2026-12-25', 'action' => 'publish'] + lineForm($app, $no));
-    same(['pb_003_best_deed'], array_column(phoneLines($app)['items'], 'id'), 'with a named review it goes out');
+    dash($app, 'POST', "/admin/lines/$no", ['reviewer' => 'اسم مكتوب باليد', 'reviewed_at' => '2026-12-25', 'action' => 'publish'] + lineForm($app, $no));
+    same([], phoneLines($app)['items'], 'a name typed into a form is not a review');
+    approveAs($app, 'scholar', 'line', 'pb_003_best_deed');
+    same(['pb_003_best_deed'], array_column(phoneLines($app)['items'], 'id'), 'with the approval of the reviewer it goes out');
     dash($app, 'POST', "/admin/lines/$no", ['text' => 'نص آخر بعد المراجعة.', 'action' => 'publish'] + lineForm($app, $no));
     same('أحب الأعمال إلى الله الصلاة في أول وقتها.', phoneLines($app)['items'][0]['extra']['line']['text'], 'a review does not cover a later text');
     // Only the prayers of a hadith line change: its text is the one the phones already have.
@@ -2560,7 +2577,9 @@ test('lines: a new quote needs its speaker, book, page, subject and link; a new 
     foreach (['اكتب اسم الكتاب.', 'اكتب رقم الصفحة.', 'اختر ما يرتبط به القول'] as $need) {
         check(strpos($page, $need) !== false, $need);
     }
-    dash($app, 'POST', '/admin/lines/1001', ['book' => 'كتاب', 'page' => '5', 'links' => ['name_razzaq'], 'reviewer' => 'مراجع الاختبار', 'reviewed_at' => '2026-12-25', 'action' => 'publish'] + lineForm($app, 1001));
+    dash($app, 'POST', '/admin/lines/1001', ['book' => 'كتاب', 'page' => '5', 'links' => ['name_razzaq'], 'action' => 'publish'] + lineForm($app, 1001));
+    same([], phoneLines($app)['items'], 'the words of a scholar wait for the reviewer');
+    approveAs($app, 'scholar', 'line', array_column($app->lines->all(), 'id', 'no')[1001]);
     $sent = phoneLines($app)['items'][0]['extra']['line'];
     same('قال ابن القيم عن الصبر: «قول للاختبار»', $sent['text']);
     same(['by' => 'ابن القيم', 'book' => 'كتاب', 'page' => '5', 'about' => 'الصبر', 'links' => ['name_razzaq']], $sent['quote']);
@@ -2787,6 +2806,703 @@ test('a post is put in «الاستعداد لرمضان» by one choice, and ou
     dash($app, 'POST', '/admin/posts/' . $m[1], ['section_choice' => 'posts', 'topic_id' => 'death_hereafter', 'title' => 'كيف تستعد', 'body' => 'نص', 'action' => 'publish']);
     same('death_hereafter', $app->content->postRow($m[1])['topic_id']);
     same(422, dash($app, 'POST', '/admin/posts', ['section_choice' => 'posts', 'topic_id' => '', 'title' => 'بلا موضوع', 'body' => 'نص', 'action' => 'draft'])->status);
+});
+
+// ---- the simple dashboard: read, check, approve (research/dashboard) ------------------------------------------------
+
+const ALL_CHECKS = ['read', 'source', 'wording'];
+
+/** The text as the dashboard has it now. */
+function textOf(App $app, string $type, string $id): array
+{
+    $app->texts->forget();
+    $t = $app->texts->get($type, $id);
+    check($t !== null, "$type:$id is in the list");
+    return $t;
+}
+
+/** Every public answer that a phone can ask for, byte for byte. The time inside «updatedAt» is stored, so it is compared too. */
+function publicAnswers(App $app): array
+{
+    $out = [];
+    foreach (['manifest', 'worship', 'catalog', 'catalog/worship', 'lines', 'ramadan'] as $p) {
+        $r = api($app, 'GET', "/api/v1/$p");
+        $out[$p] = [$r->status, $r->body, $r->headers['ETag'] ?? ''];
+    }
+    $r = api($app, 'GET', '/api/v1/changes', ['since' => '0', 'limit' => '500']);
+    return $out + ['changes' => [$r->status, $r->body, $r->headers['ETag'] ?? '']];
+}
+
+/** One stored line, so that a test need not import the whole library. */
+function ownLine(App $app, string $text = 'انوِ أن تبدأ يومك بخير.', array $over = []): string
+{
+    $app->lines->refresh();
+    return $app->lines->save(null, $over + ['type' => 'niyyah', 'origin' => 'own', 'text' => $text, 'moments' => ['morning'], 'prayers' => [], 'full_post' => 'منشور هذا السطر.'], null);
+}
+
+/** Answers of hdith.com with its trap: a search for 6021 also finds the hadith that the site itself counts as 6021. */
+function hadithSite(array &$asked = []): callable
+{
+    return function (string $url) use (&$asked): array {
+        $asked[] = $url;
+        $book = ['id' => 1];
+        if (strpos($url, '/hadiths/search') !== false) {
+            return strpos($url, 'q=777') !== false ? [503, ''] : [200, json_encode(['data' => [['id' => 11], ['id' => 12]]])];
+        }
+        return [200, json_encode(['data' => substr($url, -3) === '/11'
+            ? ['id' => 11, 'number' => 6021, 'book' => $book, 'text' => 'باب 6021 6300 - نص آخر للاختبار', 'chains' => []]
+            : ['id' => 12, 'number' => 5798, 'book' => $book, 'text' => 'باب للاختبار 5798 6021 - نص مصنوع للاختبار ، من الموقع .', 'chains' => [['narrators' => [['name' => 'راوٍ للاختبار']]]]]])];
+    };
+}
+
+test('texts: every text that people can read is in the one list, once', function () use ($app) {
+    withLines($app);
+    seedTopic($app->content);
+    $pid = newPublished($app->content, ['title' => 'منشور ظاهر']);
+    $app->content->createPost(postInput(['title' => 'منشور لم يظهر']), null);
+    $hid = $app->content->saveHadith(null, ['collection' => 'صحيح مسلم', 'number_text' => '482', 'text' => 'نص للاختبار', 'grade' => 'صحيح'], null);
+    $app->content->publishHadith($hid, null);
+    $own = ownLine($app);
+    $app->texts->forget();
+    $all = $app->texts->all();
+    $keys = array_map(function ($t) { return $t['type'] . ':' . $t['id']; }, $all);
+    same(count($keys), count(array_unique($keys)), 'no text stands twice');
+    $need = ["line:$own"];
+    foreach (json_decode((string) file_get_contents(__DIR__ . '/../data/lines_bundled.json'), true)['items'] as $i) {
+        $need[] = 'line:' . $i['id'];
+    }
+    foreach (decode(api($app, 'GET', '/api/v1/catalog/worship'))['items'] as $i) {
+        $need[] = 'line:' . $i['id'];
+    }
+    foreach ($app->content->changesSince(0, 500)['changes'] as $c) {
+        if (in_array($c['entityType'], ['post', 'hadith'], true) && $c['operation'] === 'upsert') {
+            $need[] = $c['entityType'] . ':' . $c['entityId'];
+        }
+    }
+    check(in_array("post:$pid", $need, true) && in_array("hadith:$hid", $need, true));
+    foreach (json_decode((string) file_get_contents(__DIR__ . '/../data/hadith_80.json'), true) as $i => $h) {
+        $need[] = 'hadith:' . Wadhakkir\Uuid::fromName('hadith-80:' . ($i + 1));
+    }
+    $assets = __DIR__ . '/../../app/src/main/assets';
+    foreach (json_decode((string) file_get_contents("$assets/adhkar/hisn_full.json"), true) as $c) {
+        $need[] = 'dhikr:' . $c['id'];
+    }
+    same([], array_values(array_diff($need, $keys)), 'missing');
+    $counts = $app->texts->counts();
+    same([69 + 1, 99, 73, 81, 149], array_map(function ($g) use ($counts) { return $counts['group'][$g]['count']; }, ['niyyah', 'names', 'quotes', 'hadith', 'app']));
+    same(count($all), array_sum(array_map(function ($g) use ($counts) { return $counts['group'][$g]['count']; }, array_keys(Wadhakkir\TextBook::GROUPS))), 'every text belongs to one group');
+    foreach ($all as $t) {
+        check($t['parts'] !== [] && trim($t['title']) !== '' && strlen($t['fingerprint']) === 64, "{$t['type']}:{$t['id']} has its words");
+        same('new', $t['state'], 'nothing is approved by itself');
+    }
+});
+
+test('texts: all the words of the app\'s own files are in the list, and the copies are the files of the app', function () use ($app) {
+    $assets = __DIR__ . '/../../app/src/main/assets';
+    $files = ['adhkar/hisn_full.json', 'adhkar/adhkar.json', 'adhkar/benefits.json', 'adhkar/meanings.json', 'fasting/guide.json', 'fasting/sources.json', 'hadith/types.json', 'prayer_learning/lessons.json'];
+    foreach ($files as $f) {
+        same(hash_file('sha256', "$assets/$f"), hash_file('sha256', __DIR__ . '/../data/app/' . str_replace('/', '_', $f)), "$f: run bin/copy-app-texts.php");
+    }
+    $have = '';
+    foreach (Wadhakkir\AppTexts::all() as $list) {
+        foreach ($list as $x) {
+            foreach ($x['parts'] as $p) {
+                $have .= "\n" . $p['text'];
+            }
+        }
+    }
+    $read = function (string $f) use ($assets): array { return json_decode((string) file_get_contents("$assets/$f"), true); };
+    $words = [];
+    foreach ($read('adhkar/hisn_full.json') as $c) {
+        $words = array_merge($words, [$c['occasionAr'] ?? '', $c['meaningAr'] ?? ''], array_column($c['items'], 'text'));
+    }
+    foreach ($read('adhkar/adhkar.json') as $s) {
+        $words = array_merge($words, array_column($s['items'], 'text'));
+    }
+    $words = array_merge($words, array_column($read('adhkar/benefits.json'), 'benefitAr'), array_column($read('adhkar/meanings.json')['items'], 'meaningAr'));
+    $guide = $read('fasting/guide.json');
+    foreach (array_merge($guide['secrets'], $guide['rules']) as $l) {
+        array_push($words, $l['textAr'], $l['evidence']['textAr']);
+    }
+    same([8, 9, 132], [count($guide['secrets']), count($guide['rules']), count($read('adhkar/hisn_full.json'))]);
+    foreach (array_filter($words) as $w) {
+        check(strpos($have, (string) $w) !== false, 'missing: ' . mb_substr((string) $w, 0, 60));
+    }
+});
+
+test('texts: the count of every filter is the number of its results, alone and together', function () use ($app) {
+    $id = ownLine($app);
+    approveAs($app, 'scholar', 'line', $id);
+    $app->approvals->mistake('line', 'name_razzaq', 'words', '', false, makeEditor($app, 'a@example.org', 'correct horse battery', 'admin'));
+    $app->texts->forget();
+    foreach ([[], ['group' => 'niyyah'], ['state' => 'new', 'shown' => 'yes'], ['q' => 'الرزق', 'moment' => 'after'], ['source' => 'hadith', 'prayer' => 'fajr', 'shown' => 'yes']] as $f) {
+        $counts = $app->texts->counts($f);
+        same(count($app->texts->all($f)), $counts['total'], json_encode($f));
+        foreach (['group', 'state', 'shown', 'moment', 'prayer', 'source'] as $q) {
+            foreach ($counts[$q] as $answer => $c) {
+                $with = $answer === '' ? array_diff_key($f, [$q => 1]) : [$q => (string) $answer] + $f;
+                same(count($app->texts->all($with)), $c['count'], "$q = $answer with " . json_encode($f));
+            }
+        }
+    }
+    same(1, $app->texts->counts()['state']['approved']['count']);
+    same(1, $app->texts->counts()['state']['mistake']['count']);
+});
+
+test('texts: the search forgives marks, hamza, ة and ه, ى and ي, and «ال»', function () use ($app) {
+    $id = ownLine($app, 'انوِ الرَّحمة بأهلِ القُرى.');
+    $app->texts->forget();
+    $finds = function (string $q) use ($app, $id): bool { return in_array($id, array_column($app->texts->all(['q' => $q]), 'id'), true); };
+    foreach (['الرحمة', 'رحمه', 'القري', 'باهل', 'بأهل القرى', 'رح'] as $q) {
+        check($finds($q), "«{$q}» finds it");
+    }
+    check(!$finds('سيارة'), 'another word does not');
+    same([], Wadhakkir\TextBook::clean(['q' => 'ر', 'group' => 'nothing', 'state' => ['x']]), 'one letter, and answers that do not exist, are no choice');
+    check(count($app->texts->all(['q' => '٥٢٨'])) >= 1 && $app->texts->all(['q' => '٥٢٨']) === $app->texts->all(['q' => '528']), 'a number in both kinds of digits');
+});
+
+test('approval: not without the three checks, not without the right, and not for a text that changed', function () use ($app, $pdo) {
+    $id = ownLine($app);
+    $t = textOf($app, 'line', $id);
+    $admin = makeEditor($app, 'a@example.org', 'correct horse battery', 'admin');
+    $editor = makeEditor($app, 'e@example.org');
+    foreach ([[], ['read'], ['read', 'source'], ['read' => 1, 'source' => 1, 'wording' => 0], ['x', 'y', 'z']] as $checks) {
+        throws(ValidationError::class, function () use ($app, $t, $checks, $admin) { $app->approvals->approve('line', $t['id'], $t['fingerprint'], $checks, $admin); }, json_encode($checks));
+    }
+    throws(ValidationError::class, function () use ($app, $t, $editor) { $app->approvals->approve('line', $t['id'], $t['fingerprint'], ALL_CHECKS, $editor); }, '«محرر»');
+    $pdo->exec("UPDATE editor_accounts SET active = 0 WHERE id = $admin");
+    throws(ValidationError::class, function () use ($app, $t, $admin) { $app->approvals->approve('line', $t['id'], $t['fingerprint'], ALL_CHECKS, $admin); }, 'a stopped account');
+    $pdo->exec("UPDATE editor_accounts SET active = 1 WHERE id = $admin");
+    same('changed', $app->approvals->approve('line', $id, str_repeat('0', 64), ALL_CHECKS, $admin)['result']);
+    same(0, (int) $pdo->query('SELECT COUNT(*) FROM text_approvals')->fetchColumn(), 'nothing was written');
+    same('new', textOf($app, 'line', $id)['state']);
+    // The same through the page itself.
+    signIn($app);
+    $post = ['t' => "line:$id", 'one' => '1', 'fingerprint' => $t['fingerprint'], 'do' => 'approve'];
+    dash($app, 'POST', '/admin/read', $post + ['checks' => ['read' => '1', 'source' => '1']]);
+    same('new', textOf($app, 'line', $id)['state'], 'two checks are not three');
+    same(403, dash($app, 'POST', '/admin/read', ['_csrf' => 'x'] + $post + ['checks' => array_fill_keys(ALL_CHECKS, '1')])->status, 'nor from another site');
+    dash($app, 'POST', '/admin/read', $post + ['checks' => array_fill_keys(ALL_CHECKS, '1')]);
+    $now = textOf($app, 'line', $id);
+    same(['approved', 'محرر'], [$now['state'], $now['by']], 'with the name of the account');
+    check($now['at'] !== '');
+    $audit = dash($app, 'GET', '/admin/audit')->body;
+    check(strpos($audit, 'موافقة: سطر') !== false && strpos($audit, htmlspecialchars($t['title'])) !== false, 'and the log of changes names the text');
+});
+
+test('approval: any change of the words ends it, also one by an import; times and prayers do not', function () use ($app) {
+    $id = ownLine($app);
+    approveAs($app, 'admin', 'line', $id);
+    $uid = makeEditor($app, 'w@example.org');
+    $app->textEditor->save('line', $id, ['moments' => ['evening'], 'prayers' => ['asr']], $uid);
+    same('approved', textOf($app, 'line', $id)['state'], 'only the time changed');
+    $app->textEditor->save('line', $id, ['text' => 'انوِ أن تختم يومك بخير.'], $uid);
+    $t = textOf($app, 'line', $id);
+    same(['new', true], [$t['state'], $t['changed']]);
+    approveAs($app, 'admin', 'line', $id);
+    $row = $app->editorial->row($id);
+    $app->editorial->save($id, ['full_post' => 'كلام وصل من ملف.'] + $row['data'], null, (int) $row['version']);
+    same(['new', true], [textOf($app, 'line', $id)['state'], textOf($app, 'line', $id)['changed']], 'an import has no account');
+    seedTopic($app->content);
+    $pid = newPublished($app->content);
+    approveAs($app, 'scholar', 'post', $pid);
+    same('approved', textOf($app, 'post', $pid)['state']);
+    $app->textEditor->save('post', $pid, ['body' => 'نص آخر.'], $uid);
+    same('new', textOf($app, 'post', $pid)['state']);
+    same('نص تجريبي للمنشور.', $app->content->postRow($pid)['body'], 'people keep the text they had');
+    approveAs($app, 'admin', 'post', $pid);
+    same('نص آخر.', $app->content->postRow($pid)['body'], 'the same press makes the correction public');
+});
+
+test('approval: it never switches a hidden text on, and switching never needs one, except for a new text', function () use ($app) {
+    $admin = makeEditor($app, 'a@example.org', 'correct horse battery', 'admin');
+    seedTopic($app->content);
+    $pid = newPublished($app->content);
+    $id = ownLine($app);
+    throws(ValidationError::class, function () use ($app, $id, $admin) { $app->approvals->show('line', $id, true, $admin); }, 'a new text');
+    check(!in_array($id, array_column(phoneLines($app)['items'], 'id'), true), 'people do not have a new text');
+    approveAs($app, 'admin', 'line', $id);
+    check(textOf($app, 'line', $id)['shown'] && in_array($id, array_column(phoneLines($app)['items'], 'id'), true), 'its first approval gives it to people');
+    foreach ([['line', $id], ['post', $pid]] as [$type, $x]) {
+        $app->approvals->show($type, $x, false, $admin);
+        $app->textEditor->save($type, $x, $type === 'line' ? ['text' => 'انوِ خيرًا آخر.'] : ['body' => 'نص بعد الإيقاف.'], $admin);
+        approveAs($app, 'admin', $type, $x);
+        $t = textOf($app, $type, $x);
+        same(['approved', false], [$t['state'], $t['shown']], "$type stays hidden");
+        $app->approvals->show($type, $x, true, $admin);
+        check(textOf($app, $type, $x)['shown'], "$type is shown again without a new approval");
+    }
+    $new = $app->textEditor->add('niyyah', ['text' => 'انوِ أن تنفع غيرك.', 'moments' => ['evening'], 'shown' => false], $admin);
+    approveAs($app, 'admin', 'line', $new['id']);
+    check(!textOf($app, 'line', $new['id'])['shown'], 'a new text that was asked to stay hidden');
+});
+
+test('approval: «تراجع» and «فيه خطأ» add rows and delete none; the owner has the mistakes in one list', function () use ($app, $pdo) {
+    $id = ownLine($app);
+    approveAs($app, 'admin', 'line', $id);
+    $scholar = makeEditor($app, 's@example.org', 'correct horse battery', 'scholar');
+    $admin = makeEditor($app, 'a@example.org', 'correct horse battery', 'admin');
+    $editor = makeEditor($app, 'e@example.org');
+    same(0, $app->approvals->today($scholar));
+    $app->approvals->undo('line', $id, $scholar);
+    same('new', textOf($app, 'line', $id)['state']);
+    throws(ValidationError::class, function () use ($app, $id, $scholar) { $app->approvals->mistake('line', $id, 'nothing', '', false, $scholar); });
+    same(false, $app->approvals->mistake('line', $id, 'source', 'ملاحظة للاختبار', false, $scholar)['hidden']);
+    check(textOf($app, 'line', $id)['shown'], 'it goes on, unless he asks to stop it');
+    same(true, $app->approvals->mistake('line', $id, 'words', '', true, $scholar)['hidden']);
+    same(['mistake', false], [textOf($app, 'line', $id)['state'], textOf($app, 'line', $id)['shown']]);
+    throws(ValidationError::class, function () use ($app, $id, $scholar) { $app->approvals->fixed('line', $id, $scholar); }, '«تم إصلاحه» belongs to the owner');
+    same(1, count($app->approvals->mistakes()));
+    $app->approvals->fixed('line', $id, $admin);
+    same([], $app->approvals->mistakes());
+    same(['approved', 'undone', 'mistake', 'mistake', 'fixed'], $pdo->query('SELECT state FROM text_approvals ORDER BY id')->fetchAll(PDO::FETCH_COLUMN));
+    throws(ValidationError::class, function () use ($app, $id, $editor) { $app->approvals->show('line', $id, true, $editor); }, '«محرر» does not switch');
+    $t = textOf($app, 'dhikr', (string) array_keys(Wadhakkir\AppTexts::all()['dhikr'])[0]);
+    same(false, $app->approvals->mistake('dhikr', $t['id'], 'words', '', true, $scholar)['hidden'], 'the server cannot stop what is inside the app, and says so');
+    throws(ValidationError::class, function () use ($app, $t, $admin) { $app->approvals->show('dhikr', $t['id'], false, $admin); });
+});
+
+test('approval: a new source of a hidden post waits for «مراجع شرعي» too', function () use ($app) {
+    seedTopic($app->content);
+    $admin = makeEditor($app, 'a@example.org', 'correct horse battery', 'admin');
+    $pid = newPublished($app->content, ['source' => 'كتاب للاختبار']);
+    $app->approvals->show('post', $pid, false, $admin);
+    same(false, textOf($app, 'post', $pid)['pending']);
+    $app->textEditor->save('post', $pid, ['source' => 'كتاب آخر'], $admin);
+    same(true, textOf($app, 'post', $pid)['pending']);
+    same('needs_scholar', approveAs($app, 'admin', 'post', $pid)['result']);
+    throws(ValidationError::class, function () use ($app, $pid, $admin) { $app->approvals->show('post', $pid, true, $admin); }, 'not shown while it waits');
+    same('ok', approveAs($app, 'scholar', 'post', $pid)['result']);
+    $app->approvals->show('post', $pid, true, $admin);
+    same('كتاب آخر', $app->content->publicPost($pid)['payload']['source']);
+});
+
+test('approval: a changed hadith goes out only after «مراجع شرعي», under the name on his account', function () use ($app, $pdo) {
+    withLines($app);
+    $id = 'pb_003_best_deed';
+    $writer = makeEditor($app, 'w@example.org');
+    $app->texts->forget();
+    $app->textEditor->save('line', $id, ['text' => 'نص للاختبار في الصلاة.', 'reviewer' => 'اسم مكتوب', 'review_state' => 'scholar_reviewed'], $writer);
+    same('unreviewed', $app->editorial->row($id)['data']['review_state'], 'nobody types a review');
+    $r = approveAs($app, 'admin', 'line', $id);
+    same(['needs_scholar', Wadhakkir\Approvals::NEEDS_SCHOLAR], [$r['result'], $r['message']]);
+    $t = textOf($app, 'line', $id);
+    same([true, 'new'], [$t['waiting'], $t['state']]);
+    same([], phoneLines($app)['items'], 'people keep the text they had');
+    same('editor_checked', $app->editorial->row($id)['data']['review_state']);
+    $scholar = $app->auth->createEditor('real@example.org', 'اسم المراجع في حسابه', 'correct horse battery', 'scholar');
+    same('ok', $app->approvals->approve('line', $id, textOf($app, 'line', $id)['fingerprint'], ALL_CHECKS, $scholar)['result']);
+    $d = $app->editorial->row($id)['data'];
+    same(['scholar_reviewed', 'اسم المراجع في حسابه', gmdate('Y-m-d')], [$d['review_state'], $d['reviewer'], $d['reviewed_at']]);
+    same([$id], array_column(phoneLines($app)['items'], 'id'));
+    same('approved', textOf($app, 'line', $id)['state']);
+});
+
+test('approval: two people on the same text: the second one reads the new words first', function () use ($app) {
+    $id = ownLine($app);
+    $a = makeEditor($app, 'a@example.org', 'correct horse battery', 'admin');
+    $s = makeEditor($app, 's@example.org', 'correct horse battery', 'scholar');
+    $seen = textOf($app, 'line', $id)['fingerprint'];
+    $version = $app->textEditor->fields('line', $id)['version'];
+    $app->textEditor->save('line', $id, ['text' => 'انوِ ما كتبه الأول.', '_version' => $version], $a);
+    same('changed', $app->approvals->approve('line', $id, $seen, ALL_CHECKS, $s)['result'], 'he had the old words on his page');
+    same('new', textOf($app, 'line', $id)['state']);
+    throws(ValidationError::class, function () use ($app, $id, $version, $s) { $app->textEditor->save('line', $id, ['text' => 'انوِ ما كتبه الثاني.', '_version' => $version], $s); }, 'and does not write over the first');
+    same('انوِ ما كتبه الأول.', $app->textEditor->fields('line', $id)['values']['text']);
+    // Both approve the same words: two rows, one state.
+    foreach ([$a, $s] as $who) {
+        same('ok', $app->approvals->approve('line', $id, textOf($app, 'line', $id)['fingerprint'], ALL_CHECKS, $who)['result']);
+    }
+    same(2, count($app->approvals->history('line', $id)));
+});
+
+test('approved only: off, the public answers are the same byte for byte; on, it hides and stores nothing', function () use ($app, $pdo) {
+    withLines($app);
+    seedTopic($app->content);
+    newPublished($app->content);
+    $owner = (int) $pdo->query("SELECT id FROM editor_accounts WHERE role = 'admin'")->fetchColumn();
+    $before = publicAnswers($app);
+    same(false, $app->approvals->onlyApproved(), 'off at the start');
+    $see = $app->approvals->onlyApprovedPreview();
+    check($see['refused'] !== [] && $see['gone']['niyyah']['count'] > 0, 'nothing is approved, so it would empty every notification');
+    throws(ValidationError::class, function () use ($app, $owner) { $app->approvals->setOnlyApproved(true, $owner); }, 'refused');
+    throws(ValidationError::class, function () use ($app) { $app->approvals->setOnlyApproved(false, makeEditor($app, 's@example.org', 'correct horse battery', 'scholar')); }, 'the owner only');
+    // Only in this throwaway database: decisions of a made-up account, so that the switch has something to show.
+    $add = $pdo->prepare("INSERT INTO text_approvals (text_type, text_id, state, fingerprint, account_name, created_at) VALUES ('line', ?, 'approved', ?, 'اختبار', UTC_TIMESTAMP())");
+    foreach ($app->lines->all() as $lid => $l) {
+        if ($l['live'] !== null && $l['on'] && $lid !== 'int_prayer_obey') {
+            $add->execute([$lid, Wadhakkir\TextBook::lineFingerprint($l['live'])]);
+        }
+    }
+    $rows = $pdo->query('SELECT * FROM editorial_items ORDER BY item_id')->fetchAll();
+    $app->texts->forget();
+    same(1, $app->approvals->onlyApprovedPreview()['gone']['niyyah']['count']);
+    $app->approvals->setOnlyApproved(true, $owner);
+    same(['int_prayer_obey'], phoneLines($app)['off'], 'the one that is not approved');
+    $app->approvals->undo('line', 'int_prayer_near', $owner);
+    $off = phoneLines($app)['off'];
+    sort($off);
+    same(['int_prayer_near', 'int_prayer_obey'], $off, 'the next answer already knows');
+    $during = publicAnswers($app);
+    foreach (['changes', 'manifest', 'worship', 'catalog/worship'] as $p) {
+        same($before[$p][1] === $during[$p][1], true, "$p is not touched");
+    }
+    $app->approvals->setOnlyApproved(false, $owner);
+    same($before, publicAnswers($app), 'off again: every answer has the same bytes');
+    same($rows, $pdo->query('SELECT * FROM editorial_items ORDER BY item_id')->fetchAll(), 'no stored state changed');
+});
+
+test('approval: the public answers are the same before and after the migration, and after reading every page', function () use ($app, $pdo) {
+    withLines($app);
+    seedTopic($app->content);
+    $pid = newPublished($app->content);
+    $app->content->publishHadith($app->content->saveHadith(null, ['collection' => 'صحيح مسلم', 'number_text' => '482', 'text' => 'نص للاختبار'], null), null);
+    $sql = (string) preg_replace('/^\s*--.*$/m', '', (string) file_get_contents(__DIR__ . '/../migrations/011_text_approvals.sql'));
+    $steps = array_filter(array_map('trim', preg_split('/;\s*(?:\r?\n|$)/', $sql)));
+    foreach ($steps as $s) {
+        same(0, strpos($s, 'CREATE TABLE IF NOT EXISTS '), 'the migration only adds tables');
+    }
+    $after = publicAnswers($app);
+    // The database as it was before the migration, read as the server read it before: without the switch.
+    $before = null;
+    try {
+        $pdo->exec('DROP TABLE text_approvals, text_versions, dashboard_state');
+        $old = clone $app;
+        $old->approvals = null;
+        $before = publicAnswers($old);
+    } finally {
+        array_map([$pdo, 'exec'], $steps);
+    }
+    same($before, $after);
+    foreach (['start', 'find', 'phone', 'explain', 'practice', 'add', 'add/niyyah', 'add/benefit', 'add/post', 'add/hadith', 'add/scholar', 'mistakes', 'proposals', 'advanced', 'only-approved'] as $p) {
+        same(200, dash($app, 'GET', "/admin/$p")->status, $p);
+    }
+    foreach (['line:int_prayer_obey', 'line:name_razzaq', "post:$pid", 'dhikr:' . array_keys(Wadhakkir\AppTexts::all()['dhikr'])[0], 'fasting:rule_1'] as $t) {
+        foreach (['read', 'wrong', 'change', 'older'] as $p) {
+            same(200, dash($app, 'GET', "/admin/$p", [], ['t' => $t, 'one' => '1'])->status, "$p $t");
+        }
+    }
+    same($before, publicAnswers($app), 'reading changes nothing');
+    same([0, 0], [(int) $pdo->query('SELECT COUNT(*) FROM text_approvals')->fetchColumn(), (int) $pdo->query('SELECT COUNT(*) FROM text_versions')->fetchColumn()]);
+});
+
+test('roles: «مراجع شرعي» is refused on every address but his own pages, also when he types it', function () use ($app, $pdo) {
+    seedTopic($app->content);
+    $pid = newPublished($app->content);
+    $hid = $app->content->saveHadith(null, ['collection' => 'صحيح مسلم', 'number_text' => '482', 'text' => 'نص للاختبار'], null);
+    $id = ownLine($app);
+    $no = array_column($app->lines->all(), 'no', 'id')[$id];
+    signIn($app, 'scholar', 's@example.org');
+    foreach (['start', 'find', 'phone', 'explain', 'practice', 'add', 'add/niyyah', 'add/hadith', 'read', 'quran-words', 'similar'] as $p) {
+        same(200, dash($app, 'GET', "/admin/$p")->status, "his page $p");
+    }
+    same('/admin/start', dash($app, 'GET', '/admin')->headers['Location'], 'the dashboard begins with his page');
+    $get = ['home', 'more', 'users', 'worship-import', 'lines', 'lines/new', "lines/$no", 'lines/search', 'lines/check', 'lines/ayah', 'names', 'intentions', 'slots', 'bulk', 'tasks', 'topics', 'topics/new', 'topics/death_hereafter',
+        'topics/death_hereafter/edit', 'topics/death_hereafter/delete', 'posts', 'posts/new', "posts/$pid", "posts/$pid/preview", "posts/$pid/history", "posts/$pid/delete", 'archived', 'deleted', 'hadith', 'hadith/new', "hadith/$hid", 'media', "media/$pid/delete",
+        'audit', 'app', 'quran', 'e/worship', 'e/worship/new', "e/worship/$id", "e/worship/$id/history", 'e/template', 'e/combo', 'e/pool', 'e/name', 'e/intention', 'e/benefit', 'mistakes', 'proposals', 'advanced', 'only-approved', 'nothing-here', 'startx', 'start.php'];
+    foreach ($get as $p) {
+        same(403, dash($app, 'GET', "/admin/$p")->status, "GET $p");
+    }
+    same(403, dash($app, 'GET', '/admin', [], ['status' => 'DRAFT'])->status, 'the old list of posts');
+    $post = ['users', 'users/1/toggle', 'users/1/role', 'users/1/password', 'worship-import', 'lines/new', "lines/$no", "lines/$no/on", "lines/$no/off", "lines/$no/back", 'lines/order', 'slots', 'bulk', 'topics', 'topics/death_hereafter',
+        'topics/death_hereafter/publish', 'topics/death_hereafter/archive', 'topics/death_hereafter/restore', 'topics/death_hereafter/delete', 'posts', "posts/$pid", "posts/$pid/publish", "posts/$pid/unpublish", "posts/$pid/archive", "posts/$pid/restore", "posts/$pid/repost",
+        "posts/$pid/schedule", "posts/$pid/unschedule", "posts/$pid/delete", "posts/$pid/attachments", 'hadith', "hadith/$hid", "hadith/$hid/publish", "hadith/$hid/archive", 'media', "media/$pid/delete", 'app/8/notes', 'app/8/test', 'app/8/all', 'app/8/stop', 'quran',
+        'e/worship', "e/worship/$id", "e/worship/$id/publish", "e/worship/$id/archive", "e/worship/$id/delete", 'mistakes', 'only-approved', 'admin'];
+    $count = function () use ($pdo): array { return array_map(function ($t) use ($pdo) { return (int) $pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn(); }, ['posts', 'topics', 'hadith', 'editorial_items', 'editorial_versions', 'editor_accounts', 'content_changes', 'audit_logs']); };
+    $was = $count();
+    foreach ($post as $p) {
+        same(403, dash($app, 'POST', "/admin/$p", ['understand' => '1', 'role' => 'admin', 'password' => 'another long password'])->status, "POST $p");
+    }
+    $csrf = ['x-csrf-token' => $app->auth->csrfToken()];
+    foreach ([['GET', 'posts'], ['GET', 'topics'], ['POST', 'posts'], ['POST', "posts/$pid/archive"], ['POST', 'topics/death_hereafter/archive'], ['POST', 'media']] as [$method, $p]) {
+        same(403, api($app, $method, "/api/v1/admin/$p", [], $csrf, $method === 'POST' ? [] : null)->status, "$method api/$p");
+    }
+    same($was, $count(), 'and nothing changed');
+    check(strpos(dash($app, 'GET', '/admin/start')->body, '/admin/advanced') === false, 'nor is he shown the way');
+    signIn($app, 'editor', 'e@example.org');
+    foreach (['mistakes', 'proposals', 'advanced', 'only-approved', 'users', 'app'] as $p) {
+        same(403, dash($app, 'GET', "/admin/$p")->status, "«محرر» $p");
+    }
+    check(strpos(dash($app, 'GET', '/admin/read', [], ['t' => "line:$id", 'one' => '1'])->body, 'value="approve"') === false, '«محرر» sees no «أوافق»');
+    same(200, dash($app, 'GET', '/admin/posts')->status, 'and keeps his own pages');
+});
+
+test('roles: a new password ends the old one and every open session, for the owner only, and is written nowhere', function () use ($app, $pdo) {
+    $owner = signIn($app);
+    $page = dash($app, 'GET', '/admin/users')->body;
+    foreach (['مراجع شرعي', 'اسمه الحقيقي'] as $w) {
+        check(strpos($page, $w) !== false, $w);
+    }
+    $secret = 'a new long password';
+    same(200, dash($app, 'POST', '/admin/users', ['email' => 'r@example.org', 'name' => 'اسم للاختبار', 'password' => 'correct horse battery', 'role' => 'scholar'])->status);
+    $id = (int) $pdo->query("SELECT id FROM editor_accounts WHERE email = 'r@example.org'")->fetchColumn();
+    $mine = $_SESSION;
+    // The other person signs in on another device.
+    $app->auth->logout();
+    same(200, api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'r@example.org', 'password' => 'correct horse battery'])->status);
+    $his = $_SESSION;
+    $be = function (array $session) use ($app): void { $app->auth->logout(); session_start(); $_SESSION = $session; };
+    $be($mine);
+    check(strpos(dash($app, 'GET', '/admin/users')->body, "/admin/users/$id/password") !== false, 'beside each account');
+    same(422, dash($app, 'POST', "/admin/users/$id/password", ['password' => 'short'])->status);
+    $r = dash($app, 'POST', "/admin/users/$id/password", ['password' => $secret]);
+    same([303, false], [$r->status, strpos(json_encode($r->headers) . $r->body, $secret)]);
+    $be($his);
+    same('/admin/login', dash($app, 'GET', '/admin/start')->headers['Location'] ?? '', 'signed out everywhere');
+    foreach (['correct horse battery' => 401, $secret => 200] as $pw => $status) {
+        same($status, api($app, 'POST', '/api/v1/admin/login', [], [], ['email' => 'r@example.org', 'password' => $pw])->status);
+    }
+    throws(ValidationError::class, function () use ($app, $owner) { $app->auth->setPassword($owner, 'taking the account over'); }, 'he is not the owner');
+    foreach (['audit_logs', 'editor_accounts', 'dashboard_state'] as $t) {
+        check(strpos((string) json_encode($pdo->query("SELECT * FROM $t")->fetchAll()), $secret) === false, "not in $t");
+    }
+});
+
+test('correcting: an earlier text comes back as a new version, and people get it after an approval', function () use ($app) {
+    $uid = makeEditor($app, 'w@example.org');
+    $line = ownLine($app);
+    seedTopic($app->content);
+    $post = newPublished($app->content);
+    foreach ([['line', $line, 'text', 'انوِ أن تبدأ يومك بخير.', 'انوِ نصًا ثانيًا.'], ['post', $post, 'body', 'نص تجريبي للمنشور.', 'نص ثانٍ.']] as [$type, $id, $field, $old, $new]) {
+        approveAs($app, 'admin', $type, $id);
+        $app->texts->forget();
+        $app->textEditor->save($type, $id, [$field => $new], $uid);
+        approveAs($app, 'admin', $type, $id);
+        $app->texts->forget();
+        $list = $app->textEditor->versions($type, $id);
+        check(count($list) >= 2 && $list[0]['current'] && in_array($new, array_column($list[0]['parts'], 'text'), true), "$type: the newest first");
+        $first = end($list); // the oldest
+        $app->textEditor->restore($type, $id, $first['version'], $uid);
+        same($old, $app->textEditor->fields($type, $id)['values'][$field], "$type is back");
+        $t = textOf($app, $type, $id);
+        same(['new', true], [$t['state'], $t['pending']], 'and waits for an approval');
+        approveAs($app, 'admin', $type, $id);
+        same(false, textOf($app, $type, $id)['pending']);
+        same($old, $type === 'line' ? array_column(phoneLines($app)['items'], null, 'id')[$id]['extra']['line']['text'] : $app->content->postRow($id)['body']);
+        throws(ValidationError::class, function () use ($app, $type, $id, $uid) { $app->textEditor->restore($type, $id, 999999, $uid); }, 'a version that is not his');
+    }
+});
+
+test('correcting: an ayah is never typed, and a hadith comes from its site under its well-known number', function () use ($app) {
+    $uid = makeEditor($app, 'w@example.org');
+    $id = ownLine($app);
+    $app->texts->forget();
+    $typed = ['full_post' => 'قال تعالى: ﴿كلام ليس بآية﴾'];
+    throws(ValidationError::class, function () use ($app, $id, $typed, $uid) { $app->textEditor->save('line', $id, $typed, $uid); }, 'typed');
+    $app->textEditor->save('line', $id, ['full_post' => '﴿' . Wadhakkir\QuranText::ayah(114, 2) . '﴾'], $uid);
+    $asked = [];
+    $ed = new Wadhakkir\TextEditor($app->pdo, $app->texts, $app->lines, $app->editorial, $app->content, hadithSite($asked));
+    $h = $ed->hadith('صحيح البخاري', '٦٠٢١');
+    same([true, '6021', 'نص مصنوع للاختبار، من الموقع.', 'راوٍ للاختبار', 'https://hdith.com/encyclopedia/book/b-1/h/12'], [$h['ok'], $h['number'], $h['text'], $h['narrator'], $h['link']], 'not the one the site itself counts as 6021');
+    same(false, $ed->hadith('صحيح البخاري', '777')['ok'], 'the site is silent');
+    same(false, $ed->hadith('كتاب آخر', '5')['ok']);
+    foreach ($asked as $url) {
+        same(0, strpos($url, 'https://hdith.com/'), 'no other site is asked');
+    }
+    throws(ValidationError::class, function () use ($ed, $uid) { $ed->add('hadith', ['book' => 'صحيح البخاري', 'number' => '777'], $uid); }, 'nothing is added without the text of the site');
+    $new = $ed->add('hadith', ['book' => 'صحيح البخاري', 'number' => '6021', 'text' => 'كلام كتبه أحد', 'explanation' => 'شرح للاختبار'], $uid);
+    $row = $app->content->hadithRow($new['id']);
+    same(['نص مصنوع للاختبار، من الموقع.', 'شرح للاختبار', 'DRAFT'], [$row['text'], $row['explanation'], $row['status']], 'typed words are not taken, and people do not see it yet');
+    same($h['link'], textOf($app, 'hadith', $new['id'])['sources'][0]['link']);
+    throws(ValidationError::class, function () use ($ed, $uid) { $ed->add('hadith', ['book' => 'صحيح البخاري', 'number' => '6021'], $uid); }, 'twice');
+    same('needs_scholar', approveAs($app, 'admin', 'hadith', $new['id'])['result']);
+    same('DRAFT', $app->content->hadithRow($new['id'])['status']);
+    same('ok', approveAs($app, 'scholar', 'hadith', $new['id'])['result']);
+    same('PUBLISHED', $app->content->hadithRow($new['id'])['status']);
+});
+
+test('correcting: a text inside the app keeps a proposal for its next version, and its hadith cannot be rewritten', function () use ($app) {
+    $uid = makeEditor($app, 's@example.org', 'correct horse battery', 'scholar');
+    $public = publicAnswers($app);
+    $f = $app->textEditor->fields('fasting', 'rule_1');
+    same(['text'], array_column($f['fields'], 'name'), 'only our own words');
+    approveAs($app, 'admin', 'fasting', 'rule_1');
+    $app->textEditor->save('fasting', 'rule_1', ['text' => 'كلام مقترح للاختبار.', 'evidence' => 'حديث مكتوب باليد'], $uid);
+    $t = textOf($app, 'fasting', 'rule_1');
+    same([true, true, 'new'], [$t['nextVersionOnly'], $t['pending'], $t['state']]);
+    $p = $app->textEditor->proposals();
+    same([1, ['كلام مقترح للاختبار.']], [count($p), array_column($p[0]['changes'], 'text')]);
+    same($public, publicAnswers($app), 'nothing goes to the phones');
+});
+
+test('adding: a post takes a picture, and a text that is almost the same is shown', function () use ($app) {
+    seedTopic($app->content);
+    $uid = makeEditor($app, 'w@example.org');
+    $png = pngFile();
+    $new = $app->textEditor->add('post', ['title' => 'منشور بصورة', 'body' => 'نص طويل عن الشكر في كل يوم.', 'file' => ['error' => UPLOAD_ERR_OK, 'tmp_name' => $png, 'name' => 'a.png']], $uid);
+    same(1, (int) $app->pdo->query("SELECT COUNT(*) FROM post_attachments WHERE post_id = '{$new['id']}' AND kind = 'IMAGE'")->fetchColumn());
+    same('DRAFT', $app->content->postRow($new['id'])['status']);
+    same(true, textOf($app, 'post', $new['id'])['isNew']);
+    same([$new['id']], array_column($app->textEditor->similar('نص طويل عن الشكر في كل يوم'), 'id'));
+    same([], $app->textEditor->similar('كلام لا يشبه شيئًا إطلاقًا هنا مطلقًا سيارات'));
+    foreach (['niyyah', 'faidah', 'qawl'] as $kind) {
+        $x = $app->textEditor->add($kind, ['text' => "انوِ خيرًا $kind", 'quote' => 'قول للاختبار', 'by' => 'فلان', 'book' => 'كتاب', 'page' => '٥', 'about' => 'الصبر', 'moments' => ['morning']], $uid);
+        same([false, 'new'], [textOf($app, 'line', $x['id'])['shown'], textOf($app, 'line', $x['id'])['state']], $kind);
+    }
+    same(['fits' => true, 'words' => 0, 'message' => 'الطول مناسب للإشعار'], $app->textEditor->length('انوِ الخير'));
+    check(!$app->textEditor->length(str_repeat('كلمة ', 30))['fits']);
+});
+
+test('the simple dashboard: its letters come from this site, scripts need the nonce, and the old addresses still open', function () use ($app) {
+    foreach (['ibm_plex_sans_arabic_regular.ttf', 'ibm_plex_sans_arabic_medium.ttf', 'hafs_20.ttf', 'wazaker_naskh.ttf', 'reader.css'] as $f) {
+        same(200, dash($app, 'GET', "/admin/assets/$f")->status, $f);
+    }
+    check(dash($app, 'GET', '/admin/assets/../.env')->status !== 200 && dash($app, 'GET', '/admin/assets/reader.js.map')->status !== 200);
+    $app->auth->logout(); // the account of an earlier test
+    same('/admin/login', dash($app, 'GET', '/admin/start')->headers['Location'], 'signed out');
+    signIn($app);
+    $r = dash($app, 'GET', '/admin/start');
+    $csp = $r->headers['Content-Security-Policy'];
+    check(strpos($csp, "default-src 'none'") === 0 && strpos($csp, "font-src 'self'") !== false && strpos($csp, "frame-ancestors 'none'") !== false && strpos($csp, 'http') === false, $csp);
+    same(substr_count($r->body, '<script'), substr_count($r->body, '<script nonce="'), 'no script without it');
+    same('/admin/start', dash($app, 'GET', '/admin')->headers['Location']);
+    $old = ['home', 'more', 'lines', 'lines/check', 'names', 'intentions', 'slots', 'bulk', 'tasks', 'topics', 'posts', 'archived', 'deleted', 'hadith', 'media', 'audit', 'users', 'app', 'quran', 'worship-import', 'e/worship', 'e/template', 'e/combo', 'e/pool', 'e/benefit'];
+    $advanced = dash($app, 'GET', '/admin/advanced')->body . dash($app, 'GET', '/admin/more')->body;
+    foreach ($old as $p) {
+        same(200, dash($app, 'GET', "/admin/$p")->status, $p);
+        check($p === 'e/pool' || $p === 'e/benefit' || strpos($advanced, "href=\"/admin/$p\"") !== false, "$p can be found from «صفحات متقدمة»");
+    }
+});
+
+test('the simple dashboard: «مراجع شرعي» adds, corrects, approves, reports and goes back, with the pages alone', function () use ($app) {
+    signIn($app, 'scholar', 's@example.org');
+    $to = function (Wadhakkir\Response $r): array {
+        same(303, $r->status, strip_tags($r->body));
+        parse_str((string) parse_url($r->headers['Location'], PHP_URL_QUERY), $q);
+        return $q;
+    };
+    $q = $to(dash($app, 'POST', '/admin/add/niyyah', ['text' => 'انوِ أن تبدأ يومك بخير.', 'moments' => ['morning'], 'asked' => '1', 'origin' => 'own']));
+    $key = $q['t'];
+    [, $id] = explode(':', $key);
+    $press = function () use ($app, $key, $id, $to): array {
+        $page = dash($app, 'GET', '/admin/read', [], ['t' => $key, 'one' => '1'])->body;
+        check((bool) preg_match('/name="fingerprint" value="([0-9a-f]{64})"/', $page, $m), 'the page carries the fingerprint');
+        check(strpos($page, ' checked') === false, 'the checks start empty');
+        return $to(dash($app, 'POST', '/admin/read', ['t' => $key, 'one' => '1', 'fingerprint' => $m[1], 'do' => 'approve', 'checks' => array_fill_keys(ALL_CHECKS, '1')]));
+    };
+    $phone = function () use ($app, $id): ?string { return array_column(phoneLines($app)['items'], null, 'id')[$id]['extra']['line']['text'] ?? null; };
+    same(null, $phone());
+    same('approved', $press()['what']);
+    same('انوِ أن تبدأ يومك بخير.', $phone());
+    $to(dash($app, 'POST', '/admin/change', ['t' => $key, 'one' => '1', 'text' => 'انوِ أن تختم يومك بخير.', 'shown' => '1']));
+    same(['انوِ أن تبدأ يومك بخير.', 'new'], [$phone(), textOf($app, 'line', $id)['state']], 'people keep the old words until he approves');
+    $press();
+    same('انوِ أن تختم يومك بخير.', $phone());
+    preg_match_all('/name="version" value="(\d+)"/', dash($app, 'GET', '/admin/older', [], ['t' => $key])->body, $m);
+    $to(dash($app, 'POST', '/admin/older', ['t' => $key, 'one' => '1', 'version' => end($m[1])]));
+    $press();
+    same('انوِ أن تبدأ يومك بخير.', $phone(), 'back to the old words');
+    $to(dash($app, 'POST', '/admin/wrong', ['t' => $key, 'one' => '1', 'wrong' => 'words', 'note' => 'ملاحظة للاختبار']));
+    same('mistake', textOf($app, 'line', $id)['state']);
+    signIn($app);
+    check(strpos(dash($app, 'GET', '/admin/start')->body, '/admin/mistakes') !== false && strpos(dash($app, 'GET', '/admin/mistakes')->body, 'ملاحظة للاختبار') !== false, 'the owner sees it');
+    $to(dash($app, 'POST', '/admin/mistakes', ['t' => $key]));
+    same([], $app->approvals->mistakes());
+});
+
+test('correcting: another ayah takes the place of the old one, among the sources and in the post, and no other word moves', function () use ($app) {
+    withLines($app);
+    $uid = makeEditor($app, 'w@example.org');
+    $raw = function (string $id) use ($app): array { return $app->editorial->row($id)['data']; };
+    $ayah = Wadhakkir\QuranText::ayah(2, 163);
+    // A line that is an ayah, and one in our own words that stands on an ayah.
+    foreach (['np_005_sahar_istighfar', 'ap_istighfar'] as $id) {
+        $app->texts->forget();
+        $was = $raw($id);
+        check(in_array('ayah', array_column($app->textEditor->fields('line', $id)['fields'], 'type'), true), "$id offers its ayah");
+        preg_match('/^(\d+):(\d+)/', $was['sources'][0]['ref'], $ref);
+        $app->textEditor->save('line', $id, ['surah' => $ref[1], 'ayah' => $ref[2], 'title' => $was['title']], $uid);
+        same([$was['sources'], $was['full_post']], [$raw($id)['sources'], $raw($id)['full_post']], "$id: the form sends the ayah that is already there");
+        $r = $app->textEditor->save('line', $id, ['surah' => '2', 'ayah' => '١٦٣'], $uid);
+        same('', $r['notice']);
+        $now = $raw($id);
+        same([count($was['sources']), '2:163', $ayah . ' ﴿163﴾'], [count($now['sources']), $now['sources'][0]['ref'], $now['sources'][0]['text']], $id);
+        same(str_replace('﴿' . $was['sources'][0]['text'] . '﴾ [' . $was['sources'][0]['citation'] . ']', "﴿$ayah ﴿163﴾﴾ [سورة البقرة، الآية 163]", $was['full_post']), $now['full_post'], "$id: the post");
+        check($now['full_post'] !== $was['full_post']);
+        same($was['extra']['line']['text'], $now['extra']['line']['text']);
+        same('needs_scholar', approveAs($app, 'admin', 'line', $id)['result'], "$id: also a line in our own words waits, for its ayah changed");
+        $app->textEditor->save('line', $id, ['surah' => '4', 'ayah' => '103', 'from' => '1', 'to' => '1'], $uid);
+        $part = Wadhakkir\QuranText::parts(4, 103)[1];
+        check(strpos($raw($id)['full_post'], "﴿{$part}﴾ [سورة النساء، الآية 103]") !== false && strpos($raw($id)['full_post'], $ayah) === false, "$id: from this word to that one");
+    }
+    // The old quotation is not in the post in its own words: the post stays, and the person is told.
+    $id = 'int_prayer_obey';
+    $row = $app->editorial->row($id);
+    $app->editorial->save($id, ['full_post' => 'منشور بلا اقتباس.'] + $row['data'], null, (int) $row['version']);
+    $app->texts->forget();
+    $r = $app->textEditor->save('line', $id, ['surah' => '2', 'ayah' => '163'], $uid);
+    check($r['notice'] !== '' && strpos($r['notice'], 'المنشور') !== false);
+    same(['منشور بلا اقتباس.', '2:163', 1], [$raw($id)['full_post'], $raw($id)['sources'][0]['ref'], count($raw($id)['sources'])]);
+    throws(ValidationError::class, function () use ($app, $id, $uid) { $app->textEditor->save('line', $id, ['surah' => '2', 'ayah' => '999'], $uid); }, 'no such ayah');
+});
+
+test('correcting: a line keeps the words, the narrator and the address of the hadith that was fetched', function () use ($app) {
+    withLines($app);
+    $uid = makeEditor($app, 'w@example.org');
+    $lines = new Wadhakkir\LineBook($app->pdo, $app->editorial, $app->content);
+    $book = new Wadhakkir\TextBook($app->pdo, $lines, $app->editorial, $app->content);
+    $ed = new Wadhakkir\TextEditor($app->pdo, $book, $lines, $app->editorial, $app->content, hadithSite());
+    $chosen = ['book' => 'صحيح البخاري', 'number' => '6021', 'text' => null];
+    foreach (['pb_003_best_deed', null] as $id) {
+        if ($id === null) { // a line in our own words that stands on a hadith
+            foreach ($lines->all() as $l) {
+                if (Wadhakkir\LineBook::origin($l['work']) === 'own' && ($app->editorial->row($l['id'])['data']['sources'][0]['type'] ?? '') === 'hadith') {
+                    $id = $l['id'];
+                    break;
+                }
+            }
+        }
+        check(in_array('hadith', array_column($ed->fields('line', $id)['fields'], 'type'), true), "$id offers its hadith");
+        $was = $app->editorial->row($id)['data'];
+        $r = $ed->save('line', $id, ['book' => 'صحيح البخاري', 'number' => '٦٠٢١'], $uid);
+        $now = $app->editorial->row($id)['data'];
+        $s = $now['sources'][0];
+        same([count($was['sources']), 'صحيح البخاري (6021)', 'نص مصنوع للاختبار، من الموقع.', 'راوٍ للاختبار', 'https://hdith.com/encyclopedia/book/b-1/h/12'], [count($now['sources']), $s['citation'], $s['text'], $s['narrator'], $s['url']], $id);
+        check(!isset($s['second_source']) && !isset($s['grader']) && strpos(json_encode($s), 'dorar') === false, 'nothing of the old hadith, and no gradings from elsewhere');
+        same($was['full_post'], $now['full_post'], 'a quotation inside a sentence is not touched');
+        check($r['notice'] !== '', 'and the person is told');
+        same($s['url'], $book->get('line', $id)['sources'][0]['link'], '«افتح المصدر»');
+        same('needs_scholar', approveAs($app, 'admin', 'line', $id)['result']);
+    }
+    $new = $ed->add('niyyah', ['text' => 'انوِ خيرًا.', 'origin' => 'hadith', 'moments' => ['morning'], 'full_post' => "انوِ خيرًا.\n\n«نص مصنوع للاختبار، من الموقع.» [صحيح البخاري (6021)]"] + $chosen, $uid);
+    same('https://hdith.com/encyclopedia/book/b-1/h/12', $book->get('line', $new['id'])['sources'][0]['link']);
+});
+
+test('the simple dashboard: what the reader is told has plain words, and the first and the failed pages have large letters', function () use ($app) {
+    $uid = signIn($app);
+    $bad = '/مسودة|انشر|[يت]ُنشر|أرشف|قالب|تركيبة|مزامنة|معر[ّ]?ف|سطر رقم|[A-Za-z]/u';
+    $long = ownLine($app, 'انوِ ' . str_repeat('الخير ', 32));
+    $short = ownLine($app, 'انوِ خيرًا.', ['short' => str_repeat('خير ', 20)]);
+    $said = [];
+    foreach ([$long, $short] as $id) {
+        try {
+            $app->approvals->approve('line', $id, textOf($app, 'line', $id)['fingerprint'], ALL_CHECKS, $uid);
+        } catch (ValidationError $e) {
+            $said[] = $e->getMessage();
+        }
+        same('new', textOf($app, 'line', $id)['state'], 'nothing is half done');
+    }
+    same(2, count($said));
+    check(strpos($said[0], 'أطول من مساحة الإشعار') !== false, $said[0]);
+    foreach ([['switchLine', $long, true], ['publish', 'nothing_here', null]] as [$do, $id, $on]) {
+        try {
+            $on === null ? $app->lines->publish($id, $uid) : $app->lines->switchLine($id, true, $uid);
+        } catch (ValidationError $e) {
+            $said[] = $e->getMessage();
+        }
+    }
+    $empty = ['extra' => ['line' => ['type' => 'qawl', 'moments' => []]], 'contentType' => 'scholarly_explanation', 'sources' => []];
+    $said = array_merge($said, Wadhakkir\LineBook::missing($empty), Wadhakkir\LineBook::missing(['contentType' => 'hadith', 'extra' => ['line' => ['type' => 'faidah', 'moments' => ['at']]]] + $empty),
+        Wadhakkir\LineBook::missing(['extra' => ['line' => ['type' => 'name', 'moments' => ['at']]]] + $empty));
+    foreach ($said as $s) {
+        same(0, preg_match($bad, $s), $s);
+    }
+    $failed = dash($app, 'POST', '/admin/read', ['_csrf' => 'x']);
+    $app->auth->logout();
+    foreach ([$failed, dash($app, 'GET', '/admin/login')] as $r) {
+        check(strpos($r->body, '<body class="plain">') !== false && strpos($r->body, 'body.plain,.plain *{font-size:1.125rem}') !== false, 'letters of 18 px or more');
+        same(0, preg_match('/font-weight:([6-9]00|bold)(?! 900)/', (string) preg_replace('/@font-face\{[^}]*\}/', '', $r->body)), 'no weight above 500');
+    }
 });
 
 fwrite(STDOUT, "\n{$GLOBALS['passes']} passed, {$GLOBALS['failures']} failed\n");
