@@ -113,8 +113,8 @@ data class SoundActions(
 private fun SoundChoice.isIn(group: SoundGroup) = sound.group == group
 
 /**
- * The six kinds of sound, «بدون صوت» first. A tap chooses a sound and plays it once; what belongs to the chosen one (the four
- * tones, the recording and its volume, or the sound from the phone) opens under it.
+ * The kinds of sound, «بدون صوت» first. A tap chooses a sound and plays it once; what belongs to the chosen one (the quiet
+ * tones, the voices and the volume, or the sound from the phone) opens under it.
  */
 @Composable
 fun SoundPicker(

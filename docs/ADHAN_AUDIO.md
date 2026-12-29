@@ -18,7 +18,7 @@ The general track derives from the checksum-verified Fajr asset. The two Fajr-on
   notification. Four takbirs and the short adhan (takbir and the two testimonies) are the beginning of the whole recording, which ends inside a silence:
   Malmö at 23.0 s (silence 20.8 to 25.7) and 102.0 s (101.4 to 102.8), Adam at 30.4 s (29.9 to 30.9) and 81.2 s (80.5 to 82.0).
 - How it was checked: the silences give twelve phrases in each recording, the number of phrases of the adhan of the four prayers. A speech recogniser heard two
-  takbirs in each of the first two phrases. **Nobody has listened yet: the owner hears every file before the release.**
+  takbirs in each of the first two phrases, and in the short adhan of both voices then «أشهد أن لا إله إلا الله» and «أشهد أن محمدًا رسول الله», twice each, with the cut behind the last. **Nobody has listened yet: the owner hears every file before the release.**
 - All files are at -20 LUFS (measured with EBU R128); «نقرة» stands at -21.1, because its short knock would be distorted above that.
 - The app stops for a volume key (`StopWithVolumeKeys`), the button in the notification, a call, or another app that takes the sound.
 
