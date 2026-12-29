@@ -6,6 +6,7 @@ import android.text.TextPaint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -268,7 +269,8 @@ private fun Spoken(plan: MushafPlan, spot: Int, onAyah: (MushafWord) -> Unit) {
         val row = plan.rows[first.row]
         val text = words.joinToString(" ") { it.word.text } + "، الآية " + place.second
         Box(
-            Modifier.offset { IntOffset(spot + words.minOf { it.left }.roundToInt().coerceAtLeast(0), spot + row.top.roundToInt()) }
+            // Places on the page count from the left, whatever the direction of the app.
+            Modifier.absoluteOffset { IntOffset(spot + words.minOf { it.left }.roundToInt().coerceAtLeast(0), spot + row.top.roundToInt()) }
                 .size(with(density) { (first.right - words.filter { it.row == first.row }.minOf { it.left }).toDp() }, with(density) { (row.bottom - row.top).toDp() })
                 .semantics { contentDescription = text; onClick { onAyah(first.word); true } },
         )

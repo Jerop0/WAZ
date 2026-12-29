@@ -156,12 +156,15 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
     private suspend fun ask(work: String, path: String): NoteAnswer = withContext(Dispatchers.IO) {
         kept(work, path)?.let { return@withContext NoteAnswer.Found(it) }
         val kept = fileOf(work, path)
+        // «Nothing here» is kept for a while too, so that a phone without internet does not take it for a failure.
+        val none = File(kept.path + ".none")
+        if (System.currentTimeMillis() - none.lastModified() in 0..NOTHING_KEPT_MS) return@withContext NoteAnswer.Nothing
         try {
             val (status, body) = fetch("$base/quran-text/$work/$path")
             when (status) {
                 200 -> NoteAnswer.Found(QuranNotes.parse(body)).also { kept.parentFile?.mkdirs(); kept.writeText(body) }
                 // Only our server's own answer means that the book has nothing here; any other «not found» is a failure to load.
-                404 -> if (NOTHING in body) NoteAnswer.Nothing else NoteAnswer.Silent
+                404 -> if (NOTHING in body) NoteAnswer.Nothing.also { none.parentFile?.mkdirs(); none.writeText("") } else NoteAnswer.Silent
                 else -> NoteAnswer.Silent
             }
         } catch (_: IOException) {
@@ -173,6 +176,7 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
 
     companion object {
         private const val NOTHING = "nothing_here"
+        private const val NOTHING_KEPT_MS = 30L * 86_400_000L
         private val PICTURE = Regex("/api/v1/quran-image/\\d+/\\d+/\\d+")
 
         private fun overHttps(address: String): Pair<Int, String> {

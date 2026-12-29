@@ -68,6 +68,10 @@ class QuranBoxTest {
         assertEquals("a server that does not know the address says nothing about the book", NoteAnswer.Silent, ask())
         answer = { 404 to """{"error":"nothing_here"}""" }
         assertEquals(NoteAnswer.Nothing, ask())
+        answer = { throw IOException("down") }
+        assertEquals("an empty place is known without internet too", NoteAnswer.Nothing, ask())
+        // After a month the book is asked again.
+        folder.walk().single { it.extension == "none" }.setLastModified(System.currentTimeMillis() - 31L * 86_400_000L)
         answer = { 200 to """{"text":"نص كامل","word":"","book":"تفسير السعدي"}""" }
         assertEquals("نص كامل", (ask() as NoteAnswer.Found).note.text)
         val before = asked

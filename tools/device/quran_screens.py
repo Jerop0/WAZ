@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Pictures of the Mushaf and of every page around it, for the owner.   usage: quran_screens.py <file.apk> <out folder>"""
+import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -131,9 +133,16 @@ HOME = f"/data/data/{PKG}/files/quran_texts"
 
 def keep_texts(without=()):
     sh(f"am force-stop {PKG}; rm -rf {HOME} /data/local/tmp/quran_texts")
-    adb("push", str(TEXTS), "/data/local/tmp/quran_texts")
+    here = OUT / "texts"
+    shutil.rmtree(here, ignore_errors=True)
+    shutil.copytree(TEXTS, here)
+    works = json.loads((here / "works.json").read_text())
+    works["works"] = [w for w in works["works"] if w["work"] not in without]
+    (here / "works.json").write_text(json.dumps(works, ensure_ascii=False))
     for book in without:
-        sh(f"rm -rf /data/local/tmp/quran_texts/{book}; sed -i 's/{{\"work\":\"{book}\"[^}}]*}},//' /data/local/tmp/quran_texts/works.json")
+        shutil.rmtree(here / book)
+    adb("push", str(here), "/data/local/tmp/quran_texts")
+    shutil.rmtree(here)
     sh(f"cp -r /data/local/tmp/quran_texts {HOME}; chown -R $(stat -c %u:%g /data/data/{PKG}/files) {HOME}; restorecon -R {HOME}")
 
 
