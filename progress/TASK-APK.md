@@ -1,0 +1,75 @@
+# TASK APK: version 1.2.1 (versionCode 10)
+
+Source request: `research/apk/PROMPT.md` (not committed), 29 December 2026. The dashboard stays as it is.
+«Device» means the emulator of GitHub Actions. No real phone is attached to the VPS.
+
+## Audit before any change (29 December, on commit 276bf50 = 1.2.0)
+
+How it was looked at: the pictures of Look run 52472340225 (commit 64dff9b, Android 14) beside the approved pictures, the code, the live API,
+the results of Actions, the live database (read only) and the newest backup. States: DONE = done and tested; UNTESTED = done, not tested;
+HALF; MISSING; DIFFERENT = differs from the picture.
+
+| No. | Point | State | How it was checked |
+|---|---|---|---|
+| 1.1 | `maani` (meaning-word-oldv) on our server | MISSING | not in `QuranTexts::WORKS`; the source itself answers for 2:142 and 36:1 |
+| 1.2 | All ayat brought ahead of time | MISSING | live table: 395 texts of السراج, 34 of الإعراب, 6 of التصريف; range addresses work for all three books |
+| 1.3 | The bar المعنى، الإعراب، التصريف، القراءات | DIFFERENT | picture box-word: a drop-down list |
+| 1.4 | The word on top, arrows to the next and previous word | MISSING | picture box-word; arrows only in the full box |
+| 1.5 | «معنى الآية» and «كلمات لها شرح» when nothing explains the word | MISSING | code: the box jumps to الإعراب |
+| 1.6 | القراءات without `@`, `/`, `---` | MISSING | `SourceText` does not know them |
+| 1.7 | «افتح الإنترنت مرة واحدة…» as a message of its own | MISSING | code: one message for every failure |
+| 1.8 | The box with a real text in it | UNTESTED | on every picture the texts say «تعذّر التحميل»: the server had no such address yet at that hour |
+| 2.1 | Strip of colours floats, «أخفِ», «الألوان» in the bar | MISSING | code: the strip stands in the column and shrinks the page |
+| 2.2 | Moon or sun beside the search | MISSING | picture mushaf-colours: only the search |
+| 3.1 | Finds, checks and installs a new version | DONE | job «The app updates itself», green on 276bf50 |
+| 3.2 | The sheet on opening, «حدّث الآن», «لاحقًا», the card on اليوم | MISSING | code: only the page «التحديث» |
+| 3.3 | Ordinary digits in version numbers | DIFFERENT | picture updates: «١٫٢٫٠» style digits |
+| 3.4 | Google Play asks on each opening | HALF | asks once per start (`asked`) |
+| 4.1 | Name WaZaker everywhere | MISSING | «وَذَكِّر» in 9 source files; `app_name` too |
+| 4.2 | The owner's logo | MISSING | the old mark in the launcher, splash and setup |
+| 5.1 | Long form: five linked sentences | MISSING | code: 3 to 5 sections with titles |
+| 5.2 | Short form: three whole sentences | DIFFERENT | code: three shortened rows |
+| 5.3 | No titles, words in colour | MISSING | code |
+| 5.4 | Never cut | HALF | whole sections and `AlertHeight` exist; to be redone for the new form |
+| 5.5 | Sunrise, or 7 | MISSING | «منشور الصباح» at a fixed 7 |
+| 5.6 | Day of fasting | MISSING | the notifications do not know it |
+| 5.7 | Night, 9 or القيام | MISSING | «منشور المساء» at a fixed 9 |
+| 5.8 | Settings page of the notifications | DIFFERENT | picture alerts beside 3_settings |
+| 5.9 | The dashboard builds the same | HALF | `NoticeBuilder` is written in the working tree, not committed, not live |
+| 6.1 | No sound, vibration, four tones, the whole adhan, a sound of the phone | DONE | `AdhanTest`, `AlertChannelsTest` green; not heard by anybody |
+| 6.2 | `wood`; drop beside «قطرة»; two voices of the takbir; four takbirs; short adhan; new files | MISSING | assets of the app; one takbir of one voice |
+| 6.3 | Each prayer alone: sound | DONE | «مخصص», `AdhanTest` |
+| 6.4 | Each prayer alone: voice, minutes; الشروق and الليل | MISSING | one recording and one number for all |
+| 6.5 | Button to stop on the notification; stops for a call | UNTESTED | code: stop action and audio focus; no test with a call |
+| 6.6 | Stop with the volume keys | MISSING | code |
+| 6.7 | Loudness -20 LUFS | DIFFERENT | measured: fajr -17.9, general -17.8, takbir_malmo -16.9, wood -27.0, drop -24.9 |
+| 6.8 | More muezzins, brought from our server | MISSING | |
+| 7.1 | A short video for each of the 17 features, from our server | MISSING | one film inside the app |
+| 7.2 | Search and «؟» on each page | MISSING | code of `GuideScreen` |
+| 8.1 | 1.2.1, code 10, signed, only for his phone | MISSING | live: 1.1.0 (7) and 1.2.0 (9), both only TEST |
+| 8.2 | Papers for Google Play with the new name, pictures, reasons | MISSING | the old ones have the old name |
+| L | The look of LOOK.md: ten screens, dark and light | DONE | each beside its picture; what is left is in the next two rows |
+| L.1 | الرَّحْمَٰنُ with vowels on the page of a name | DIFFERENT | the app writes «الرحمن»; our data has no vowels for the names |
+| L.2 | A post shows its topic as the small title | DIFFERENT | the first post shows «مقال» |
+
+Outside the app: Android CI and Backend tests are green on 276bf50. Everything of the app is on GitHub; task 13 of the dashboard (bar, notices,
+links) is only in the working tree. The newest backup is of 29 December 11:14: checksums right, the dump complete. It holds the database only,
+lies on the same disk, and nothing makes one by itself. The disk is 92 % full (7.6 GB left).
+
+Still open from before: the photo of the pause signs, the terms of the Quranic Arabic Corpus, pictures of the night paper, the player and the colours,
+the update test from 1.1.0, the step of the 80 hadiths on the server (waits for the owner).
+
+## Tasks
+
+| No. | Task | State |
+|---|---|---|
+| 1 | The meaning of every word | IN PROGRESS |
+| 2 | The Mushaf: hide the strip; night and day | TODO |
+| 3 | A new version shows itself | TODO |
+| 4 | The name WaZaker and the logo | TODO |
+| 5 | The notifications | TODO |
+| 6 | The adhan and the sounds | TODO |
+| 7 | A short video for each feature | TODO |
+| 8 | Ready for the release | TODO |
+
+## Work log
