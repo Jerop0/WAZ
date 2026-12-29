@@ -1,4 +1,4 @@
-# سياسة الخصوصية لتطبيق وَذَكِّر — مسودة
+# سياسة الخصوصية لتطبيق WaZaker — مسودة
 
 > **DRAFT. Not published, not legally reviewed.** Written from the code on 2026-12-17.
 > The fields marked `OWNER INPUT REQUIRED` must be filled by the owner before publication.

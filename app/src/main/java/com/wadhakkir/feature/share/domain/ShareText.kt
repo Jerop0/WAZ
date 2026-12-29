@@ -26,7 +26,7 @@ import com.wadhakkir.feature.worship.domain.WorshipLibrary
  * no function here on purpose.
  */
 object ShareText {
-    const val SIGNATURE = "من تطبيق وَذَكِّر"
+    const val SIGNATURE = "من تطبيق WaZaker"
 
     /** A web address the dashboard's editor may have pasted: the only thing ever left out of a text. */
     private val LINK = Regex(

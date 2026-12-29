@@ -6,8 +6,8 @@
     <color name="day_widget_surface">#EFF5F3</color>
     <color name="day_widget_text">#0B2A36</color>
     <color name="day_widget_text2">#48636D</color>
-    <!-- The circle behind the mark on the splash, the upper colour of the icon in both themes. -->
-    <color name="splash_mark">#013956</color>
+    <!-- The circle behind the mark on the splash, white like the icon, in both themes. -->
+    <color name="splash_mark">#FFFFFF</color>
     <!-- Notification accent: the action colour. -->
     <color name="notification_accent">#0F6F64</color>
 </resources>

@@ -171,7 +171,7 @@ private fun DayChoices(day: DaySettings, viewModel: SettingsViewModel) {
     WaSwitchRow("الصفحة الأولى في التطبيق", day.firstPage) { viewModel.setDay(day.copy(firstPage = it)) }
     WaSwitchRow("شاشة القفل", day.lockScreen, about = "سطر صامت ثابت، بلا صوت ولا اهتزاز.") { viewModel.setDay(day.copy(lockScreen = it)) }
     TextButton(onClick = { widgetHelp = !viewModel.addWidget() }) { Text("أضفه إلى شاشة الهاتف", style = MaterialTheme.typography.labelLarge) }
-    if (widgetHelp) WaHint("اضغط ضغطة طويلة على شاشة الهاتف، ثم اختر الأدوات (Widgets)، ثم «وَذَكِّر».")
+    if (widgetHelp) WaHint("اضغط ضغطة طويلة على شاشة الهاتف، ثم اختر الأدوات (Widgets)، ثم «WaZaker».")
 }
 
 @Composable

@@ -1,11 +1,10 @@
-# وَذَكِّر — Wa-Dhakkir (WADHAKKIR)
+# WaZaker
 
 > وقتك أمانة. اجعله يعني شيئاً. · *Your time is an amanah. Make it count.*
 
 An Arabic-first, RTL, offline-first Android app for purposeful daily planning, worship
 tracking and remembrance. Built with Kotlin, Jetpack Compose (Material 3), Room and
-DataStore. Repository codename: **WAZ**; approved product identity: **وَذَكِّر /
-WADHAKKIR**.
+DataStore. Repository codename: **WAZ**; approved product identity: **WaZaker**.
 
 The shared purpose is **الاستعداد للآخرة والسعي لدخول الجنة** — there is no personal-purpose
 editor. The app helps the user plan their day, keep up their prayers, adhkar and Quran, and

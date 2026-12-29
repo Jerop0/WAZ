@@ -1,11 +1,12 @@
-# WADHAKKIR / WAZ
+# WaZaker (repository codename: WAZ)
 
 An Arabic-first Android app for purposeful daily planning and focus, built with
 Kotlin, Jetpack Compose and Material 3.
 
 ## Product rules
 
-- Approved identity: **وَذَكِّر (Wa-Dhakkir) / WADHAKKIR**. WAZ is the repository codename.
+- The name is **WaZaker**, everywhere a person can read it (the owner, 29 December 2026). «وَذَكِّر» stands only inside the logo.
+  Never change the package `com.wadhakkir`, the signing key, or the names of channels, files, tables, preferences, addresses and server folders.
 - Arabic-first, RTL UI; English code, comments and commit messages.
 - Use the existing Atlantic Fresh design system and semantic tokens.
 - Follow the settled architecture and ADRs; do not rewrite or re-architect.

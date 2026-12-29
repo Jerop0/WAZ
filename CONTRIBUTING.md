@@ -1,6 +1,6 @@
-# Contributing to وَذَكِّر (Wa-Dhakkir) — read this first
+# Contributing to WaZaker — read this first
 
-This guide applies to every contributor working on the **وَذَكِّر (Wa-Dhakkir)**
+This guide applies to every contributor working on the **WaZaker**
 Android app. The project, design system, CI and task workflow are already in place.
 **Pick up ONE task and finish it well — do not redesign what exists.**
 

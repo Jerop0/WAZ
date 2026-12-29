@@ -235,7 +235,7 @@ class NoticeWindowTest {
         rule.onNodeWithContentDescription("نسخ: الإشعار كاملًا").performScrollTo().assertHeightIsAtLeast(40.dp).performClick()
         copied(ShareText.notice(page))
         rule.onNodeWithContentDescription("نسخ: السنة الراتبة").performScrollTo().performClick()
-        copied("السنة الراتبة\nسطر الوقت\n\nمن تطبيق وَذَكِّر")
+        copied("السنة الراتبة\nسطر الوقت\n\nمن تطبيق WaZaker")
     }
 
     /** Android lets only the window in front read the clipboard, and gives the focus a moment after the click. */

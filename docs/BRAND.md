@@ -7,9 +7,8 @@
 
 ## Names
 
-- **Arabic (primary):** وَذَكِّر — always with shadda and kasra.
-  Never write: ذاكر, وذاكر, وَذَاكِر.
-- **Latin:** WaZaker — one word, two capitals (W and Z).
+- **WaZaker**, one word with two capitals (W and Z), everywhere a person can read it, also inside Arabic sentences (the owner, 29 December 2026).
+- «وَذَكِّر» stands only inside the logo.
 
 ## Taglines
 
@@ -19,27 +18,25 @@
 
 `docs/DESIGN_SYSTEM.md` is the only place that describes them.
 
-## The mark (since 1.1.0)
+## The logo (since 1.2.1)
 
-`design/brand/wazaker_icon.svg` is the only source of the mark. The «Sunrise Road» logo of the earlier versions is not used anywhere.
+The owner gave the logo on 29 December 2026: an arch, a sun and a road. `design/brand/logo/` holds it as curves; it replaces the mark of 1.1.0.
 
 | Where | File |
 |---|---|
-| Launcher: background, foreground, themed icon | `res/drawable/ic_launcher_{background,foreground,monochrome}.xml` |
-| Every notification | `res/drawable/ic_notification.xml` |
-| Opening screen, «عن التطبيق» | `res/drawable/ic_brand_mark.xml` |
+| Launcher: background (white), foreground, themed icon | `res/drawable/ic_launcher_{background,foreground,monochrome}.xml` |
+| Every notification, in one colour | `res/drawable/ic_notification.xml` |
+| The mark alone: the widget, the sheet of an update | `res/drawable/ic_brand_mark.xml` |
+| The logo with its name: the setup, «عن التطبيق» | `res/drawable-nodpi/logo_{light,dark}.webp` |
 | Google Play | `play-store/graphics/icon-512.png`, `feature-graphic-1024x500.png` |
-| Dashboard | the same SVG, in the page itself (`Dashboard::page`) |
-| Large size and the written name | `design/brand/icon_1024.png`, `wordmark.png` |
 
-Do not stretch, turn, recolour or decorate it. Beside it the name is written as text: وَذَكِّر.
+Do not stretch, turn, recolour or decorate it. Its colours never enter the pages: the app keeps its one accent.
 
 ## Code identifiers (NOT renamed)
 
 The following keep the historical `WaDhakkir` / `com.wadhakkir` form because they are
 invisible to the user and renaming them would churn history and the package for no
-user-visible benefit. This matches the brief's rule "Do not rename the application,
-repository, package, or product":
+user-visible benefit. Renaming them would lose updates and data:
 
 - Application ID / namespace: `com.wadhakkir`
 - `WaDhakkirApp`, `WaDhakkirTheme`, `Theme.WaDhakkir`, `WaDhakkirDatabase`

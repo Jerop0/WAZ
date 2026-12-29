@@ -1,4 +1,4 @@
-# رفع وَذَكِّر على Google Play: خطوة بخطوة
+# رفع WaZaker على Google Play: خطوة بخطوة
 
 التطبيق مجاني، ومن غير إعلانات، ومن غير مشتريات. النسخة 1.0.2 (5).
 
@@ -71,7 +71,7 @@
 1. Testing ← **Internal testing** ← Create new release.
 2. وافق على **Play App Signing**.
 3. ارفع `1-app/wadhakkir-1.0.2.aab`.
-4. Release notes: `النسخة الأولى من وَذَكِّر.`
+4. Release notes: `النسخة الأولى من WaZaker.`
 5. ضيف إيميلك في Testers، واحفظ، وابدأ النشر.
 6. افتح رابط الاختبار من موبايلك وثبّت التطبيق. لو الـ APK متثبّت قبله، امسحه الأول، لأن Google بيوقّع نسخته بمفتاح مختلف.
 7. App bundle explorer ← Downloads ← ارفع `1-app/mapping-1.0.2.txt`.

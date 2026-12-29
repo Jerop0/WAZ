@@ -37,7 +37,7 @@ object TextSharing {
 
     fun copy(context: Context, text: String) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("وَذَكِّر", text))
+        clipboard.setPrimaryClip(ClipData.newPlainText("WaZaker", text))
         // From Android 13 the phone itself says that something was copied.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, "تم النسخ", Toast.LENGTH_SHORT).show()
     }

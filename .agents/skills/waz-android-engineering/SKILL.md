@@ -6,7 +6,7 @@ description: Use for every code, architecture, UI, testing, backlog, review, com
 # WAZ Android engineering
 
 WAZ is the repository codename. The approved user-facing product identity is
-**وَذَكِّر (Wa-Dhakkir) / WADHAKKIR**, an Arabic-first, RTL Android app built with
+**WaZaker** («وَذَكِّر» stands only inside the logo), an Arabic-first, RTL Android app built with
 Kotlin, Jetpack Compose and Material 3. Do not rename the product or package.
 
 ## Start from repository truth

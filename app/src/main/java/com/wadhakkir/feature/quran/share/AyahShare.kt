@@ -48,7 +48,7 @@ data class SharedAyat(val surahAr: String, val from: Int, val ayat: List<String>
     }
 }
 
-/** The ayah as a picture: خط «حفص» on paper or night, inside the frame of the Mushaf, its place under it, and a small «وَذَكِّر». */
+/** The ayah as a picture: خط «حفص» on paper or night, inside the frame of the Mushaf, its place under it, and a small «WaZaker». */
 object AyahPicture {
     private const val WIDTH = 1080
     private const val EDGE = 96
@@ -57,7 +57,7 @@ object AyahPicture {
     fun draw(context: Context, shared: SharedAyat, colors: QuranColors): Bitmap {
         val quran = paint(context, R.font.hafs_20, colors.text.toArgb())
         val small = paint(context, R.font.ibm_plex_sans_arabic_regular, colors.text2.toArgb()).apply { textSize = 34f }
-        val name = paint(context, R.font.wazaker_naskh, colors.action.toArgb()).apply { textSize = 38f }
+        val name = paint(context, R.font.ibm_plex_sans_arabic_medium, colors.action.toArgb()).apply { textSize = 38f }
         val inner = WIDTH - 2 * (EDGE + ROOM)
         val words = SpannableStringBuilder().apply {
             shared.ayat.forEachIndexed { i, t ->
@@ -71,7 +71,7 @@ object AyahPicture {
         quran.textSize = size(words.length)
         val body = layout(words, quran, inner, 1.35f)
         val place = layout(shared.referenceAr, small, inner, 1.1f)
-        val mark = layout("وَذَكِّر", name, inner, 1.1f)
+        val mark = layout("WaZaker", name, inner, 1.1f)
         val height = maxOf(WIDTH, 2 * (EDGE + ROOM) + body.height + 40 + place.height + 28 + mark.height)
         val picture = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(picture)

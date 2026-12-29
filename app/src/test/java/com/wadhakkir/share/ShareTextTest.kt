@@ -38,7 +38,7 @@ class ShareTextTest {
     private fun check(name: String, shared: String, vararg whole: String) {
         for (text in whole) assertTrue("$name lost: $text", shared.contains(WaDates.textDigits(text)))
         assertFalse("$name has a sign that is for drawing only", shared.any { it in "\u202E\u202C" })
-        assertTrue(name, shared.endsWith("\n\nمن تطبيق وَذَكِّر"))
+        assertTrue(name, shared.endsWith("\n\nمن تطبيق WaZaker"))
         assertTrue("$name has no source", shared.contains("المصدر: ") || shared.contains("المصادر:\n"))
         assertEquals(name, null, website.find(shared)?.value)
         assertEquals(name, null, lineNumber.find(shared)?.value)
@@ -77,10 +77,10 @@ class ShareTextTest {
             sourceAr = "صحيح مسلم", referenceAr = "55", gradeAr = "صحيح", remoteId = "x",
         )
         assertEquals(
-            "عنوان\nقال ﷺ: «الدِّينُ النَّصِيحَةُ»\n\nاقرأ أكثر:\nوالسلام.\nالمصدر: صحيح مسلم — ٥٥ — الدرجة: صحيح\n\nمن تطبيق وَذَكِّر",
+            "عنوان\nقال ﷺ: «الدِّينُ النَّصِيحَةُ»\n\nاقرأ أكثر:\nوالسلام.\nالمصدر: صحيح مسلم — ٥٥ — الدرجة: صحيح\n\nمن تطبيق WaZaker",
             ShareText.post(row, library),
         )
-        assertEquals("a post with a video only", "عنوان\n\nمن تطبيق وَذَكِّر", ShareText.post(row.copy(bodyAr = null, sourceAr = null, referenceAr = null, gradeAr = null), null))
+        assertEquals("a post with a video only", "عنوان\n\nمن تطبيق WaZaker", ShareText.post(row.copy(bodyAr = null, sourceAr = null, referenceAr = null, gradeAr = null), null))
     }
 
     @Test
@@ -98,12 +98,12 @@ class ShareTextTest {
             }
         }
         val repeated = ShareText.dhikr(AzkarItem("سبحان الله", 33, ref = 5), null, null, emptyList())
-        assertEquals("سبحان الله\n\nالتكرار: ٣٣\nالمصدر: حصن المسلم، الذكر رقم ٥ — لم يتم التحقق من الدرجة\n\nمن تطبيق وَذَكِّر", repeated)
+        assertEquals("سبحان الله\n\nالتكرار: ٣٣\nالمصدر: حصن المسلم، الذكر رقم ٥ — لم يتم التحقق من الدرجة\n\nمن تطبيق WaZaker", repeated)
     }
 
     @Test
     fun anAyahHasItsSurahAndNumber() {
-        assertEquals("﴿قُلْ هُوَ ٱللَّهُ أَحَدٌ﴾\nالمصدر: سورة الإخلاص، الآية ١\n\nمن تطبيق وَذَكِّر", ShareText.ayah("قُلْ هُوَ ٱللَّهُ أَحَدٌ", "الإخلاص", 1))
+        assertEquals("﴿قُلْ هُوَ ٱللَّهُ أَحَدٌ﴾\nالمصدر: سورة الإخلاص، الآية ١\n\nمن تطبيق WaZaker", ShareText.ayah("قُلْ هُوَ ٱللَّهُ أَحَدٌ", "الإخلاص", 1))
         val today = DayAyah(Ayah(112, "الإخلاص", 1), listOf(1 to "قُلْ هُوَ ٱللَّهُ أَحَدٌ"))
         check("ayah of the day", ShareText.ayah(today), "﴿${today.text}﴾", "المصدر: سورة الإخلاص، الآية ١")
     }

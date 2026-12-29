@@ -236,7 +236,7 @@ fun UpdatePage(state: UpdateState, allowed: Boolean, versionName: String, onBack
             }
             if (!allowed) WaCard {
                 Text(
-                    "ليصلك كل جديد وحده، اسمح لـ«وَذَكِّر» بتثبيت التطبيقات في الصفحة التي ستُفتح، ثم ارجع. مرة واحدة فقط.",
+                    "ليصلك كل جديد وحده، اسمح لـ WaZaker بتثبيت التطبيقات في الصفحة التي ستُفتح، ثم ارجع. مرة واحدة فقط.",
                     style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(bottom = 10.dp),
                 )
                 WaPrimaryButton("افتح صفحة السماح", onClick = actions.onAllow, modifier = Modifier.fillMaxWidth().testTag("allow_install"))

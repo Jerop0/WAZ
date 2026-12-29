@@ -1,4 +1,4 @@
-# START HERE — وَذَكِّر (Wa-Dhakkir)
+# START HERE — WaZaker
 
 If you are picking up this project, read in this order:
 

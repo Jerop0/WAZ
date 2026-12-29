@@ -52,6 +52,7 @@ import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaSegments
+import com.wadhakkir.core.designsystem.component.WaBrandLockup
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.NotificationAccess
@@ -100,6 +101,7 @@ fun SetupScreen(viewModel: SetupViewModel, onlyAlerts: Boolean = false, onDone: 
         // A new step starts at its top.
         val scroll = remember(step) { ScrollState(0) }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).testTag("step_${step.name}")) {
+            if (step == SetupStep.CITY) WaBrandLockup(Modifier.fillMaxWidth().padding(bottom = 14.dp), logoSize = 88.dp)
             Text(step.titleAr, style = MaterialTheme.typography.headlineLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
             when (step) {
                 SetupStep.CITY -> CityStep(state, viewModel)
