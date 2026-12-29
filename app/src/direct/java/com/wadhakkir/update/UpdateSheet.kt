@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -47,6 +46,7 @@ import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaProgressLine
 import com.wadhakkir.core.designsystem.theme.CardShape
+import com.wadhakkir.core.designsystem.theme.LogoPaper
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 
@@ -81,7 +81,7 @@ fun UpdateSheetContent(state: UpdateState, offer: UpdateInfo, running: String, m
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val shape = RoundedCornerShape(16.dp)
-            Box(Modifier.size(60.dp).clip(shape).background(Color.White).border(1.dp, WaTheme.colors.border, shape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(60.dp).clip(shape).background(LogoPaper).border(1.dp, WaTheme.colors.border, shape), contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.ic_brand_mark), contentDescription = null, modifier = Modifier.size(50.dp))
             }
             Column(Modifier.weight(1f)) {

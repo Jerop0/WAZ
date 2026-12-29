@@ -42,3 +42,6 @@ internal val LightPalette = WaPalette(
 /** Behind a full-screen picture or video, in both themes. */
 internal val ScrimColor = Color(0xFF000000)
 internal val OnScrimColor = Color(0xFFFFFFFF)
+
+/** Behind the mark of the logo, as on the launcher: white in both themes. */
+val LogoPaper = Color(0xFFFFFFFF)
