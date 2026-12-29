@@ -63,13 +63,30 @@ the update test from 1.1.0, the step of the 80 hadiths on the server (waits for 
 
 | No. | Task | State |
 |---|---|---|
-| 1 | The meaning of every word | IN PROGRESS |
-| 2 | The Mushaf: hide the strip; night and day | TODO |
-| 3 | A new version shows itself | TODO |
-| 4 | The name WaZaker and the logo | TODO |
-| 5 | The notifications | TODO |
-| 6 | The adhan and the sounds | TODO |
-| 7 | A short video for each feature | TODO |
+| 1 | The meaning of every word | WRITTEN; looked at on Android 14; the server part is not live and the 6,236 ayat are not brought yet |
+| 2 | The Mushaf: hide the strip; night and day | DONE on Android 14 |
+| 3 | A new version shows itself | DONE on Android 14: a real round, with and without the permission |
+| 4 | The name WaZaker and the logo | WRITTEN, pictures to be looked at |
+| 5 | The notifications | WRITTEN, device tests and pictures to come |
+| 6 | The adhan and the sounds | WRITTEN, device tests to come; nobody has listened |
+| 7 | A short video for each feature | TODO, after the owner's yes to the pictures: the films show the final look |
 | 8 | Ready for the release | TODO |
 
 ## Work log
+
+- 1: 8,542 words find their own entry in «السراج», not 8,600: every entry of the book but one («بصۜطة», 7:69) goes to its words. The count of 8,649 needs matches
+  such as «أُمِّيُّونَ» for «أَمَانِيَّ», which would be a wrong meaning. Test over the whole book: `WordMeaningTest`.
+- 1: the server asks a whole ayah at once for المعنى، الإعراب، التصريف and القراءات (`/api/v1/quran-words/{work}/{surah}/{ayah}`). `backend/bin/bring-quran-words.php`
+  brings all ayat at night; it was not started, because the check of auto mode stopped the write to the live database.
+- 1: signs found in the texts of the source: `@`, `/`, `---{}---` in القراءات (once with «﴿»); `{}` around ayat in التصريف and المعنى; none in الإعراب.
+- 2: beside a picture without the strip only the strip and its button differ, in 1080 x 2337 pixels.
+- 2: found on the way: a screen reader was sent to the mirrored place of an ayah in rows with several ayat. Corrected.
+- 3: Android closes an app that it updates and does not open it again, so the sheet says «ثم تفتحه من جديد» and a quiet notification leads back.
+- 4: the dashboard keeps its old title and mark: the owner said to leave it as it is. The privacy page has the new name.
+- 5: with links first and a rest of 7 days about one sentence in six is linked to the name over a year. The dashboard's `NoticeBuilder` (not committed)
+  still has the older rule without the rest of 7 days.
+- 5: at 7 o'clock the title stays «منشور الصباح»: the prompt names a title only for sunrise.
+- 6: four takbirs and the short adhan are the beginning of the whole recording until a silence, so no file was added for them.
+- 6: today's «قطرة» stays: at the same loudness it has more room before it distorts than `drop.ogg`. No further muezzin was added; the eight found are in
+  `docs/ADHAN_AUDIO.md` with the reason for each.
+- The Android 10 emulator of run 52525628356 gave every app 16 MB and the app ended there; a real phone gives 96 or more. The device scripts now set 192.
