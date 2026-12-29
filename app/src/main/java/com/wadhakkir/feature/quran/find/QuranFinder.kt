@@ -12,25 +12,21 @@ data class QuranFound(
     val surahs: List<Int> = emptyList(),
     val place: Pair<Int, Int>? = null,
     val page: Int? = null,
-    val root: String? = null,
-    val rootWords: Int = 0,
-    val ofRoot: List<FoundAyah> = emptyList(),
     val ayat: List<FoundAyah> = emptyList(),
     /** Typed in English letters: these ayat came from the translation. */
     val inTranslation: List<FoundAyah> = emptyList(),
 ) {
-    val nothing: Boolean get() = surahs.isEmpty() && place == null && page == null && ofRoot.isEmpty() && ayat.isEmpty() && inTranslation.isEmpty()
+    val nothing: Boolean get() = surahs.isEmpty() && place == null && page == null && ayat.isEmpty() && inTranslation.isEmpty()
 }
 
 /**
- * One field for the whole Quran: a word with or without tashkeel, a sura, «٢:٢٥٥» or «البقرة ٢٥٥», a page, a root, and Arabic in
- * English letters. Pure and offline. [names] are the 114 names of the suras.
+ * One field for the whole Quran: a word with or without tashkeel, a sura, «٢:٢٥٥» or «البقرة ٢٥٥», a page, and Arabic in English
+ * letters. Pure and offline. [names] are the 114 names of the suras.
  */
 class QuranFinder(
     private val quran: List<List<String>>,
     private val names: List<String>,
     private val quotes: QuranQuotes,
-    private val roots: QuranRoots,
     private val index: MadinahPageIndex,
 ) {
     private class LatinAyah(val surah: Int, val ayah: Int, val keys: List<String>) {
@@ -48,12 +44,8 @@ class QuranFinder(
         val numbers = place(text)
         if (numbers != null) return numbers
         if (LatinWords.isLatin(text)) return QuranFound(ayat = inLatin(text), surahs = emptyList())
-        val root = if (' ' in text) null else roots.named(text)
-        val places = root?.let(roots::placesOf).orEmpty()
         return QuranFound(
             surahs = surahs(text),
-            root = root, rootWords = places.size,
-            ofRoot = places.groupBy { it.surah to it.ayah }.map { (at, list) -> FoundAyah(at.first, at.second, list.mapTo(LinkedHashSet()) { it.word }) },
             ayat = quotes.search(text).map { FoundAyah(it.surah, it.ayah, wordsIn(it.surah, it.ayah, text)) },
         )
     }

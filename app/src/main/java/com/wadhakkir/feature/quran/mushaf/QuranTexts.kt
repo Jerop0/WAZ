@@ -128,7 +128,8 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
             val (status, body) = fetch("$base/quran-text/$work/$path")
             when (status) {
                 200 -> NoteAnswer.Found(QuranNotes.parse(body)).also { kept.parentFile?.mkdirs(); kept.writeText(body) }
-                404 -> NoteAnswer.Nothing
+                // Only our server's own answer means that the book has nothing here; any other «not found» is a failure to load.
+                404 -> if (NOTHING in body) NoteAnswer.Nothing else NoteAnswer.Silent
                 else -> NoteAnswer.Silent
             }
         } catch (_: IOException) {
@@ -139,6 +140,7 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
     }
 
     companion object {
+        private const val NOTHING = "nothing_here"
         private val PICTURE = Regex("/api/v1/quran-image/\\d+/\\d+/\\d+")
 
         private fun overHttps(address: String): Pair<Int, String> {
@@ -149,7 +151,7 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
                 c.instanceFollowRedirects = false
                 c.setRequestProperty("User-Agent", "wadhakkir")
                 val status = c.responseCode
-                return status to if (status == 200) c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) else ""
+                return status to (if (status == 200) c.inputStream else c.errorStream)?.use { it.readBytes() }?.toString(Charsets.UTF_8).orEmpty()
             } finally {
                 c.disconnect()
             }

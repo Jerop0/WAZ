@@ -70,6 +70,9 @@ object WaDates {
 
     fun formatNumber(n: Long): String = digits(NumberFormat.getIntegerInstance(arabic).format(n))
 
+    /** «٨ من ٢١»; before the first one it says so in words. */
+    fun progress(done: Int, total: Int): String = if (done <= 0) "لم تبدأ بعد" else formatNumber(done.toLong()) + " من " + formatNumber(total.toLong())
+
     /** A year is written without a thousands mark: ١٤٤٨, not ١٬٤٤٨. */
     fun formatYear(year: Int): String = digits(year.toString())
 

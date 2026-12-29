@@ -241,7 +241,7 @@ private fun Continue(state: QuranTabState, index: MadinahPageIndex?, name: (Int)
     val (surah, ayah) = if (plan.planned && index != null) index.firstAyahOf(plan.nextPage) else state.lastSurah.coerceAtLeast(1) to state.lastAyah.coerceAtLeast(1)
     WaCard(
         modifier.testTag("quran_continue"), label = if (state.lastSurah == 0 && plan.reached == 0) "ابدأ القراءة" else "تابع القراءة",
-        aside = if (target == 0) null else WaDates.formatNumber(read.toLong()) + " من " + if (pages) pagesCount(target) else ayatCount(target),
+        aside = if (target == 0) null else if (read == 0) NOT_BEGUN else WaDates.formatNumber(read.toLong()) + " من " + if (pages) pagesCount(target) else ayatCount(target),
     ) {
         if (target > 0) WaProgressLine(read.toFloat() / target, Modifier.fillMaxWidth().padding(top = 10.dp))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -258,8 +258,15 @@ private fun Continue(state: QuranTabState, index: MadinahPageIndex?, name: (Int)
     }
 }
 
-/** «٤ صفحات», «٢٠ صفحة». */
-internal fun pagesCount(n: Int): String = WaDates.formatNumber(n.toLong()) + if (n % 100 in 3..10) " صفحات" else " صفحة"
+/** In place of «٠ من ٤»: nothing was read or counted yet. */
+internal const val NOT_BEGUN = "لم تبدأ بعد"
+
+/** «صفحة واحدة», «صفحتين», «٤ صفحات», «٢٠ صفحة», as they stand after «من» and after a verb. */
+internal fun pagesCount(n: Int): String = when {
+    n == 1 -> "صفحة واحدة"
+    n == 2 -> "صفحتين"
+    else -> WaDates.formatNumber(n.toLong()) + if (n % 100 in 3..10) " صفحات" else " صفحة"
+}
 
 @Composable
 private fun Line(

@@ -212,7 +212,7 @@ class TodayViewModel(
             wirdDetail = when (wird.next) {
                 null -> ""
                 WirdPart.QURAN -> listOfNotNull(spot.page?.let { "الصفحة ${WaDates.formatNumber(it.toLong())}" }, w.quran?.let(TodayWorship::leftToRead)).joinToString(" · ")
-                else -> section?.let { "${WaDates.formatNumber(it.done.toLong())} من ${WaDates.formatNumber(it.total.toLong())}" }.orEmpty()
+                else -> section?.let { WaDates.progress(it.done, it.total) }.orEmpty()
             },
             wirdStarted = if (wird.next == WirdPart.QURAN) (w.quran?.let { it.pagesRead + it.ayahsRead } ?: 0) > 0 else (section?.done ?: 0) > 0,
             quranSurah = s.lastQuranSurah.coerceAtLeast(1),

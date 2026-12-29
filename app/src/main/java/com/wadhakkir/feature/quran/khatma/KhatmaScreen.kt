@@ -1,6 +1,5 @@
 package com.wadhakkir.feature.quran.khatma
 
-import kotlinx.coroutines.flow.combine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +48,7 @@ import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import com.wadhakkir.feature.quran.domain.MadinahPageIndex
+import com.wadhakkir.feature.quran.find.NOT_BEGUN
 import com.wadhakkir.feature.quran.find.QuranFinder
 import com.wadhakkir.feature.quran.find.pagesCount
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
@@ -57,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -104,9 +105,10 @@ fun KhatmaContent(
     if (timing) WaTimePickerDialog("متى نذكّرك؟", plan.reminderMinute ?: DEFAULT_REMINDER, state.use24h, { onRemind(it); timing = false }) { timing = false }
     WaScreen(title = "الختمة", onBack = onBack) { padding ->
         WaCards(padding, Modifier.testTag("khatma")) {
-            WaCard(label = "ورد اليوم", aside = if (plan.planned) "${n((plan.reached - plan.partFrom + 1).coerceIn(0, plan.partPages))} من ${pagesCount(plan.partPages)}" else null) {
+            val done = (plan.reached - plan.partFrom + 1).coerceIn(0, plan.partPages)
+            WaCard(label = "ورد اليوم", aside = if (!plan.planned) null else if (done == 0) NOT_BEGUN else "${n(done)} من ${pagesCount(plan.partPages)}") {
                 if (!plan.planned) {
-                    Text("قرأت اليوم ${pagesCount(state.pagesToday)}", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp))
+                    Text(if (state.pagesToday == 0) NOT_BEGUN else "قرأت اليوم ${pagesCount(state.pagesToday)}", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp))
                     WaHint("تقرأ قراءة حرة. اختر خطة إن أردت أن تختم في أيام معلومة.")
                     WaPrimaryButton("اقرأ", { onRead(state.lastPage) }, Modifier.padding(top = 10.dp))
                 } else {
@@ -132,7 +134,8 @@ fun KhatmaContent(
             SectionHeader("إنجازي")
             WaRows {
                 Deed("صفحات قرأتها", state.deeds.pages)
-                Deed("ختمات أتممتها", state.deeds.khatmas)
+                // Someone on the way to the first one has begun.
+                Deed("ختمات أتممتها", state.deeds.khatmas, begun = plan.reached > 0)
                 Deed("صفحات تحفظها", state.deeds.memorised)
             }
         }
@@ -142,10 +145,11 @@ fun KhatmaContent(
 private const val DEFAULT_REMINDER = 20 * 60
 
 @Composable
-private fun Deed(title: String, count: Int) {
+private fun Deed(title: String, count: Int, begun: Boolean = count > 0) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-        Text(n(count), style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+        if (count == 0 && !begun) Text(NOT_BEGUN, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
+        else Text(n(count), style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
     }
 }
 

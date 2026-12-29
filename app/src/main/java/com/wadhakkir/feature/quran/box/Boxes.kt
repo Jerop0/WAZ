@@ -61,6 +61,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wadhakkir.core.designsystem.component.CardPadding
+import com.wadhakkir.core.designsystem.component.CardPaddingWithActions
 import com.wadhakkir.core.designsystem.component.LimitedTextSize
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaChip
@@ -82,7 +84,6 @@ import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.library.ui.LocalImage
 import com.wadhakkir.feature.quran.data.QuranFile
 import com.wadhakkir.feature.quran.domain.QuranQuotes
-import com.wadhakkir.feature.quran.find.QuranRoots
 import com.wadhakkir.feature.quran.mushaf.MushafBook
 import com.wadhakkir.feature.quran.mushaf.MushafChoice
 import com.wadhakkir.feature.quran.mushaf.MushafRow
@@ -94,6 +95,7 @@ import com.wadhakkir.feature.quran.mushaf.QuranNotes
 import com.wadhakkir.feature.quran.mushaf.QuranTranslation
 import com.wadhakkir.feature.quran.mushaf.QuranWork
 import com.wadhakkir.feature.quran.mushaf.RuleName
+import com.wadhakkir.feature.quran.ui.ayatCount
 import com.wadhakkir.feature.share.ui.TextSharing
 
 /** What the boxes can do with a place. A null action has no button. */
@@ -105,6 +107,7 @@ data class BoxActions(
     val onColour: ((MushafChoice) -> Unit)? = null,
     val onNote: ((MushafChoice) -> Unit)? = null,
     val onShareAyah: ((MushafChoice) -> Unit)? = null,
+    val isBookmarked: (MushafChoice) -> Boolean = { false },
 )
 
 private fun n(v: Int) = WaDates.formatNumber(v.toLong())
@@ -172,7 +175,7 @@ private fun Actions(state: MushafState, at: MushafChoice, viewModel: MushafViewM
         val each = Modifier.weight(1f)
         Action(QuranIcons.Listen, "استمع", each.testTag("box_listen"), viewModel::hear)
         if (repeat) Action(QuranIcons.Repeat, "كرّر", each) { actions.onRepeat(at) }
-        val saved = "${at.surah}:${at.ayah}" in state.bookmarks
+        val saved = actions.isBookmarked(at)
         Action(if (saved) WaIcons.BookmarkFilled else WaIcons.Bookmark, "فاصل", each.testTag("box_bookmark")) { actions.onBookmark(at) }
         actions.onColour?.let { Action(QuranIcons.Pen, "تلوين", each) { it(at) } }
         actions.onNote?.let { Action(QuranIcons.Note, "تعليق", each) { it(at) } }
@@ -254,7 +257,7 @@ fun FullBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, ac
                     when (state.tab) {
                         BoxTab.SURAH -> SurahHead(book, at)
                         BoxTab.PAGE -> PageHead(book, at, viewModel)
-                        BoxTab.AYAH -> AyahHead(book, at)
+                        BoxTab.AYAH -> AyahHead(book, at, actions.onShareAyah)
                         BoxTab.WORD -> WordHead(book, state, at, viewModel)
                     }
                 }
@@ -291,10 +294,7 @@ fun FullBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, ac
                     // An address (of a picture or a map) is not a text.
                     textOf(book, at, state.tab, found?.takeUnless { chosen is BoxLine.Text && (chosen.work == QuranWork.PICTURE || chosen.work == QuranWork.PLACE) }, chosen?.labelAr)
                 }
-                Tool(WaIcons.Share, "مشاركة", "box_share") {
-                    val share = actions.onShareAyah
-                    if (share != null && state.tab == BoxTab.AYAH && chosen?.let { state.answers[it.id] } !is NoteAnswer.Found) share(at) else context.startActivity(TextSharing.chooser(shared()))
-                }
+                Tool(WaIcons.Share, "مشاركة", "box_share") { context.startActivity(TextSharing.chooser(shared())) }
                 Tool(WaIcons.Copy, "نسخ", "box_copy") { TextSharing.copy(context, shared()) }
                 Tool(WaIcons.Back, "السابق", "box_previous") { actions.onStep(-1) }
                 Tool(WaIcons.Forward, "التالي", "box_next") { actions.onStep(1) }
@@ -327,7 +327,7 @@ private fun textOf(book: MushafBook, at: MushafChoice, tab: BoxTab, found: NoteA
 @Composable
 private fun SurahHead(book: MushafBook, at: MushafChoice) = WaCard {
     Text(book.title(at.surah), style = com.wadhakkir.core.designsystem.theme.WaNaskhFocusStyle, color = WaTheme.colors.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { heading() })
-    WaHint("السورة ${n(at.surah)} · ${n(book.index.suraAyahCounts[at.surah - 1])} آية · تبدأ من الصفحة ${n(book.index.pageForSura(at.surah))}", Modifier.align(Alignment.CenterHorizontally))
+    WaHint("السورة ${n(at.surah)} · ${ayatCount(book.index.suraAyahCounts[at.surah - 1])} · تبدأ من الصفحة ${n(book.index.pageForSura(at.surah))}", Modifier.align(Alignment.CenterHorizontally))
 }
 
 @Composable
@@ -340,11 +340,12 @@ private fun PageHead(book: MushafBook, at: MushafChoice, viewModel: MushafViewMo
 }
 
 @Composable
-private fun AyahHead(book: MushafBook, at: MushafChoice) = WaCard {
+private fun AyahHead(book: MushafBook, at: MushafChoice, onShare: ((MushafChoice) -> Unit)?) = WaCard(padding = if (onShare == null) CardPadding else CardPaddingWithActions) {
     val ring = WaTheme.colors.ring
     val words = book.quran[at.surah - 1][at.ayah - 1]
     Text(remember(at, ring) { buildAnnotatedString { ayah(words, at.ayah, ring) } }, style = WaQuranReadingStyle.copy(fontSize = 25.sp), color = WaTheme.colors.textPrimary)
     WaHint("سورة ${book.name(at.surah)}، الآية ${n(at.ayah)} · الصفحة ${n(book.pageOf(at.surah, at.ayah))}")
+    if (onShare != null) WaTextAction("شارك الآية صورة أو نصًا", { onShare(at) }, Modifier.testTag("share_ayah"), icon = WaIcons.Share)
 }
 
 @Composable
@@ -378,21 +379,17 @@ private fun LazyListScope.counted(found: Occurrences?, book: MushafBook, onPlace
             Column(Modifier.padding(top = 4.dp)) {
                 when {
                     found == null -> Text("جارٍ العدّ…", style = WaReadingStyle, color = WaTheme.colors.textSecondary)
-                    else -> {
-                        if (found.root != null) Text(QuranRoots.countAr(found.root, found.places.size, WaDates::formatNumber) + ".", style = WaReadingStyle, color = WaTheme.colors.textPrimary)
-                        Text("وردت بهذه الحروف نفسها ${n(found.same)} ${if (found.same % 100 in 3..10) "مرات" else "مرة"}.", style = WaReadingStyle, color = WaTheme.colors.textPrimary)
-                        if (found.root != null) WaHint("الجذور: Quranic Arabic Corpus")
-                    }
+                    else -> Text("وردت بهذه الحروف نفسها ${n(found.places.size)} ${if (found.places.size % 100 in 3..10) "مرات" else "مرة"}.", style = WaReadingStyle, color = WaTheme.colors.textPrimary)
                 }
             }
         }
     }
     if (found != null) itemsIndexed(found.places, key = { i, _ -> "o$i" }) { i, p ->
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { onPlace(MushafChoice(p.surah, p.ayah, p.word)) }.waCardPart(i == 0, i == found.places.lastIndex).heightIn(min = 54.dp),
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { onPlace(p) }.waCardPart(i == 0, i == found.places.lastIndex).heightIn(min = 54.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(book.layout.word(p.surah, p.ayah, p.word).orEmpty(), style = WaQuranReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            Text(book.layout.word(p.surah, p.ayah, p.word ?: 1).orEmpty(), style = WaQuranReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
             Text("${book.name(p.surah)} ${n(p.ayah)}", style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
         }
     }

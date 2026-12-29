@@ -233,12 +233,13 @@ fun ColourChoice(selected: MarkColour?, modifier: Modifier = Modifier, onSelect:
 
 /** «فاصل»: a name if the user wants one, and a colour. */
 @Composable
-fun BookmarkDialog(where: String, name: String, colour: MarkColour, onSave: (String, MarkColour) -> Unit, onDismiss: () -> Unit) {
+fun BookmarkDialog(where: String, name: String, colour: MarkColour, onSave: (String, MarkColour) -> Unit, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit) {
     var words by rememberSaveable { mutableStateOf(name) }
     var chosen by rememberSaveable { mutableStateOf(colour) }
     MarkDialog("فاصل", where, { onSave(words, chosen) }, onDismiss) {
         OutlinedTextField(words, { words = it.take(60) }, label = { Text("اسم الفاصل (اختياري)") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("mark_name"))
         ColourChoice(chosen) { chosen = it }
+        if (onRemove != null) WaTextAction("احذف الفاصل", onRemove, Modifier.testTag("mark_remove"))
     }
 }
 

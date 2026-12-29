@@ -10,6 +10,7 @@ import com.wadhakkir.feature.quran.box.QuranBookInfo
 import com.wadhakkir.feature.quran.box.SourceText
 import com.wadhakkir.feature.quran.box.WordPlaces
 import com.wadhakkir.feature.quran.data.QuranFile
+import com.wadhakkir.feature.quran.mushaf.MushafChoice
 import com.wadhakkir.feature.quran.mushaf.MushafLayout
 import com.wadhakkir.feature.quran.mushaf.MushafWord
 import com.wadhakkir.feature.quran.mushaf.NoteAnswer
@@ -65,7 +66,9 @@ class QuranBoxTest {
         assertEquals(NoteAnswer.Silent, ask())
         answer = { 503 to "" }
         assertEquals(NoteAnswer.Silent, ask())
-        answer = { 404 to "" }
+        answer = { 404 to "<html>not found</html>" }
+        assertEquals("a server that does not know the address says nothing about the book", NoteAnswer.Silent, ask())
+        answer = { 404 to """{"error":"nothing_here"}""" }
         assertEquals(NoteAnswer.Nothing, ask())
         answer = { 200 to """{"text":"نص كامل","word":"","book":"تفسير السعدي"}""" }
         assertEquals("نص كامل", (ask() as NoteAnswer.Found).note.text)
@@ -124,7 +127,9 @@ class QuranBoxTest {
 
     @Test
     fun theSameWordIsCountedWithoutItsPauseSign() {
-        assertTrue(WordPlaces.sameWord(quran, "ٱللَّهِۚ") == WordPlaces.sameWord(quran, "ٱللَّهِ") && WordPlaces.sameWord(quran, "ٱللَّهِ") > 500)
+        val places = WordPlaces.places(quran, "ٱللَّهِ")
+        assertEquals(places, WordPlaces.places(quran, "ٱللَّهِۚ"))
+        assertTrue(places.size > 500 && MushafChoice(1, 1, 2) in places)
     }
 
     @Test

@@ -6,11 +6,10 @@ import com.wadhakkir.feature.quran.domain.QuranQuotes
 import com.wadhakkir.feature.quran.find.FoundAyah
 import com.wadhakkir.feature.quran.find.QuranFinder
 import com.wadhakkir.feature.quran.find.QuranQuarters
-import com.wadhakkir.feature.quran.find.QuranRoots
+import com.wadhakkir.feature.quran.find.pagesCount
 import com.wadhakkir.feature.quran.mushaf.MushafLayout
 import com.wadhakkir.feature.quran.ui.JUZ_STARTS
 import java.io.File
-import java.util.zip.GZIPInputStream
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,8 +22,7 @@ class QuranFinderTest {
         val quran = QuranFile.parse(File(assets, QuranFile.ASSET).readText())
         val index = MadinahPageIndex.parse(File(assets, MadinahPageIndex.ASSET_PATH).readText())
         val names = JSONArray(File(assets, "quran/surahs.json").readText()).let { a -> List(a.length()) { a.getJSONObject(it).getString("name") } }
-        val roots = QuranRoots.parse(GZIPInputStream(File(assets, QuranRoots.ASSET).inputStream()).bufferedReader().use { it.readText() })
-        val finder = QuranFinder(quran, names, QuranQuotes(quran), roots, index)
+        val finder = QuranFinder(quran, names, QuranQuotes(quran), index)
     }
 
     @Test
@@ -37,17 +35,19 @@ class QuranFinderTest {
         assertEquals(114, QuranQuarters.at(quarters, 114, 6).number / 240 * 114)
     }
 
+    /** The terms of the only list of roots we had do not clearly allow it: the app has none, and a word is still found by its letters. */
     @Test
-    fun everyPlaceOfARootIsAWordOfTheQuran() {
-        assertEquals(1651, roots.count)
-        var places = 0
-        roots.all().forEach { (root, list) -> list.forEach { p ->
-            assertTrue("$root $p", p.word in 1..MushafLayout.wordsOf(quran[p.surah - 1][p.ayah - 1]).size)
-            places++
-        } }
-        assertEquals(50269, places)
-        assertEquals(129, finder.find("نظر").rootWords)
-        assertEquals("وردت مادة (نظر) في 129 كلمة", QuranRoots.countAr("نظر", 129) { "$it" })
+    fun noListOfRootsIsInTheApp() {
+        assertTrue(File(assets, "quran").list()!!.none { "root" in it })
+        assertTrue(finder.find("نظر").ayat.isNotEmpty())
+    }
+
+    @Test
+    fun pagesAreCountedInWords() {
+        assertEquals("صفحة واحدة", pagesCount(1))
+        assertEquals("صفحتين", pagesCount(2))
+        assertEquals("٤ صفحات", pagesCount(4))
+        assertEquals("٢٠ صفحة", pagesCount(20))
     }
 
     @Test

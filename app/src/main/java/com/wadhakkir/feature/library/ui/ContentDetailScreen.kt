@@ -117,7 +117,7 @@ fun ContentDetailScreen(viewModel: ContentDetailViewModel, onBack: () -> Unit, o
                     Text(it.titleAr, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp).semantics { heading() })
                     if (uploaded != null) UploadedVideo(uploaded, onDownload = { viewModel.downloadVideo(uploaded.mediaId) })
                     if (attachments.isNotEmpty()) PostAttachments(attachments, onDownload = viewModel::downloadVideo)
-                    if (!it.referenceAr.isNullOrBlank()) Text(WaDates.textDigits(it.referenceAr), style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.accent)
+                    if (!it.referenceAr.isNullOrBlank() && !saysReference(it.bodyAr, it.referenceAr)) Text(WaDates.textDigits(it.referenceAr), style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.accent)
                     if (!it.bodyAr.isNullOrBlank()) PostText(it.bodyAr)
                     val attribution = listOfNotNull(
                         it.authorAr?.let { a -> "الكاتب/العالم: $a" },

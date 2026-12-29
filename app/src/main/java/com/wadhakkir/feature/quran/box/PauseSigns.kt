@@ -53,7 +53,7 @@ object PauseSigns {
 fun PauseSignsScreen(onBack: () -> Unit, onReferences: () -> Unit) {
     WaScreen(title = "علامات الوقف", onBack = onBack) { padding ->
         WaCards(padding, Modifier.testTag("pause_signs")) {
-            WaHint("اضغط على أي علامة في الصفحة ليظهر معناها.")
+            WaHint("اضغط على أي علامة في الصفحة ليظهر معناها. هذا شرح مبسّط كتبه التطبيق.")
             WaRows {
                 PauseSign.entries.forEach { s ->
                     Row(Modifier.heightIn(min = 72.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -97,7 +97,6 @@ private val OTHERS = listOf(
     "التلاوات آية بآية" to "everyayah.com",
     "«كل القراء»، ووقت كل آية" to "mp3quran.net",
     "وقت كل كلمة" to "quran-align، Colin Fair، رخصة CC BY 4.0. تغيّر ترتيب الملف فقط.",
-    "جذور الكلمات" to "Quranic Arabic Corpus، النسخة 0.4، corpus.quran.com",
     "ألوان التجويد" to "نظام ألوان دار المعرفة، عن طريق quran.ws/tajweed-schemes، رخصة CC BY 4.0.",
 )
 

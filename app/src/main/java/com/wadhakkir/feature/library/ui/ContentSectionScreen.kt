@@ -279,7 +279,7 @@ fun ContentItemCard(
         }
         val audio = if (media?.kind == "AUDIO") media.durationSec?.let { "صوت " + formatDuration(it.toLong()) } ?: "صوت" else null
         val attached = media?.attachmentCount?.takeIf { it > 1 }?.let { WaDates.formatNumber(it.toLong()) + " مرفقات" }
-        val meta = listOfNotNull(audio, attached, item.authorAr, item.sourceAr, item.referenceAr).filter { it.isNotBlank() }.distinct()
+        val meta = listOfNotNull(audio, attached, item.authorAr, item.sourceAr, item.referenceAr.takeUnless { showFullText && saysReference(item.bodyAr, it) }).filter { it.isNotBlank() }.distinct()
         if (meta.isNotEmpty()) WaHint(WaDates.textDigits(meta.joinToString(" · ")), Modifier.padding(top = 4.dp))
         CopyShareRow(item.titleAr, Modifier.padding(top = 4.dp), saved = favorite, onSave = onToggleFavorite) { ShareText.post(item, WorshipLibraryStore.library.value) }
     }

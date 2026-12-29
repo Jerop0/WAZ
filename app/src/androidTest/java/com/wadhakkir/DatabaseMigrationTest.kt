@@ -489,7 +489,7 @@ class DatabaseMigrationTest {
         try {
             val read = db.openHelper.readableDatabase
             fun count(sql: String) = read.query(sql).use { it.moveToFirst(); it.getInt(0) }
-            assertEquals(29, read.version)
+            assertEquals(30, read.version)
             assertEquals(1, count("SELECT COUNT(*) FROM focus_session"))
             assertEquals(1, count("SELECT COUNT(*) FROM hadith"))
             assertEquals(0, count("SELECT COUNT(*) FROM hadith WHERE collectionAr LIKE 'الأربعون%'"))

@@ -30,6 +30,15 @@ data class MushafPage(val number: Int, val rows: List<MushafRow>) {
 /** How one row is written: the size of its letters, the distance between two words, both in the unit of the page's width. */
 data class RowFit(val size: Float, val gap: Float, val centred: Boolean)
 
+/** One page on the screen, or two like an open book with the odd page on the right. A place outside the Mushaf is never asked for. */
+object MushafSpread {
+    fun count(each: Int): Int = (MushafLayout.PAGES + each - 1) / each
+    fun at(page: Int, each: Int): Int = (page.coerceIn(1, MushafLayout.PAGES) - 1) / each
+
+    /** The first page of the spread [index]. While the phone turns, the index can still be that of the other way of showing. */
+    fun first(index: Int, each: Int): Int = (index * each + 1).coerceIn(1, MushafLayout.PAGES)
+}
+
 /** The size rule of `quran/check_lines.py`: tried on all 8,820 rows, none is cut and no two words touch. */
 object MushafFit {
     /** The font's own space, in em. */
@@ -58,8 +67,8 @@ object MushafFit {
         return if (gap > WIDEST) RowFit(size, WIDEST, true) else RowFit(size, gap, false)
     }
 
-    /** Inside the frame every row is centred with one size and the font's space and a little air. */
-    fun framedSize(lines: List<MushafRow.Line>, width: Float): Float = minOf(width / 17.5f, lines.minOf { width / need(it) })
+    /** Inside the frame every row is centred with one size: the longest row nearly fills it, and the letters never fill their row. */
+    fun framedSize(lines: List<MushafRow.Line>, width: Float, rowHeight: Float = Float.MAX_VALUE): Float = minOf(rowHeight * 0.47f, lines.minOf { 0.93f * width / need(it) })
 }
 
 /** The 604 pages, made from the one Quran text and the table of the rows. The words are never written differently. */

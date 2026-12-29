@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wadhakkir.core.designsystem.theme.WaNaskhFontFamily
 import com.wadhakkir.core.designsystem.theme.WaQuranFontFamily
 import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaReadingStyle
@@ -52,7 +53,8 @@ fun AnnotatedString.Builder.ayah(text: String, number: Int, ring: Color) {
 
 /**
  * Ordinary words, with every ayah between ﴿ and ﴾ drawn from the Quran file in the mushaf font. An ayah that [quotes] cannot
- * find keeps its own letters in the text font; null: the file has not been read yet.
+ * find keeps its own letters, in the naskh font. Null: the file has not been read yet, and the place of the ayah stays empty,
+ * because an ayah is never shown in another font.
  */
 fun withAyat(text: String, quotes: QuranQuotes?, ring: Color): AnnotatedString = buildAnnotatedString {
     // The round bullet is the only sign of the stored texts that the text font does not have.
@@ -62,7 +64,9 @@ fun withAyat(text: String, quotes: QuranQuotes?, ring: Color): AnnotatedString =
         // The ring never says another number than the reference beside it.
         val agrees = piece.ayah == null || piece.ayah == place?.ayah || piece.ayah == place?.lastAyah
         if (ayat.isEmpty()) {
-            append(WaDates.textDigits(if (piece.quran) AyahText.forTextFont(piece.asWritten) else piece.text))
+            val words = WaDates.textDigits(if (piece.quran) AyahText.forTextFont(piece.asWritten) else piece.text)
+            if (!piece.quran) append(words)
+            else withStyle(SpanStyle(color = if (quotes == null) Color.Transparent else Color.Unspecified, fontFamily = WaNaskhFontFamily)) { append(words) }
         } else {
             withStyle(SpanStyle(fontFamily = WaQuranFontFamily)) {
                 ayat.forEachIndexed { i, a ->

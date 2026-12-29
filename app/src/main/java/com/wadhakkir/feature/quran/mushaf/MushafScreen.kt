@@ -1,5 +1,9 @@
 package com.wadhakkir.feature.quran.mushaf
 
+import androidx.compose.runtime.key
+import androidx.core.view.WindowCompat
+import android.content.ContextWrapper
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,6 +108,9 @@ data class MushafActions(
     /** A page stayed open: the plan of the day may count it. */
     val onRead: (page: Int) -> Unit = {},
     val painted: List<Pair<MushafChoice, Color>> = emptyList(),
+    /** The bookmarked ayat («24:5») and pages. Null: the plain bookmarks of 1.1.0. */
+    val bookmarkedAyat: Set<String>? = null,
+    val bookmarkedPages: Set<Int> = emptySet(),
 )
 
 @Composable
@@ -115,6 +122,16 @@ fun MushafScreen(viewModel: MushafViewModel, actions: MushafActions, hideAtStart
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
+    }
+    // The clock and the battery stand on the paper, which may be light while the app is dark.
+    val dark = state.paper.colors.dark
+    DisposableEffect(view, dark) {
+        var from = view.context
+        while (from is ContextWrapper && from !is Activity) from = from.baseContext
+        val bar = (from as? Activity)?.let { WindowCompat.getInsetsController(it.window, view) }
+        val before = bar?.isAppearanceLightStatusBars
+        bar?.isAppearanceLightStatusBars = !dark
+        onDispose { if (before != null) bar?.isAppearanceLightStatusBars = before }
     }
     val book = state.book
     if (book == null) {
@@ -138,29 +155,30 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
         // An open book: the odd page on the right.
         val two = !state.flowing && (maxWidth > maxHeight || maxWidth >= 720.dp)
         val each = if (two) 2 else 1
-        val pager = rememberPagerState(initialPage = (state.startPage - 1) / each) { (MushafLayout.PAGES + each - 1) / each }
-        fun goTo(page: Int) { scope.launch { pager.animateScrollToPage((page - 1) / each) } }
-        // The turned phone shows the page that was open.
-        LaunchedEffect(each) { if ((state.page - 1) / each != pager.currentPage) pager.scrollToPage((state.page - 1) / each) }
+        // One page and two pages count differently, so each way has a pager of its own. The turned phone shows the page that was open.
+        val pager = key(each) { rememberPagerState(initialPage = MushafSpread.at(state.page, each)) { MushafSpread.count(each) } }
+        fun goTo(page: Int) { scope.launch { pager.animateScrollToPage(MushafSpread.at(page, each)) } }
         LaunchedEffect(pager, each) {
             snapshotFlow { pager.settledPage }.distinctUntilChanged().collect { at ->
-                viewModel.opened(at * each + 1)
-                actions.onRead(at * each + 1)
-                hiding = hiding?.let { HiddenPage(book.layout.page(at * each + 1).words, it.by) }
+                val first = MushafSpread.first(at, each)
+                viewModel.opened(first)
+                actions.onRead(first)
+                hiding = hiding?.let { old -> spread(book, first, each).let { words -> if (old.words == words) old else HiddenPage(words, old.by) } }
             }
         }
         // The page turns with the recitation, unless a box is open.
         val recitedPage = voice.now?.takeIf { voice.playing }?.let { book.pageOf(it.surah, it.ayah.coerceAtLeast(1)) }
-        LaunchedEffect(recitedPage) { if (recitedPage != null && state.box == BoxKind.NONE && (recitedPage - 1) / each != pager.currentPage) pager.animateScrollToPage((recitedPage - 1) / each) }
+        LaunchedEffect(recitedPage) { if (recitedPage != null && state.box == BoxKind.NONE && MushafSpread.at(recitedPage, each) != pager.currentPage) pager.animateScrollToPage(MushafSpread.at(recitedPage, each)) }
 
         val recited = voice.now?.takeIf { !it.isBasmala }?.let { MushafChoice(it.surah, it.ayah, it.word ?: voice.word) }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            val page = pager.currentPage * each + 1
+            val page = MushafSpread.first(pager.currentPage, each)
             if (bars) TopBar(book, state, page, colors, actions) else PlaceLine(book, page, colors)
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, key = { it }) { i ->
                 if (state.flowing) {
                     FlowingPage(book, i + 1, state, recited, colors, viewModel::choose, viewModel::chooseAyah) { bars = !bars }
                 } else {
+                    val scroll = rememberScrollState()
                     Row(Modifier.fillMaxSize().padding(horizontal = 11.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         for (n in i * each + 1..i * each + each) Box(Modifier.weight(1f)) {
                             if (n <= MushafLayout.PAGES) {
@@ -171,6 +189,7 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
                                     onWord = { if (hidden != null) hiding = hidden.next() else viewModel.choose(it) },
                                     onAyahNumber = { if (hidden != null) hiding = hidden.next() else viewModel.chooseAyah(it) },
                                     onEmpty = { if (hidden != null) hiding = hidden.next() else bars = !bars },
+                                    scroll = scroll,
                                 )
                             }
                         }
@@ -183,8 +202,8 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
             when {
                 // Never two bars: the player and the hiding take the place of the reading bar.
                 hidden != null -> HidingBar(hidden, colors, { hiding = it }) { hiding = null }
-                voice.now != null -> PlayerBar(voice, viewModel.voice, book, colors, onVoices = { actions.onVoices(page) }, onHide = { viewModel.voice.close(); hiding = HiddenPage(book.layout.page(page).words) })
-                bars -> ReadingBar(state, page, colors, viewModel, actions, onLetters = { letters = true }, onHide = { hiding = HiddenPage(book.layout.page(page).words) })
+                voice.now != null -> PlayerBar(voice, viewModel.voice, book, colors, onVoices = { actions.onVoices(page) }, onHide = { viewModel.voice.close(); hiding = HiddenPage(spread(book, page, each)) })
+                bars -> ReadingBar(state, page, colors, viewModel, actions, onLetters = { letters = true }, onHide = { hiding = HiddenPage(spread(book, page, each)) })
                 else -> Spacer(Modifier.navigationBarsPadding())
             }
         }
@@ -192,6 +211,7 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
             onStep = { by -> viewModel.step(by)?.let(::goTo) }, onPlace = { at -> viewModel.close(); goTo(book.pageOf(at.surah, at.ayah)) },
             onColour = actions.onColour, onNote = actions.onNote, onShareAyah = actions.onShareAyah,
             onBookmark = { at -> actions.onBookmark?.invoke(at, book.pageOf(at.surah, at.ayah)) ?: viewModel.toggleBookmark(at) },
+            isBookmarked = { at -> "${at.surah}:${at.ayah}" in (actions.bookmarkedAyat ?: state.bookmarks) },
             onRepeat = { at -> viewModel.close(); actions.onVoices(book.pageOf(at.surah, at.ayah)) },
         )
         when (state.box) {
@@ -204,6 +224,10 @@ private fun Pages(book: MushafBook, state: MushafState, voice: VoiceState, viewM
 }
 
 private fun n(v: Int) = WaDates.formatNumber(v.toLong())
+
+/** The words of the open page, or of both pages. */
+private fun spread(book: MushafBook, first: Int, each: Int): List<MushafWord> =
+    (first until first + each).filter { it <= MushafLayout.PAGES }.flatMap { book.layout.page(it).words }
 
 private fun surahOf(book: MushafBook, page: Int): Int =
     book.layout.page(page).let { p -> p.rows.filterIsInstance<MushafRow.Title>().firstOrNull()?.surah ?: p.words.first().surah }
@@ -251,7 +275,7 @@ private fun ReadingBar(state: MushafState, page: Int, colors: QuranColors, viewM
         val each = Modifier.weight(1f)
         BarItem(QuranIcons.Listen, "استمع", colors, each.testTag("bar_listen")) { viewModel.hear() }
         val first = book.index.firstAyahOf(page)
-        val saved = "${first.first}:${first.second}" in state.bookmarks
+        val saved = if (actions.bookmarkedAyat == null) "${first.first}:${first.second}" in state.bookmarks else page in actions.bookmarkedPages
         BarItem(if (saved) WaIcons.BookmarkFilled else WaIcons.Bookmark, "فاصل", colors, each.testTag("bar_bookmark")) {
             actions.onBookmark?.invoke(null, page) ?: viewModel.toggleBookmark(MushafChoice(first.first, first.second))
         }

@@ -14,11 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.wadhakkir.core.designsystem.component.WaReadingText
@@ -52,6 +54,14 @@ internal fun quotedLine(line: String): QuotedLine? {
     return QuotedLine(piece, WaDates.textDigits(reference))
 }
 
+private val REFERENCE_WORDS = Regex("سورة|الآيات|الآية|آية|[\\[\\]():،.\\-–﴿﴾]")
+
+private fun bare(text: String): String = " " + REFERENCE_WORDS.replace(WaDates.digits(text), " ").trim().replace(Regex("\\s+"), " ") + " "
+
+/** True when [text] itself already gives [reference], in whatever way it is written: «[آل عمران: 185]» and «سورة آل عمران، الآية ١٨٥». */
+internal fun saysReference(text: String?, reference: String?): Boolean =
+    !text.isNullOrBlank() && !reference.isNullOrBlank() && bare(reference).let { it.isNotBlank() && it in bare(text) }
+
 /** An ayah that stands by itself in a text: its words from the Quran file, its number in the ring, and its reference under it. */
 @Composable
 internal fun QuotedAyahBlock(quote: QuotedLine, asWritten: String, modifier: Modifier = Modifier, size: TextUnit = 21.sp) {
@@ -71,9 +81,11 @@ internal fun QuotedAyahBlock(quote: QuotedLine, asWritten: String, modifier: Mod
         }
     }
     Column(modifier.fillMaxWidth()) {
-        if (shown == null) WaReadingText(asWritten.trim())
+        if (shown == null && quotes != null) WaReadingText(asWritten.trim())
         else {
-            Text(shown, style = WaQuranReadingStyle.copy(fontSize = size, lineHeight = 1.85.em), color = WaTheme.colors.textPrimary)
+            // Until the Quran file is read the place of the ayah is there, and empty.
+            if (shown == null) Text(quote.piece.text, style = WaQuranReadingStyle.copy(fontSize = size, lineHeight = 1.85.em), color = Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
+            else Text(shown, style = WaQuranReadingStyle.copy(fontSize = size, lineHeight = 1.85.em), color = WaTheme.colors.textPrimary)
             if (quote.reference.isNotEmpty()) Text(quote.reference, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary)
         }
     }

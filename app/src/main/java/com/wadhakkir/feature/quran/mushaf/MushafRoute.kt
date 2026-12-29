@@ -61,6 +61,7 @@ fun MushafRoute(viewModel: MushafViewModel, marks: QuranMarksRepository, khatma:
             }
         }
     }
+    val bookmarks = remember(saved) { saved.filter { it.kindOf == MarkKind.BOOKMARK }.mapNotNull { it.place } }
     fun placeOf(c: MushafChoice): MarkPlace = c.word?.let { MarkPlace.word(c.surah, c.ayah, it) } ?: MarkPlace.ayah(c.surah, c.ayah)
     MushafScreen(
         viewModel,
@@ -75,6 +76,8 @@ fun MushafRoute(viewModel: MushafViewModel, marks: QuranMarksRepository, khatma:
                 scope.launch { keepRunning("WaQuran", "read") { khatma.read(page, WaDates.todayEpochDay()).let { if (it.partJustDone) partDone = it.khatmaJustDone } } }
             },
             painted = painted,
+            bookmarkedAyat = remember(bookmarks) { bookmarks.filter { it.scope == MarkScope.AYAH }.map { "${it.surah}:${it.ayah}" }.toSet() },
+            bookmarkedPages = remember(bookmarks) { bookmarks.filter { it.scope == MarkScope.PAGE }.map { it.page }.toSet() },
         ),
         hideAtStart,
     )
@@ -91,7 +94,9 @@ fun MushafRoute(viewModel: MushafViewModel, marks: QuranMarksRepository, khatma:
     fun mark(kind: MarkKind) = saved.firstOrNull { it.kindOf == kind && it.place == now.place }
     fun done(change: suspend () -> Unit) { asked = null; scope.launch { keepRunning("WaQuran", "mark") { change() } } }
     when (now.what) {
-        Asking.BOOKMARK -> BookmarkDialog(where, mark(MarkKind.BOOKMARK)?.name.orEmpty(), mark(MarkKind.BOOKMARK)?.colourOf ?: MarkColour.GREEN, { name, colour -> done { marks.bookmark(now.place, name, colour) } }) { asked = null }
+        Asking.BOOKMARK -> BookmarkDialog(where, mark(MarkKind.BOOKMARK)?.name.orEmpty(), mark(MarkKind.BOOKMARK)?.colourOf ?: MarkColour.GREEN, { name, colour -> done { marks.bookmark(now.place, name, colour) } },
+            if (mark(MarkKind.BOOKMARK) == null) null else ({ done { marks.remove(MarkKind.BOOKMARK, now.place) } }),
+        ) { asked = null }
         Asking.COLOUR -> ColourDialog(
             where, mark(MarkKind.COLOUR)?.colourOf, { done { marks.colour(now.place, it) } },
             if (mark(MarkKind.COLOUR) == null) null else ({ done { marks.remove(MarkKind.COLOUR, now.place) } }),

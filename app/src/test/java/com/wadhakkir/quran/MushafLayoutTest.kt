@@ -6,6 +6,7 @@ import com.wadhakkir.feature.quran.domain.MadinahPageIndex
 import com.wadhakkir.feature.quran.mushaf.MushafFit
 import com.wadhakkir.feature.quran.mushaf.MushafLayout
 import com.wadhakkir.feature.quran.mushaf.MushafRow
+import com.wadhakkir.feature.quran.mushaf.MushafSpread
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,6 +36,16 @@ class MushafLayoutTest {
         assertEquals((1..114).toList(), pages.flatMap { it.rows }.filterIsInstance<MushafRow.Title>().map { it.surah })
         // The basmala is an ayah in al-Fatiha, and at-Tawbah has none.
         assertEquals(112, pages.sumOf { p -> p.rows.count { it is MushafRow.Basmala } })
+    }
+
+    /** Turning the phone changed the count of pages before their number, and page 699 was asked for. */
+    @Test
+    fun aTurnedPhoneNeverAsksForAPageOutsideTheMushaf() {
+        for (each in 1..2) {
+            assertEquals((1..604 step each).toList(), (0 until MushafSpread.count(each)).map { MushafSpread.first(it, each) })
+            for (p in 1..604) assertTrue(p - MushafSpread.first(MushafSpread.at(p, each), each) in 0 until each)
+        }
+        for (left in 0 until MushafSpread.count(1)) assertTrue(MushafSpread.first(left, 2) in 1..604)
     }
 
     @Test

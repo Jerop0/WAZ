@@ -38,18 +38,21 @@ data class MushafPlan(val page: MushafPage, val width: Float, val height: Float,
 class MushafPlanner(private val measure: (String) -> Float) {
     /**
      * Rows share [height] equally and are never lower than [lowestRow]; the plan is then higher than the screen, and scrolls.
+     * Inside the frame of the first two pages the title stays at the top and the other rows stand together in the middle.
      * [centre] is how far the middle of the letters lies above the baseline, in em.
      */
     fun plan(page: MushafPage, width: Float, height: Float, lowestRow: Float, highestRow: Float = Float.MAX_VALUE, centre: Float = 0.28f): MushafPlan {
         val rowHeight = (height / page.rows.size).coerceIn(lowestRow, maxOf(lowestRow, highestRow))
-        val pageSize = if (page.framed) MushafFit.framedSize(page.lines, width) else MushafFit.pageSize(page.lines, width)
+        val pageSize = if (page.framed) MushafFit.framedSize(page.lines, width, rowHeight) else MushafFit.pageSize(page.lines, width)
+        val whole = if (page.framed) maxOf(height, rowHeight * page.rows.size) else rowHeight * page.rows.size
+        val under = (whole - rowHeight * page.rows.size) / 2
         val words = ArrayList<PlacedWord>()
         val rows = page.rows.mapIndexed { i, row ->
-            val top = i * rowHeight
+            val top = i * rowHeight + if (i > 0) under else 0f
             if (row is MushafRow.Line) place(row, i, pageSize, width, page.framed, words)
             PlacedRow(row, top, top + rowHeight, top + rowHeight / 2 + centre * pageSize)
         }
-        return MushafPlan(page, width, rowHeight * page.rows.size, rows, words, pageSize)
+        return MushafPlan(page, width, whole, rows, words, pageSize)
     }
 
     private fun place(line: MushafRow.Line, row: Int, pageSize: Float, width: Float, framed: Boolean, into: MutableList<PlacedWord>) {

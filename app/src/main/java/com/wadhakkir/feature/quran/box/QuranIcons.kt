@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 object QuranIcons {
     private fun line(name: String, path: String): Lazy<ImageVector> = lazy(LazyThreadSafetyMode.NONE) {
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
-            pathData = addPathNodes(path), stroke = SolidColor(Color.Black), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            pathData = addPathNodes(path), stroke = SolidColor(Color(0f, 0f, 0f)), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
         ).build()
     }
 

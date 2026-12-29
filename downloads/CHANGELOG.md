@@ -2,7 +2,9 @@
 
 All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
-## 1.2.0 (versionCode 8)
+## 1.2.0 (versionCode 9)
+- An ayah is never drawn in another font: its place stays empty until the Quran file is read, at the start of the app. The reference of an ayah
+  stands once in a post. «لم تبدأ بعد» instead of a zero.
 - The Mushaf page of our own: the Hafs font, the text and two ornaments of the King Fahd Complex; 604 pages, inside the app, offline from the first second.
 - A touch on a word or an ayah opens its meaning, tafsir, i'rab and more, each with the name of its book. The texts come through our server and are kept.
 - Recitation of a word, an ayah, a page or a sura, with repeat, speed and a stop; it goes on with the screen off.

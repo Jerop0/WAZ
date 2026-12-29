@@ -159,6 +159,8 @@ private inline fun <reified VM : ViewModel> rememberVm(crossinline create: () ->
 
 private val tabRoutes = TopDestination.entries.map { it.route }.toSet()
 
+private val mushafPages = setOf(Routes.QURAN_READER, Routes.MUSHAF, Routes.QURAN_HIDDEN)
+
 /** The first pages of «عبادتي» keep the bar, with its tab chosen. A page that is read or counted has the whole screen. */
 private val worshipPages = setOf(Routes.ADHKAR, Routes.HADITH_LIST, Routes.HADITH_DETAIL, Routes.FASTING, Routes.PRAYER_TRACKER, Routes.WORSHIP_GROUP)
 
@@ -218,7 +220,8 @@ fun AppRoot(
         },
     ) { innerPadding ->
         // Screens draw their own top bar (status-bar inset); only the bottom is padded here.
-        Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+        // The Mushaf draws its paper to the very edge and keeps its own bar above the phone's.
+        Box(Modifier.fillMaxSize().padding(bottom = if (currentRoute in mushafPages) 0.dp else innerPadding.calculateBottomPadding())) {
             NavHost(navController = navController, startDestination = start) {
 
                 composable(

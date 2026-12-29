@@ -176,7 +176,7 @@ fun AzkarHomeContent(state: AzkarHomeState?, onBack: () -> Unit = {}, onOpenSect
 
 @Composable
 private fun Now(now: SectionProgress, onOpen: () -> Unit) {
-    val of = WaDates.formatNumber(now.done.toLong()) + " من " + WaDates.formatNumber(now.total.toLong())
+    val of = WaDates.progress(now.done, now.total)
     WaCard(Modifier.clip(CardShape).clickable(role = Role.Button, onClick = onOpen).testTag("adhkar_now"), label = "وقتها الآن", aside = of) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(now.titleAr, style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))

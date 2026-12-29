@@ -329,7 +329,7 @@ private fun During(phase: RamadanPhase.Active, state: RamadanHubState, actions: 
 private val ListPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 4.dp)
 
 private fun ofAll(done: Int, total: Int): String? =
-    if (total == 0) null else "${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())}"
+    if (total == 0) null else WaDates.progress(done, total)
 
 /** The days of the month from right to left: the past ones, today, and what is left. */
 @Composable

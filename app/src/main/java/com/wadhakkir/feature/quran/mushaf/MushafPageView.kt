@@ -4,13 +4,14 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -119,6 +120,8 @@ fun MushafPageView(
     onWord: (MushafWord) -> Unit = {},
     onAyahNumber: (MushafWord) -> Unit = {},
     onEmpty: () -> Unit = {},
+    /** Shared by the two pages of an open book, so that they scroll together. */
+    scroll: ScrollState = rememberScrollState(),
 ) {
     val header = ImageBitmap.imageResource(R.drawable.surah_header)
     val density = LocalDensity.current
@@ -133,7 +136,7 @@ fun MushafPageView(
                 with(density) {
                     // The first two pages are not stretched over a tall screen, and the last short rows of others stay near each other.
                     val room = if (page.framed) minOf(high - 2 * edge, inner * FrameTallest) else high
-                    MushafPlanner(type::width).plan(page, inner, room, LowestRow.toPx(), HighestRow.toPx())
+                    MushafPlanner(type::width).plan(page, inner, room, (if (page.framed) LowestFramedRow else LowestRow).toPx(), (if (page.framed) HighestFramedRow else HighestRow).toPx())
                 }
             }
         }
@@ -153,7 +156,7 @@ fun MushafPageView(
                 else -> onWord(found.word)
             }
         }
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = whole > high + 1f).testTag("mushaf_page_$number"), contentAlignment = if (page.framed && whole < high) Alignment.Center else Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = whole > high + 1f).testTag("mushaf_page_$number"), contentAlignment = if (page.framed && whole < high) Alignment.Center else Alignment.TopCenter) {
             Box(Modifier.fillMaxWidth().height(with(density) { whole.toDp() })) {
                 if (page.framed) PageFrame(colors)
                 val spot = with(density) { edge.roundToInt() }
@@ -176,6 +179,8 @@ private val FrameEdge = 34.dp
 private const val FrameTallest = 1.95f
 private val LowestRow = 40.dp
 private val HighestRow = 62.dp
+private val LowestFramedRow = 32.dp
+private val HighestFramedRow = 52.dp
 
 private fun MushafWord.isIn(c: MushafChoice) = surah == c.surah && ayah == c.ayah && (c.word == null || c.word == word)
 

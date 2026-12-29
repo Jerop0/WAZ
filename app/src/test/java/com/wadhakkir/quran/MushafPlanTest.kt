@@ -58,6 +58,18 @@ class MushafPlanTest {
     }
 
     @Test
+    fun insideTheFrameTheTitleIsAtTheTopAndTheRowsInTheMiddle() {
+        for (p in 1..2) {
+            val plan = planner(p).plan(layout.page(p), 300f, 532f, 32f, 52f)
+            assertEquals(532f, plan.height, 0.1f)
+            assertEquals(0f, plan.rows[0].top, 0.1f)
+            assertEquals("as much above the rows as below", plan.rows[1].top - plan.rows[0].bottom, plan.height - plan.rows.last().bottom, 0.1f)
+            assertTrue("${plan.pageSize}", plan.pageSize in 17f..25f)
+            assertNull(plan.at(150f, (plan.rows[0].bottom + plan.rows[1].top) / 2))
+        }
+    }
+
+    @Test
     fun theColourBehindAnAyahHasOnePartInEachOfItsRows() {
         val plan = planner(350).plan(layout.page(350), 368f, 690f, 40f)
         val marks = plan.marks { it.surah == 24 && it.ayah == 2 }

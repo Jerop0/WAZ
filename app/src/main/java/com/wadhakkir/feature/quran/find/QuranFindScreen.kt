@@ -1,14 +1,9 @@
 package com.wadhakkir.feature.quran.find
 
-import com.wadhakkir.core.designsystem.component.ayah
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.Icons
-import kotlinx.coroutines.flow.transformLatest
-import android.speech.RecognizerIntent
-import androidx.compose.foundation.lazy.LazyListScope
 import android.content.Context
 import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -46,6 +48,7 @@ import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaScreen
 import com.wadhakkir.core.designsystem.component.WaSearchField
 import com.wadhakkir.core.designsystem.component.WaTopAction
+import com.wadhakkir.core.designsystem.component.ayah
 import com.wadhakkir.core.designsystem.theme.CardShape
 import com.wadhakkir.core.designsystem.theme.WaQuranReadingStyle
 import com.wadhakkir.core.designsystem.theme.WaTheme
@@ -63,8 +66,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** A thin line, as the other icons of the app. */
+private val Microphone: ImageVector by lazy(LazyThreadSafetyMode.NONE) {
+    ImageVector.Builder("microphone", 24.dp, 24.dp, 24f, 24f).addPath(
+        pathData = addPathNodes("M12 3.5a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"),
+        stroke = SolidColor(Color(0f, 0f, 0f)), strokeLineWidth = 1.5f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+    ).build()
+}
 
 /** What one page of results needs to draw itself. */
 data class QuranFindState(val typed: String = "", val found: QuranFound? = null, val searching: Boolean = false)
@@ -100,12 +112,12 @@ class QuranFindViewModel(
         suspend fun toolsOf(context: Context): Tools {
             val book = MushafBook.open(context)
             val names = (1..114).map(book::name)
-            return withContext(Dispatchers.Default) { Tools(book.quran, names, book.index, QuranFinder(book.quran, names, QuranFile.quotes(context), QuranRoots.open(context), book.index)) }
+            return withContext(Dispatchers.Default) { Tools(book.quran, names, book.index, QuranFinder(book.quran, names, QuranFile.quotes(context), book.index)) }
         }
     }
 }
 
-/** One field for a word, a sura, «٢:٢٥٥», a page, a root and Arabic in English letters. Offline, except the translation. */
+/** One field for a word, a sura, «٢:٢٥٥», a page and Arabic in English letters. Offline, except the translation. */
 @Composable
 fun QuranFindScreen(viewModel: QuranFindViewModel, onBack: () -> Unit, onOpenAt: (surah: Int, ayah: Int) -> Unit, onOpenPage: (Int) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -120,7 +132,7 @@ fun QuranFindScreen(viewModel: QuranFindViewModel, onBack: () -> Unit, onOpenAt:
     WaScreen(
         title = "ابحث في القرآن", onBack = onBack,
         actions = {
-            WaTopAction(Icons.Outlined.Mic, "اكتب بالصوت", Modifier.testTag("voice_typing")) {
+            WaTopAction(Microphone, "اكتب بالصوت", Modifier.testTag("voice_typing")) {
                 val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar").putExtra(RecognizerIntent.EXTRA_PROMPT, "قل كلمات من الآية")
                 noVoice = runCatching { voice.launch(ask) }.isFailure
@@ -134,10 +146,10 @@ fun QuranFindScreen(viewModel: QuranFindViewModel, onBack: () -> Unit, onOpenAt:
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = WaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
-            item(key = "field") { WaSearchField(words, "كلمة، سورة، ٢:٢٥٥، صفحة، أو جذر", ::type) }
+            item(key = "field") { WaSearchField(words, "كلمة، سورة، ٢:٢٥٥، أو صفحة", ::type) }
             if (noVoice) item(key = "no_voice") { WaHint("لا توجد كتابة بالصوت على هذا الهاتف.") }
             when {
-                words.isBlank() -> item(key = "hint") { WaHint("اكتب كلمة بالتشكيل أو من غيره، أو اسم سورة، أو رقم الآية مثل ٢:٢٥٥، أو رقم صفحة، أو جذرًا مثل «نظر».") }
+                words.isBlank() -> item(key = "hint") { WaHint("اكتب كلمة بالتشكيل أو من غيره، أو اسم سورة، أو رقم الآية مثل ٢:٢٥٥، أو رقم صفحة.") }
                 found == null || tools == null -> item(key = "wait") { WaLoading(Modifier.fillMaxWidth().padding(24.dp)) }
                 found.nothing -> item(key = "nothing") { WaHint("لا نتيجة لهذه الكلمات. جرّب كلمات أقل.") }
                 else -> results(found, tools, onOpenAt, onOpenPage)
@@ -160,10 +172,6 @@ private fun LazyListScope.results(found: QuranFound, tools: QuranFindViewModel.T
     if (found.ayat.isNotEmpty()) {
         item(key = "ayat_count") { SectionHeader("وردت في " + ayatCount(found.ayat.size)) }
         items(found.ayat, key = { "a${it.surah}:${it.ayah}" }) { Found(it, tools, onOpenAt) }
-    }
-    found.root?.let { root ->
-        item(key = "root_count") { SectionHeader(QuranRoots.countAr(root, found.rootWords, WaDates::formatNumber)) }
-        items(found.ofRoot, key = { "r${it.surah}:${it.ayah}" }) { Found(it, tools, onOpenAt) }
     }
     if (found.inTranslation.isNotEmpty()) {
         item(key = "translation_count") { SectionHeader("في الترجمة: " + ayatCount(found.inTranslation.size)) }

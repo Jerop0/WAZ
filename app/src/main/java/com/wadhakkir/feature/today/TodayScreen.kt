@@ -252,7 +252,7 @@ private fun AccessHint(state: TodayState, access: SetupStatus?, actions: TodayAc
 private fun WirdCard(state: TodayState, actions: TodayActions) {
     val done = state.wird.done.size
     val total = WirdPart.entries.size
-    WaCard(Modifier.testTag("today_wird"), label = "ورد اليوم", aside = "${WaDates.formatNumber(done.toLong())} من ${WaDates.formatNumber(total.toLong())}") {
+    WaCard(Modifier.testTag("today_wird"), label = "ورد اليوم", aside = WaDates.progress(done, total)) {
         Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(total) { i -> WaProgressLine(if (i < done) 1f else 0f, Modifier.weight(1f)) }
         }

@@ -38,6 +38,8 @@ class WaDhakkirApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Every quoted ayah is drawn from this file, so it is read before anything else.
+        applicationScope.launch { keepRunning("WaApp", "quran file") { com.wadhakkir.feature.quran.data.QuranFile.quotes(this@WaDhakkirApp) } }
         // One after the other and not on the first page's way: it needs neither. A notification reads the library itself.
         applicationScope.launch {
             com.wadhakkir.feature.worship.data.WorshipCatalog.restore(this@WaDhakkirApp)

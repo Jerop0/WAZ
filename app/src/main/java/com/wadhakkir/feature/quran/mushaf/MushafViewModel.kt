@@ -197,7 +197,7 @@ class MushafViewModel(
                 when (line) {
                     is BoxLine.Text -> answer(c, line, note(book, c, line.work))
                     BoxLine.Translation -> s.translation?.let { answer(c, line, texts.translation(it, c.surah, c.ayah)) }
-                    BoxLine.Count -> WordPlaces.of(getApplication<Application>(), book, c)?.let { found -> inner.update { if (it.choice == c) it.copy(occurrences = found) else it } }
+                    BoxLine.Count -> WordPlaces.of(book, c)?.let { found -> inner.update { if (it.choice == c) it.copy(occurrences = found) else it } }
                 }
             }
         }
