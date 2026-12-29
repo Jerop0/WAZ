@@ -49,7 +49,7 @@ class AlertChannelsTest {
             AlertChannels.ensurePrayer(context, AdhanSettings(at = choice), QuietAlert.NONE)
             val at = PrayerChannels.id(SoundMoment.AT, choice)
             assertEquals(setOf(at, PrayerChannels.id(SoundMoment.BEFORE, SoundChoice.SILENT)), prayerChannels())
-            assertEquals(AlertChannels.rawUri(context, sound.raw!!), manager.getNotificationChannel(at).sound)
+            assertEquals(AlertChannels.rawUri(context, choice.raw!!), manager.getNotificationChannel(at).sound)
             assertEquals(AudioAttributes.USAGE_NOTIFICATION, manager.getNotificationChannel(at).audioAttributes.usage)
         }
     }
@@ -64,7 +64,7 @@ class AlertChannelsTest {
     @Test
     fun everyToneOpensByNameAndIsShort() {
         for (sound in AlertSound.CALM + AlertSound.TAKBIR) {
-            val player = MediaPlayer.create(context, AlertChannels.rawUri(context, sound.raw!!))
+            val player = MediaPlayer.create(context, AlertChannels.rawUri(context, SoundChoice(sound).raw!!))
             assertNotNull("the address of ${sound.name} resolves", player)
             assertTrue("${sound.name}: ${player.duration} ms", player.duration in 500..15_000)
             player.release()

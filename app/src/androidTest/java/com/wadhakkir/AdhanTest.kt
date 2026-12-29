@@ -125,13 +125,39 @@ class AdhanTest {
     }
 
     private fun checkBundledPlayback(prayer: PrayerName) {
-        val recording = prefs.catalog.recordingFor(prayer, null)!!
+        val recording = prefs.catalog.recordingFor(prayer, SoundChoice(AlertSound.ADHAN))!!
         val player = onMain { AdhanPlayer(context) }
         val finished = CountDownLatch(1)
         assertTrue(onMain { player.play(Playable.Asset(recording.assetPath), 0.1f, rise = true) { finished.countDown() } })
         Thread.sleep(1_500)
         onMain { player.stop() }
         assertFalse("stopping is not a completion", finished.await(1, TimeUnit.SECONDS))
+    }
+
+    /** A shorter choice ends by itself in the pause, and tells it once. */
+    @Test
+    fun aShorterChoiceEndsAtItsPause() {
+        val player = onMain { AdhanPlayer(context) }
+        val finished = CountDownLatch(1)
+        val from = System.currentTimeMillis()
+        assertTrue(onMain { player.play(Playable.Asset("adhan/general_malmo.ogg", untilMs = 3_000), 0.1f) { finished.countDown() } })
+        assertTrue("it ends", finished.await(30, TimeUnit.SECONDS))
+        assertTrue("and not before its time", System.currentTimeMillis() - from >= 2_800)
+        onMain { player.stop() }
+    }
+
+    @Test
+    fun aVolumeKeyEndsTheAdhan() {
+        val stopped = CountDownLatch(1)
+        val keys = com.wadhakkir.feature.prayer.data.StopWithVolumeKeys(context) { stopped.countDown() }
+        onMain { keys.listen() }
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        val before = audio.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION)
+        instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_VOLUME_DOWN").close()
+        val heard = stopped.await(15, TimeUnit.SECONDS)
+        onMain { keys.stop() }
+        assertTrue("the key reaches the app", heard)
+        assertEquals("and changes no volume", before, audio.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION))
     }
 
     /** What is under the choice: «بدون صوت» first, and what a sound from the phone says before one is picked. */

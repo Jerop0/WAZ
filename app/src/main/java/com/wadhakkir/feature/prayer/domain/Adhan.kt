@@ -13,8 +13,8 @@ data class AdhanSettings(
     val before: SoundChoice = SoundChoice.SILENT,
     val atSounds: Map<PrayerName, SoundChoice> = emptyMap(),
     val beforeSounds: Map<PrayerName, SoundChoice> = emptyMap(),
-    /** Chosen recording id; null = the first one in the catalog. */
-    val recordingId: String? = null,
+    /** The Adhan starts soft and rises slowly. */
+    val rise: Boolean = true,
     /** The volume of the whole Adhan inside the app, 0 to 1, on top of the phone's own volume. */
     val adhanVolume: Float = DEFAULT_VOLUME,
     /** The user opened «مخصص»; see [AlertMode.of]. */
@@ -59,10 +59,13 @@ data class AdhanRecording(
 data class AdhanCatalog(val recordings: List<AdhanRecording>) {
     val general: List<AdhanRecording> get() = recordings.filterNot { it.fajrOnly }
 
-    /** The recording to play, or null when nothing suitable is bundled (the first words of the Adhan are used then). */
-    fun recordingFor(prayer: PrayerName, selectedId: String?): AdhanRecording? {
-        if (prayer == PrayerName.FAJR) recordings.firstOrNull { it.fajrOnly }?.let { return it }
-        return general.firstOrNull { it.id == selectedId } ?: general.firstOrNull()
+    /**
+     * The recording to play, or null when nothing suitable is bundled (the first words of the Adhan are used then). The whole Adhan of
+     * Fajr is only ever the recording of Fajr; the shorter choices end long before the words that are its own.
+     */
+    fun recordingFor(prayer: PrayerName, choice: SoundChoice): AdhanRecording? {
+        if (prayer == PrayerName.FAJR && choice.sound == AlertSound.ADHAN) recordings.firstOrNull { it.fajrOnly }?.let { return it }
+        return general.firstOrNull { it.id == choice.speaker.recordingId } ?: general.firstOrNull()
     }
 
     companion object {
@@ -120,7 +123,7 @@ object AdhanPolicy {
      * notification, which Android itself mutes when it should. A sound file that is gone is silence, never another sound.
      */
     fun presentation(choice: SoundChoice, hasRecording: Boolean, phoneAudible: Boolean, canStartPlayback: Boolean, fileReady: Boolean): SoundChoice = when {
-        choice.sound == AlertSound.ADHAN && !(hasRecording && phoneAudible && canStartPlayback) -> PrayerChannels.ADHAN_FALLBACK
+        choice.sound.played && !(hasRecording && phoneAudible && canStartPlayback) -> PrayerChannels.fallback(choice)
         choice.sound == AlertSound.DEVICE && !fileReady -> SoundChoice.SILENT
         else -> choice
     }

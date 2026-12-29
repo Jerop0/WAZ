@@ -6,6 +6,7 @@ import com.wadhakkir.feature.prayer.domain.AdhanDue
 import com.wadhakkir.feature.prayer.domain.AdhanPolicy
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.MuezzinVoice
 import com.wadhakkir.feature.prayer.domain.PrayerChannels
 import com.wadhakkir.feature.prayer.domain.SoundChoice
 import com.wadhakkir.feature.prayer.domain.PrayerName
@@ -55,13 +56,16 @@ class AdhanTest {
     }
 
     @Test
-    fun theWholeAdhanBecomesItsFirstWordsWheneverItCannotOrShouldNotPlay() {
-        val adhan = SoundChoice(AlertSound.ADHAN)
-        fun choose(recording: Boolean = true, audible: Boolean = true, start: Boolean = true) = AdhanPolicy.presentation(adhan, recording, audible, start, true)
-        assertEquals(adhan, choose())
-        assertEquals(PrayerChannels.ADHAN_FALLBACK, choose(recording = false))
-        assertEquals(PrayerChannels.ADHAN_FALLBACK, choose(audible = false))
-        assertEquals(PrayerChannels.ADHAN_FALLBACK, choose(start = false))
+    fun aRecordingBecomesTheFirstWordsOfTheSameVoiceWheneverItCannotOrShouldNotPlay() {
+        for (sound in AlertSound.entries.filter { it.played }) for (voice in listOf(null) + MuezzinVoice.entries) {
+            val adhan = SoundChoice(sound, voice = voice)
+            fun choose(recording: Boolean = true, audible: Boolean = true, start: Boolean = true) = AdhanPolicy.presentation(adhan, recording, audible, start, true)
+            val first = SoundChoice(AlertSound.TAKBIR, voice = voice)
+            assertEquals(adhan, choose())
+            assertEquals(first, choose(recording = false))
+            assertEquals(first, choose(audible = false))
+            assertEquals(first, choose(start = false))
+        }
         assertEquals(SoundChoice.SILENT, AdhanPolicy.presentation(SoundChoice.SILENT, true, true, true, true))
     }
 
@@ -83,15 +87,14 @@ class AdhanTest {
     }
 
     @Test
-    fun theFajrRecordingIsUsedForFajrOnly() {
-        val catalog = AdhanCatalog.parse("""{"recordings":[${row("fajr", fajr = true)},${row("a")},${row("b")}]}""")
-        assertEquals("fajr", catalog.recordingFor(PrayerName.FAJR, "b")?.id)
-        assertEquals("b", catalog.recordingFor(PrayerName.ASR, "b")?.id)
-        assertEquals("a", catalog.recordingFor(PrayerName.ASR, "removed")?.id)
-        assertEquals("a", catalog.recordingFor(PrayerName.ASR, "fajr")?.id)
-        val onlyFajr = AdhanCatalog(catalog.recordings.filter { it.fajrOnly })
-        assertNull(onlyFajr.recordingFor(PrayerName.ISHA, null))
-        assertEquals("a", AdhanCatalog(catalog.general).recordingFor(PrayerName.FAJR, null)?.id)
+    fun theFajrRecordingIsOnlyTheWholeAdhanOfFajr() {
+        val catalog = AdhanCatalog.parse("""{"recordings":[${row("fajr", fajr = true)},${row("general_malmo_2012")},${row("general_adam_cc0")}]}""")
+        val adam = SoundChoice(AlertSound.ADHAN, voice = MuezzinVoice.ADAM)
+        assertEquals("fajr", catalog.recordingFor(PrayerName.FAJR, adam)?.id)
+        assertEquals("the shorter ones keep the chosen voice", "general_adam_cc0", catalog.recordingFor(PrayerName.FAJR, SoundChoice(AlertSound.SHORT, voice = MuezzinVoice.ADAM))?.id)
+        assertEquals("general_adam_cc0", catalog.recordingFor(PrayerName.ASR, adam)?.id)
+        assertEquals("general_malmo_2012", catalog.recordingFor(PrayerName.ASR, SoundChoice(AlertSound.ADHAN))?.id)
+        assertNull(AdhanCatalog(catalog.recordings.filter { it.fajrOnly }).recordingFor(PrayerName.ISHA, adam))
     }
 
     /** Guards the bundle: every audio file needs a complete catalog row, and every row needs its file. */
@@ -113,13 +116,13 @@ class AdhanTest {
     }
 
     @Test
-    fun theBundledFajrRecordingIsNeverUsedForAnotherPrayer() {
+    fun everyVoiceHasItsRecordingAndTheFajrOneIsNeverUsedForAnotherPrayer() {
         val dir = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
         val catalog = AdhanCatalog.parse(File(dir, AdhanCatalog.ASSET_PATH).readText())
-        assertEquals("fajr_malmo_2012", catalog.recordingFor(PrayerName.FAJR, null)?.id)
-        listOf(PrayerName.DHUHR, PrayerName.ASR, PrayerName.MAGHRIB, PrayerName.ISHA).forEach {
-            val chosen = catalog.recordingFor(it, "fajr_malmo_2012")!!
-            assertEquals("general_malmo_2012", chosen.id) // the present recording stays the first one
+        assertEquals("fajr_malmo_2012", catalog.recordingFor(PrayerName.FAJR, SoundChoice(AlertSound.ADHAN))?.id)
+        for (voice in MuezzinVoice.entries) for (prayer in PrayerName.entries - PrayerName.FAJR) {
+            val chosen = catalog.recordingFor(prayer, SoundChoice(AlertSound.ADHAN, voice = voice))!!
+            assertEquals(voice.recordingId, chosen.id)
             assertFalse(chosen.fajrOnly)
         }
     }

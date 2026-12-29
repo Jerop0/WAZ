@@ -1,5 +1,6 @@
 package com.wadhakkir.core.data.prefs
 
+import com.wadhakkir.feature.prayer.domain.AlertSound
 import com.wadhakkir.feature.notice.domain.NoticeForm
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -55,6 +56,9 @@ data class AppSettings(
     /** At sunrise, or at 7; before sleep at 9, or at the start of the last third of the night. */
     val morningAtSunrise: Boolean = true,
     val eveningAtQiyam: Boolean = false,
+    /** Quiet sounds only, and none at the start. */
+    val morningSound: AlertSound = AlertSound.NONE,
+    val eveningSound: AlertSound = AlertSound.NONE,
     /** Set once by the update to 1.1.0: the app opens with the two steps about the alerts and their sound. */
     val alertStepsPending: Boolean = false,
 )
@@ -83,6 +87,8 @@ class AppPrefs(context: Context) {
         val NOTICE_FORM = stringPreferencesKey("notice_form")
         val MORNING_POST = booleanPreferencesKey("morning_post")
         val EVENING_POST = booleanPreferencesKey("evening_post")
+        val MORNING_SOUND = stringPreferencesKey("morning_sound")
+        val EVENING_SOUND = stringPreferencesKey("evening_sound")
         val MORNING_SUN = booleanPreferencesKey("morning_at_sunrise")
         val EVENING_QIYAM = booleanPreferencesKey("evening_at_qiyam")
         val ALERT_STEPS = booleanPreferencesKey("alert_steps_pending")
@@ -109,6 +115,8 @@ class AppPrefs(context: Context) {
             eveningPost = p[Keys.EVENING_POST],
             morningAtSunrise = p[Keys.MORNING_SUN] ?: true,
             eveningAtQiyam = p[Keys.EVENING_QIYAM] ?: false,
+            morningSound = AlertSound.QUIET.firstOrNull { it.name == p[Keys.MORNING_SOUND] } ?: AlertSound.NONE,
+            eveningSound = AlertSound.QUIET.firstOrNull { it.name == p[Keys.EVENING_SOUND] } ?: AlertSound.NONE,
             alertStepsPending = p[Keys.ALERT_STEPS] ?: false,
         )
     }
@@ -128,6 +136,8 @@ class AppPrefs(context: Context) {
     suspend fun setNoticeForm(form: NoticeForm) { store.edit { it[Keys.NOTICE_FORM] = form.name } }
     suspend fun setMorningPost(on: Boolean) { store.edit { it[Keys.MORNING_POST] = on } }
     suspend fun setEveningPost(on: Boolean) { store.edit { it[Keys.EVENING_POST] = on } }
+    suspend fun setMorningSound(sound: AlertSound) { store.edit { it[Keys.MORNING_SOUND] = sound.name } }
+    suspend fun setEveningSound(sound: AlertSound) { store.edit { it[Keys.EVENING_SOUND] = sound.name } }
     suspend fun setMorningAtSunrise(on: Boolean) { store.edit { it[Keys.MORNING_SUN] = on } }
     suspend fun setEveningAtQiyam(on: Boolean) { store.edit { it[Keys.EVENING_QIYAM] = on } }
     suspend fun setAlertStepsPending(pending: Boolean) { store.edit { it[Keys.ALERT_STEPS] = pending } }

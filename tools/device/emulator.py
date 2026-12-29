@@ -108,12 +108,28 @@ def wait_notification(words, seconds):
     return False
 
 
+def memory():
+    """Some emulators start with 16 MB for an app, where the smallest phone of Android 8 and later gives 96. The usual 192 is set then."""
+    limit = sh("getprop dalvik.vm.heapgrowthlimit").strip()
+    print("memory for an app:", limit or "not set")
+    if limit.endswith("m") and int(limit[:-1]) >= 96:
+        return
+    sh("setprop dalvik.vm.heapgrowthlimit 192m; setprop dalvik.vm.heapsize 512m; stop; start")
+    time.sleep(15)
+    for _ in range(60):
+        if sh("getprop sys.boot_completed").strip() == "1" and "package:" in sh("pm path android") and "mCurrentFocus=Window" in sh("dumpsys window"):
+            break
+        time.sleep(3)
+    time.sleep(10)
+
+
 def prepare(demo=True):
     """A clean Cairo phone with the app installed and its alerts allowed."""
     adb("wait-for-device")
     adb("root")
     time.sleep(3)
     adb("wait-for-device")
+    memory()
     sh("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
     sh("wm size 1080x1920; wm density 420; settings put global auto_time 0; settings put global auto_time_zone 0")
     sh("cmd alarm set-timezone Africa/Cairo")

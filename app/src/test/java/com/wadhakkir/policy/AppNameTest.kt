@@ -9,7 +9,7 @@ import org.junit.Test
 class AppNameTest {
     private val main = listOf("src", "app/src").map(::File).first { File(it, "main").isDirectory }
     private val marks = Regex("[\u064B-\u0652\u0670]")
-    private val latin = Regex("wa-?dhakkir", RegexOption.IGNORE_CASE)
+    private val latin = Regex("(?<!com\\.)wa-?dhakkir", RegexOption.IGNORE_CASE)
 
     @Test
     fun noTextOfTheAppHasTheOlderName() {

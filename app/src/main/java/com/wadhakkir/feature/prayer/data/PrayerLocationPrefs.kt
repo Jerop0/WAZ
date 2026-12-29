@@ -35,6 +35,8 @@ data class PrayerLocation(
     /** Off only when an older version saved it so; since 1.1.0 [beforeOff] and [afterOff] say everything. */
     val remindersEnabled: Boolean = true,
     val advanceMinutes: Int = 10,
+    /** The prayers with minutes of their own before them; the others have [advanceMinutes]. */
+    val advanceOwn: Map<PrayerName, Int> = emptyMap(),
     val fromDevice: Boolean = false,
     /** Prayers whose reminder before the time is off; everything not listed is on. */
     val beforeOff: Set<PrayerName> = emptySet(),
@@ -61,6 +63,8 @@ data class PrayerLocation(
     /** «إشعار الشروق» and «إشعار الليل» for whoever never switched them: with the reminders before the prayers, so on in «معتاد» and off in «هادئ». */
     val dailyByMode: Boolean get() = before.isNotEmpty()
 
+    fun minutesBefore(prayer: PrayerName): Int = advanceOwn[prayer] ?: advanceMinutes
+
     val isConfigured: Boolean get() = lat != null && lon != null
     val asrMethod: PrayerTimes.AsrMethod
         get() = if (asrHanafi) PrayerTimes.AsrMethod.HANAFI else PrayerTimes.AsrMethod.STANDARD
@@ -81,6 +85,7 @@ class PrayerLocationPrefs(context: Context) {
         val METHOD = stringPreferencesKey("method")
         val REMINDERS = booleanPreferencesKey("reminders_enabled")
         val ADVANCE = intPreferencesKey("advance_minutes")
+        fun own(prayer: PrayerName) = intPreferencesKey("advance_minutes_${prayer.name}")
         val FROM_DEVICE = booleanPreferencesKey("device_fix")
         val BEFORE_OFF = stringSetPreferencesKey("before_off")
         val AFTER_OFF = stringSetPreferencesKey("after_off")
@@ -104,6 +109,7 @@ class PrayerLocationPrefs(context: Context) {
             remindersEnabled = p[Keys.REMINDERS] ?: true,
             // The 0..45 slider became 5/10/15/20/30 options: a saved value maps to the nearest one.
             advanceMinutes = com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(p[Keys.ADVANCE] ?: 10),
+            advanceOwn = PrayerName.entries.mapNotNull { n -> p[Keys.own(n)]?.let { n to com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(it) } }.toMap(),
             fromDevice = p[Keys.FROM_DEVICE] ?: false,
             beforeOff = names(p[Keys.BEFORE_OFF]),
             afterOff = p[Keys.AFTER_OFF]?.let { names(it) } ?: PrayerName.entries.toSet(),
@@ -133,7 +139,16 @@ class PrayerLocationPrefs(context: Context) {
     internal suspend fun clear() { store.edit { it.clear() } }
 
     suspend fun setQuietAlert(choice: QuietAlert) { store.edit { it[Keys.QUIET_ALERT] = choice.name } }
-    suspend fun setAdvanceMinutes(minutes: Int) { store.edit { it[Keys.ADVANCE] = minutes.coerceIn(0, 60) } }
+    /** One number for every prayer; those that had their own go back to it. */
+    suspend fun setAdvanceMinutes(minutes: Int) {
+        store.edit { p ->
+            p[Keys.ADVANCE] = minutes.coerceIn(0, 60)
+            PrayerName.entries.forEach { p.remove(Keys.own(it)) }
+        }
+    }
+    suspend fun setAdvanceMinutes(prayer: PrayerName, minutes: Int) { store.edit { it[Keys.own(prayer)] = minutes.coerceIn(0, 60) } }
+    /** Back to one number for all, as in «هادئ» and «معتاد». */
+    suspend fun clearOwnMinutes() { store.edit { p -> PrayerName.entries.forEach { p.remove(Keys.own(it)) } } }
     suspend fun setAfterMinutes(minutes: Int) { store.edit { it[Keys.AFTER_MINUTES] = minutes.coerceIn(5, 60) } }
     /** The prayers with a reminder before them, and with one after them. */
     suspend fun setBefore(on: Set<PrayerName>) { store.edit { it[Keys.BEFORE_OFF] = off(on); it[Keys.REMINDERS] = true } }

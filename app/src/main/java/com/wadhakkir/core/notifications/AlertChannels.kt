@@ -76,7 +76,7 @@ object AlertChannels {
     /** What [choice] plays through a channel; null for no sound, for the whole Adhan (the app plays it) and for a lost file. */
     fun soundUri(context: Context, choice: SoundChoice): Uri? = when (choice.sound) {
         AlertSound.DEVICE -> choice.file?.let { SoundFiles.uri(context, it) }
-        else -> choice.sound.raw?.let { rawUri(context, it) }
+        else -> choice.raw?.let { rawUri(context, it) }
     }
 
     fun attributes(asAlarm: Boolean): AudioAttributes = AudioAttributes.Builder()
@@ -145,6 +145,28 @@ object AlertChannels {
                 }
             },
         )
+    }
+
+    /**
+     * The channel of «إشعار الشروق» or «إشعار الليل». Without a sound both have the one they always had. A sound needs a channel of its
+     * own, because Android never changes the sound of one that exists; the channels of earlier choices are deleted.
+     */
+    fun daily(context: Context, key: String, nameAr: String, sound: AlertSound): String {
+        val manager = manager(context) ?: return AlertChannel.DAILY.id
+        val prefix = "daily_${key}_"
+        val id = if (sound == AlertSound.NONE) AlertChannel.DAILY.id else prefix + sound.name.lowercase()
+        // Whoever switched them off in the phone's settings hears nothing after a new choice either.
+        val blocked = manager.getNotificationChannel(AlertChannel.DAILY.id)?.let(::isOff) == true
+        manager.notificationChannels.filter { it.id.startsWith(prefix) && it.id != id }.forEach { manager.deleteNotificationChannel(it.id) }
+        if (sound != AlertSound.NONE) manager.createNotificationChannel(
+            NotificationChannel(id, "$nameAr، ${sound.labelAr}", if (blocked) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_DEFAULT).apply {
+                val uri = sound.raw?.let { rawUri(context, it) }
+                if (uri == null) setSound(null, null) else setSound(uri, attributes(asAlarm = false))
+                enableVibration(sound == AlertSound.VIBRATE)
+                if (sound == AlertSound.VIBRATE) vibrationPattern = PULSES
+            },
+        )
+        return id
     }
 
     /** True when the user switched off every channel of [moment] in the phone's settings. */

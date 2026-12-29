@@ -42,6 +42,7 @@ import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaLines
 import com.wadhakkir.core.designsystem.component.WaRadioRow
+import com.wadhakkir.core.designsystem.component.WaSwitchRow
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.feature.prayer.data.AdhanPlayer
 import com.wadhakkir.feature.prayer.data.Playable
@@ -50,6 +51,7 @@ import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AdhanRecording
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.MuezzinVoice
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.SoundChoice
 import com.wadhakkir.feature.prayer.domain.SoundGroup
@@ -79,9 +81,9 @@ class SoundPreview(private val context: Context) {
 
     /** What [choice] sounds like; null for silence, for vibration and for a file that is gone. */
     fun of(choice: SoundChoice, recording: AdhanRecording?): Playable? = when (choice.sound) {
-        AlertSound.ADHAN -> recording?.let { Playable.Asset(it.assetPath) }
+        AlertSound.TAKBIR_FOUR, AlertSound.SHORT, AlertSound.ADHAN -> recording?.let { Playable.Asset(it.assetPath, choice.untilMs) }
         AlertSound.DEVICE -> choice.file?.let { SoundFiles.file(context, it) }?.takeIf { it.length() > 0L }?.let { Playable.Local(it) }
-        else -> choice.sound.raw?.let { Playable.Raw(it) }
+        else -> choice.raw?.let { Playable.Raw(it) }
     }
 }
 
@@ -104,8 +106,8 @@ fun rememberSoundPreview(): SoundPreview {
 /** What the picker changes. */
 data class SoundActions(
     val onSound: (SoundChoice) -> Unit,
-    val onRecording: (String) -> Unit = {},
     val onVolume: (Float) -> Unit = {},
+    val onRise: (Boolean) -> Unit = {},
 )
 
 private fun SoundChoice.isIn(group: SoundGroup) = sound.group == group
@@ -123,21 +125,30 @@ fun SoundPicker(
     preview: SoundPreview,
     actions: SoundActions,
     modifier: Modifier = Modifier,
+    /** The prayer that the sound is for; null for all of them. */
+    prayer: PrayerName? = null,
+    /** In the first opening «الله أكبر، الله أكبر» stands right below «بدون صوت». */
+    offerTakbir: Boolean = false,
 ) {
     val context = LocalContext.current
-    val recording = catalog.recordingFor(PrayerName.DHUHR, settings.recordingId)
+    fun play(choice: SoundChoice) = preview.toggle(
+        choice.stored, preview.of(choice, catalog.recordingFor(prayer ?: PrayerName.DHUHR, choice)),
+        if (choice.sound.played) settings.adhanVolume else 1f, rise = choice.sound.played && settings.rise,
+    )
     fun choose(choice: SoundChoice) {
         actions.onSound(choice)
-        preview.toggle(choice.stored, preview.of(choice, recording), if (choice.sound == AlertSound.ADHAN) settings.adhanVolume else 1f, rise = choice.sound == AlertSound.ADHAN)
+        play(choice)
     }
     WaLines(modifier.selectableGroup()) {
-        SoundGroup.entries.forEach { group ->
+        val groups = if (offerTakbir) listOf(SoundGroup.NONE, SoundGroup.TAKBIR) + (SoundGroup.entries - SoundGroup.NONE - SoundGroup.TAKBIR) else SoundGroup.entries
+        groups.forEach { group ->
             val on = selected.isIn(group)
             // What the row stands for before anything inside it is chosen.
             val choice = when {
                 on -> selected
                 group == SoundGroup.DEVICE -> null
-                else -> SoundChoice(AlertSound.entries.first { it.group == group })
+                // The muezzin chosen for one length is offered for the others too.
+                else -> AlertSound.entries.first { it.group == group }.let { SoundChoice(it, voice = selected.voice.takeIf { _ -> it.voiced }) }
             }
             WaRadioRow(
                 title = group.labelAr,
@@ -145,25 +156,22 @@ fun SoundPicker(
                 selected = on,
                 modifier = Modifier.testTag("sound_${group.name}"),
                 trailing = {
-                    val sound = choice?.let { preview.of(it, recording) }
-                    if (choice != null && sound != null) {
-                        ListenButton(group.labelAr, preview.playing == choice.stored) {
-                            preview.toggle(choice.stored, sound, if (group == SoundGroup.ADHAN) settings.adhanVolume else 1f, rise = group == SoundGroup.ADHAN)
-                        }
+                    if (choice != null && group != SoundGroup.NONE && group != SoundGroup.VIBRATE && (group != SoundGroup.DEVICE || SoundFiles.isReady(context, choice))) {
+                        ListenButton(group.labelAr, preview.playing == choice.stored) { play(choice) }
                     }
                 },
                 onSelect = { if (choice != null) choose(choice) else actions.onSound(SoundChoice(AlertSound.DEVICE)) },
             )
-            val early = moment == SoundMoment.BEFORE && (group == SoundGroup.ADHAN || group == SoundGroup.TAKBIR)
-            if (on && (early || group == SoundGroup.CALM || group == SoundGroup.ADHAN || group == SoundGroup.DEVICE)) {
+            val voiced = selected.sound.voiced
+            if (on && (voiced || group == SoundGroup.CALM || group == SoundGroup.DEVICE)) {
                 Column(Modifier.fillMaxWidth().padding(start = 38.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (group) {
                         SoundGroup.CALM -> Tones(selected, ::choose)
-                        SoundGroup.ADHAN -> Recordings(settings, catalog, recording, preview, actions)
+                        SoundGroup.TAKBIR, SoundGroup.TAKBIR_FOUR, SoundGroup.SHORT, SoundGroup.ADHAN -> Voices(selected, prayer, settings, catalog, preview, actions, ::choose, ::play)
                         SoundGroup.DEVICE -> FromPhone(selected, !SoundFiles.isReady(context, selected), ::choose)
                         else -> Unit
                     }
-                    if (early) {
+                    if (voiced && moment == SoundMoment.BEFORE) {
                         WaHint("تسمعه قبل دخول الوقت، لا عند دخوله.")
                     }
                 }
@@ -189,30 +197,36 @@ private fun Tones(selected: SoundChoice, onChoose: (SoundChoice) -> Unit) {
     }
 }
 
-/** The recording for the four prayers and the one for Fajr, each with its credit, and the volume of both. */
+/** The muezzins, each with his credit; for a recording that the app plays itself also its volume and its slow start. */
 @Composable
-private fun Recordings(settings: AdhanSettings, catalog: AdhanCatalog, chosen: AdhanRecording?, preview: SoundPreview, actions: SoundActions) {
+private fun Voices(
+    selected: SoundChoice, prayer: PrayerName?, settings: AdhanSettings, catalog: AdhanCatalog, preview: SoundPreview, actions: SoundActions,
+    onChoose: (SoundChoice) -> Unit, onPlay: (SoundChoice) -> Unit,
+) {
+    val fajr = catalog.recordings.firstOrNull { it.fajrOnly }.takeIf { selected.sound == AlertSound.ADHAN }
+    if (prayer != PrayerName.FAJR || fajr == null) MuezzinVoice.entries.forEach { voice ->
+        val choice = selected.copy(voice = voice)
+        WaRadioRow(
+            title = voice.labelAr, about = catalog.general.firstOrNull { it.id == voice.recordingId }?.attributionAr, selected = selected.speaker == voice,
+            modifier = Modifier.testTag("voice_${voice.key}"),
+            trailing = { ListenButton(voice.labelAr, preview.playing == choice.stored) { onPlay(choice) } },
+            onSelect = { onChoose(choice) },
+        )
+    }
     var volume by remember(settings.adhanVolume) { mutableFloatStateOf(settings.adhanVolume) }
-    catalog.general.forEach { recording ->
-        WaRadioRow(
-            title = recording.titleAr, about = recording.attributionAr, selected = recording.id == chosen?.id,
-            trailing = { ListenButton(recording.titleAr, preview.playing == recording.id) { preview.toggle(recording.id, Playable.Asset(recording.assetPath), volume, rise = true) } },
-            onSelect = { actions.onRecording(recording.id) },
-        )
-    }
-    catalog.recordings.firstOrNull { it.fajrOnly }?.let { fajr ->
-        WaRadioRow(
-            title = "للفجر دائمًا: " + fajr.titleAr, about = fajr.attributionAr, selected = true,
-            trailing = { ListenButton(fajr.titleAr, preview.playing == fajr.id) { preview.toggle(fajr.id, Playable.Asset(fajr.assetPath), volume, rise = true) } },
-            onSelect = {},
-        )
-    }
+    if (fajr != null) WaRadioRow(
+        title = "للفجر دائمًا: " + fajr.titleAr, about = fajr.attributionAr, selected = true,
+        trailing = { ListenButton(fajr.titleAr, preview.playing == fajr.id) { preview.toggle(fajr.id, Playable.Asset(fajr.assetPath), volume, settings.rise) } },
+        onSelect = {},
+    )
+    if (!selected.sound.played) return
+    WaSwitchRow("يبدأ هادئًا ويعلو على مهل", settings.rise, Modifier.testTag("adhan_rise"), onChange = actions.onRise)
     Text("صوت الأذان داخل التطبيق", style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary)
     Slider(
         value = volume, onValueChange = { volume = it; preview.volume(it) }, onValueChangeFinished = { actions.onVolume(volume) },
         valueRange = AdhanSettings.MIN_VOLUME..1f, modifier = Modifier.testTag("adhan_volume").semantics { contentDescription = "صوت الأذان" },
     )
-    WaHint("يبدأ هادئًا ثم يعلو على مهل، ومعه زر لإيقافه. يحتاج إذن المنبّهات الدقيقة، ولا يعمل والهاتف صامت.")
+    WaHint("لإيقافه: الزر في الإشعار، أو زر الصوت في الهاتف. يحتاج إذن المنبّهات الدقيقة، ولا يعمل والهاتف صامت.")
 }
 
 /** The phone's own list of tones, or a file from Android's picker. No storage permission is asked for either. */

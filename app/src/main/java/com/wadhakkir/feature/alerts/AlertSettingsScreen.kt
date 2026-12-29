@@ -73,6 +73,7 @@ import com.wadhakkir.feature.prayer.data.PrayerNotice
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AlertMode
+import com.wadhakkir.feature.prayer.domain.AlertSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.QuietAlert
 import com.wadhakkir.feature.prayer.domain.SoundChoice
@@ -149,7 +150,9 @@ class AlertSettingsViewModel(
     fun setBefore(prayer: PrayerName, on: Boolean) = change { setBefore(prayer, on) }
     fun setBeforeMinutes(minutes: Int?) = change { setBeforeMinutes(minutes) }
     fun setSound(moment: SoundMoment, choice: SoundChoice, prayer: PrayerName? = null) = change { setSound(moment, choice, prayer) }
-    fun setRecording(id: String) = change(arm = false) { setRecording(id) }
+    fun setRise(on: Boolean) = change(arm = false) { setRise(on) }
+    fun setMinutes(prayer: PrayerName, minutes: Int) = change { setMinutes(prayer, minutes) }
+    fun setDailySound(extra: AlertExtra, sound: AlertSound) = change(arm = false) { setDailySound(extra, sound) }
     fun setVolume(volume: Float) = change(arm = false) { setVolume(volume) }
     fun setQuiet(choice: QuietAlert) = change { setQuiet(choice) }
     fun setForm(form: NoticeForm) = change(arm = false) { setForm(form) }
@@ -212,7 +215,7 @@ fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, onBack: () -> Unit, o
             AlertChoicesSection(s, viewModel, preview)
             SectionHeader("إضافات تختارها أنت")
             listOf(AlertExtra.MORNING, AlertExtra.EVENING).forEach { extra ->
-                DailyAlertCard(extra, s, onSwitch = { viewModel.setExtra(extra, it) }, onSun = { viewModel.setBySun(extra, it) })
+                DailyAlertCard(extra, s, onSwitch = { viewModel.setExtra(extra, it) }, onSun = { viewModel.setBySun(extra, it) }) { DailySound(extra, s, preview) { viewModel.setDailySound(extra, it) } }
             }
             WaRows {
                 listOf(AlertExtra.AFTER, AlertExtra.FASTING).forEach { extra ->
@@ -292,7 +295,7 @@ private fun AlertChoicesSection(s: AlertState, viewModel: AlertSettingsViewModel
         if (open == "at") {
             SoundPicker(
                 s.adhan.at, SoundMoment.AT, s.adhan, viewModel.catalog, preview,
-                SoundActions({ viewModel.setSound(SoundMoment.AT, it) }, viewModel::setRecording, viewModel::setVolume),
+                SoundActions({ viewModel.setSound(SoundMoment.AT, it) }, viewModel::setVolume, viewModel::setRise),
             )
         }
         WaValueRow("قبل الصلاة", s.beforeAr, Modifier.testTag("row_before")) { toggle("before") }
@@ -302,7 +305,7 @@ private fun AlertChoicesSection(s: AlertState, viewModel: AlertSettingsViewModel
             if (open == "sound_before") {
                 SoundPicker(
                     s.adhan.before, SoundMoment.BEFORE, s.adhan, viewModel.catalog, preview,
-                    SoundActions({ viewModel.setSound(SoundMoment.BEFORE, it) }, viewModel::setRecording, viewModel::setVolume),
+                    SoundActions({ viewModel.setSound(SoundMoment.BEFORE, it) }, viewModel::setVolume, viewModel::setRise),
                 )
             }
         }
@@ -335,6 +338,9 @@ private fun EachPrayer(s: AlertState, prayer: PrayerName, viewModel: AlertSettin
     WaLines(Modifier.padding(start = 14.dp, bottom = 8.dp)) {
         WaSwitchRow("عند دخول الوقت", s.adhan.isOn(prayer), Modifier.testTag("at_${prayer.name}")) { viewModel.setAt(prayer, it) }
         WaSwitchRow("قبل الصلاة", prayer in s.place.before, Modifier.testTag("before_${prayer.name}")) { viewModel.setBefore(prayer, it) }
+        if (prayer in s.place.before) Column {
+            MinuteChips("كم دقيقة قبلها؟", WorshipTimes.PREPARATION_OPTIONS, s.place.minutesBefore(prayer)) { viewModel.setMinutes(prayer, it) }
+        }
         SoundMoment.entries.forEach { moment ->
             val on = if (moment == SoundMoment.AT) s.adhan.isOn(prayer) else prayer in s.place.before
             if (on) {
@@ -346,7 +352,8 @@ private fun EachPrayer(s: AlertState, prayer: PrayerName, viewModel: AlertSettin
                 if (sound == moment) {
                     SoundPicker(
                         choice, moment, s.adhan, viewModel.catalog, preview,
-                        SoundActions({ viewModel.setSound(moment, it, prayer) }, viewModel::setRecording, viewModel::setVolume),
+                        SoundActions({ viewModel.setSound(moment, it, prayer) }, viewModel::setVolume, viewModel::setRise),
+                        prayer = prayer,
                     )
                 }
             }

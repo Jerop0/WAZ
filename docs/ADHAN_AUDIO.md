@@ -12,6 +12,31 @@ Candidates rejected for the general Adhan: `Adhan.ogg` and `Adhan in Istanbul` (
 reciter and gives no source); Mecca Maghrib 2012, Hassan II and Shalqar (crowd noise or too quiet to verify).
 The general track derives from the checksum-verified Fajr asset. The two Fajr-only lines were previously located at 189 and 200 seconds. Silence detection at −35 dB located pauses at 185.94–188.20 and 207.04–209.50 seconds. Joined the section ending at 186.8 s to the section beginning at 208.2 s with an 80 ms crossfade. Ogg Opus mono, 26 kb/s, decoded duration about 217 seconds. Listen to both tracks before public release. See [source and attribution](https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm) and [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
+## 1.2.1: lengths, voices and loudness
+
+- Two voices (`MuezzinVoice`): Islamic Center Malmö (CC BY 3.0) and Adam-synagda (CC0). «الله أكبر» twice is a file of its own for the channel of the
+  notification. Four takbirs and the short adhan (takbir and the two testimonies) are the beginning of the whole recording, which ends inside a silence:
+  Malmö at 23.0 s (silence 20.8 to 25.7) and 102.0 s (101.4 to 102.8), Adam at 30.4 s (29.9 to 30.9) and 81.2 s (80.5 to 82.0).
+- How it was checked: the silences give twelve phrases in each recording, the number of phrases of the adhan of the four prayers. A speech recogniser heard two
+  takbirs in each of the first two phrases. **Nobody has listened yet: the owner hears every file before the release.**
+- All files are at -20 LUFS (measured with EBU R128); «نقرة» stands at -21.1, because its short knock would be distorted above that.
+- The app stops for a volume key (`StopWithVolumeKeys`), the button in the notification, a call, or another app that takes the sound.
+
+### More muezzins, found on 29 December 2026 and not yet used
+
+| Recording | Licence | Remark |
+|---|---|---|
+| Wikimedia Commons, Adhan in Shalqar mosque (155 s, Kazakhstan) | CC BY-SA 4.0 | rejected earlier: too quiet to verify |
+| Wikimedia Commons, Llamada a oración Mezquita Hassan II (176 s, Casablanca) | CC BY-SA 4.0 | rejected earlier: sounds of the street |
+| Wikimedia Commons, Maghrib Adhan at the Masjid al Haram 2012 (301 s) | CC BY 3.0 | the uploader filmed it; the right of the muezzin is not clear, crowd noise |
+| Wikimedia Commons, Great Mosque of Mecca 2013 (197 s) | CC BY 3.0 | stops before the closing takbir |
+| Wikimedia Commons, The Adhan, Aaqib Azeez (87 s) | CC0 | the uploader is not the reciter |
+| Wikimedia Commons, AzaanMaahur (168 s) | CC BY-SA 4.0 | the Shia adhan in a Persian mode; not for this app without the owner's word |
+| Freesound 820088, Asr adhan in Ramallah (2025) | CC0 | a recording in the street; to be heard |
+| Freesound 255231, Dhuhr adhan in Hamtramck | CC BY | a recording in the street; to be heard |
+
+None is a clean recording by the muezzin himself, so none was added. The surest way is a muezzin who records for the app and signs a permission.
+
 ## Behaviour
 
 - Off by default. Set from الصلاة ← الأذان عند دخول الوقت, per prayer.

@@ -22,24 +22,26 @@ object PrayerChannels {
 
     /** Every sound taken from the phone has a file name of its own, so another file is another channel. */
     private fun suffix(sound: SoundChoice): String =
-        if (sound.sound == AlertSound.DEVICE) "device_" + (sound.file?.substringBefore('.')?.takeLast(16) ?: "none") else sound.sound.name.lowercase()
+        // What the app plays itself needs one channel without a sound, whatever its length and voice.
+        if (sound.sound.played) "adhan" else if (sound.sound == AlertSound.TAKBIR) "takbir_" + sound.speaker.key
+        else if (sound.sound == AlertSound.DEVICE) "device_" + (sound.file?.substringBefore('.')?.takeLast(16) ?: "none") else sound.sound.name.lowercase()
 
     fun id(moment: SoundMoment, sound: SoundChoice, asAlarm: Boolean = false): String =
         prefix(moment) + suffix(sound) + if (asAlarm) "_loud" else ""
 
     private fun channel(moment: SoundMoment, sound: SoundChoice, asAlarm: Boolean = false) = PrayerChannel(
         id(moment, sound, asAlarm),
-        (if (moment == SoundMoment.AT) "دخول وقت الصلاة" else "قبل الصلاة") + "، " + sound.labelAr + if (asAlarm) " (والهاتف صامت)" else "",
+        (if (moment == SoundMoment.AT) "دخول وقت الصلاة" else "قبل الصلاة") + "، " + (if (sound.sound.played) "الأذان" else sound.labelAr) + if (asAlarm) " (والهاتف صامت)" else "",
         moment, sound, asAlarm,
     )
 
-    /** What is heard when the whole Adhan cannot be played, for example without the exact alarms. */
-    val ADHAN_FALLBACK = SoundChoice(AlertSound.TAKBIR)
+    /** What is heard when the app cannot play the recording itself, for example without the exact alarms: the first words of the same voice. */
+    fun fallback(sound: SoundChoice): SoundChoice = SoundChoice(AlertSound.TAKBIR, voice = sound.voice)
 
     /** The tone for a silent phone: the chosen one, or the calmest when the choice has no tone of its own. */
     fun loudTone(sound: SoundChoice): SoundChoice = when (sound.sound) {
         AlertSound.NONE, AlertSound.VIBRATE -> SoundChoice(AlertSound.HUDOO)
-        AlertSound.ADHAN -> ADHAN_FALLBACK
+        AlertSound.TAKBIR_FOUR, AlertSound.SHORT, AlertSound.ADHAN -> fallback(sound)
         AlertSound.DEVICE -> if (sound.file == null) SoundChoice(AlertSound.HUDOO) else sound
         else -> sound
     }
@@ -49,7 +51,7 @@ object PrayerChannels {
         choices.flatMap { sound ->
             listOfNotNull(
                 channel(moment, sound),
-                channel(moment, ADHAN_FALLBACK).takeIf { sound.sound == AlertSound.ADHAN },
+                channel(moment, fallback(sound)).takeIf { sound.sound.played },
                 channel(moment, loudTone(sound), asAlarm = true).takeIf { quiet == QuietAlert.TONE },
             )
         }

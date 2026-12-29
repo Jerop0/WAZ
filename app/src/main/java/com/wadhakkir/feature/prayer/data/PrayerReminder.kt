@@ -143,10 +143,10 @@ class PrayerReminderScheduler(
             for (name in PrayerSchedule.all) {
                 val minute = row.minuteOf(name) ?: continue
                 val start = LocalDate.ofEpochDay(day).atTime(minute / 60, minute % 60).atZone(zone)
-                val remindAt = start.minusMinutes(loc.advanceMinutes.toLong()).toInstant().toEpochMilli()
+                val remindAt = start.minusMinutes(loc.minutesBefore(name).toLong()).toInstant().toEpochMilli()
                 val followUp = start.plusMinutes(loc.afterMinutes.toLong()).toInstant().toEpochMilli()
                 val merged = com.wadhakkir.feature.prayer.domain.AdhanPolicy
-                    .mergesAdvanceReminder(loc.remindersEnabled, loc.advanceMinutes, adhan, name)
+                    .mergesAdvanceReminder(loc.remindersEnabled, loc.minutesBefore(name), adhan, name)
                 if (remindAt > nowMs + 1000L && !merged && name !in loc.beforeOff) candidates += PrayerDue(name, remindAt)
                 if (followUp > nowMs + 1000L && name !in loc.afterOff) candidates += PrayerDue(name, followUp, true)
             }
@@ -224,13 +224,14 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                     val after = intent.getBooleanExtra("after", false)
                                     val now = System.currentTimeMillis()
                                     val late = (now - intent.getLongExtra("due", now)).coerceAtLeast(0)
-                                    val remaining = (loc.advanceMinutes - (late / 60_000L).toInt()).coerceAtLeast(0)
+                                    val before = loc.minutesBefore(explicitPrayer)
+                                    val remaining = (before - (late / 60_000L).toInt()).coerceAtLeast(0)
                                     val slot = if (after) "${explicitPrayer.name}:after" else explicitPrayer.name
                                     val log = ReminderDeliveryLog.get(app)
                                     val stillOn = explicitPrayer !in (if (after) loc.afterOff else loc.beforeOff)
                                     if (!stillOn) return@launch // switched off after this alarm was set
                                     val outcome = when {
-                                        late >= (if (after) 60L else loc.advanceMinutes + 15L) * 60_000L -> DeliveryOutcome.SKIPPED_LATE
+                                        late >= (if (after) 60L else before + 15L) * 60_000L -> DeliveryOutcome.SKIPPED_LATE
                                         DeliveryPolicy.isDuplicate(log.entries(), ReminderFamily.PRAYER, slot, now) -> DeliveryOutcome.SKIPPED_DUPLICATE
                                         (if (after) PrayerNotifier(app).showAfter(explicitPrayer)
                                             else PrayerNotifier(app).showBefore(explicitPrayer, remaining, adhanPrefs, loc.quietAlert)) -> DeliveryOutcome.POSTED
@@ -250,9 +251,9 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                                     val nowMinute = java.time.LocalTime.now(zone).let { it.hour * 60 + it.minute }
                                     val upcoming = PrayerSchedule.all.firstOrNull { name ->
                                         val m = row.minuteOf(name) ?: return@firstOrNull false
-                                        m - loc.advanceMinutes <= nowMinute && nowMinute < m
+                                        m - loc.minutesBefore(name) <= nowMinute && nowMinute < m
                                     }
-                                    if (upcoming != null) PrayerNotifier(app).showBefore(upcoming, loc.advanceMinutes, adhanPrefs, loc.quietAlert)
+                                    if (upcoming != null) PrayerNotifier(app).showBefore(upcoming, loc.minutesBefore(upcoming), adhanPrefs, loc.quietAlert)
                                 }
                             }
                         } finally {

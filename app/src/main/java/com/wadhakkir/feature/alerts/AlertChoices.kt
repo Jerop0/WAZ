@@ -9,6 +9,7 @@ import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.data.PrayerLocationPrefs
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AlertMode
+import com.wadhakkir.feature.prayer.domain.AlertSound
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.QuietAlert
 import com.wadhakkir.feature.prayer.domain.SoundChoice
@@ -44,7 +45,7 @@ data class AlertState(
     }
 
     /** «١٠ دقائق», or «إيقاف» when no prayer has a reminder before it. */
-    val beforeAr: String get() = if (place.before.isEmpty()) OFF else WorshipTimes.minutesPhraseAr(place.advanceMinutes, WaDates::formatNumber)
+    val beforeAr: String get() = if (place.before.isEmpty()) OFF else if (place.advanceOwn.isNotEmpty()) "لكل صلاة وحدها" else WorshipTimes.minutesPhraseAr(place.advanceMinutes, WaDates::formatNumber)
 
     companion object {
         const val OFF = "إيقاف"
@@ -67,8 +68,8 @@ class AlertChoices(
 
     suspend fun setMode(mode: AlertMode) {
         when (mode) {
-            AlertMode.CALM -> { adhan.setPrayers(all); places.setBefore(emptySet()) }
-            AlertMode.USUAL -> { adhan.setPrayers(all); places.setBefore(all) }
+            AlertMode.CALM -> { adhan.setPrayers(all); places.setBefore(emptySet()); places.clearOwnMinutes() }
+            AlertMode.USUAL -> { adhan.setPrayers(all); places.setBefore(all); places.clearOwnMinutes() }
             AlertMode.CUSTOM -> Unit
         }
         adhan.setCustom(mode == AlertMode.CUSTOM)
@@ -92,7 +93,10 @@ class AlertChoices(
     }
 
     suspend fun setSound(moment: SoundMoment, choice: SoundChoice, prayer: PrayerName? = null) = adhan.setSound(moment, choice, prayer)
-    suspend fun setRecording(id: String) = adhan.setRecording(id)
+    suspend fun setRise(on: Boolean) = adhan.setRise(on)
+    suspend fun setMinutes(prayer: PrayerName, minutes: Int) = places.setAdvanceMinutes(prayer, minutes)
+    /** Sunrise and the night: quiet sounds only. */
+    suspend fun setDailySound(extra: AlertExtra, sound: AlertSound) = if (extra == AlertExtra.MORNING) app.setMorningSound(sound) else app.setEveningSound(sound)
     suspend fun setVolume(volume: Float) = adhan.setVolume(volume)
     suspend fun setQuiet(choice: QuietAlert) = places.setQuietAlert(choice)
     suspend fun setForm(form: NoticeForm) = app.setNoticeForm(form)

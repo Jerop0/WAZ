@@ -20,7 +20,8 @@ import java.io.IOException
 
 /** What [AdhanPlayer] can play. */
 sealed interface Playable {
-    data class Asset(val path: String) : Playable
+    /** [untilMs]: it ends there, in a pause of the recording. */
+    data class Asset(val path: String, val untilMs: Int? = null) : Playable
     data class Raw(val name: String) : Playable
     data class Local(val file: File) : Playable
 }
@@ -38,6 +39,7 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
     private val clock = Handler(Looper.getMainLooper())
+    private val ends = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var onFinished: (() -> Unit)? = null
     private var volume = 1f
@@ -73,6 +75,7 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
         created.setOnErrorListener { _, _, _ -> finish(); true }
         if (rise) step(0) else set(created, volume)
         created.start()
+        (sound as? Playable.Asset)?.untilMs?.let(::endAt)
         return true
     }
 
@@ -89,6 +92,13 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
         val active = player ?: return
         set(active, volume * SoftStart.level(n))
         if (n < SoftStart.STEPS) clock.postDelayed({ step(n + 1) }, SoftStart.STEP_MS)
+    }
+
+    /** Looks at the place in the recording itself and not at the clock, so a slow start cuts no word. */
+    private fun endAt(ms: Int) {
+        val active = player ?: return
+        val left = ms - active.currentPosition
+        if (left <= 0) finish() else ends.postDelayed({ if (player === active) endAt(ms) }, left.coerceIn(20, 1_000).toLong())
     }
 
     private fun prepare(sound: Playable): MediaPlayer? {
@@ -115,6 +125,7 @@ class AdhanPlayer(context: Context, private val assets: AssetManager = context.a
     /** Stops without calling back. Safe to call at any time. */
     fun stop() {
         clock.removeCallbacksAndMessages(null)
+        ends.removeCallbacksAndMessages(null)
         val active = player ?: return
         player = null
         onFinished = null

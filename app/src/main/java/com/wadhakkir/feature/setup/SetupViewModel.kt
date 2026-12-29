@@ -92,7 +92,7 @@ class SetupViewModel(
 
     /** Here one sound is for both alerts of every prayer; the settings can part them. */
     fun setSound(choice: SoundChoice) = save { SoundMoment.entries.forEach { choices.setSound(it, choice) } }
-    fun setRecording(id: String) = save { choices.setRecording(id) }
+    fun setRise(on: Boolean) = save { choices.setRise(on) }
     fun setVolume(volume: Float) = save { choices.setVolume(volume) }
 
     fun permissionAsked() = save { appPrefs.setNotificationPermissionAsked(true) }

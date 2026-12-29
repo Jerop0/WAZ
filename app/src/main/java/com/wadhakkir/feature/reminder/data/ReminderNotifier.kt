@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wadhakkir.R
-import com.wadhakkir.core.notifications.AlertChannel
+import com.wadhakkir.core.data.prefs.AppPrefs
 import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
@@ -15,6 +15,7 @@ import com.wadhakkir.feature.notice.domain.PagePost
 import com.wadhakkir.feature.reminder.domain.DailyPost
 import com.wadhakkir.feature.reminder.domain.DailyPostDue
 import com.wadhakkir.feature.reminder.domain.RotationCandidate
+import kotlinx.coroutines.flow.first
 
 /** Shows the notifications of sunrise and of the night, in the same shape, tone and importance as the prayer notifications. */
 class ReminderNotifier(context: Context) {
@@ -26,9 +27,10 @@ class ReminderNotifier(context: Context) {
     /** The sentences of this time; the editor's [candidate] stands first in the window, with its own title and its video. */
     suspend fun show(what: DailyPostDue, candidate: RotationCandidate?): Boolean {
         val post = what.post
-        if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) ||
-            !NotificationAccess.isChannelEnabled(appContext, AlertChannel.DAILY.id)
-        ) return false
+        val settings = AppPrefs(appContext).settings.first()
+        val morning = post == DailyPost.MORNING
+        val channel = AlertChannels.daily(appContext, if (morning) "morning" else "evening", if (morning) "إشعار الشروق" else "إشعار الليل", if (morning) settings.morningSound else settings.eveningSound)
+        if (!NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext) || !NotificationAccess.isChannelEnabled(appContext, channel)) return false
         val adhkar = PageButton(post.adhkarLabel, post.adhkarRoute)
         val message = Notices.compose(
             appContext, NoticeSlot(post.moment, qiyam = post == DailyPost.EVENING && what.bySun), what.titleAr,
@@ -38,7 +40,7 @@ class ReminderNotifier(context: Context) {
         // One id per slot: today's morning post takes the place of yesterday's.
         val id = NOTIFICATION_ID + post.ordinal
         val open = NotificationCompat.Action(R.drawable.ic_notification, adhkar.label, Notices.openApp(appContext, id, adhkar.route))
-        val notification = Notices.builder(appContext, AlertChannel.DAILY.id, id, message, actions = listOf(open))
+        val notification = Notices.builder(appContext, channel, id, message, actions = listOf(open))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
         return try {

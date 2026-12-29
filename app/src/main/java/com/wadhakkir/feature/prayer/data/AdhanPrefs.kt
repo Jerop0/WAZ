@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
+import com.wadhakkir.feature.prayer.domain.AlertSound
+import com.wadhakkir.feature.prayer.domain.MuezzinVoice
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.SoundChoice
 import com.wadhakkir.feature.prayer.domain.SoundMoment
@@ -29,6 +31,7 @@ class AdhanPrefs(context: Context) {
         val ENABLED = booleanPreferencesKey("enabled")
         val PRAYERS = stringSetPreferencesKey("prayers")
         val RECORDING = stringPreferencesKey("recording")
+        val RISE = booleanPreferencesKey("adhan_rise")
         val VOLUME = floatPreferencesKey("adhan_volume")
         val CUSTOM = booleanPreferencesKey("custom")
 
@@ -45,15 +48,18 @@ class AdhanPrefs(context: Context) {
 
     val settings: Flow<AdhanSettings> = store.data.map { p ->
         val defaults = AdhanSettings()
+        // Until 1.2.0 one recording was chosen for every whole Adhan.
+        val earlier = MuezzinVoice.ofRecording(p[Keys.RECORDING])
+        fun voiced(c: SoundChoice) = if (c.sound == AlertSound.ADHAN && c.voice == null) c.copy(voice = earlier) else c
         AdhanSettings(
             enabled = p[Keys.ENABLED] ?: defaults.enabled,
             prayers = p[Keys.PRAYERS]?.mapNotNull { name -> PrayerName.entries.firstOrNull { it.name == name } }?.toSet()
                 ?: defaults.prayers,
-            at = SoundChoice.parse(p[Keys.sound(SoundMoment.AT)]),
-            before = SoundChoice.parse(p[Keys.sound(SoundMoment.BEFORE)]),
-            atSounds = own(p, SoundMoment.AT),
-            beforeSounds = own(p, SoundMoment.BEFORE),
-            recordingId = p[Keys.RECORDING],
+            at = voiced(SoundChoice.parse(p[Keys.sound(SoundMoment.AT)])),
+            before = voiced(SoundChoice.parse(p[Keys.sound(SoundMoment.BEFORE)])),
+            atSounds = own(p, SoundMoment.AT).mapValues { voiced(it.value) },
+            beforeSounds = own(p, SoundMoment.BEFORE).mapValues { voiced(it.value) },
+            rise = p[Keys.RISE] ?: defaults.rise,
             adhanVolume = (p[Keys.VOLUME] ?: defaults.adhanVolume).coerceIn(AdhanSettings.MIN_VOLUME, 1f),
             custom = p[Keys.CUSTOM] ?: defaults.custom,
         )
@@ -64,7 +70,7 @@ class AdhanPrefs(context: Context) {
 
     suspend fun setEnabled(enabled: Boolean) { store.edit { it[Keys.ENABLED] = enabled } }
     suspend fun setCustom(custom: Boolean) { store.edit { it[Keys.CUSTOM] = custom } }
-    suspend fun setRecording(id: String) { store.edit { it[Keys.RECORDING] = id } }
+    suspend fun setRise(on: Boolean) { store.edit { it[Keys.RISE] = on } }
     suspend fun setVolume(volume: Float) { store.edit { it[Keys.VOLUME] = volume.coerceIn(AdhanSettings.MIN_VOLUME, 1f) } }
 
     /** [prayer] null: the sound of every prayer, and the prayers that had their own go back to it. */

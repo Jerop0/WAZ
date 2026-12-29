@@ -185,7 +185,7 @@ private fun SoundStep(state: AlertState, viewModel: SetupViewModel) {
     Lead("اضغط على أي صوت لتسمعه. يمكنك تغييره في أي وقت.")
     WaRows(Modifier.padding(top = 16.dp)) { SoundPicker(
         state.adhan.at, SoundMoment.AT, state.adhan, viewModel.catalog, preview,
-        SoundActions(viewModel::setSound, viewModel::setRecording, viewModel::setVolume),
+        SoundActions(viewModel::setSound, viewModel::setVolume, viewModel::setRise), offerTakbir = true,
     ) }
 }
 

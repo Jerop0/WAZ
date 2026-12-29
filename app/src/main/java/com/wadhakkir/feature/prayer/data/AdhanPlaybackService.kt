@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 class AdhanPlaybackService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var player: AdhanPlayer
+    private val keys by lazy { StopWithVolumeKeys(this, ::end) }
     private var playing: PrayerName? = null
     private var message: NoticeMessage? = null
     private var moment = SoundMoment.AT
@@ -72,22 +73,24 @@ class AdhanPlaybackService : Service() {
     private suspend fun play(prayer: PrayerName) {
         val prefs = (application as? WaDhakkirApp)?.container?.adhanPrefs
         val settings = prefs?.settings?.first() ?: AdhanSettings()
-        val recording = prefs?.catalog?.recordingFor(prayer, settings.recordingId)
+        val choice = settings.soundOf(moment, prayer)
+        val recording = prefs?.catalog?.recordingFor(prayer, choice)
         if (playing != prayer) return // stopped while the settings were being read
         val text = message ?: return end()
         val at = moment
-        val started = recording != null && player.play(Playable.Asset(recording.assetPath), settings.adhanVolume, rise = true) {
+        val started = recording != null && player.play(Playable.Asset(recording.assetPath, choice.untilMs), settings.adhanVolume, settings.rise) {
             end()
-            AdhanNotifier.show(this, prayer, PrayerChannels.id(at, SoundChoice(AlertSound.ADHAN)), text, at)
+            AdhanNotifier.show(this, prayer, PrayerChannels.id(at, choice), text, at)
         }
-        if (!started) {
+        if (started) keys.listen() else {
             // Missing or damaged file, or no audio focus: the first words of the Adhan come with the notification instead.
             end()
-            AdhanNotifier.show(this, prayer, PrayerChannels.id(at, PrayerChannels.ADHAN_FALLBACK), text, at)
+            AdhanNotifier.show(this, prayer, PrayerChannels.id(at, PrayerChannels.fallback(choice)), text, at)
         }
     }
 
     private fun end() {
+        keys.stop()
         playing = null
         active = false
         player.stop()
@@ -97,6 +100,7 @@ class AdhanPlaybackService : Service() {
 
     override fun onDestroy() {
         active = false
+        keys.stop()
         scope.cancel()
         player.stop()
         super.onDestroy()

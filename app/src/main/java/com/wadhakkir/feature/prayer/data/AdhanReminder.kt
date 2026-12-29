@@ -98,17 +98,17 @@ object AdhanNotifier {
         AlertChannels.ensurePrayer(app, settings, quiet)
         val choice = settings.soundOf(moment, prayer)
         val sound = AdhanPolicy.presentation(
-            choice, hasRecording = catalog.recordingFor(prayer, settings.recordingId) != null, phoneAudible = PhoneSound.isAudible(app),
+            choice, hasRecording = catalog.recordingFor(prayer, choice) != null, phoneAudible = PhoneSound.isAudible(app),
             canStartPlayback = NotificationAccess.canScheduleExactAlarms(app), fileReady = SoundFiles.isReady(app, choice),
         )
         // A lost file: the channel of that file has no sound, and the choice stays saved so that the settings can say so.
         val spoken = if (sound == SoundChoice.SILENT) choice else sound
         val alert = PhoneSound.alert(app, quiet, spoken)
-        if (sound.sound == AlertSound.ADHAN) {
+        if (sound.sound.played) {
             val own = PrayerChannels.id(moment, sound)
             // Without a visible stop control a recording must not play.
             if (canPost(app, own) && canPost(app, AlertChannel.ADHAN_PLAYING.id) && AdhanPlaybackService.start(app, prayer, moment, message)) return true
-            return show(app, prayer, PrayerChannels.id(moment, PrayerChannels.ADHAN_FALLBACK), message, moment)
+            return show(app, prayer, PrayerChannels.id(moment, PrayerChannels.fallback(sound)), message, moment)
         }
         val shown = show(app, prayer, PhoneSound.channel(app, moment, spoken, alert), message, moment)
         if (shown && alert == PhoneAlert.ORDINARY_AND_VIBRATE) PhoneSound.vibrate(app)
