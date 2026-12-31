@@ -16,6 +16,8 @@ Where there is a picture in `screens/`, the app looks like it. Where there is no
 | 7 | A short video for each feature | TODO |
 | 8 | Ready for the release | TODO |
 
+**New on 31 December: read `FIXES.md` first. Where it differs from this file, it wins.**
+
 Do 1 to 6 in this order, 7 when nothing changes in the look any more, 8 last.
 
 ## 1. The meaning of every word
@@ -32,7 +34,7 @@ Ayman pressed «السفهاء» and got nothing; for him nearly no meaning work
 **What to do**
 
 1. A new work on our server, `maani` => `word/meaning-word-oldv`. Ask for a whole ayah and keep each word. The answer belongs to the touched word only if `word` agrees with ours (compare as in `WORD_BOX.md`).
-2. **Bring all 6,236 ayat ahead of time**, at night, one request at a time with a pause, so that a phone never waits and the app does not stop if their server does. Do the same for الإعراب and التصريف if their range address works too. It can be stopped and goes on where it was. Report how many are kept.
+2. **Bring all 6,236 ayat ahead of time**, at night, at most 30 requests a minute (see `FIXES.md`), so that a phone never waits and the app does not stop if their server does. Do the same for الإعراب and التصريف if their range address works too. It can be stopped and goes on where it was. Report how many are kept.
 3. In the box: if «السراج» explains the word, it stands first, and «معاني الكلمات» below it. Otherwise «معاني الكلمات» alone. Under each text its book: «معاني الكلمات، الفريق العلمي بمركز تفسير، الإصدار الأول». Add it to المصادر والمراجع.
 4. «معنى الآية» from `WORD_BOX.md` is only for the case that a word is missing in both.
 5. The text as it comes, with nothing added or shortened. The app keeps what was opened, and brings the words of the open page ahead, on Wi-Fi.
