@@ -25,10 +25,14 @@ object WordKeys {
     fun exact(word: String): String = letters(word).replace("\u0644\u0644", "\u0644")
     fun close(word: String): String = TWICE.replace(WAW_OR_YA.replace(letters(word), ""), "$1").replace('\u062A', '\u0647')
 
-    fun same(a: String, b: String): Boolean = exact(a) == exact(b) || close(a) == close(b)
+    /** «وَيَبۡصُۜطُ»: a small sin over the sad says that it is read with a sin, and ordinary spelling writes it so. */
+    private val SAD_READ_AS_SIN = Regex("\u0635(?=[^$LETTER]*\u06DC)")
+    private fun withSin(word: String): String = SAD_READ_AS_SIN.replace(word, "\u0633")
+
+    fun same(a: String, b: String): Boolean = exact(a) == exact(b) || close(a) == close(b) || exact(withSin(a)) == exact(withSin(b))
 
     /** Where [phrase] stands in the words of an ayah, counted from 1. «يا أيها» is one word in the Mushaf, so spaces do not count. */
-    fun places(phrase: String, words: List<String>): List<IntRange> = find(phrase, words, ::exact).ifEmpty { find(phrase, words, ::close) }
+    fun places(phrase: String, words: List<String>): List<IntRange> = find(phrase, words, ::exact).ifEmpty { find(phrase, words, ::close) }.ifEmpty { find(phrase, words.map(::withSin), ::exact) }
 
     private fun find(phrase: String, words: List<String>, key: (String) -> String): List<IntRange> {
         val wanted = phrase.trim().split(WHITE).joinToString("", transform = key)

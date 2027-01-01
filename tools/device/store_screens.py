@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notice_screens import notices  # noqa: E402
-from emulator import PKG, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
+from emulator import PKG, clock, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
 
 prepare()
 sh("wm size 1080x2337; wm density 443")
@@ -35,6 +35,7 @@ PAGES = [
     ("hadith-search", "hadith_search"), ("hadith-types", "hadith_types"), ("fasting", "fasting"), ("fasting-secrets", "fasting/secrets"),
     ("accountability", "accountability"), ("guide", "guide"), ("updates", "updates"), ("quran-list", "quran_surahs"), ("quran", "quran_reader/18"),
     ("names", "worship/names"), ("name", "worship/item/name_rahman"), ("quran-search", "quran_search"), ("quran-bookmarks", "quran_bookmarks"), ("calendar", "hijri_calendar"),
+    ("evidence", "prayer_learning/prayer_pillars"), ("widgets", "widgets"), ("khatma", "quran_khatma"), ("intentions", "worship/group/1"),
 ]
 for theme, night in (("dark", "yes"), ("light", "no")):
     sh(f"cmd uimode night {night}")
@@ -42,11 +43,11 @@ for theme, night in (("dark", "yes"), ("light", "no")):
     for name, route in PAGES:
         page(route)
         shot(f"{theme}-{name}")
-        if name in ("today", "worship", "posts", "adhkar", "alerts", "guide", "ramadan", "name", "settings"):
+        if name in ("today", "worship", "posts", "adhkar", "alerts", "guide", "ramadan", "name", "settings", "fasting", "evidence"):
             swipe()
             shot(f"{theme}-{name}-2")
 # Large text, and the phone turned: nothing may be cut.
-CHECKED = ("today", "quran", "worship_hub", "posts", "ramadan", "adhkar", "adhkar/morning", "hadith_list", "notifications", "worship/item/name_rahman", "prayer_tracker")
+CHECKED = ("today", "quran", "worship_hub", "posts", "ramadan", "adhkar", "adhkar/morning", "hadith_list", "notifications", "worship/item/name_rahman", "prayer_tracker", "fasting", "prayer_learning/prayer_pillars", "widgets")
 sh("settings put system font_scale 2.0")
 time.sleep(3)
 for name in CHECKED:
@@ -64,5 +65,42 @@ time.sleep(3)
 for name in ("today", "adhkar/morning"):
     page(name)
     shot("turned-" + name.replace("/", "-"))
+sh("settings put system user_rotation 0")
+time.sleep(3)
+# After الفجر the next time is sunrise: the morning of the approved picture, 1 January 2027, 06:13 in Cairo.
+clock(1798776780)
+page("today")
+shot("dawn-today")
+# The three widgets, each with one press in the app and one in the phone's own window.
+for _ in range(3):
+    page("widgets")
+    if not find("أضف", exact=True, wait=3):
+        break
+    tap("أضف", exact=True)
+    for words in ("Add to home screen", "Add automatically", "ADD AUTOMATICALLY", "Add"):
+        at = find(words, exact=True, wait=3)
+        if at:
+            sh(f"input tap {at[0]} {at[1]}")
+            break
+    time.sleep(4)
+page("widgets")
+if find("شاشة القفل", exact=True, wait=3):
+    tap("شاشة القفل", exact=True)
+time.sleep(2)
+shot("widgets-added")
+for night in ("no", "yes"):
+    sh(f"cmd uimode night {night}; input keyevent KEYCODE_HOME")
+    time.sleep(4)
+    shot(f"home-{'dark' if night == 'yes' else 'light'}")
+sh("input swipe 900 1100 100 1100 300")
+time.sleep(2)
+shot("home-second-page")
+sh("locksettings set-disabled false; input keyevent KEYCODE_SLEEP")
+time.sleep(3)
+sh("input keyevent KEYCODE_WAKEUP")
+time.sleep(3)
+shot("lock-screen")
+sh("wm dismiss-keyguard; cmd uimode night no")
+time.sleep(2)
 notices()
 finish()
