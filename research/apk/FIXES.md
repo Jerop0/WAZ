@@ -37,6 +37,7 @@ Test: السفهاء in البقرة ١٣ (both), ١٤٢, النساء ٥, ال�
 
 - **Sunrise is missing.** Six times: الفجر، الشروق، الظهر، العصر، المغرب، العشاء. After الفجر the next is الشروق, with «الصلاة القادمة: الظهر» under it, because sunrise is not a prayer. Check that its notification really comes on a phone.
 - **The next one must be clear:** a soft background, a larger mark, large name and time, «باقٍ ٣٩ دقيقة». The sun stands on the next time, not between two points.
+- **رمضان stays:** the tab in the bar, and on اليوم a card with the days left, or the day of Ramadan during it; a touch opens the tab. What is not in the picture (آية اليوم، حديث اليوم، نيتك اليوم and the rest) stays below as it is.
 - One kind of digits: the phone shows «2:46» beside «٣٩». Arabic digits everywhere, except version numbers.
 - **The ☰ becomes a gear.** Ayman did not know that the settings are there. The page is called «الإعدادات والمزيد», settings first.
 
@@ -105,9 +106,9 @@ The owner sees the same name again and again. Two causes in the code: the name b
 
 Three, each also in a small size, light and dark:
 
-1. **الصلاة القادمة والتاريخ:** the next prayer, its time, what is left, the Hijri date, and a line that changes. It takes the place of today's date widget; those already on a screen go on working.
+1. **الصلاة القادمة والتاريخ:** the next prayer, its time, what is left, the Hijri date, the days to Ramadan (or its day), and a line that changes. Between الفجر and الشروق it counts to الشروق and names الظهر as the next prayer. It takes the place of today's date widget; those already on a screen go on working.
 2. **الأذكار:** another dhikr every 5 minutes; a touch brings the next. Only whole texts that fit.
-3. **صلوات اليوم:** a touch marks a prayer or takes the mark away. The same marks as in «زادي اليوم». A prayer whose time has not come cannot be marked.
+3. **صلوات اليوم:** a touch marks a prayer or takes the mark away. The same marks as in «زادي اليوم». A prayer whose time has not come cannot be marked. الشروق stands between الفجر and الظهر with a sun; it is not a prayer, so it has no mark and is not counted in «٢ من ٥».
 
 **What is left** runs by itself with a counting `Chronometer`, without waking the phone each second. **Every 5 minutes:** Android's own update comes at most every 30 minutes, so use an inexact alarm that does not wake a sleeping phone, and refresh when the screen goes on if the app hears it. No exact alarms, and none at all when no widget is there. Measure the battery for a day.
 
