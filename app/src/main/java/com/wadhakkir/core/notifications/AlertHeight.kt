@@ -43,6 +43,8 @@ object AlertHeight {
     private const val SHADE_DP = 32
     /** A text that is laid out only to see the letters. */
     private const val LETTERS = "وو"
+    /** The part of a row that no phone cuts. */
+    private const val SURELY = 0.88f
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
@@ -62,10 +64,14 @@ object AlertHeight {
     /** How many lines a sentence takes on this phone. */
     fun linesOf(context: Context, text: CharSequence): Int = layout(context, text).lineCount
 
-    /** Whether a text stands whole in the one row of a notification that is not expanded, and is no wider than [widthDp]. */
+    /**
+     * Whether a text stands whole in the one row of a notification that is not expanded, and is no wider than [widthDp]. One that comes close to
+     * the end is laid out as the phone does it: Android 12 cut one there that was shorter than its row when the app measured it.
+     */
     fun isOneRow(context: Context, text: CharSequence, widthDp: Int): Boolean {
         val (paint, width) = row(context)
-        return Layout.getDesiredWidth(text, paint) <= minOf(widthDp * context.resources.displayMetrics.density, width) - 1
+        val part = Layout.getDesiredWidth(text, paint) / minOf(widthDp * context.resources.displayMetrics.density, width)
+        return part <= SURELY || (part <= 1 && isWholeAsDrawn(context, text, buttons = false, expanded = false) == true)
     }
 
     /** The text as the notification lays it out. */
@@ -103,8 +109,8 @@ object AlertHeight {
     }
 
     /** Null when this phone does not lay a notification out for an app. */
-    private fun isWholeAsDrawn(context: Context, text: CharSequence, buttons: Boolean): Boolean? {
-        val body = drawn(context, text, buttons) ?: return null
+    private fun isWholeAsDrawn(context: Context, text: CharSequence, buttons: Boolean, expanded: Boolean = true): Boolean? {
+        val body = drawn(context, text, buttons, expanded) ?: return null
         val layout = body.layout ?: return null
         return layout.getLineEnd(layout.lineCount - 1) == body.text.length && layout.height <= body.height && (0 until layout.lineCount).none { layout.getEllipsisCount(it) > 0 }
     }

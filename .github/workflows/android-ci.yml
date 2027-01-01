@@ -191,6 +191,7 @@ jobs:
           # A slow emulator puts "Pixel Launcher isn't responding" over the app, which then loses the focus: the copy
           # test may not read the clipboard. The failures of the app itself are still reported by the tests.
           script: |
+            bash tools/device/memory.sh
             adb shell settings put global hide_error_dialogs 1
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
             ./gradlew --no-daemon connectedDirectDebugAndroidTest
@@ -273,7 +274,9 @@ jobs:
           profile: pixel_3
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord,com.wadhakkir.AyahRingTest,com.wadhakkir.WidgetsTest
+          script: |
+            bash tools/device/memory.sh
+            ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord,com.wadhakkir.AyahRingTest,com.wadhakkir.WidgetsTest
 
       # Test logs need a sign-in; annotations do not, so the failing device tests are named there.
       - name: Name failing device tests

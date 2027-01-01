@@ -201,7 +201,7 @@ class WidgetsTest {
             root.layout(0, 0, root.measuredWidth, root.measuredHeight)
             val shown = texts(root).first { it.text.toString() == line }
             val l = shown.layout
-            assertTrue("$line: ${l.lineCount} rows, ${l.getLineMax(0)} in ${shown.width} of ${l.ellipsizedWidth}, ${l.getEllipsisCount(0)} letters away, ${l.getLineEnd(0)} of ${line.length}, ${shown.paint.letterSpacing} ${shown.typeface?.weight}", (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 } && l.getLineEnd(l.lineCount - 1) == line.length && l.getLineMax(0) <= shown.width + 1)
+            assertTrue("$line: ${l.lineCount} rows, ${l.getLineMax(0)} in ${shown.width} of ${l.ellipsizedWidth}, ${l.getEllipsisCount(0)} letters away, ${l.getLineEnd(0)} of ${line.length}, letters of ${shown.textSize}: ${android.text.Layout.getDesiredWidth(line, shown.paint)} wide", (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 } && l.getLineEnd(l.lineCount - 1) == line.length && l.getLineMax(0) <= shown.width + 1)
         }
     }
 

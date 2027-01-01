@@ -16,7 +16,17 @@ problems = []
 
 
 def adb(*args, check=False):
-    r = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    for last in (False, False, True):
+        try:
+            r = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+            break
+        except subprocess.TimeoutExpired:
+            # The line to the emulator hangs now and then, not the app: begin it again. A phone that stays silent is still a failure.
+            if last:
+                raise
+            print("no answer to adb", args[0], "- the line is begun again")
+            for again in ("kill-server", "start-server", "wait-for-device"):
+                subprocess.run(["adb", again], capture_output=True, timeout=120)
     if check and r.returncode:
         raise SystemExit(f"adb {args[0]} failed: {r.stderr.decode(errors='replace')}")
     return r.stdout
