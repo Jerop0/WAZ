@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/day_widget_background" android:layoutDirection="rtl" android:gravity="center" android:orientation="horizontal" android:padding="6dp">
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/mark_fajr" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
+<TextView android:fontFamily="sans-serif" android:id="@+id/mark_fajr" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/mark_dhuhr" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
+<TextView android:fontFamily="sans-serif" android:id="@+id/mark_dhuhr" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/mark_asr" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
+<TextView android:fontFamily="sans-serif" android:id="@+id/mark_asr" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/mark_maghrib" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
+<TextView android:fontFamily="sans-serif" android:id="@+id/mark_maghrib" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/mark_isha" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
+<TextView android:fontFamily="sans-serif" android:id="@+id/mark_isha" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/widget_mark_open" android:gravity="center" android:textColor="@color/day_widget_surface" android:textSize="18dp" />
 </LinearLayout>
 </LinearLayout>

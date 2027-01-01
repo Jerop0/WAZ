@@ -3,6 +3,7 @@ package com.wadhakkir.feature.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -20,12 +21,15 @@ import com.wadhakkir.feature.notice.data.Notices
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import kotlin.math.ceil
 
-/** Measures with the phone's own letters, at the size that the user chose for them. */
+/**
+ * Measures with the phone's own letters, at the size that the user chose for them. The layouts of the widgets name the same font: the home
+ * screen of Android 16 has another one for what names none, and its Arabic letters are wider.
+ */
 class PhoneRuler(context: Context) : Ruler {
     private val metrics = context.resources.displayMetrics
 
     override fun lay(text: String, sp: Float, width: Float): Laid {
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics); density = metrics.density }
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics); density = metrics.density }
         val most = if (width == Float.MAX_VALUE) ceil(Layout.getDesiredWidth(text, paint)).toInt() + 1 else (width * metrics.density).toInt().coerceAtLeast(1)
         val laid = StaticLayout.Builder.obtain(text, 0, text.length, paint, most).setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
             // As a TextView does: Arabic letters come from a font that is taller than the first one.
@@ -123,7 +127,7 @@ object WidgetViews {
 
     private fun dhikrFits(text: String, size: WidgetSize, about: Boolean, ruler: Ruler, sp: Float = LEAST_DHIKR): Boolean {
         val under = if (about) ruler.lay(DHIKR_ABOUT, 11f, Float.MAX_VALUE) else Laid(0, 0f, 0f)
-        return under.width <= size.width - 28f && ruler.lay(text, sp, size.width - 30f).let { it.whole && it.height <= size.height - 16f - under.height }
+        return under.width <= size.width - 28f && ruler.lay(text, sp, size.width - 30f).let { it.whole && it.height <= size.height - 16f - WidgetFit.ROUNDED - under.height }
     }
 
     private fun dhikr(context: Context, s: PhoneState, size: WidgetSize) = RemoteViews(context.packageName, R.layout.widget_dhikr).apply {
@@ -140,7 +144,7 @@ object WidgetViews {
     /** Whether the five prayers and sunrise have room for their names. */
     private fun namesFit(size: WidgetSize, ruler: Ruler): Boolean {
         val names = (PrayerName.entries.map { it.labelAr } + "الشروق").map { ruler.lay(it, 12f, Float.MAX_VALUE) }
-        return names.maxOf { it.width } <= (size.width - 24f) / 6 && ruler.lay("صلوات اليوم", 13f, Float.MAX_VALUE).height + names.maxOf { it.height } + 43f + 16f <= size.height
+        return names.maxOf { it.width } <= (size.width - 24f) / 6 && ruler.lay("صلوات اليوم", 13f, Float.MAX_VALUE).height + names.maxOf { it.height } + 43f + 16f + WidgetFit.ROUNDED <= size.height
     }
 
     private fun prayers(context: Context, s: PhoneState, size: WidgetSize): RemoteViews {

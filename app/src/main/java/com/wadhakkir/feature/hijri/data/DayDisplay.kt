@@ -118,8 +118,7 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
             return found
         }
         val widget = turn(PhoneScreen.WIDGET, PhoneWidget.NEXT in sizes) { WidgetViews.hasRoom(it, sizes.getValue(PhoneWidget.NEXT), s, ruler) }
-        val row = minOf(appContext.resources.configuration.screenWidthDp, WIDEST_LOCK) - BESIDE_LOCK_TEXT
-        val lock = turn(PhoneScreen.LOCK, state.value.lockScreen) { ruler.lay(it, AlertHeight.lineSp, row.toFloat()).rows == 1 }
+        val lock = turn(PhoneScreen.LOCK, state.value.lockScreen) { hasLockRow(appContext, it) }
         val dhikr = turn(PhoneScreen.DHIKR, PhoneWidget.DHIKR in sizes) { WidgetViews.dhikrHasRoom(it, sizes.getValue(PhoneWidget.DHIKR), ruler) }
         if (turns != before) prefs.edit().putString(TURNS, turns.toJson()).apply()
         return s.copy(
@@ -250,6 +249,10 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         private const val ALARM_REQUEST = 0x04A0
         private const val WIDGET_REQUEST = 0x04A1
         internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        /** Whether a sentence stands whole in its one row on the lock screen. */
+        fun hasLockRow(context: Context, line: String): Boolean =
+            AlertHeight.isOneRow(context, line, minOf(context.resources.configuration.screenWidthDp, WIDEST_LOCK) - BESIDE_LOCK_TEXT)
 
         /** What stands on the lock screen, for the notification and for the pictures of the tests. */
         fun lockScreenLine(context: Context, now: PhoneState): Notification {

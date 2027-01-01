@@ -33,6 +33,8 @@ object WidgetFit {
     const val SIDES = 32f
     const val ENDS = 20f
     const val GAP = 5f
+    /** Android rounds every padding, margin and row to whole pixels, mostly up: this much of the height is never given away. */
+    const val ROUNDED = 2f
     private const val CHIP = 26f
     private const val CHIP_BESIDE = 10f
     private const val CHIP_ENDS = 8f
@@ -46,7 +48,7 @@ object WidgetFit {
 
     fun plan(width: Float, height: Float, texts: NextTexts, ruler: Ruler): NextPlan {
         val inside = width - SIDES
-        val room = height - ENDS
+        val room = height - ENDS - ROUNDED
         val heads = SCALES.associateWith { s -> heads(inside, texts, s, ruler) }
         val larger = SCALES.associateWith { s -> larger(inside, texts, s, ruler) }
         val sets = listOf(true to true, true to false, false to false).filter { (_, ramadan) -> !ramadan || texts.ramadan != null }
@@ -58,12 +60,13 @@ object WidgetFit {
             val sentence = letters(texts.line, minOf(MOST, NAME * head.scale), LINE * scale) { ruler.lay(texts.line, it, inside / SAFE).let { l -> l.rows <= LINE_ROWS && l.whole && l.height <= free } }
             return NextPlan(date, ramadan, line = true, scale, head.scale, head.word, stacked = head.stacked, sentence = sentence)
         }
+        val small = height - SMALL_ENDS - ROUNDED
         // The smallest: the prayer and what is left, beside each other or one over the other, whichever has the larger letters; or the prayer alone.
         val beside = listOf(true, false).firstNotNullOfOrNull { word -> HEADS.firstNotNullOfOrNull { s -> besideOf(inside, texts, s, word, ruler)?.takeIf { it.height <= room } } }
-        val over = HEADS.firstNotNullOfOrNull { s -> listOf(true, false).firstNotNullOfOrNull { word -> overOf(width - SMALL_ENDS, texts, s, word, ruler)?.takeIf { it.height <= height - SMALL_ENDS } } }
+        val over = HEADS.firstNotNullOfOrNull { s -> listOf(true, false).firstNotNullOfOrNull { word -> overOf(width - SMALL_ENDS, texts, s, word, ruler)?.takeIf { it.height <= small } } }
         val best = if (beside != null && beside.scale >= (over?.scale ?: 0f)) beside else over
         if (best != null) return NextPlan(date = false, ramadan = false, line = false, scale = 1f, best.scale, best.word, stacked = best.stacked)
-        val alone = HEADS.firstOrNull { s -> ruler.lay(texts.name, NAME * s, Float.MAX_VALUE).let { it.width * SAFE <= width - SMALL_ENDS && it.height <= height - SMALL_ENDS } } ?: HEADS.last()
+        val alone = HEADS.firstOrNull { s -> ruler.lay(texts.name, NAME * s, Float.MAX_VALUE).let { it.width * SAFE <= width - SMALL_ENDS && it.height <= small } } ?: HEADS.last()
         return NextPlan(date = false, ramadan = false, line = false, scale = 1f, alone, left = false, stacked = true)
     }
 

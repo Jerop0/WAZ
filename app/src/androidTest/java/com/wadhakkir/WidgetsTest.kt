@@ -123,15 +123,16 @@ class WidgetsTest {
         val seen = HashSet<String>()
         // From the smallest that the widgets allow to a whole screen; 4 x 2 places of a Pixel and of a Samsung among them.
         val sizes = listOf(110, 146, 180, 220, 250, 292, 348, 411, 600).flatMap { w -> listOf(40, 56, 70, 86, 102, 117, 160, 216, 360).map { h -> WidgetSize(w.toFloat(), h.toFloat()) } }
-        rule.runOnUiThread {
-            // The colours of the night change no size, so there only the pictures are drawn.
-            for (letters in listOf(1f, 1.3f)) for (dark in listOf(false, true)) {
-                val c = contextOf(letters, dark)
-                val ruler = PhoneRuler(c)
-                val lines = PhoneLines.of(WorshipLibraryStore.current(c), emptyList(), 12 * 60).first { longest in it.forms }.forms + "من أسماء الله: المصور"
-                for (size in if (dark) PICTURES else sizes) for ((state, name) in listOf(dawn to "dawn", night to "night", dawn.copy(next = null, times = emptyMap()) to "no-city")) {
-                    // The longest sentence that has room here, as the app chooses it.
-                    val s = state.copy(line = lines.firstOrNull { WidgetViews.hasRoom(it, listOf(size), state, ruler) } ?: lines.last(), dhikr = if (WidgetViews.dhikrHasRoom(longest, listOf(size), ruler)) longest else "سبحان الله")
+        // The colours of the night change no size, so there only the pictures are drawn.
+        for (letters in listOf(1f, 1.3f)) for (dark in listOf(false, true)) {
+            val c = contextOf(letters, dark)
+            val ruler = PhoneRuler(c)
+            val lines = PhoneLines.of(WorshipLibraryStore.current(c), emptyList(), 12 * 60).first { longest in it.forms }.forms + "من أسماء الله: المصور"
+            for (size in if (dark) PICTURES else sizes) for ((state, name) in listOf(dawn to "dawn", night to "night", dawn.copy(next = null, times = emptyMap()) to "no-city")) {
+                // The longest sentence that has room here, as the app chooses it.
+                val s = state.copy(line = lines.firstOrNull { WidgetViews.hasRoom(it, listOf(size), state, ruler) } ?: lines.last(), dhikr = if (WidgetViews.dhikrHasRoom(longest, listOf(size), ruler)) longest else "سبحان الله")
+                // A size at a time: a phone that gets no answer for five seconds ends the app.
+                rule.runOnUiThread {
                     for (widget in PhoneWidget.entries) {
                         val root = laid(c, widget, s, size)
                         val all = texts(root)
@@ -172,6 +173,22 @@ class WidgetsTest {
         assertEquals(s.lock, said.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertEquals(s.lockWhole, said.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
         assertEquals("the Hijri date and nothing else", s.hijri, said.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+    }
+
+    /** The longest sentences that the app may choose for the lock screen, in Android's own layout of a notification that is not expanded. */
+    @Test
+    fun theSentenceOfTheLockScreenIsNotCutInItsRow() {
+        val width = context.resources.configuration.screenWidthDp
+        val chosen = PhoneLines.of(WorshipLibraryStore.current(context), emptyList(), 12 * 60).flatMap { it.forms }.filter { DayDisplay.hasLockRow(context, it) }.sortedByDescending { it.length }
+        assertTrue("${chosen.size}", chosen.size > 30)
+        for (line in chosen.take(12)) rule.runOnUiThread {
+            val root = Notification.Builder.recoverBuilder(context, DayDisplay.lockScreenLine(context, night.copy(lock = line, lockWhole = line))).createContentView().apply(context, FrameLayout(context))
+            root.measure(MeasureSpec.makeMeasureSpec(((width - 32) * context.resources.displayMetrics.density).toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            val shown = texts(root).first { it.text.toString() == line }
+            val l = shown.layout
+            assertTrue("$line: ${l.lineCount} rows, ${l.getLineMax(0)} in ${shown.width}", (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 } && l.getLineEnd(l.lineCount - 1) == line.length && l.getLineMax(0) <= shown.width + 1)
+        }
     }
 
     /** Every five minutes for two days, with the library and the database of the app: nothing ends it, and the next round is always set. */

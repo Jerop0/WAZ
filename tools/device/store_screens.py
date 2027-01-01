@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notice_screens import notices  # noqa: E402
 from emulator import PKG, add_widgets, clock, find, finish, page, prepare, sh, shot, swipe, tap, widgets_page  # noqa: E402
 
-# The pictures are taken in two parts side by side: PART=1 dark, large and small; PART=2 light, the widgets and the notifications.
+# The pictures are taken in four parts side by side: PART=1 dark, large and small; 2 light; 3 «الآن», the widgets and the lock screen; 4 the notifications.
 PART = os.environ.get("PART", "")
 prepare()
 sh("wm size 1080x2337; wm density 443")
@@ -39,7 +39,7 @@ PAGES = [
     ("names", "worship/names"), ("name", "worship/item/name_rahman"), ("quran-search", "quran_search"), ("quran-bookmarks", "quran_bookmarks"), ("calendar", "hijri_calendar"),
     ("evidence", "prayer_learning/prayer_pillars"), ("own-adhkar", "my_wird"), ("widgets", "widgets"), ("khatma", "quran_khatma"), ("intentions", "worship/group/1"),
 ]
-for theme, night in ((("dark", "yes"),) if PART != "2" else ()) + ((("light", "no"),) if PART != "1" else ()):
+for theme, night in ((("dark", "yes"),) if PART in ("", "1") else ()) + ((("light", "no"),) if PART in ("", "2") else ()):
     sh(f"cmd uimode night {night}")
     time.sleep(3)
     for name, route in PAGES:
@@ -48,7 +48,7 @@ for theme, night in ((("dark", "yes"),) if PART != "2" else ()) + ((("light", "n
         if name in ("today", "worship", "posts", "adhkar", "alerts", "guide", "ramadan", "name", "settings", "fasting", "evidence"):
             swipe()
             shot(f"{theme}-{name}-2")
-if PART != "2":
+if PART in ("", "1"):
     # Large text, and the phone turned: nothing may be cut.
     CHECKED = ("today", "quran", "worship_hub", "posts", "ramadan", "adhkar", "adhkar/morning", "hadith_list", "notifications", "worship/item/name_rahman", "prayer_tracker", "fasting", "prayer_learning/prayer_pillars", "widgets")
     sh("settings put system font_scale 2.0")
@@ -68,8 +68,12 @@ if PART != "2":
     for name in ("today", "adhkar/morning"):
         page(name)
         shot("turned-" + name.replace("/", "-"))
-if PART == "1":
+if PART in ("1", "2"):
     finish()
+if PART == "4":
+    notices()
+    finish()
+sh("cmd uimode night no")
 sh("settings put system user_rotation 0")
 time.sleep(3)
 # After الفجر the next time is sunrise: the morning of the approved picture, 1 January 2027, 06:13 in Cairo.
@@ -113,5 +117,6 @@ time.sleep(5)
 shot("lock-screen-silent-shown")
 sh("wm dismiss-keyguard; cmd uimode night no")
 time.sleep(2)
-notices()
+if PART != "3":
+    notices()
 finish()

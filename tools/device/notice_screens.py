@@ -41,8 +41,12 @@ def comes(kind, words, name):
     time.sleep(2)
     sh("cmd statusbar expand-notifications")
     time.sleep(3)
-    if find("عرض المنشور", exact=True, wait=2) is None and find("Expand", exact=True, wait=2):
-        tap("Expand", exact=True, wait=2)
+    if find("عرض المنشور", exact=True, wait=2) is None:
+        # It may open by itself in between, and then there is nothing to press.
+        at = find("Expand", exact=True, wait=2)
+        if at:
+            sh(f"input tap {at[0]} {at[1]}")
+            time.sleep(1.5)
     shot(f"notice-{name}")
     sh("cmd statusbar collapse")
 
