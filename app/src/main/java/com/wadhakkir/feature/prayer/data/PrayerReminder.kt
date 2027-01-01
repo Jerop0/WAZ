@@ -18,6 +18,8 @@ import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.notifications.ReminderDeliveryLog
 import com.wadhakkir.core.notifications.ReminderFamily
+import com.wadhakkir.core.notifications.failed
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerSchedule
@@ -93,9 +95,10 @@ object PrayerNotice {
 
     suspend fun of(context: Context, prayer: PrayerName, moment: Moment, minutesBefore: Int): NoticeMessage {
         val title = title(prayer, moment, minutesBefore)
-        return Notices.compose(context, NoticeSlot(moment, prayer.name.lowercase()), title, buttons(prayer, moment))
-            // Only when the library cannot be read at all: the alert itself must never be lost.
-            ?: NoticeMessage.plain(title, "حيّ على الصلاة")
+        var message: NoticeMessage? = null
+        keepRunning("WaPrayer", "the text of the alert") { message = Notices.compose(context, NoticeSlot(moment, prayer.name.lowercase()), title, buttons(prayer, moment)) }
+        // Only when the library cannot be read at all: the alert itself must never be lost.
+        return message ?: NoticeMessage.plain(title, "حيّ على الصلاة")
     }
 }
 
@@ -262,7 +265,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     }
                     else -> scheduler.scheduleNext() // Boot, update, date, time and time-zone changes.
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                failed("WaPrayer", "the reminder", e)
                 runCatching { scheduler.scheduleNext() }
             } finally {
                 pendingResult.finish()

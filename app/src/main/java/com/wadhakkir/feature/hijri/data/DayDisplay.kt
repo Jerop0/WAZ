@@ -1,6 +1,7 @@
 package com.wadhakkir.feature.hijri.data
 
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -20,6 +21,7 @@ import com.wadhakkir.core.notifications.AlertChannel
 import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.hijri.domain.DayContent
@@ -29,12 +31,18 @@ import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.ramadan.data.RamadanRepository
+import com.wadhakkir.feature.widget.PhoneLine
 import com.wadhakkir.feature.widget.PhoneLines
+import com.wadhakkir.feature.widget.PhoneRuler
+import com.wadhakkir.feature.widget.PhoneScreen
 import com.wadhakkir.feature.widget.PhoneState
+import com.wadhakkir.feature.widget.PhoneTurns
+import com.wadhakkir.feature.widget.WidgetSize
 import com.wadhakkir.feature.widget.WidgetViews
 import com.wadhakkir.feature.worship.data.WorshipLibraryStore
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +53,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What to show and where. The lock screen is off until the user chooses it; the widget is added to the home screen by hand. */
 data class DaySettings(val content: DayContent = DayContent.BOTH, val firstPage: Boolean = true, val lockScreen: Boolean = false)
@@ -58,7 +67,7 @@ class PhoneSources(
  * The app on the phone's own screens: three widgets, and a silent line that stays on the lock screen (most phones allow no widgets
  * there). What is left until the next time runs by itself in a counter of Android. Everything is written again every five minutes while a
  * widget is there, with an alarm that never wakes the phone; also when the screen goes on, at the start of a day, after a restart,
- * and when a setting changes. No sound and no vibration.
+ * and when a setting changes. No sound and no vibration. Whatever fails here is logged, and the last good widget stays on the screen.
  */
 class DayDisplay(context: Context, private val ramadan: RamadanRepository, private val sources: PhoneSources, private val hijriAdjustment: suspend () -> Int) {
     private val appContext = context.applicationContext
@@ -79,10 +88,7 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         refresh()
     }
 
-    private val adhkar: List<String> by lazy { PhoneLines.adhkar(sources.adhkar()) }
-
-    private suspend fun lines(): List<String> =
-        DayLine.of(state.value.content, LocalDate.now(), hijriAdjustment(), ramadan.dates.value.region(ramadan.regionId.value))
+    private val adhkar: List<PhoneLine> by lazy { PhoneLines.adhkar(sources.adhkar()) }
 
     private suspend fun read(): PhoneState {
         val now = System.currentTimeMillis()
@@ -94,10 +100,30 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         val row = sources.prayers.observeToday(day).first()
         return PhoneState(
             day = day, hijri = both.first(), ramadan = both.getOrNull(1),
-            line = PhoneLines.at(PhoneLines.lines(WorshipLibraryStore.current(appContext), adhkar), now, PhoneState.MINUTES),
-            dhikr = PhoneLines.at(adhkar, now, PhoneState.MINUTES, prefs.getInt(MOVED, 0)),
             use24h = sources.use24h(), times = next?.first.orEmpty(), nowMinute = clock.hour * 60 + clock.minute, next = next?.second, nextAtMs = next?.third ?: 0,
             done = PrayerName.entries.filter { row?.isDone(it) == true }.toSet(),
+        )
+    }
+
+    /** Gives each screen its sentence: a new one for those in [advance], and for one whose sentence has no room or no hour any more. */
+    private fun withLines(s: PhoneState, sizes: Map<PhoneWidget, List<WidgetSize>>, advance: Set<PhoneScreen>): PhoneState {
+        val ruler = PhoneRuler(appContext)
+        val all = PhoneLines.of(WorshipLibraryStore.current(appContext), adhkar, s.nowMinute)
+        val before = PhoneTurns.parse(prefs.getString(TURNS, null))
+        var turns = before
+        fun turn(screen: PhoneScreen, isThere: Boolean, fits: (String) -> Boolean): PhoneTurns.Turn? {
+            val found = if (!isThere) null else (if (screen in advance) null else turns.now(screen, all, fits)) ?: turns.next(screen, all, Random.Default, fits)
+            turns = found?.turns ?: turns.without(screen)
+            return found
+        }
+        val widget = turn(PhoneScreen.WIDGET, PhoneWidget.NEXT in sizes) { WidgetViews.hasRoom(it, sizes.getValue(PhoneWidget.NEXT), s, ruler) }
+        val row = minOf(appContext.resources.configuration.screenWidthDp, WIDEST_LOCK) - BESIDE_LOCK_TEXT
+        val lock = turn(PhoneScreen.LOCK, state.value.lockScreen) { ruler.lay(it, LOCK_LETTERS, row.toFloat()).rows == 1 }
+        val dhikr = turn(PhoneScreen.DHIKR, PhoneWidget.DHIKR in sizes) { WidgetViews.dhikrHasRoom(it, sizes.getValue(PhoneWidget.DHIKR), ruler) }
+        if (turns != before) prefs.edit().putString(TURNS, turns.toJson()).apply()
+        return s.copy(
+            line = widget?.text.orEmpty(), lock = lock?.text.orEmpty(), lockWhole = lock?.line?.forms?.first().orEmpty(),
+            dhikr = dhikr?.text ?: adhkar.minByOrNull { PhoneLines.letters(it.forms.first()) }?.forms?.first().orEmpty(),
         )
     }
 
@@ -106,28 +132,45 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
 
     private fun idsOf(w: PhoneWidget): IntArray = AppWidgetManager.getInstance(appContext)?.getAppWidgetIds(ComponentName(appContext, w.provider)) ?: IntArray(0)
 
-    suspend fun refresh() = writing.withLock {
-        val widgets = placed()
-        if (widgets.isEmpty() && !state.value.lockScreen) {
+    /**
+     * Writes everything again; the screens in [advance] get a new sentence. Never throws: a database that is busy, a launcher that refuses
+     * or a right that was taken away leaves the last good widget where it is, and the next round comes all the same.
+     */
+    suspend fun refresh(advance: Set<PhoneScreen> = emptySet()) = writing.withLock {
+        var nextAt: Long? = null
+        var isNeeded = true
+        keepRunning(TAG, "writing the widgets") {
+            val widgets = placed()
+            isNeeded = widgets.isNotEmpty() || state.value.lockScreen
+            if (isNeeded) {
+                // First of all, so that a round which is broken off is not the last one.
+                arm(true, null)
+                val manager = AppWidgetManager.getInstance(appContext)
+                val sizes = widgets.associateWith { w -> idsOf(w).flatMap { WidgetViews.sizes(manager.getAppWidgetOptions(it)) }.distinct() }
+                val now = withLines(read(), sizes, advance)
+                nextAt = now.nextAtMs.takeIf { now.next != null }
+                // One that the launcher refuses does not hold the others up.
+                for (w in widgets) for (id in idsOf(w)) keepRunning(TAG, "the widget ${w.name}") { manager.updateAppWidget(id, WidgetViews.of(appContext, w, now, manager.getAppWidgetOptions(id))) }
+                showOnLockScreen(now)
+            }
+        }
+        keepRunning(TAG, "the next round of the widgets") { arm(isNeeded, nextAt) }
+        Unit
+    }
+
+    /** The start of the next day, and five minutes or the next prayer. It waits for a phone that sleeps, and Android may move it a little. */
+    private fun arm(isNeeded: Boolean, nextAtMs: Long?) {
+        if (!isNeeded) {
             NotificationManagerCompat.from(appContext).cancel(NOTIFICATION_ID)
             alarms().cancel(nextDay())
             alarms().cancel(soon())
-            return@withLock
+            return
         }
-        val now = read()
-        val manager = AppWidgetManager.getInstance(appContext)
-        for (w in widgets) for (id in idsOf(w)) manager.updateAppWidget(id, WidgetViews.of(appContext, w, now, WidgetViews.isSmall(w, manager.getAppWidgetOptions(id))))
-        showOnLockScreen(now, lines())
         armNextDay()
-        val at = PhoneState.nextRefresh(System.currentTimeMillis(), now.nextAtMs.takeIf { now.next != null })
-        // It waits for a phone that sleeps, and Android may move it a little.
-        if (widgets.isNotEmpty() || now.next != null) alarms().set(AlarmManager.RTC, at, soon()) else alarms().cancel(soon())
+        alarms().set(AlarmManager.RTC, PhoneState.nextRefresh(System.currentTimeMillis(), nextAtMs), soon())
     }
 
-    suspend fun nextDhikr() {
-        prefs.edit().putInt(MOVED, prefs.getInt(MOVED, 0) + 1).apply()
-        refresh()
-    }
+    suspend fun nextDhikr() = refresh(setOf(PhoneScreen.DHIKR))
 
     /** The mark of «زادي اليوم». Yesterday's widget marks nothing, and neither does a prayer whose time has not come. */
     suspend fun toggle(prayer: PrayerName, day: Long) {
@@ -136,28 +179,16 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         refresh()
     }
 
-    private fun showOnLockScreen(now: PhoneState, lines: List<String>) {
+    /** The next prayer and its time, one whole sentence, and in small letters the Hijri date alone. */
+    private fun showOnLockScreen(now: PhoneState) {
         val manager = NotificationManagerCompat.from(appContext)
         if (!state.value.lockScreen || !NotificationGate.masterEnabled || !NotificationAccess.areNotificationsEnabled(appContext)) {
             manager.cancel(NOTIFICATION_ID)
             return
         }
         AlertChannels.ensure(appContext)
-        val next = now.nextAr
-        val line = NotificationCompat.Builder(appContext, AlertChannel.DAY.id)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(next ?: lines.first())
-            .setContentText(now.line)
-            .setSubText((if (next == null) lines.drop(1) else lines).joinToString(" · ").ifEmpty { null })
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setSilent(true).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(next != null)
-            .apply { if (next != null) setWhen(now.nextAtMs).setUsesChronometer(true).setChronometerCountDown(true) }
-            .apply { now.prayerAfterAr?.let { setStyle(NotificationCompat.BigTextStyle().bigText(it + "\n" + now.line)) } }
-            .setContentIntent(Notices.openApp(appContext, WIDGET_REQUEST, "today"))
-            .build()
         try {
-            manager.notify(NOTIFICATION_ID, line)
+            manager.notify(NOTIFICATION_ID, lockScreenLine(appContext, now))
         } catch (e: SecurityException) {
             Log.w(TAG, "notifications were switched off in between", e)
         }
@@ -183,7 +214,7 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
     /** While the app runs it hears that the screen goes on; nothing is kept alive for it. */
     fun listenForScreen() {
         ContextCompat.registerReceiver(appContext, object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent?) { if (placed().isNotEmpty() || state.value.lockScreen) refresh(context, goAsync()) }
+            override fun onReceive(context: Context, intent: Intent?) = refresh(context, goAsync()) { if (placed().isNotEmpty() || state.value.lockScreen) refresh(EVERY_SCREEN) }
         }, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
@@ -208,26 +239,46 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         const val ACTION_NEXT_DAY = "com.wadhakkir.action.NEXT_DAY"
         private const val ACTION_SOON = "com.wadhakkir.action.WIDGETS_SOON"
         private const val SOON_REQUEST = 0x04A2
-        private const val MOVED = "dhikr_moved"
+        private const val TURNS = "phone_turns"
+        /** The letters of a line on the lock screen, and what stands beside it there: the icon, the arrow and the edges. In dp and sp. */
+        private const val LOCK_LETTERS = 14f
+        private const val BESIDE_LOCK_TEXT = 150
+        private const val WIDEST_LOCK = 600
+        private const val LONGEST_MS = 8_000L
+        internal val EVERY_SCREEN = PhoneScreen.entries.toSet()
         private const val TAG = "WaDay"
         private const val ALARM_REQUEST = 0x04A0
         private const val WIDGET_REQUEST = 0x04A1
         internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        /** For the receivers: does [work], writes everything again, and then lets Android put the app to sleep. */
-        internal fun refresh(context: Context, pending: BroadcastReceiver.PendingResult, work: suspend (DayDisplay) -> Unit = { it.refresh() }) {
+        /** What stands on the lock screen, for the notification and for the pictures of the tests. */
+        fun lockScreenLine(context: Context, now: PhoneState): Notification {
+            val next = now.nextAr
+            return NotificationCompat.Builder(context, AlertChannel.DAY.id)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(next ?: now.hijri)
+                .setContentText(now.lock)
+                .setSubText(now.hijri.takeIf { next != null })
+                .setStyle(NotificationCompat.BigTextStyle().bigText(now.lockWhole))
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setSilent(true).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(next != null)
+                .apply { if (next != null) setWhen(now.nextAtMs).setUsesChronometer(true).setChronometerCountDown(true) }
+                .setContentIntent(Notices.openApp(context, WIDGET_REQUEST, "today"))
+                .build()
+        }
+
+        /**
+         * For the receivers: does [work], and then lets Android put the app to sleep. Nothing that fails in it closes the app, and it ends
+         * before Android counts the receiver as not answering.
+         */
+        internal fun refresh(context: Context, pending: BroadcastReceiver.PendingResult?, work: suspend (DayDisplay) -> Unit = { it.refresh() }) {
             val display = (context.applicationContext as? WaDhakkirApp)?.container?.dayDisplay
             scope.launch {
                 try {
-                    display?.let { work(it) }
-                } catch (e: IllegalStateException) {
-                    Log.e(TAG, "the widgets could not be written", e)
-                } catch (e: java.io.IOException) {
-                    Log.e(TAG, "the widgets could not be written", e)
-                } catch (e: org.json.JSONException) {
-                    Log.e(TAG, "the texts could not be read", e)
+                    keepRunning(TAG, "the widgets") { display?.let { withTimeoutOrNull(LONGEST_MS) { work(it) } } }
                 } finally {
-                    pending.finish()
+                    pending?.finish()
                 }
             }
         }
@@ -273,5 +324,5 @@ class WidgetTouchReceiver : BroadcastReceiver() {
 
 /** The start of a day, a restart, and a change of the clock or the time zone; and the alarm of every five minutes. */
 class DayChangeReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) = DayDisplay.refresh(context, goAsync())
+    override fun onReceive(context: Context, intent: Intent?) = DayDisplay.refresh(context, goAsync()) { it.refresh(DayDisplay.EVERY_SCREEN) }
 }

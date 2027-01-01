@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import com.wadhakkir.feature.prayer.domain.AdhanCatalog
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AlertSound
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.adhanStore: DataStore<Preferences> by preferencesDataStore(name = "adhan_prefs")
+private val Context.adhanStore: DataStore<Preferences> by preferencesDataStore(name = "adhan_prefs", corruptionHandler = startAgain("adhan_prefs"))
 
 /** Which prayer times are announced, and the sounds of the prayer alerts. */
 class AdhanPrefs(context: Context) {

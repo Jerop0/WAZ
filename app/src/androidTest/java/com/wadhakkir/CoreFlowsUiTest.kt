@@ -12,6 +12,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -92,14 +97,27 @@ class CoreFlowsUiTest {
         tap("tab_ramadan")
         step("Ramadan opens") { tagExists("ramadan") }
         tap("tab_worship_hub")
-        step("the worship page opens") { textExists("مكتبة العبادة") }
-        rule.onNodeWithText("الأحاديث").performClick()
+        step("the worship page opens") { tagExists("worship_now") && tagExists("worship_marks") }
+        // The mark of the page is the one of «زادي اليوم».
+        rule.onNodeWithTag("mark_FAJR").performClick()
+        step("الفجر is marked") { rule.onAllNodes(hasTestTag("mark_FAJR") and isOn()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("door_provision").performScrollTo().performClick()
+        step("and there too") { rule.onAllNodes(hasText("الفجر") and isOn()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("رجوع").performClick()
+        step("back on the worship page") { tagExists("door_hadith") }
+        rule.onNodeWithTag("door_hadith").performScrollTo().performClick()
         step("a hadith is on the page", 25_000) { tagExists("hadith_text") }
         rule.onNodeWithContentDescription("رجوع").performClick()
         tap("tab_today")
-        tap("open_more")
-        step("«المزيد» opens") { textExists("كيف أستخدم التطبيق؟") }
-        rule.onNodeWithText("كيف أستخدم التطبيق؟").performScrollTo().performClick()
+        tap("open_settings")
+        step("the settings open at once") { tagExists("settings") && tagExists("group_PRAYER") }
+        rule.onNodeWithTag("row_theme").performScrollTo().assertExists()
+        rule.onNodeWithTag("search_field").performScrollTo().performTextInput("داكن")
+        step("the search finds the look") { tagExists("settings_found") && tagExists("row_theme") && !tagExists("row_city") }
+        rule.onNodeWithTag("search_field").performTextClearance()
+        rule.onNodeWithTag("search_field").performTextInput("أستخدم")
+        step("and the guide") { tagExists("row_guide") }
+        rule.onNodeWithTag("row_guide").performClick()
         step("the guide with its pictures") { tagExists("guide_CITY") }
     }
 }

@@ -83,10 +83,11 @@ class QuranBoxTest {
     @Test
     fun aLineWithoutContentOrSwitchedOffIsNotShown() {
         val lines = BoxLines.of(BoxTab.AYAH, 24)
-        assertEquals(listOf("المختصر", "الميسر", "السعدي", "ابن كثير", "البغوي", "الطبري", "النزول", "التجويد", "الإعراب", "إعراب مفصل", "الترجمة"), lines.map { it.labelAr })
-        assertFalse(BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Nothing), null).any { it.id == "nozool" })
-        assertTrue("silence hides nothing", BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Silent), null).any { it.id == "nozool" })
-        assertEquals(listOf("saadi", BoxLine.Translation.id), BoxLines.shown(lines, emptyMap(), setOf("saadi")).map { it.id })
+        assertEquals(listOf("المختصر", "الميسر", "السعدي", "ابن كثير", "البغوي", "الطبري", "النزول", "غريب القرآن", "التجويد", "الإعراب", "إعراب مفصل", "الترجمة"), lines.map { it.labelAr })
+        val on = setOf("saadi", "nozool")
+        assertFalse(BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Nothing), on).any { it.id == "nozool" })
+        assertFalse("a rare book waits until it has a text", BoxLines.shown(lines, emptyMap(), on).any { it.id == "nozool" })
+        assertEquals(listOf("mokhtasar", "saadi", BoxLine.Translation.id), BoxLines.shown(lines, emptyMap(), on).map { it.id })
         assertTrue(BoxLines.of(BoxTab.SURAH, 17).any { it.id == QuranWork.MAKKI.id })
         assertTrue(BoxLines.of(BoxTab.SURAH, 18).any { it.id == QuranWork.MAKKI_LATER.id })
     }
@@ -137,6 +138,7 @@ class QuranBoxTest {
     @Test
     fun aPlaceIsReadFromTheAddressOfTheSource() {
         assertEquals(23.77202541 to 38.7897766, PlaceOnMap.of("https://earth.google.com/web/@23.77202541,38.7897766,106.95a,150.8d,35y"))
+        assertEquals(28.48765776 to 35.00328582, PlaceOnMap.of("https://earth.google.com/web/28.48765776,35.00328582,246.15931105"))
         assertNull(PlaceOnMap.of("نص"))
     }
 

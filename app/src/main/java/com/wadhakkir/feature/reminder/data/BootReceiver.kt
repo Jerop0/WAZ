@@ -3,7 +3,7 @@ package com.wadhakkir.feature.reminder.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import kotlinx.coroutines.runBlocking
+import com.wadhakkir.core.notifications.workInBackground
 
 /**
  * Reschedules the next reminder alarm after the device boots or the app is updated.
@@ -31,8 +31,8 @@ class BootReceiver : BroadcastReceiver() {
         val notifier = ReminderDependencies.notifier ?: ReminderNotifier(app)
         val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app)
 
-        notifier.ensureChannels()
-        runBlocking {
+        workInBackground("WaReminder", "arming after the start of the phone") {
+            notifier.ensureChannels()
             repository.reconcileDayCounters(System.currentTimeMillis())
             // Also reconciles disabled state, cancelling any stale alarm left by the old process.
             scheduler.scheduleNext()

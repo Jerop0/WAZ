@@ -11,7 +11,6 @@ import com.wadhakkir.feature.quran.box.BoxLine
 import com.wadhakkir.feature.quran.box.BoxLines
 import com.wadhakkir.feature.quran.box.BoxTab
 import com.wadhakkir.feature.quran.box.Occurrences
-import com.wadhakkir.feature.quran.box.WordMeanings
 import com.wadhakkir.feature.quran.box.WordPlaces
 import com.wadhakkir.feature.quran.data.QuranBookmarkRepository
 import com.wadhakkir.feature.quran.find.QuranQuarters
@@ -176,7 +175,7 @@ class MushafViewModel(
     /** A touched word: the small box. */
     fun choose(word: MushafWord) {
         place(MushafChoice(word.surah, word.ayah, word.word), BoxKind.SMALL)
-        inner.update { it.copy(work = BoxLines.PARTS.firstOrNull { w -> BoxLines.isOn(BoxLine.Text(w), it.works?.on) } ?: QuranWork.MEANING) }
+        inner.update { it.copy(work = QuranWork.MEANING) }
         askParts()
     }
 
@@ -218,9 +217,8 @@ class MushafViewModel(
     fun openLine(line: BoxLine) {
         val s = inner.value
         inner.update { it.copy(line = it.line + (s.tab to line.id)) }
-        val books = BoxLines.asked(listOf(line)).map { it.id } + if (line == BoxLines.MEANING) listOf(QuranWork.MOYASSAR.id) else emptyList()
-        if (line.id !in s.answers || books.any { s.answers[it] == NoteAnswer.Silent }) {
-            inner.update { it.copy(answers = it.answers.filterNot { (id, a) -> id in books && a == NoteAnswer.Silent }) }
+        if (line.id !in s.answers || s.answers[line.id] == NoteAnswer.Silent) {
+            inner.update { it.copy(answers = it.answers.filterNot { (id, a) -> id == line.id && a == NoteAnswer.Silent }) }
             ask(listOf(line) + BoxLines.of(s.tab, s.choice?.surah ?: return).filter { it != line })
         }
     }
@@ -239,46 +237,48 @@ class MushafViewModel(
         val c = inner.value.choice ?: return
         val book = inner.value.book ?: return
         loading = viewModelScope.launch {
-            if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
-            val waiting = ArrayDeque(BoxLines.asked(lines))
             val silent = LinkedHashSet<BoxLine>()
+            // What lies in the app answers at once, before the server is even asked which books it has.
+            val (here, later) = lines.partition { it is BoxLine.Text && it.work.isBundled && it.work != QuranWork.PICTURE }
+            for (line in here) if (line is BoxLine.Text && line.id !in inner.value.answers) answer(c, line, note(book, c, line.work), silent)
+            val waiting = ArrayDeque(later)
+            if (waiting.isEmpty()) return@launch
+            if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
             var rest = FIRST_REST
             while (waiting.isNotEmpty() || silent.isNotEmpty()) {
                 if (waiting.isEmpty()) {
                     // What did not come is asked again by itself while the box is open.
                     delay(rest)
                     rest = (rest * 2).coerceAtMost(LONGEST_REST)
+                    if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
                     waiting += silent
                     silent.clear()
                 }
                 val line = waiting.removeFirst()
                 val s = inner.value
                 if (s.choice != c) return@launch
+                if (s.works == null && line != BoxLine.Count) { silent += line; continue }
                 if (s.answers[line.id].let { it != null && it != NoteAnswer.Silent } || !BoxLines.isOn(line, s.works?.on)) continue
                 when (line) {
                     is BoxLine.Text -> answer(c, line, note(book, c, line.work), silent)
                     BoxLine.Translation -> s.translation?.let { answer(c, line, texts.translation(it, c.surah, c.ayah), silent) }
                     BoxLine.Count -> WordPlaces.of(book, c)?.let { found -> inner.update { if (it.choice == c) it.copy(occurrences = found) else it } }
                 }
-                if (line == BoxLines.MEANING || line.id == QuranWork.MAANI.id) inner.value.let { now ->
-                    // Neither book explains the word: the meaning of the ayah comes next.
-                    if (now.choice == c && WordMeanings.needsAyah(now.answers, now.works?.on, book.layout.words(c.surah, c.ayah), c.word ?: 1)) waiting.addFirst(BoxLine.Text(QuranWork.MOYASSAR))
-                }
             }
         }
     }
 
     private suspend fun note(book: MushafBook, c: MushafChoice, work: QuranWork): NoteAnswer {
-        val got = texts.note(work, c.surah, c.ayah, c.word ?: 1, book.pageOf(c.surah, c.ayah))
-        if (got !is NoteAnswer.Found) return got
-        val word = c.word?.let { book.layout.word(c.surah, c.ayah, it) }.orEmpty()
-        // An answer about another word is never shown.
-        if (work.place == QuranWork.Place.WORD && !QuranNotes.isAbout(got.note, word)) return NoteAnswer.Nothing
-        if (work == QuranWork.PICTURE) {
-            val file = texts.picture(got.note.text) ?: return NoteAnswer.Silent
+        val word = c.word ?: 1
+        if (work.isBundled) {
+            val got = withContext(Dispatchers.IO) { BundledTexts.of(getApplication<Application>(), book.layout).note(work, c.surah, c.ayah, word) }
+            if (work != QuranWork.PICTURE || got !is NoteAnswer.Found) return got
+            // The app knows which words have a picture; the picture itself comes from our server, and without it there is nothing to show.
+            val file = texts.picture("/api/v1/quran-image/${c.surah}/${c.ayah}/${SourcePlaces.word(c.surah, c.ayah, word)}") ?: return NoteAnswer.Nothing
             inner.update { if (it.choice == c) it.copy(picture = file) else it }
+            return got
         }
-        return got
+        return texts.note(work, c.surah, c.ayah, word, book.pageOf(c.surah, c.ayah))
     }
 
     private fun answer(c: MushafChoice, line: BoxLine, answer: NoteAnswer, silent: MutableSet<BoxLine>) {
@@ -366,9 +366,9 @@ class MushafViewModel(
         const val TAB = "box_tab"
         const val TRANSLATION = "translation"
         const val STAYS = 1_500L
-        val AHEAD = listOf(QuranWork.MEANING, QuranWork.MOKHTASAR)
+        val AHEAD = listOf(QuranWork.MOYASSAR)
         /** Small files. */
-        val PACKS = listOf(QuranWork.MAANI, QuranWork.MEANING, QuranWork.EERAB, QuranWork.TASREEF, QuranWork.QERAAT, QuranWork.MOKHTASAR, QuranWork.MOYASSAR, QuranWork.FAWAED, QuranWork.PLACE)
+        val PACKS = listOf(QuranWork.MOYASSAR, QuranWork.SERAJ, QuranWork.FAWAED)
         val PACKS_ON_WIFI = listOf(
             QuranWork.SAADI, QuranWork.EERAB_AYAH, QuranWork.TAJWEED, QuranWork.NOZOOL, QuranWork.COUNT, QuranWork.NAMES, QuranWork.MAKKI, QuranWork.MAKKI_LATER, QuranWork.COUNT_LATER,
             QuranWork.EERAB_FULL, QuranWork.KATHEER, QuranWork.BAGHAWY, QuranWork.TABARY,

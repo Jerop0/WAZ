@@ -808,6 +808,50 @@ test('quran pack: a surah in one file, only from what is kept, and it says wheth
     same(404, $pack('saadi/112')->status, 'switched off');
 });
 
+test('quran books: a whole file fills a book, a broken one changes nothing, and the source is never asked again', function () use ($app) {
+    $asked = 0;
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $u) use (&$asked): array { $asked++; return [200, '{"content":"من المصدر"}']; });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/' . $path, new Request('GET', '/x')); };
+    $file = tempnam(sys_get_temp_dir(), 'book') . '.jsonl.gz';
+    $write = function (array $lines) use ($file): void { file_put_contents($file, gzencode(implode('', array_map(function ($l) { return json_encode($l, JSON_UNESCAPED_UNICODE) . "\n"; }, $lines)))); };
+    $lines = [];
+    for ($s = 1; $s <= 114; $s++) {
+        $lines[] = ['p' => (string) $s, 't' => "فضل السورة $s ¬حاشية¥"];
+    }
+    unset($lines[1]['t']);
+    same(200, $get('quran-text/fadael/3')->status);
+    same(1, $asked, 'before it was filled the source is asked');
+    $refused = function (array $lines) use ($q, $write, $file): bool {
+        $write($lines);
+        try {
+            $q->fillFromFile('fadael', $file);
+        } catch (RuntimeException $e) {
+            return true;
+        }
+        return false;
+    };
+    check($refused(array_slice($lines, 0, 113)), 'a surah is missing');
+    check($refused(array_merge($lines, [$lines[0]])), 'a surah comes twice');
+    check($refused(array_merge(array_slice($lines, 0, 113), [['p' => '115', 't' => 'x']])), 'no such surah');
+    same(['fadael' => 1], $q->counts(), 'and nothing was changed');
+    same(false, $q->isFilled('fadael'));
+    $write($lines);
+    same('114 places, 113 with a text', $q->fillFromFile('fadael', $file));
+    same([113, true], [$q->counts()['fadael'], $q->isFilled('fadael')]);
+    same('فضل السورة 3 ¬حاشية¥', decode($get('quran-text/fadael/3'))['text'], 'exactly as the file has it');
+    same('', decode($get('quran-text/fadael/3'))['version'], 'no version of its own');
+    // A book that is asked place by place looks again after a month; a filled one never does.
+    $app->pdo->exec("UPDATE quran_texts SET fetched_at = '2020-01-01 00:00:00'");
+    same(404, $get('quran-text/fadael/2')->status, 'nothing here, for good');
+    $pack = json_decode(strtok((string) gzdecode($get('quran-pack/fadael/all')->body), "\n"), true);
+    same([true, []], [$pack['complete'], $pack['none']]);
+    same(1, $asked, 'the source was not asked again');
+    same('113 kept, 113 the same', $q->compareWithFile('fadael', $file));
+    // The words: «مَالِيَ» is one word of our text, so 27:20 has eleven places.
+    same([11, 7], [Wadhakkir\QuranText::wordCount(27, 20), Wadhakkir\QuranText::wordCount(36, 22)]);
+    @unlink($file);
+});
+
 test('quran texts: a sura of QuranEnc is kept at once, with its version', function () use ($app) {
     $n = 0;
     $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$n): array {

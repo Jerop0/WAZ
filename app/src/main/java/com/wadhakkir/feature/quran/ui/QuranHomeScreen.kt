@@ -165,7 +165,7 @@ fun QuranHomeContent(
     if (sizing) QuranTextSizeDialog(state.textSize, state.sample, onTextSize) { sizing = false }
     WaScreen(
         title = "القرآن", onBack = onBack,
-        actions = { WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore) },
+        actions = { WaTopAction(WaIcons.Gear, "الإعدادات", Modifier.testTag("open_settings"), onClick = actions.onMore) },
     ) { padding ->
         if (state.surahs.isEmpty() || !state.textReady) {
             WaEmptyState(

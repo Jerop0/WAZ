@@ -3,7 +3,7 @@ package com.wadhakkir.feature.reminder.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import kotlinx.coroutines.runBlocking
+import com.wadhakkir.core.notifications.workInBackground
 
 /**
  * Reschedules reminders when the system time zone or system time changes.
@@ -26,7 +26,7 @@ class TimeZoneChangeReceiver : BroadcastReceiver() {
         val repository = ReminderDependencies.repository ?: fallbackRepo
         val scheduler = ReminderDependencies.scheduler ?: ReminderAlarmScheduler(app)
 
-        runBlocking {
+        workInBackground("WaReminder", "arming after a change of the clock") {
             repository.reconcileDayCounters(System.currentTimeMillis())
             scheduler.scheduleNext()
         }

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import com.wadhakkir.feature.reminder.domain.DeliveryRecord
 import com.wadhakkir.feature.reminder.domain.RotationCategory
 import com.wadhakkir.feature.reminder.domain.RotationCodec
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val Context.notificationRotationStore: DataStore<Preferences> by preferencesDataStore(name = "notification_rotation")
+private val Context.notificationRotationStore: DataStore<Preferences> by preferencesDataStore(name = "notification_rotation", corruptionHandler = startAgain("notification_rotation"))
 
 /** Which categories of the general stream the user allows, plus the topic cooldown. */
 data class RotationPrefs(

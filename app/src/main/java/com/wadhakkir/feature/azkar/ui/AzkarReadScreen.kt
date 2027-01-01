@@ -371,7 +371,7 @@ private fun TopLine(s: AzkarReadState, actions: AzkarReadActions) {
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("dhikr_place"),
         )
         WaTopAction(WaIcons.Share, TextSharing.SHARE, Modifier.testTag("share_text")) {
-            s.dhikr[s.index].let { d -> context.startActivity(TextSharing.chooser(ShareText.dhikr(d.item, s.title, d.benefit, d.ayat))) }
+            s.dhikr[s.index].let { d -> TextSharing.share(context, ShareText.dhikr(d.item, s.title, d.benefit, d.ayat)) }
         }
         Box {
             WaTopAction(WaIcons.More, "خيارات", Modifier.testTag("dhikr_menu")) { menu = true }
@@ -418,7 +418,7 @@ private fun TopLine(s: AzkarReadState, actions: AzkarReadActions) {
                 TextButton(
                     onClick = {
                         val origin = "شرح تربوي للباب، وليس من نص الكتاب ولا حديثًا" + (s.guideSource?.let { " — $it" } ?: "")
-                        context.startActivity(TextSharing.chooser(ShareText.of("المعنى والفائدة", s.guide.orEmpty(), listOf(origin))))
+                        TextSharing.share(context, ShareText.of("المعنى والفائدة", s.guide.orEmpty(), listOf(origin)))
                     },
                 ) { Text(TextSharing.SHARE) }
             },

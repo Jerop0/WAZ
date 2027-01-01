@@ -17,6 +17,7 @@ import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.notifications.ReminderDeliveryLog
 import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
@@ -194,13 +195,13 @@ class AdhanReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         receiverScope.launch {
             try {
-                if (intent?.action == AdhanScheduler.ACTION) {
-                    val prayer = PrayerName.entries.firstOrNull { it.name == intent.getStringExtra(AdhanScheduler.EXTRA_PRAYER) }
-                    val due = intent.getLongExtra(AdhanScheduler.EXTRA_DUE, 0L)
-                    if (prayer != null && due > 0L) deliver(app, container.adhanPrefs, container.prayerLocationPrefs, prayer, due)
+                keepRunning(TAG, "showing the Adhan") {
+                    if (intent?.action == AdhanScheduler.ACTION) {
+                        val prayer = PrayerName.entries.firstOrNull { it.name == intent.getStringExtra(AdhanScheduler.EXTRA_PRAYER) }
+                        val due = intent.getLongExtra(AdhanScheduler.EXTRA_DUE, 0L)
+                        if (prayer != null && due > 0L) deliver(app, container.adhanPrefs, container.prayerLocationPrefs, prayer, due)
+                    }
                 }
-            } catch (e: java.io.IOException) {
-                Log.e(TAG, "reading the Adhan settings failed", e)
             } finally {
                 runCatching { container.adhanScheduler.scheduleNext() }
                     .onFailure { Log.e(TAG, "scheduling the next Adhan failed", it) }

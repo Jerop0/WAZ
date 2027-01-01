@@ -5,29 +5,45 @@ Installs the APK, goes through the first opening with Cairo, moves the emulator'
 reminder and for the Adhan alert that the app itself sends. The screen is 1080x1920, because Play refuses a picture that is
 more than twice as high as it is wide.   usage: store_screenshots.py <file.apk> <out folder>
 """
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emulator import clock, find, finish, first_opening, nodes, page, prepare, problems, sh, shot, swipe, tap, time_of_asr, wait_notification  # noqa: E402
+from notice_screens import alarm  # noqa: E402
+from emulator import OUT, PKG, adb, add_widgets, clock, find, finish, first_opening, nodes, open_word, page, prepare, problems, sh, shot, swipe, tap, time_of_asr, wait_notification  # noqa: E402
 
 prepare()
 first_opening()
 
 page("prayer_tracker")
-shot("2-prayer-times")
+shot("check-prayer-times")
 asr, at = time_of_asr()
 print("Asr:", asr)
 
+# The eight pictures of the store: 1 to 6 here, 7 from the notification below, and 8.
 page("today")
 shot("1-today")
-for name, route in (("4-names", "worship/names"), ("5-adhkar", "adhkar/morning"), ("5-hadith", "hadith_list"), ("6-quran", "quran_reader/18"), ("7-fasting", "fasting"), ("8-ramadan", "ramadan")):
+page("worship_hub")
+for prayer in ("الفجر", "الظهر"):
+    tap(prayer, exact=True, wait=5)
+shot("2-worship")
+open_word(2, 142, 1)
+shot("3-word-meaning")
+page("quran_reader/18")
+shot("4-mushaf")
+page("adhkar/morning")
+shot("5-adhkar")
+add_widgets()
+sh("input keyevent 3")
+time.sleep(5)
+shot("6-widgets")
+page("settings")
+shot("8-settings")
+for name, route in (("check-names", "worship/names"), ("check-hadith", "hadith_list"), ("check-fasting", "fasting"), ("check-ramadan", "ramadan")):
     page(route)
     shot(name)
-page("notifications")
-swipe(400)
-shot("9-notification-forms")
 
 # The app's own notifications around Asr.
 if asr:
@@ -42,7 +58,7 @@ if asr:
         shot("check-reminder-open")
         if tap("عرض المنشور", wait=5):
             time.sleep(3)
-            shot("3-reading-window")
+            shot("7-reading-window")
             if find("إغلاق", exact=True, wait=5) is None:
                 problems.append("the reading window did not open")
             tap("إغلاق", exact=True)
@@ -74,5 +90,45 @@ if asr:
         problems.append("no alert at Asr")
 else:
     problems.append("the time of Asr was not read")
+
+
+def film_of_the_adhan():
+    """What Google asks to see for the foreground service: the choice, the prayer time, the notification, and its button that stops the sound."""
+    page("notifications")
+    tap("الصوت عند دخول الوقت", exact=True)
+    film = subprocess.Popen(["adb", "shell", "screenrecord --bit-rate 4000000 --time-limit 120 /sdcard/adhan.mp4"])
+    time.sleep(2)
+    for _ in range(4):
+        if find("الأذان كاملًا", exact=True, wait=2):
+            break
+        swipe(500)
+    tap("الأذان كاملًا", exact=True)
+    time.sleep(2)
+    sh("input keyevent 3")
+    time.sleep(2)
+    due = alarm("action.ADHAN")
+    if not due:
+        problems.append("no alarm of an Adhan for the film")
+    clock(due - 12)
+    if not wait_notification("حان وقت صلاة", 60):
+        problems.append("the Adhan of the film did not come")
+    sh("cmd statusbar expand-notifications")
+    time.sleep(8)
+    if "AdhanPlaybackService" not in sh(f"dumpsys activity services {PKG}"):
+        problems.append("the service of the Adhan did not run")
+    shot("check-adhan-playing")
+    if not find("إيقاف الأذان", exact=True, wait=3):
+        tap("Expand", exact=True, wait=3)
+    tap("إيقاف الأذان", exact=True)
+    time.sleep(4)
+    if "isForeground=true" in sh(f"dumpsys activity services {PKG}/com.wadhakkir.feature.prayer.data.AdhanPlaybackService"):
+        problems.append("the button did not stop the Adhan")
+    sh("pkill -INT screenrecord")
+    film.wait(timeout=30)
+    time.sleep(2)
+    adb("pull", "/sdcard/adhan.mp4", str(OUT / "adhan.mp4"), check=True)
+
+
+film_of_the_adhan()
 
 finish()

@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Pictures of the Mushaf and of every page around it, for the owner.   usage: quran_screens.py <file.apk> <out folder>"""
-import json
-import shutil
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emulator import OUT, PKG, adb, box_of, find, finish, first_opening, page, prepare, problems, sh, shot, swipe, tap  # noqa: E402
+from emulator import OUT, PKG, find, finish, first_opening, open_word, page, prepare, problems, sh, shot, swipe, tap  # noqa: E402
 
 prepare()
 sh("wm size 1080x2337; wm density 443; cmd uimode night no")
@@ -126,86 +124,40 @@ time.sleep(3)
 if tap("المزيد", exact=True, wait=6):
     tap("أخفِ ألوان التجويد", exact=True, wait=5)
 
-# The texts that our server gives, so that the pictures do not wait for it; then no internet, as on a phone that kept them.
-TEXTS = Path(__file__).resolve().parent / "quran_texts"
-QURAN = json.loads((Path(__file__).resolve().parents[2] / "app/src/main/assets/quran/quran_hafs20.json").read_text())
-HOME = f"/data/data/{PKG}/files/quran_texts"
-
-
-def keep_texts(without=()):
-    sh(f"am force-stop {PKG}; rm -rf {HOME} /data/local/tmp/quran_texts")
-    here = OUT / "texts"
-    shutil.rmtree(here, ignore_errors=True)
-    shutil.copytree(TEXTS, here)
-    works = json.loads((here / "works.json").read_text())
-    works["works"] = [w for w in works["works"] if w["work"] not in without]
-    (here / "works.json").write_text(json.dumps(works, ensure_ascii=False))
-    for book in without:
-        shutil.rmtree(here / book)
-    adb("push", str(here), "/data/local/tmp/quran_texts")
-    shutil.rmtree(here)
-    sh(f"cp -r /data/local/tmp/quran_texts {HOME}; chown -R $(stat -c %u:%g /data/data/{PKG}/files) {HOME}; restorecon -R {HOME}")
-
-
-def open_word(surah, ayah, steps=0):
-    """Touches the first word of an ayah, then goes on with the arrow."""
-    page(f"quran_reader/{surah}?ayah={ayah}")
-    time.sleep(2)
-    at = box_of(" ".join(w for w in QURAN[str(surah)][ayah - 1].split(" ")[:3] if w != "۞")[:12], f"، الآية {ayah}")
-    if at is None:
-        problems.append(f"ayah {surah}:{ayah} is not on the page")
-        return
-    sh(f"input tap {at[2] - 45} {(at[1] + at[3]) // 2}")
-    time.sleep(2)
-    for _ in range(steps):
-        tap("الكلمة التالية", exact=True, wait=4)
-
-
-sh("svc wifi disable; svc data disable; cmd connectivity airplane-mode enable")
-keep_texts()
+# The books of the words lie in the app: a new app that never had internet says the meaning of every word at once.
+sh(f"cmd connectivity airplane-mode enable; svc wifi disable; svc data disable; am force-stop {PKG}; rm -rf /data/data/{PKG}/files/quran_texts")
 for night, theme in (("no", "light"), ("yes", "dark")):
     sh(f"cmd uimode night {night}")
     time.sleep(2)
+    for surah, ayah, steps, says in ((2, 13, 11, "ضعاف العقول"), (2, 142, 1, "ضعاف العقول"), (4, 5, 2, "من يتصرفون عن جهل"), (27, 20, 3, "اسم يستفهم به"), (36, 22, 0, "اسم يستفهم به")):
+        open_word(surah, ayah, steps)
+        if find(says, wait=5) is None:
+            problems.append(f"{surah}:{ayah}: the box does not say «{says}» without internet")
+        if find("معنى الآية", wait=1):
+            problems.append(f"{surah}:{ayah}: the meaning of the ayah stands in the place of the word")
+        shot(f"word-{theme}-{surah}-{ayah}")
     open_word(2, 142, 1)
-    shot(f"word-{theme}-meaning")
     for part, name in (("الإعراب", "eerab"), ("التصريف", "tasreef"), ("القراءات", "qeraat")):
         if tap(part, exact=True, wait=4):
             shot(f"word-{theme}-{name}")
-    open_word(1, 4)
-    if tap("القراءات", exact=True, wait=4):
-        shot(f"word-{theme}-readings")
-        tap("الكلمة التالية", exact=True, wait=4)
-        shot(f"word-{theme}-readings-next")
     open_word(7, 111, 1)
     if tap("القراءات", exact=True, wait=4):
         shot(f"word-{theme}-many-readings")
-    open_word(112, 1)
-    shot(f"word-{theme}-ikhlas")
-    open_word(114, 1)
-    shot(f"word-{theme}-no-internet")
 open_word(2, 142, 1)
-if tap("المزيد", exact=True, wait=4) and tap("الكلمة", exact=True, wait=4):
-    shot("word-full-meaning")
-    if tap("القراءات", exact=True, wait=4):
-        shot("word-full-qeraat")
-sh("cmd uimode night no; settings put system font_scale 2.0")
+if tap("المزيد", exact=True, wait=4):
+    for tab, name in (("الكلمة", "word"), ("الآية", "ayah"), ("السورة", "surah")):
+        if tap(tab, exact=True, wait=4):
+            shot(f"full-no-internet-{name}")
+            if find("تعذّر التحميل", wait=1):
+                problems.append(f"an empty book is shown on «{tab}»")
+sh("cmd uimode night no; settings put system font_scale 1.3")
 open_word(2, 142, 1)
-shot("word-200-meaning")
-sh("wm density 540")
+shot("word-130-meaning")
+sh("settings put system font_scale 2.0; wm density 540")
 time.sleep(3)
 open_word(2, 142, 1)
 shot("word-200-small")
 sh("settings put system font_scale 1.0; wm density 443")
-# Without the book of all words: a phrase, then the meaning of the ayah with the words that have an entry, then an ayah without any.
-keep_texts(without=["maani"])
-sh("cmd uimode night no")
-open_word(24, 2)
-shot("word-only-seraj")
-for step in range(2, 7):
-    tap("الكلمة التالية", exact=True, wait=4)
-    shot(f"word-only-seraj-{step}")
-open_word(112, 1)
-shot("word-only-seraj-ikhlas")
 sh("cmd connectivity airplane-mode disable; svc wifi enable; svc data enable")
 (OUT / "done.txt").write_text("done")
 finish()

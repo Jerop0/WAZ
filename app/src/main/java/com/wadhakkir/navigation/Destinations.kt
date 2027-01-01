@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.feature.purpose.data.PurposeLevel
 
-/** The five pages of the bottom bar. Everything else opens from them or from «المزيد». */
+/** The five pages of the bottom bar. Every act of worship opens from «عبادتي», and the wheel opens the settings. */
 enum class TopDestination(val route: String, val labelAr: String, val icon: ImageVector) {
     TODAY("today", "اليوم", WaIcons.Home),
     QURAN("quran", "القرآن", WaIcons.Quran),
@@ -18,7 +18,6 @@ object Routes {
     fun onboarding(onlyAlerts: Boolean) = "onboarding?only=$onlyAlerts"
 
     const val SETTINGS = "settings"
-    const val MORE = "more"
     const val PURPOSE = "purpose"
     const val MY_TIME = "mytime"
 

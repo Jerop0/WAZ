@@ -87,8 +87,6 @@ import com.wadhakkir.feature.library.ui.ContentDetailScreen
 import com.wadhakkir.feature.library.ui.ContentDetailViewModel
 import com.wadhakkir.feature.library.ui.ContentSectionScreen
 import com.wadhakkir.feature.library.ui.ContentSectionViewModel
-import com.wadhakkir.feature.more.MoreActions
-import com.wadhakkir.feature.more.MoreScreen
 import com.wadhakkir.feature.mytime.MyTimeScreen
 import com.wadhakkir.feature.mytime.MyTimeViewModel
 import com.wadhakkir.feature.prayer.ui.PrayerLearningCategoryScreen
@@ -150,6 +148,7 @@ import com.wadhakkir.feature.today.TodayViewModel
 import com.wadhakkir.feature.worship.ui.SavedMarks
 import com.wadhakkir.feature.worship.ui.WorshipActions
 import com.wadhakkir.feature.worship.ui.WorshipHubScreen
+import com.wadhakkir.feature.worship.ui.WorshipViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -163,7 +162,7 @@ private val tabRoutes = TopDestination.entries.map { it.route }.toSet()
 private val mushafPages = setOf(Routes.QURAN_READER, Routes.MUSHAF, Routes.QURAN_HIDDEN)
 
 /** The first pages of «عبادتي» keep the bar, with its tab chosen. A page that is read or counted has the whole screen. */
-private val worshipPages = setOf(Routes.ADHKAR, Routes.HADITH_LIST, Routes.HADITH_DETAIL, Routes.FASTING, Routes.PRAYER_TRACKER, Routes.WORSHIP_GROUP)
+private val worshipPages = setOf(Routes.ADHKAR, Routes.HADITH_LIST, Routes.HADITH_DETAIL, Routes.FASTING, Routes.PRAYER_TRACKER, Routes.WORSHIP_GROUP, Routes.MY_WIRD, Routes.HIJRI_CALENDAR, Routes.ACCOUNTABILITY)
 
 @Composable
 fun AppRoot(
@@ -276,7 +275,7 @@ fun AppRoot(
                         viewModel = vm,
                         fastingViewModel = fastingVm,
                         actions = TodayActions(
-                            onMore = { open(Routes.MORE) },
+                            onSettings = { open(Routes.SETTINGS) },
                             onCalendar = { open(Routes.HIJRI_CALENDAR) },
                             onPrayer = { open(Routes.PRAYER_TRACKER) },
                             onAlerts = { open(Routes.notifications(late = true)) },
@@ -298,14 +297,25 @@ fun AppRoot(
                 }
 
                 composable(TopDestination.WORSHIP.route) {
+                    val vm = rememberVm {
+                        WorshipViewModel(
+                            prayer, container.prayerLocationPrefs.location, settingsFlow, container.accountabilityRepository, container.adhkarProgressPrefs,
+                            container.azkarRepository, dhikr, container.fastingRepository, container.hadithRepository,
+                        )
+                    }
                     WorshipHubScreen(
+                        vm,
                         WorshipActions(
                             onPrayer = { open(Routes.PRAYER_TRACKER) },
                             onAdhkar = { open(Routes.ADHKAR) },
+                            onOwnAdhkar = { open(Routes.MY_WIRD) },
                             onHadith = { open(Routes.HADITH_LIST) },
                             onFasting = { open(Routes.FASTING) },
+                            onCalendar = { open(Routes.HIJRI_CALENDAR) },
+                            onProvision = { open(Routes.ACCOUNTABILITY) },
                             onGroup = { open("worship/group/$it") },
-                            onMore = { open(Routes.MORE) },
+                            onNow = ::open,
+                            onSettings = { open(Routes.SETTINGS) },
                         ),
                     )
                 }
@@ -353,7 +363,7 @@ fun AppRoot(
                     ContentSectionScreen(
                         title = "المنشورات", viewModel = vm,
                         onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
-                        onOpenMore = { navController.navigate(Routes.MORE) },
+                        onOpenSettings = { open(Routes.SETTINGS) },
                     )
                 }
 
@@ -371,7 +381,7 @@ fun AppRoot(
                             onRules = { open(Routes.fastingLessons(FastingPart.RULES.key)) },
                             onPosts = { open(Routes.RAMADAN_POSTS) },
                             onCity = { open(Routes.PRAYER_TRACKER) },
-                            onMore = { open(Routes.MORE) },
+                            onSettings = { open(Routes.SETTINGS) },
                             onIntention = { open(Routes.contentDetail(it)) },
                         ),
                     )
@@ -396,25 +406,6 @@ fun AppRoot(
                         viewModel = vm,
                         onBack = { navController.popBackStack() },
                         onOpenItem = { navController.navigate(Routes.contentDetail(it)) },
-                    )
-                }
-
-                composable(Routes.MORE) {
-                    MoreScreen(
-                        MoreActions(
-                            onQuran = { navController.openTab(TopDestination.QURAN) },
-                            onHadith = { open(Routes.HADITH_LIST) },
-                            onFasting = { open(Routes.FASTING) },
-                            onAccountability = { open(Routes.ACCOUNTABILITY) },
-                            onWidgets = { open(Routes.WIDGETS) },
-                            onOwnAdhkar = { open(Routes.MY_WIRD) },
-                            onQuranPlan = { open(Routes.DAILY_QURAN) },
-                            onCalendar = { open(Routes.HIJRI_CALENDAR) },
-                            onAlerts = { open(Routes.notifications()) },
-                            onGuide = { open(Routes.GUIDE) },
-                            onSettings = { open(Routes.SETTINGS) },
-                        ),
-                        onBack = { navController.popBackStack() },
                     )
                 }
 
@@ -480,12 +471,15 @@ fun AppRoot(
                 }
 
                 composable(Routes.SETTINGS) {
-                    val vm = rememberVm { SettingsViewModel(container.appPrefs, container.dayDisplay) }
+                    val context = LocalContext.current.applicationContext
+                    val vm = rememberVm { SettingsViewModel(container.appPrefs, container.dayDisplay, container.adhkarProgressPrefs) { MushafBook.open(context).quran[0][0] } }
                     SettingsScreen(
                         viewModel = vm,
+                        alerts = alertsVm(container),
                         actions = SettingsActions(
                             onPlace = { open(Routes.PRAYER_TRACKER) },
                             onAlerts = { open(Routes.notifications()) },
+                            onLate = { open(Routes.notifications(late = true)) },
                             onFasting = { open(Routes.FASTING) },
                             onGuide = { open(Routes.GUIDE) },
                             onSetup = { open(Routes.onboarding(onlyAlerts = false)) },
@@ -843,10 +837,11 @@ private fun QuranRoute(container: AppContainer, open: (String) -> Unit, onBack: 
             onOpenAt = { surah, ayah -> open(Routes.quranReader(surah, ayah)) },
             onOpenPage = { openPage(container, it, open) },
             onKhatma = { open(Routes.QURAN_KHATMA) },
+            onWird = { open(Routes.DAILY_QURAN) },
             onMemorise = { open(Routes.QURAN_MEMORISE) },
             onMarks = { open(Routes.QURAN_MARKS) },
             onSearch = { open(Routes.QURAN_SEARCH) },
-            onMore = { open(Routes.MORE) },
+            onSettings = { open(Routes.SETTINGS) },
             onListen = { open(Routes.quranVoices(1)) },
             onListenSurah = { surah -> QuranVoice.of(context).surah(surah); open(Routes.quranReader(surah, 1)) },
         ),

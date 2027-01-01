@@ -13,6 +13,9 @@ is no analytics, crash-reporting, advertising, Firebase or account SDK.
 | `https://wazaker.amporia.net/api/v1/manifest`, `/changes` | `HttpContentApi` | GET with the last content revision / ETag |
 | `https://wazaker.amporia.net/api/v1/ramadan` | `RamadanRepository` | GET |
 | media URLs from the content feed | `HttpMediaFetcher` | GET |
+| `https://wazaker.amporia.net/api/v1/quran-*`, `/app` | `QuranTextsClient`, `UpdateServer` | GET; the address names the surah or the ayah of a long book |
+| `https://hdith.com/api/v1` | `HdithApi`, only on a press | the words of the search |
+| `everyayah.com`, `www.mp3quran.net` | `QuranVoice`, only on a press | GET of the recitation |
 | external links | `ACTION_VIEW`, on tap | opens another app |
 
 Each request also exposes the IP address and the platform User-Agent (device model, Android version) to the server

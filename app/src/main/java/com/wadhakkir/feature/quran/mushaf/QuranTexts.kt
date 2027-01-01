@@ -21,20 +21,29 @@ sealed interface NoteAnswer {
     data object Silent : NoteAnswer
 }
 
+private const val TAFSIR = "مركز تفسير للدراسات القرآنية"
+
 /** The works of the boxes, under the names of the server (backend/src/QuranTexts.php). */
 enum class QuranWork(
     val id: String, val labelAr: String, val place: Place,
-    /** The server gives all the words of an ayah at once. */
-    val byAyah: Boolean = false,
+    /** The name of a book that lies in the app ([BundledTexts]); null for one that comes from our server. */
+    val book: String? = null,
+    /** A book with something for few places only: its name is shown where it has a text, and nowhere else. */
+    val isRare: Boolean = false,
 ) {
-    MEANING("seraj", "المعنى", Place.AYAH), MAANI("maani", "معاني الكلمات", Place.WORD, byAyah = true),
-    EERAB("eerab", "الإعراب", Place.WORD, byAyah = true), TASREEF("tasreef", "التصريف", Place.WORD, byAyah = true),
-    QERAAT("qeraat", "القراءات", Place.WORD, byAyah = true), PICTURE("pic", "صورة", Place.WORD), PLACE("amaaken", "مكانها على الخريطة", Place.WORD),
-    MOKHTASAR("mokhtasar", "المختصر", Place.AYAH), MOYASSAR("moyassar", "الميسر", Place.AYAH), SAADI("saadi", "السعدي", Place.AYAH),
-    KATHEER("katheer", "ابن كثير", Place.AYAH), TABARY("tabary", "الطبري", Place.AYAH), BAGHAWY("baghawy", "البغوي", Place.AYAH), NOZOOL("nozool", "سبب النزول", Place.AYAH), TAJWEED("tajweed", "التجويد", Place.AYAH),
+    MEANING("maani", "المعنى", Place.WORD, "معاني الكلمات، الإصدار الأول · $TAFSIR"),
+    EERAB("eerab", "الإعراب", Place.WORD, "إعراب القرآن الكريم · $TAFSIR"), TASREEF("tasreef", "التصريف", Place.WORD, "تصريف كلمات القرآن · $TAFSIR"),
+    QERAAT("qeraat", "القراءات", Place.WORD, "بيان القراءات · $TAFSIR"), RASM("rasm", "الرسم", Place.WORD, "الرسم · $TAFSIR", isRare = true),
+    PICTURE("pic", "صورة", Place.WORD, "الصور في القرآن الكريم · $TAFSIR", isRare = true),
+    PLACE("amaaken", "مكانها على الخريطة", Place.WORD, "الأماكن في القرآن الكريم · $TAFSIR", isRare = true),
+    MOKHTASAR("mokhtasar", "المختصر", Place.AYAH, "المختصر في تفسير القرآن الكريم · $TAFSIR"), MAQASED("maqased", "مقاصد السورة", Place.SURAH, "المختصر في تفسير القرآن الكريم · $TAFSIR"),
+    MOYASSAR("moyassar", "الميسر", Place.AYAH), SERAJ("seraj", "غريب القرآن", Place.AYAH, isRare = true), SAADI("saadi", "السعدي", Place.AYAH),
+    KATHEER("katheer", "ابن كثير", Place.AYAH), TABARY("tabary", "الطبري", Place.AYAH), BAGHAWY("baghawy", "البغوي", Place.AYAH), NOZOOL("nozool", "سبب النزول", Place.AYAH, isRare = true), TAJWEED("tajweed", "التجويد", Place.AYAH),
     EERAB_AYAH("eerab-aya", "إعراب الآية", Place.AYAH), EERAB_FULL("eerab-full", "إعراب مفصل", Place.AYAH), FAWAED("fawaed", "فوائد الصفحة", Place.PAGE), NAMES("names", "أسماء السورة", Place.SURAH),
     MAKKI("nozool-sowar", "مكية أو مدنية", Place.SURAH), MAKKI_LATER("makki", "مكية أو مدنية", Place.SURAH), COUNT("adad", "عدد آياتها", Place.SURAH),
     COUNT_LATER("adad-fn", "عدّ الآيات عند القراء", Place.SURAH), VIRTUES("fadael", "ما ورد في فضلها", Place.SURAH);
+
+    val isBundled: Boolean get() = book != null
 
     enum class Place { WORD, AYAH, PAGE, SURAH }
 
@@ -76,20 +85,6 @@ object QuranNotes {
 
     /** An answer about one word must carry that word: with another one it is not shown, and the neighbour is never guessed. */
     fun isAbout(note: QuranNote, word: String): Boolean = note.word.isNotBlank() && WordKeys.same(note.word, word)
-
-    /** The lines «word: meaning» of one ayah; what does not have this form stays a line without a word. */
-    fun meanings(text: String): List<Pair<String, String>> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
-        val at = line.indexOf(':')
-        if (at <= 0) "" to line else line.substring(0, at).trim() to line.substring(at + 1).trim()
-    }
-
-    /** The words of one ayah in one book, by their number. */
-    fun words(json: String): Map<Int, QuranNote> = JSONObject(json).let { o ->
-        val list = o.getJSONArray("words")
-        List(list.length()) { list.getJSONObject(it) }.associate {
-            it.getInt("n") to QuranNote(it.getString("text"), it.getString("word"), o.getString("book"), o.optString("publisher"), "")
-        }
-    }
 }
 
 /** The answer to a question for a packed file. */
@@ -133,30 +128,7 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
 ) {
     suspend fun note(work: QuranWork, surah: Int, ayah: Int, word: Int, page: Int): NoteAnswer {
         packed(work, surah, work.key(surah, ayah, word, page))?.let { return it }
-        if (!work.byAyah) return ask(work.id, work.path(surah, ayah, word, page))
-        val words = words(work, surah, ayah) ?: return kept(work.id, work.path(surah, ayah, word, page))?.let { NoteAnswer.Found(it) } ?: NoteAnswer.Silent
-        return words[word]?.let { NoteAnswer.Found(it) } ?: NoteAnswer.Nothing
-    }
-
-    /** All the words of an ayah in one book. Null when the server did not answer and nothing is kept. */
-    suspend fun words(work: QuranWork, surah: Int, ayah: Int): Map<Int, QuranNote>? = withContext(Dispatchers.IO) {
-        readPack(work, surah)?.let { pack ->
-            val before = "$surah:$ayah:"
-            val found = pack.find { it.startsWith(before) }
-            if (found.isNotEmpty() || pack.complete) return@withContext found.mapKeys { it.key.substringAfterLast(':').toInt() }
-        }
-        val file = File(File(folder, work.id), "words-$surah-$ayah.json")
-        val old = runCatching { if (file.isFile) QuranNotes.words(file.readText()) else null }.getOrNull()
-        // A list without any word is asked again: the book may grow.
-        if (!old.isNullOrEmpty()) return@withContext old
-        try {
-            val (status, body) = fetch("$base/quran-words/${work.id}/$surah/$ayah")
-            if (status == 200) QuranNotes.words(body).also { file.parentFile?.mkdirs(); file.writeText(body) } else old
-        } catch (_: IOException) {
-            old
-        } catch (_: org.json.JSONException) {
-            old
-        }
+        return ask(work.id, work.path(surah, ayah, word, page))
     }
 
     private fun packFile(work: QuranWork, surah: Int) = File(File(folder, "packs"), "${work.id}-${work.part(surah)}.gz")
@@ -243,7 +215,7 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
 
     private fun fileOf(work: String, path: String) = File(File(folder, work), path.replace('/', '-') + ".json")
 
-    /** What the phone has, also one word that 1.2.0 kept alone. */
+    /** What the phone has. */
     private suspend fun kept(work: String, path: String): QuranNote? = withContext(Dispatchers.IO) {
         runCatching { fileOf(work, path).takeIf { it.isFile }?.let { QuranNotes.parse(it.readText()) } }.getOrNull()
     }

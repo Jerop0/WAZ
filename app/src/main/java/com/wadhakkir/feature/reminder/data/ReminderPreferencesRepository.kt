@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import com.wadhakkir.feature.content.data.ContentSection
 import com.wadhakkir.feature.reminder.domain.CategoryFilter
 import com.wadhakkir.feature.reminder.domain.DailyCapMigration
@@ -49,7 +50,7 @@ data class ContentNotificationSettings(
  * app-level settings in [com.wadhakkir.core.data.prefs.AppPrefs] are not mixed
  * with high-churn reminder state.
  */
-private val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(name = "reminder_prefs")
+private val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(name = "reminder_prefs", corruptionHandler = startAgain("reminder_prefs"))
 
 class ReminderPreferencesRepository(context: Context) {
 

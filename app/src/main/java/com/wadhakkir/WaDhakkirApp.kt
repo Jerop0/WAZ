@@ -3,10 +3,11 @@ package com.wadhakkir
 import android.app.Application
 import com.wadhakkir.core.di.AppContainer
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.diagnostics.ProblemReport
 import com.wadhakkir.core.notifications.keepRunning
+import com.wadhakkir.core.notifications.keepRunningHandler
 import com.wadhakkir.feature.prayer.data.CalmDefaults
 import com.wadhakkir.feature.quran.data.QuranSeeder
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,8 +27,7 @@ class WaDhakkirApp : Application() {
 
     // Background preparation only: a failure here is logged and must never keep the app from opening.
     private val applicationScope = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO +
-            CoroutineExceptionHandler { _, e -> android.util.Log.e("WaApp", "startup work failed", e) },
+        SupervisorJob() + Dispatchers.IO + keepRunningHandler("WaApp"),
     )
 
     private companion object {
@@ -37,6 +37,7 @@ class WaDhakkirApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ProblemReport.install(this)
         container = AppContainer(this)
         // Every quoted ayah is drawn from this file, so it is read before anything else.
         applicationScope.launch { keepRunning("WaApp", "quran file") { com.wadhakkir.feature.quran.data.QuranFile.quotes(this@WaDhakkirApp) } }

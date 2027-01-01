@@ -8,11 +8,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.contentSyncStore: DataStore<Preferences> by preferencesDataStore(name = "content_sync_prefs")
+private val Context.contentSyncStore: DataStore<Preferences> by preferencesDataStore(name = "content_sync_prefs", corruptionHandler = startAgain("content_sync_prefs"))
 
 /** Device-local sync preferences. Nothing here is ever uploaded. */
 class ContentSyncPrefs(context: Context) : ContentSyncEngine.EtagStore {

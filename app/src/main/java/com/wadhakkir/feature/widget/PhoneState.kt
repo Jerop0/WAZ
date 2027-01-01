@@ -17,8 +17,11 @@ data class PhoneState(
     val day: Long,
     val hijri: String,
     val ramadan: String?,
-    val line: String,
-    val dhikr: String,
+    /** The sentence of «الصلاة القادمة», of the lock screen (and the whole of it, for the open form), and of the widget of the adhkar. */
+    val line: String = "",
+    val lock: String = "",
+    val lockWhole: String = "",
+    val dhikr: String = "",
     val use24h: Boolean = false,
     val times: Map<DayTime, Int> = emptyMap(),
     val nowMinute: Int = 0,
@@ -28,8 +31,6 @@ data class PhoneState(
 ) {
     /** «العصر ٢:٤٧». */
     val nextAr: String? get() = next?.let { "${it.nameAr} ${TaskSchedule.formatClock(it.minuteOfDay, use24h)}" }
-    /** Under sunrise, which is not a prayer. */
-    val prayerAfterAr: String? get() = next?.takeIf { it.isSunrise }?.let { "الصلاة القادمة: ${it.prayer.prayer.labelAr}" }
     val countAr: String get() = "${WaDates.formatNumber(done.size.toLong())} من ${WaDates.formatNumber(PrayerName.entries.size.toLong())}"
 
     /** A prayer is marked only after its time has come. */
@@ -57,7 +58,6 @@ data class PhoneState(
             return if (nextAtMs != null && nextAtMs > nowMs) minOf(five, nextAtMs + 1_000L) else five
         }
 
-        const val MINUTES = 5L
-        private const val EVERY_MS = MINUTES * 60_000L
+        private const val EVERY_MS = 5 * 60_000L
     }
 }

@@ -161,6 +161,7 @@ jobs:
           - { version: 1.1.0, run: "52398281113" }
           - { version: 1.2.0, run: "52477502747" }
           - { version: 1.2.1, run: "53149640113" }
+          - { version: 1.2.2, run: "53152000311" }
     steps:
       - name: Checkout
         uses: actions/checkout@v4

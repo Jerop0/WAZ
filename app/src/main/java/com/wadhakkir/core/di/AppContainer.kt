@@ -137,7 +137,7 @@ class AppContainer(context: Context) {
     val quranMarks = com.wadhakkir.feature.quran.marks.QuranMarksRepository(database.quranMarkDao())
     val memorisePrefs = com.wadhakkir.feature.quran.memorise.MemorisePrefs(context)
     val khatmaReminder = com.wadhakkir.feature.quran.khatma.KhatmaReminder(context)
-    private val khatmaScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val khatmaScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO + com.wadhakkir.core.notifications.keepRunningHandler("WaQuran"))
     val khatmaRepository = com.wadhakkir.feature.quran.khatma.KhatmaRepository(
         com.wadhakkir.feature.quran.khatma.KhatmaPrefs(context), dailyQuranRepository, database.quranTotalsDao(), memorisePrefs.pages, { madinahIndex },
     ) { khatmaScope.launch { com.wadhakkir.core.notifications.keepRunning("WaQuran", "reminder") { khatmaReminder.schedule() } } }

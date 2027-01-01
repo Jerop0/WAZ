@@ -8,12 +8,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import com.wadhakkir.feature.quran.domain.MadinahPageIndex
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.mushafStore: DataStore<Preferences> by preferencesDataStore(name = "mushaf_prefs")
+private val Context.mushafStore: DataStore<Preferences> by preferencesDataStore(name = "mushaf_prefs", corruptionHandler = startAgain("mushaf_prefs"))
 
 /**
  * Data saved by the retired page-image reader (last page, page bookmarks). Kept, never deleted: the text

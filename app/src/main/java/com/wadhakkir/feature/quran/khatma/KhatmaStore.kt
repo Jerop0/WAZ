@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import androidx.room.Dao
 import androidx.room.Query
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val Context.khatmaStore: DataStore<Preferences> by preferencesDataStore(name = "khatma_prefs")
+private val Context.khatmaStore: DataStore<Preferences> by preferencesDataStore(name = "khatma_prefs", corruptionHandler = startAgain("khatma_prefs"))
 
 class KhatmaPrefs(context: Context) {
     private val store = context.applicationContext.khatmaStore

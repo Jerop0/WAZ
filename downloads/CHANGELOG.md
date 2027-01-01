@@ -2,6 +2,19 @@
 
 All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
+## 1.2.3 (versionCode 12)
+- The meaning, i'rab, morphology and readings of each of the 77,430 words lie in the app, with «المختصر» and the aims of the surahs: 2 MB, no server.
+  The long books come from our server, which is filled from whole files and no longer by requests.
+- The widgets measure their room first: whole parts only, never «…». No sentence comes back before the others of its group; the lock screen has the
+  prayer, one whole sentence and the Hijri date.
+- No failure of a receiver, a widget, the Adhan or the recitation closes the app; a damaged settings file begins again. The last problem stays on the
+  phone, for «انسخ تقرير المشكلة».
+- «عبادتي» has every act of worship once: what fits the hour, the prayers of today, and a card for each page. The wheel opens the settings directly, in
+  five groups with a search. «الإعدادات والمزيد» is gone.
+
+## 1.2.2 (versionCode 11)
+- Sunrise on «اليوم», «زادي اليوم», the fasting calendar, the khatma page, three widgets and the line of the lock screen.
+
 ## 1.2.0 (versionCode 9)
 - An ayah is never drawn in another font: its place stays empty until the Quran file is read, at the start of the app. The reference of an ayah
   stands once in a post. «لم تبدأ بعد» instead of a zero.

@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notice_screens import notices  # noqa: E402
-from emulator import PKG, clock, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
+from emulator import PKG, add_widgets, clock, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
 
 # The pictures are taken in two parts side by side: PART=1 dark, large and small; PART=2 light, the widgets and the notifications.
 PART = os.environ.get("PART", "")
@@ -32,12 +32,12 @@ else:
 time.sleep(3)
 
 PAGES = [
-    ("today", "today"), ("quran-tab", "quran"), ("worship", "worship_hub"), ("posts", "posts"), ("ramadan", "ramadan"), ("more", "more"), ("settings", "settings"),
+    ("today", "today"), ("quran-tab", "quran"), ("worship", "worship_hub"), ("posts", "posts"), ("ramadan", "ramadan"), ("settings", "settings"),
     ("alerts", "notifications"), ("prayer", "prayer_tracker"), ("adhkar", "adhkar"), ("adhkar-read", "adhkar/morning"), ("hadith", "hadith_list"),
     ("hadith-search", "hadith_search"), ("hadith-types", "hadith_types"), ("fasting", "fasting"), ("fasting-secrets", "fasting/secrets"),
     ("accountability", "accountability"), ("guide", "guide"), ("updates", "updates"), ("quran-list", "quran_surahs"), ("quran", "quran_reader/18"),
     ("names", "worship/names"), ("name", "worship/item/name_rahman"), ("quran-search", "quran_search"), ("quran-bookmarks", "quran_bookmarks"), ("calendar", "hijri_calendar"),
-    ("evidence", "prayer_learning/prayer_pillars"), ("widgets", "widgets"), ("khatma", "quran_khatma"), ("intentions", "worship/group/1"),
+    ("evidence", "prayer_learning/prayer_pillars"), ("own-adhkar", "my_wird"), ("widgets", "widgets"), ("khatma", "quran_khatma"), ("intentions", "worship/group/1"),
 ]
 for theme, night in ((("dark", "yes"),) if PART != "2" else ()) + ((("light", "no"),) if PART != "1" else ()):
     sh(f"cmd uimode night {night}")
@@ -76,27 +76,29 @@ time.sleep(3)
 clock(1798776780)
 page("today")
 shot("dawn-today")
-# The three widgets, each with one press in the app and one in the phone's own window.
-for _ in range(3):
-    page("widgets")
-    if not find("أضف", exact=True, wait=3):
-        break
-    tap("أضف", exact=True)
-    for words in ("Add to home screen", "Add automatically", "ADD AUTOMATICALLY", "Add"):
-        at = find(words, exact=True, wait=3)
-        if at:
-            sh(f"input tap {at[0]} {at[1]}")
-            break
-    time.sleep(4)
-page("widgets")
-if find("شاشة القفل", exact=True, wait=3):
-    tap("شاشة القفل", exact=True)
-time.sleep(2)
+# «الآن» at four hours of a day, and the search of the settings.
+for hour, name in (("0700", "morning"), ("1230", "noon"), ("1630", "evening"), ("2200", "night")):
+    sh(f"date 0101{hour}2027.00; am broadcast -a android.intent.action.TIME_SET")
+    time.sleep(3)
+    page("worship_hub")
+    shot(f"worship-{name}")
+tap("العصر", exact=True, wait=4)
+shot("worship-marked")
+page("settings")
+if tap("ابحث في الإعدادات", wait=5):
+    sh("input text 24")
+    time.sleep(2)
+    shot("settings-search")
+clock(1798776780)
+add_widgets()
 shot("widgets-added")
-for night in ("no", "yes"):
-    sh(f"cmd uimode night {night}; input keyevent KEYCODE_HOME")
-    time.sleep(4)
-    shot(f"home-{'dark' if night == 'yes' else 'light'}")
+for letters in ("1.0", "1.3"):
+    for night in ("no", "yes"):
+        sh(f"settings put system font_scale {letters}; cmd uimode night {night}; input keyevent KEYCODE_HOME")
+        time.sleep(5)
+        shot(f"home-{'dark' if night == 'yes' else 'light'}-{letters}")
+sh("settings put system font_scale 1.0")
+time.sleep(3)
 sh("input swipe 900 1100 100 1100 300")
 time.sleep(2)
 shot("home-second-page")

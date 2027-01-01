@@ -6,11 +6,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.memoriseStore: DataStore<Preferences> by preferencesDataStore(name = "memorise_prefs")
+private val Context.memoriseStore: DataStore<Preferences> by preferencesDataStore(name = "memorise_prefs", corruptionHandler = startAgain("memorise_prefs"))
 
 /** The pages the user says they know by heart, and the ayat the test marked to be repeated («2:255»). Only on the phone. */
 class MemorisePrefs(context: Context) {

@@ -4,13 +4,23 @@ import com.wadhakkir.feature.azkar.data.AzkarItem
 import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.today.domain.DayTime
+import com.wadhakkir.feature.widget.Laid
+import com.wadhakkir.feature.widget.LineGroup
+import com.wadhakkir.feature.widget.NextTexts
+import com.wadhakkir.feature.widget.PhoneLine
 import com.wadhakkir.feature.widget.PhoneLines
+import com.wadhakkir.feature.widget.PhoneScreen
 import com.wadhakkir.feature.widget.PhoneState
+import com.wadhakkir.feature.widget.PhoneTurns
+import com.wadhakkir.feature.widget.Ruler
+import com.wadhakkir.feature.widget.WidgetFit
 import com.wadhakkir.feature.widget.WidgetHelp
 import com.wadhakkir.notice.NoticeBuilderTest
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlin.math.ceil
+import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -31,9 +41,7 @@ class PhoneStateTest {
         assertEquals(DayTime.SUNRISE, next.time)
         assertEquals(times.getValue(DayTime.SUNRISE), next.minuteOfDay)
         assertEquals(LocalDateTime.of(2027, 1, 1, next.minuteOfDay / 60, next.minuteOfDay % 60).atZone(zone).toInstant().toEpochMilli(), atMs)
-        val s = state().copy(next = next, times = times, nowMinute = 373)
-        assertEquals("الصلاة القادمة: الظهر", s.prayerAfterAr)
-        assertTrue(s.nextAr!!.startsWith("الشروق "))
+        assertTrue(state().copy(next = next, times = times, nowMinute = 373).nextAr!!.startsWith("الشروق "))
         assertNull("without a city nothing is invented", PhoneState.next(PrayerLocation(), at("2027-01-01T06:13:00"), zone))
     }
 
@@ -64,7 +72,7 @@ class PhoneStateTest {
         assertFalse("without a city the app does not know the times", state().canMark(PrayerName.FAJR))
     }
 
-    private fun state() = PhoneState(20_819, "٢٣ رجب ١٤٤٨ هـ", null, "سطر", "ذكر")
+    private fun state() = PhoneState(20_819, "٢٣ رجب ١٤٤٨ هـ", null)
 
     private val adhkar by lazy {
         val items = ArrayList<AzkarItem>()
@@ -84,23 +92,89 @@ class PhoneStateTest {
         assertEquals("$adhkar", PhoneLines.GENERAL.size, adhkar.size)
         // The marks of one letter may stand in either order.
         fun same(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFC)
-        assertEquals(same("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"), same(adhkar.first()))
-        assertTrue(adhkar.none { t -> t.any { it in "()«»[]﴿﴾\n" } })
+        val texts = adhkar.map { it.forms.single() }
+        assertEquals(same("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"), same(texts.first()))
+        assertTrue(texts.none { t -> t.any { it in "()«»[]﴿﴾\n" } })
         // None that belongs to the morning, the evening or the bed.
-        assertTrue(adhkar.none { listOf("أَصْبَح", "أَمْسَ", "أَمُوتُ").any { w -> same(w) in same(it) } })
+        assertTrue(texts.none { listOf("أَصْبَح", "أَمْسَ", "أَمُوتُ").any { w -> same(w) in same(it) } })
+    }
+
+    private val noon by lazy { PhoneLines.of(NoticeBuilderTest.bundledLibrary(), adhkar, 12 * 60) }
+
+    @Test
+    fun aNameNeverStandsAloneAndEveryTextIsWhole() {
+        val names = noon.filter { it.group == LineGroup.NAME }
+        assertTrue("${names.size}", names.size >= 90)
+        for (n in names) {
+            assertEquals("من أسماء الله: ${n.forms.last().substringAfter(": ")}", n.forms.last())
+            assertTrue("${n.forms}", n.forms.size >= 2 && n.forms.dropLast(1).all { it.substringAfter(": ").length > 5 })
+        }
+        assertEquals("المصور: يعطي كل مخلوق صورته وهيئته التي شاءها له", names.single { it.forms.last().endsWith(" المصور") }.forms.first().substringBefore("،"))
+        assertTrue(noon.flatMap { it.forms }.all { it.isNotBlank() && "…" !in it && "\n" !in it })
+        assertEquals(noon.size, noon.map { it.id }.toSet().size)
     }
 
     @Test
-    fun theChangingLineFitsInOneLineAndTakesTurns() {
-        val lines = PhoneLines.lines(NoticeBuilderTest.bundledLibrary(), adhkar)
-        assertTrue(lines.all { it.isNotBlank() && PhoneLines.letters(it) <= PhoneLines.ONE_LINE && "…" !in it })
-        assertTrue("${lines.toSet().size}", lines.toSet().size > 100)
-        lines.zipWithNext { a, b -> assertTrue(a != b) }
-        val now = at("2027-01-01T12:02:10")
-        assertEquals("the same for five minutes", PhoneLines.at(adhkar, now, 5), PhoneLines.at(adhkar, now + 60_000, 5))
-        assertTrue("then another", PhoneLines.at(adhkar, now, 5) != PhoneLines.at(adhkar, now + 300_000, 5))
-        assertTrue("a touch brings the next at once", PhoneLines.at(adhkar, now, 5) != PhoneLines.at(adhkar, now, 5, moved = 1))
-        assertEquals("", PhoneLines.at(emptyList(), now, 5))
+    fun whatBelongsToTheNightIsNotShownAtNoon() {
+        val night = PhoneLines.of(NoticeBuilderTest.bundledLibrary(), adhkar, 22 * 60)
+        fun has(lines: List<PhoneLine>, words: String) = lines.any { words in it.forms.first() }
+        assertTrue(has(night, "نم بنية") && !has(noon, "نم بنية"))
+        assertTrue(has(noon, "بركعتي الضحى") && !has(night, "بركعتي الضحى"))
+    }
+
+    @Test
+    fun noSentenceComesBackBeforeTheOthersOfItsGroupAndTwoScreensNeverAgree() {
+        // The lock screen has one row, the others more.
+        val fits = mapOf<PhoneScreen, (String) -> Boolean>(PhoneScreen.WIDGET to { PhoneLines.letters(it) <= 90 }, PhoneScreen.LOCK to { PhoneLines.letters(it) <= 41 }, PhoneScreen.DHIKR to { true })
+        var turns = PhoneTurns()
+        val random = Random(7)
+        val seen = HashMap<Pair<PhoneScreen, LineGroup>, MutableList<String>>()
+        repeat(1_500) {
+            for (screen in PhoneScreen.entries) {
+                val turn = turns.next(screen, noon, random, fits.getValue(screen))!!
+                // As it is kept on the phone between two updates.
+                turns = PhoneTurns.parse(turn.turns.toJson())
+                assertEquals(turn.turns, turns)
+                assertTrue(fits.getValue(screen)(turn.text))
+                seen.getOrPut(screen to turn.line.group) { ArrayList() } += turn.line.id
+                assertEquals("never the same together", turns.shown.size, turns.shown.values.toSet().size)
+                assertEquals("it stays until the next turn", turn.text, turns.now(screen, noon, fits.getValue(screen))?.text)
+            }
+        }
+        for ((where, ids) in seen) {
+            val all = noon.count { it.group == where.second && it.fitting(fits.getValue(where.first)) != null }
+            // The widget of the adhkar has one group only, so it cannot wait for what another screen shows.
+            ids.take(if (where.first == PhoneScreen.DHIKR) all - 2 else all).let { assertEquals("$where of $all", it.size, it.toSet().size) }
+            ids.zipWithNext().forEach { (a, b) -> assertTrue("$where $a", a != b) }
+            assertEquals("$where", all, ids.toSet().size)
+        }
+        assertEquals(setOf(LineGroup.DHIKR), seen.keys.filter { it.first == PhoneScreen.DHIKR }.map { it.second }.toSet())
+        assertEquals("an unreadable order begins again", PhoneTurns(), PhoneTurns.parse("{"))
+    }
+
+    /** Letters of 0.45 of their size, and rows of 1.6: about what a phone draws. */
+    private val ruler = Ruler { text, sp, width ->
+        val long = PhoneLines.letters(text) * sp * 0.45f
+        val rows = if (width == Float.MAX_VALUE) 1 else ceil(long / width).toInt().coerceAtLeast(1)
+        Laid(rows, rows * sp * 1.6f, minOf(long, width))
+    }
+
+    @Test
+    fun withLessRoomAWholePartStaysAwayFirstRamadanThenTheDate() {
+        val texts = NextTexts("العصر ٢:٤٧ م", "باقٍ 00:00:00", "٢٣ رجب ١٤٤٨ هـ", "باقٍ على رمضان ٣٨ يومًا", "انوِ بأذكارك شكر الله أن أقامك بين يديه وأعانك على الفريضة.")
+        val plans = (220 downTo 40 step 4).map { WidgetFit.plan(320f, it.toFloat(), texts, ruler) }
+        assertTrue("everything in a large one", plans.first().run { ramadan && date && line && scale >= 1f })
+        assertTrue("the sentence goes last", plans.all { (!it.ramadan || it.date) && (!it.date || it.line) })
+        val order = plans.map { listOf(it.ramadan, it.date, it.line).count { on -> on } }
+        assertEquals("parts only go away", order.sortedDescending(), order)
+        assertEquals(setOf(0, 1, 2, 3), order.toSet())
+        assertTrue(WidgetFit.plan(600f, 400f, texts, ruler).scale > 1.5f)
+        assertTrue("a narrow one has the time under the name", WidgetFit.plan(110f, 60f, texts, ruler).run { stacked && left })
+        assertTrue("and the smallest only the prayer", WidgetFit.plan(110f, 40f, texts, ruler).run { stacked && !left })
+        assertTrue("no room for two rows", !WidgetFit.hasRoom("س".repeat(200), 320f, 160f, texts, ruler))
+        assertTrue("a size without a sentence has no say", WidgetFit.hasRoom("س".repeat(200), 110f, 50f, texts, ruler))
+        // Without Ramadan's date nothing is left empty for it.
+        assertFalse(WidgetFit.plan(320f, 220f, texts.copy(ramadan = null), ruler).ramadan)
     }
 
     @Test

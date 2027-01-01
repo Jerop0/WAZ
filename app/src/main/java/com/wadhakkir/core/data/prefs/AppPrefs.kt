@@ -67,7 +67,7 @@ data class AppSettings(
 val QURAN_TEXT_SIZES = 22..44
 const val QURAN_TEXT_DEFAULT = 28
 
-private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs")
+private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "wadhakkir_prefs", corruptionHandler = startAgain("wadhakkir_prefs"))
 
 class AppPrefs(context: Context) {
     private val store = context.applicationContext.appDataStore

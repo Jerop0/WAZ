@@ -85,7 +85,7 @@ object AppUpdates {
         UpdateSchedule.daily(app, UpdateStore.of(app).state.value)
     }
 
-    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.wadhakkir.core.notifications.keepRunningHandler("WaUpdate"))
 
     /** Counts how often the app came to the front. */
     private val openings = MutableStateFlow(0)

@@ -2,7 +2,7 @@ package com.wadhakkir.feature.quran.box
 
 /** The point inside an address such as «https://earth.google.com/web/@23.77,38.78,106a…». Pure. */
 object PlaceOnMap {
-    private val POINT = Regex("@(-?\\d{1,2}(?:\\.\\d+)?),(-?\\d{1,3}(?:\\.\\d+)?)")
+    private val POINT = Regex("(?:@|/web/)(-?\\d{1,2}(?:\\.\\d+)?),(-?\\d{1,3}(?:\\.\\d+)?)")
 
     fun of(text: String): Pair<Double, Double>? {
         val m = POINT.find(text) ?: return null

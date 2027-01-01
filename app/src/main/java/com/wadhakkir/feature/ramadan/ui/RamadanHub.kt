@@ -192,7 +192,7 @@ data class RamadanActions(
     val onSecrets: () -> Unit = {},
     val onRules: () -> Unit = {},
     val onPosts: () -> Unit = {},
-    val onMore: () -> Unit = {},
+    val onSettings: () -> Unit = {},
     val onCity: () -> Unit = {},
     val onIntention: (Long) -> Unit = {},
     val onRegion: (String) -> Unit = {},
@@ -225,7 +225,7 @@ fun RamadanHubScreen(viewModel: RamadanHubViewModel, actions: RamadanActions) {
 fun RamadanHubContent(state: RamadanHubState, actions: RamadanActions = RamadanActions()) {
     val phase = state.phase
     val title = if (phase is RamadanPhase.Active) "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان" else RamadanCalendar.title(phase)
-    WaScreen(title = title, actions = { WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore) }) { padding ->
+    WaScreen(title = title, actions = { WaTopAction(WaIcons.Gear, "الإعدادات", Modifier.testTag("open_settings"), onClick = actions.onSettings) }) { padding ->
         if (state.loading) return@WaScreen
         WaCards(padding, Modifier.testTag("ramadan")) {
             when (phase) {

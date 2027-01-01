@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.prayer.domain.PrayerTimes
@@ -75,7 +76,7 @@ data class PrayerLocation(
 /** Five minutes since 1.2.1, for whoever never chose. */
 private const val DEFAULT_ADVANCE = 5
 
-private val Context.prayerLocationStore: DataStore<Preferences> by preferencesDataStore(name = "prayer_location_prefs")
+private val Context.prayerLocationStore: DataStore<Preferences> by preferencesDataStore(name = "prayer_location_prefs", corruptionHandler = startAgain("prayer_location_prefs"))
 
 class PrayerLocationPrefs(context: Context) {
     private val store = context.applicationContext.prayerLocationStore

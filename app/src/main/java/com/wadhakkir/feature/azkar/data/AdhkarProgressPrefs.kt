@@ -8,12 +8,13 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import com.wadhakkir.core.time.WaDates
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 
-private val Context.adhkarProgressStore: DataStore<Preferences> by preferencesDataStore(name = "adhkar_progress")
+private val Context.adhkarProgressStore: DataStore<Preferences> by preferencesDataStore(name = "adhkar_progress", corruptionHandler = startAgain("adhkar_progress"))
 
 /**
  * Per-day adhkar counter progress, keyed by section + item index + local date. Progress resets

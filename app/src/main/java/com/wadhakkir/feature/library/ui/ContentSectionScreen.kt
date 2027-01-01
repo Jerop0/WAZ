@@ -158,7 +158,7 @@ class ContentSectionViewModel(
 
 /** «المنشورات»: one feed; the topics, the search, the kinds and the saved posts filter it on the same page. */
 @Composable
-fun ContentSectionScreen(title: String, viewModel: ContentSectionViewModel, onOpenItem: (Long) -> Unit, onOpenMore: (() -> Unit)? = null) {
+fun ContentSectionScreen(title: String, viewModel: ContentSectionViewModel, onOpenItem: (Long) -> Unit, onOpenSettings: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
     var playing by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -170,7 +170,7 @@ fun ContentSectionScreen(title: String, viewModel: ContentSectionViewModel, onOp
                 tint = if (state.favoritesOnly) WaTheme.colors.accent else WaTheme.colors.textSecondary,
             ) { viewModel.showFavorites(!state.favoritesOnly) }
             WaTopAction(WaIcons.Search, "البحث ونوع المنشور", Modifier.testTag("posts_search")) { searching = !searching }
-            if (onOpenMore != null) WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = onOpenMore)
+            if (onOpenSettings != null) WaTopAction(WaIcons.Gear, "الإعدادات", Modifier.testTag("open_settings"), onClick = onOpenSettings)
         },
     ) { padding ->
         val gutter = Modifier.padding(horizontal = WaTheme.spacing.screenGutter)

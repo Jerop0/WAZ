@@ -14,6 +14,8 @@ import com.wadhakkir.feature.notice.data.NoticeMessage
 import com.wadhakkir.feature.worship.domain.Moment
 import com.wadhakkir.core.notifications.AlertChannel
 import com.wadhakkir.core.notifications.AlertChannels
+import com.wadhakkir.core.notifications.keepRunning
+import com.wadhakkir.core.notifications.keepRunningHandler
 import com.wadhakkir.feature.prayer.domain.AdhanSettings
 import com.wadhakkir.feature.prayer.domain.AlertSound
 import com.wadhakkir.feature.prayer.domain.PrayerChannels
@@ -33,7 +35,7 @@ import kotlinx.coroutines.launch
  * restarted by Android. Started from the exact prayer-time alarm, never from a boot receiver.
  */
 class AdhanPlaybackService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + keepRunningHandler("WaAdhan"))
     private lateinit var player: AdhanPlayer
     private val keys by lazy { StopWithVolumeKeys(this, ::end) }
     private var playing: PrayerName? = null
@@ -57,16 +59,23 @@ class AdhanPlaybackService : Service() {
         moment = SoundMoment.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_MOMENT) } ?: SoundMoment.AT
         val shown = message?.takeIf { playing != null } ?: from(intent) ?: NoticeMessage.plain(PrayerNotice.title(prayer, Moment.AT, 0), "حيّ على الصلاة")
         message = shown
-        ServiceCompat.startForeground(
-            this,
-            AdhanNotifier.NOTIFICATION_ID,
-            AdhanNotifier.build(this, playing ?: prayer, AlertChannel.ADHAN_PLAYING.id, stopIntent(), message = shown),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
+        val isShown = keepRunning("WaAdhan", "the notification that plays") {
+            ServiceCompat.startForeground(
+                this,
+                AdhanNotifier.NOTIFICATION_ID,
+                AdhanNotifier.build(this, playing ?: prayer, AlertChannel.ADHAN_PLAYING.id, stopIntent(), message = shown),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            )
+        }
+        if (!isShown) {
+            // Android refused it at the last moment: the prayer is announced without the recording.
+            endWithAlert(prayer, shown)
+            return START_NOT_STICKY
+        }
         if (playing != null) return START_NOT_STICKY // never two at once
         playing = prayer
         active = true
-        scope.launch { play(prayer) }
+        scope.launch { if (!keepRunning("WaAdhan", "playing") { play(prayer) }) endWithAlert(prayer, shown) }
         return START_NOT_STICKY
     }
 
@@ -87,6 +96,13 @@ class AdhanPlaybackService : Service() {
             end()
             AdhanNotifier.show(this, prayer, PrayerChannels.id(at, PrayerChannels.fallback(choice)), text, at)
         }
+    }
+
+    /** The prayer is announced also when its recording cannot be played. */
+    private fun endWithAlert(prayer: PrayerName, text: NoticeMessage) {
+        val at = moment
+        end()
+        keepRunning("WaAdhan", "the alert instead") { AdhanNotifier.show(this, prayer, PrayerChannels.id(at, SoundChoice(AlertSound.TAKBIR)), text, at) }
     }
 
     private fun end() {

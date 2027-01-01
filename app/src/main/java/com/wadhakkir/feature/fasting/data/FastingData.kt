@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import com.wadhakkir.core.time.HijriDates
 import com.wadhakkir.feature.fasting.domain.FastingAnswers
 import com.wadhakkir.feature.fasting.domain.FastingCalendar
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 import java.time.LocalDate
 
-private val Context.fastingStore: DataStore<Preferences> by preferencesDataStore(name = "fasting_prefs")
+private val Context.fastingStore: DataStore<Preferences> by preferencesDataStore(name = "fasting_prefs", corruptionHandler = startAgain("fasting_prefs"))
 
 /** The three fasting settings and the user's own answers ("I intend to fast" / "not now"). */
 class FastingPrefs(context: Context) {

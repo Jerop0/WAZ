@@ -6,7 +6,6 @@
     <string name="day_widget_name">الصلاة القادمة والتاريخ</string>
     <string name="day_widget_about">الصلاة القادمة وكم بقي عليها، والتاريخ الهجري، وعداد رمضان</string>
     <string name="widget_left">باقٍ</string>
-    <string name="widget_next_prayer">الصلاة القادمة</string>
     <string name="widget_dhikr">الأذكار</string>
     <string name="widget_dhikr_about">يتغيّر كل ٥ دقائق · اضغط للتالي</string>
     <string name="widget_dhikr_sample">سبحان الله وبحمده</string>

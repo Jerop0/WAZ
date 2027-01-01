@@ -219,13 +219,14 @@ jobs:
           if-no-files-found: ignore
 
   older-android:
-    name: Setup, then reopen, on an older Android (API ${{ matrix.api }})
+    name: Setup, reopen and widgets on another Android (API ${{ matrix.api }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 30, 31]
+        # The oldest that is tested, and the newest: the widgets are measured with the letters of each.
+        api: [29, 30, 31, 36]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -272,7 +273,7 @@ jobs:
           profile: pixel_3
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord,com.wadhakkir.AyahRingTest
+          script: ./gradlew --no-daemon connectedDirectDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wadhakkir.ReopenAfterSetupTest,com.wadhakkir.NoticeWindowTest#androidShowsEveryNotificationToItsLastWord,com.wadhakkir.AyahRingTest,com.wadhakkir.WidgetsTest
 
       # Test logs need a sign-in; annotations do not, so the failing device tests are named there.
       - name: Name failing device tests

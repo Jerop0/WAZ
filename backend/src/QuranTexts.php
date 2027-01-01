@@ -17,7 +17,8 @@ use PDO;
  *
  * The phone asks only this server, so no outside site learns what a person reads. A text is asked from its source once,
  * one request at a time for each source, and kept exactly as it came, with its book, version and date. A source that does
- * not answer gives an error and never another text.
+ * not answer gives an error and never another text. A book that was filled from its whole file (bin/import-quran-books.php) is
+ * complete: its source is never asked again.
  */
 final class QuranTexts
 {
@@ -330,6 +331,103 @@ final class QuranTexts
         }
     }
 
+    private const FROM_FILE = 'file';
+
+    /** Every place of this book came from its whole file, also those that have nothing. */
+    public function isFilled(string $work): bool
+    {
+        return $this->setting($work)['version'] === self::FROM_FILE;
+    }
+
+    /** @return \Generator<string,array{0:string,1:string}> place => [text, word]; throws when the file does not have exactly the places of our text */
+    private function placesOf(string $work, string $file): \Generator
+    {
+        $kind = self::WORKS[$work][1];
+        $in = gzopen($file, 'rb');
+        if ($in === false) {
+            throw new \RuntimeException('the file cannot be read');
+        }
+        $seen = [];
+        try {
+            while (($line = gzgets($in)) !== false) {
+                $d = substr($line, -1) === "\n" ? json_decode($line, true) : null;
+                $place = is_array($d) ? (string) ($d['p'] ?? '') : '';
+                $n = array_map('intval', explode(':', ltrim($place, 'p')));
+                $known = $kind === 'page' ? self::place('page', $n[0], 0, 0, 0) : self::place($kind, 0, $n[0], $n[1] ?? 0, $n[2] ?? 0);
+                $isWord = $kind !== 'word' || $n[2] <= QuranText::wordCount($n[0], $n[1]);
+                if ($place === '' || $known !== $place || !$isWord || isset($seen[$place])) {
+                    throw new \RuntimeException('line ' . (count($seen) + 1) . ' is not a place of our text');
+                }
+                $seen[$place] = true;
+                yield $place => [(string) ($d['t'] ?? ''), (string) ($d['w'] ?? '')];
+            }
+        } finally {
+            gzclose($in);
+        }
+        if (count($seen) !== self::placeCount($work, null)) {
+            throw new \RuntimeException(count($seen) . ' places and not ' . self::placeCount($work, null));
+        }
+    }
+
+    /** Replaces a book by its whole file, or changes nothing. */
+    public function fillFromFile(string $work, string $file): string
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('DELETE FROM quran_texts WHERE work = ? OR (work = \'pack\' AND place LIKE ?)')->execute([$work, $work . ':%']);
+            $rows = [];
+            $bytes = $n = $found = 0;
+            $write = function () use (&$rows, &$bytes): void {
+                if ($rows !== []) {
+                    $this->pdo->prepare('INSERT INTO quran_texts (work, place, found, body, word, version, fetched_at) VALUES ' . implode(',', array_fill(0, count($rows), '(?,?,?,?,?,?,?)')))
+                        ->execute(array_merge(...$rows));
+                }
+                $rows = [];
+                $bytes = 0;
+            };
+            foreach ($this->placesOf($work, $file) as $place => [$text, $word]) {
+                $has = trim($text) !== '';
+                // Small enough for one packet of the database.
+                if (count($rows) >= 500 || $bytes + strlen($text) > 2000000) {
+                    $write();
+                }
+                $rows[] = [$work, $place, $has ? 1 : 0, $has ? $text : '', mb_substr($word, 0, 120), '', $now];
+                $bytes += strlen($text);
+                $n++;
+                $found += $has ? 1 : 0;
+            }
+            $write();
+            $this->change($work, ['version' => self::FROM_FILE]);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            $this->settings = null;
+            throw $e instanceof \RuntimeException && !$e instanceof \PDOException ? $e : new \RuntimeException('the database refused it', 0, $e);
+        }
+        return "$n places, $found with a text";
+    }
+
+    /** How many of the kept texts say the same as the file. */
+    public function compareWithFile(string $work, string $file): string
+    {
+        $st = $this->pdo->prepare('SELECT place, MD5(body) FROM quran_texts WHERE work = ? AND found = 1');
+        $st->execute([$work]);
+        $kept = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+        $same = 0;
+        $other = [];
+        foreach ($this->placesOf($work, $file) as $place => [$text, $word]) {
+            if (isset($kept[$place])) {
+                if ($kept[$place] === md5($text)) {
+                    $same++;
+                } else {
+                    $other[] = $place;
+                }
+            }
+        }
+        return count($kept) . " kept, $same the same" . ($other === [] ? '' : ', different: ' . implode(' ', array_slice($other, 0, 8)) . (count($other) > 8 ? ' and ' . (count($other) - 8) . ' more' : ''));
+    }
+
     /** True when no request is needed for the words of this ayah. */
     public function hasWords(string $work, int $surah, int $ayah): bool
     {
@@ -346,7 +444,7 @@ final class QuranTexts
         $st->execute(array_merge([$work], $places));
         $out = [];
         foreach ($st->fetchAll() as $row) {
-            if (!self::isOld($row)) {
+            if (!$this->isOld($work, $row)) {
                 $out[(int) substr((string) strrchr($row['place'], ':'), 1)] = $row;
             }
         }
@@ -355,9 +453,9 @@ final class QuranTexts
     }
 
     /** «Nothing here» is asked again after a while: a book may grow. @param array<string,mixed> $row */
-    private static function isOld(array $row): bool
+    private function isOld(string $work, array $row): bool
     {
-        return (int) $row['found'] === 0 && strtotime($row['fetched_at'] . ' UTC') < time() - self::NOTHING_AGAIN_DAYS * 86400;
+        return (int) $row['found'] === 0 && !$this->isFilled($work) && strtotime($row['fetched_at'] . ' UTC') < time() - self::NOTHING_AGAIN_DAYS * 86400;
     }
 
     /** The place as it is stored, or null when the Quran has no such place. */
@@ -387,7 +485,7 @@ final class QuranTexts
         $st = $this->pdo->prepare('SELECT * FROM quran_texts WHERE work = ? AND place = ?');
         $st->execute([$work, $place]);
         $row = $st->fetch();
-        return $row === false || self::isOld($row) ? null : $row;
+        return $row === false || $this->isOld($work, $row) ? null : $row;
     }
 
     /**
@@ -487,7 +585,7 @@ final class QuranTexts
         $st->execute([$work, $before . '%']);
         $have = [];
         foreach ($st->fetchAll() as $row) {
-            if (!self::isOld($row)) {
+            if (!$this->isOld($work, $row)) {
                 $have[] = (int) substr($row['place'], strlen($before));
             }
         }

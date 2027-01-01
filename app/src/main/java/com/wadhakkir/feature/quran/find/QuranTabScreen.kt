@@ -133,10 +133,12 @@ data class QuranTabActions(
     val onOpenAt: (surah: Int, ayah: Int) -> Unit = { _, _ -> },
     val onOpenPage: (Int) -> Unit = {},
     val onKhatma: () -> Unit = {},
+    /** «ورد القرآن»: the daily target, and what was read today. */
+    val onWird: () -> Unit = {},
     val onMemorise: () -> Unit = {},
     val onMarks: () -> Unit = {},
     val onSearch: () -> Unit = {},
-    val onMore: () -> Unit = {},
+    val onSettings: () -> Unit = {},
     /** Null until the voices are there: then neither the tile nor the round buttons are drawn. */
     val onListen: (() -> Unit)? = null,
     val onListenSurah: ((Int) -> Unit)? = null,
@@ -160,7 +162,7 @@ fun QuranTabContent(state: QuranTabState, index: MadinahPageIndex?, actions: Qur
         actions = {
             WaTopAction(WaIcons.Search, "ابحث في القرآن", Modifier.testTag("quran_search"), onClick = actions.onSearch)
             WaTopAction(WaIcons.TextSize, "حجم الخط", Modifier.testTag("quran_text_size")) { sizing = true }
-            WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore)
+            WaTopAction(WaIcons.Gear, "الإعدادات", Modifier.testTag("open_settings"), onClick = actions.onSettings)
         },
     ) { padding ->
         if (!state.ready) {
@@ -179,6 +181,7 @@ fun QuranTabContent(state: QuranTabState, index: MadinahPageIndex?, actions: Qur
                 Row(gutter.fillMaxWidth().padding(top = WaTheme.spacing.cards).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     val tile = Modifier.weight(1f).fillMaxHeight()
                     LimitedTextSize(1.3f) {
+                        WaSmallTile("الورد", WaIcons.CheckCircle, tile.testTag("quran_wird"), actions.onWird)
                         WaSmallTile("الختمة", WaIcons.Clock, tile.testTag("quran_khatma"), actions.onKhatma)
                         actions.onListen?.let { WaSmallTile("الاستماع", WaIcons.Sound, tile.testTag("quran_listen"), it) }
                         WaSmallTile("الحفظ", WaIcons.Heart, tile.testTag("quran_memorise"), actions.onMemorise)

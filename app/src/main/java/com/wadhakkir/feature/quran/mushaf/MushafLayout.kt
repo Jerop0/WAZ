@@ -81,6 +81,12 @@ class MushafLayout(quran: List<List<String>>, table: String) {
     fun words(surah: Int, ayah: Int): List<String> = ayat.getOrNull(surah - 1)?.getOrNull(ayah - 1).orEmpty()
     fun wordCount(surah: Int, ayah: Int): Int = ayat.getOrNull(surah - 1)?.getOrNull(ayah - 1)?.size ?: 0
 
+    /** How many words stand before each ayah, and how many ayat before each surah: the places in the books of the app. */
+    private val ayatBefore: IntArray = IntArray(quran.size + 1).also { a -> quran.forEachIndexed { s, sura -> a[s + 1] = a[s] + sura.size } }
+    private val wordsBefore: IntArray = IntArray(ayatBefore.last() + 1).also { w -> ayat.flatten().forEachIndexed { i, words -> w[i + 1] = w[i] + words.size } }
+    fun ayatBefore(surah: Int): Int = ayatBefore[surah - 1]
+    fun wordsBefore(surah: Int, ayah: Int): Int = wordsBefore[ayatBefore(surah) + ayah - 1]
+
     @Synchronized
     fun page(number: Int): MushafPage {
         require(number in 1..PAGES)

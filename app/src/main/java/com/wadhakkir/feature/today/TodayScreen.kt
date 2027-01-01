@@ -81,7 +81,7 @@ import com.wadhakkir.feature.today.domain.WirdPart
 
 /** Where the first page leads. */
 data class TodayActions(
-    val onMore: () -> Unit = {},
+    val onSettings: () -> Unit = {},
     val onCalendar: () -> Unit = {},
     val onPrayer: () -> Unit = {},
     /** Where a hint about the phone leads when the phone has no page of its own for it. */
@@ -155,7 +155,7 @@ fun TodayContent(
                 if (showHijri) state.hijriShortAr else state.dateAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
                 modifier = Modifier.clickable(onClickLabel = "التقويم الهجري", role = Role.Button, onClick = actions.onCalendar).padding(horizontal = 4.dp, vertical = 12.dp).testTag("today_date"),
             )
-            WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore)
+            WaTopAction(WaIcons.Gear, "الإعدادات", Modifier.testTag("open_settings"), onClick = actions.onSettings)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("today_list").padding(horizontal = WaTheme.spacing.screenGutter).padding(bottom = 20.dp),

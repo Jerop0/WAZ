@@ -71,6 +71,20 @@ internal fun timesOf(row: PrayerTimeEntity?): Map<PrayerName, Int> =
     if (row == null) emptyMap()
     else PrayerName.entries.mapNotNull { name -> row.minuteOf(name)?.let { name to it } }.toMap()
 
+/** Done by the counters, by the user's own Quran target, or by a mark in «زادي اليوم». Nothing is ever assumed. */
+internal fun donePartsOf(sections: Map<String, AzkarSection>, marks: AccountabilityEntity?, tapped: Map<String, Map<Int, Int>>, quran: DailyQuranEntity?): Set<WirdPart> = WirdPart.entries.filter { part ->
+    val mark = when (part) {
+        WirdPart.MORNING -> AccountabilityItem.MORNING_ADHKAR
+        WirdPart.QURAN -> AccountabilityItem.QURAN
+        WirdPart.EVENING -> AccountabilityItem.EVENING_ADHKAR
+        WirdPart.SLEEP -> AccountabilityItem.SLEEP_ADHKAR
+    }
+    if (marks?.isDone(mark) == true) return@filter true
+    val id = part.sectionId ?: return@filter quran?.let { it.hasTarget && it.pagesRemaining == 0 && it.ayahsRemaining == 0 } == true
+    val section = sections[id] ?: return@filter false
+    TodayWorship.progress(id, section.title, section.items.map { it.count }, tapped[id].orEmpty()).let { it.total > 0 && it.done == it.total }
+}.toSet()
+
 /** [itemId] is the post to read, or null for the built-in line of the app. */
 data class IntentionPrompt(val textAr: String, val itemId: Long?)
 
@@ -198,7 +212,7 @@ class TodayViewModel(
         val local = Instant.ofEpochMilli(now).atZone(zone)
         val minute = local.hour * 60 + local.minute
         val hijri = HijriDates.from(LocalDate.ofEpochDay(epochDay), s.hijriAdjustment)
-        val wird = TodayWorship.wird(done(w), TodayWorship.sectionFor(minute, times[PrayerName.FAJR], times[PrayerName.ASR]))
+        val wird = TodayWorship.wird(donePartsOf(sections, w.marks, w.tapped, w.quran), TodayWorship.sectionFor(minute, times[PrayerName.FAJR], times[PrayerName.ASR]))
         val section = wird.next?.sectionId?.let(sections::get)?.let { sec -> TodayWorship.progress(sec.id, sec.title, sec.items.map { it.count }, w.tapped[sec.id].orEmpty()) }
         return TodayState(
             loading = false,
@@ -232,20 +246,6 @@ class TodayViewModel(
             reliabilityHintDismissed = s.backgroundHintDismissed,
         )
     }
-
-    /** Done by the counters, by the user's own Quran target, or by a mark in «زادي اليوم». Nothing is ever assumed. */
-    private fun done(w: WirdStores): Set<WirdPart> = WirdPart.entries.filter { part ->
-        val mark = when (part) {
-            WirdPart.MORNING -> AccountabilityItem.MORNING_ADHKAR
-            WirdPart.QURAN -> AccountabilityItem.QURAN
-            WirdPart.EVENING -> AccountabilityItem.EVENING_ADHKAR
-            WirdPart.SLEEP -> AccountabilityItem.SLEEP_ADHKAR
-        }
-        if (w.marks?.isDone(mark) == true) return@filter true
-        val id = part.sectionId ?: return@filter w.quran?.let { it.hasTarget && it.pagesRemaining == 0 && it.ayahsRemaining == 0 } == true
-        val section = sections[id] ?: return@filter false
-        TodayWorship.progress(id, section.title, section.items.map { it.count }, w.tapped[id].orEmpty()).let { it.total > 0 && it.done == it.total }
-    }.toSet()
 
     fun saveAyah() {
         val ayah = state.value.ayah ?: return

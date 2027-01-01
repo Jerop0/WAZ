@@ -220,7 +220,7 @@ fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, showLate: Boolean = f
     WaScreen(title = "الأذان والإشعارات", onBack = onBack) { padding ->
         val s = state ?: return@WaScreen
         WaCards(padding, Modifier.testTag("alert_settings")) {
-            Problems(s, access, viewModel)
+            AlertProblems(s, access, viewModel)
             AlertChoicesSection(s, viewModel, preview)
             SectionHeader("إضافات تختارها أنت")
             listOf(AlertExtra.MORNING, AlertExtra.EVENING).forEach { extra ->
@@ -254,7 +254,7 @@ private class Problem(val text: String, val action: String? = null, val fix: () 
 
 /** What stands in the way of the alerts now, with the one step that solves it. Nothing is shown when all is well. */
 @Composable
-private fun Problems(s: AlertState, access: PhoneAccess, viewModel: AlertSettingsViewModel) {
+internal fun AlertProblems(s: AlertState, access: PhoneAccess, viewModel: AlertSettingsViewModel, onPlace: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.permissionAnswered() }
@@ -271,12 +271,13 @@ private fun Problems(s: AlertState, access: PhoneAccess, viewModel: AlertSetting
         !access.status.notificationsAllowed -> Problem("الهاتف لا يسمح للتطبيق بالإشعارات، فلن يصلك شيء.", "السماح بالإشعارات", ::allow)
         access.atOff && s.adhan.on.isNotEmpty() -> Problem("إشعار دخول الوقت متوقف في إعدادات الهاتف.", "فتح إعدادات الهاتف", ::phoneSettings)
         access.beforeOff && s.place.before.isNotEmpty() -> Problem("إشعار ما قبل الصلاة متوقف في إعدادات الهاتف.", "فتح إعدادات الهاتف", ::phoneSettings)
-        !s.place.isConfigured -> Problem("لم تحدّد مدينتك بعد، فلا مواقيت ولا تنبيه.")
+        access.status.backgroundRestricted -> Problem("الهاتف يمنع التطبيق من العمل في الخلفية، فقد لا يصلك شيء.", "فتح إعدادات التطبيق") { BackgroundRestrictions.openAppDetailsSettings(context) }
+        !s.place.isConfigured -> if (onPlace == null) Problem("لم تحدّد مدينتك بعد، فلا مواقيت ولا تنبيه.") else Problem("لم تحدّد مدينتك بعد، فلا مواقيت ولا تنبيه.", "اختر مدينتك", onPlace)
         else -> return
     }
     WaCard(Modifier.testTag("alert_problem"), padding = if (problem.action == null) CardPadding else CardPaddingWithActions) {
         Text(problem.text, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.error)
-        if (problem.action != null) WaTextAction(problem.action, problem.fix)
+        if (problem.action != null) WaTextAction(problem.action, problem.fix, Modifier.testTag("fix_problem"))
     }
 }
 

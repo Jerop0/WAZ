@@ -76,7 +76,7 @@ data class QuranBookInfo(val slug: String, val title: String, val about: String)
     companion object {
         const val ASSET = "quran/surah_works.json"
 
-        /** The slugs of the works that the server asks (backend/src/QuranTexts.php). */
+        /** The slugs of the works that lie in the app or come from our server (backend/src/QuranTexts.php). */
         val USED = setOf(
             "tafsir-mokhtasar", "tafsir-saadi", "tafsir-katheer", "ayat-nozool", "tajweed-aya", "eerab-word-aya", "eerab-word", "word-tasreef", "word-qeraat", "word-pic",
             "amaaken-words", "fawaed-page", "asmaa-sowar", "nozool-sowar", "makiyu_madaniu_Falih", "adad_ayat-sowar", "adad_ayat-sowar_fn", "fadael-sowar", "eerab-aya",
@@ -94,7 +94,7 @@ private val OTHERS = listOf(
     "نص القرآن وخط «حفص» وزخارف الصفحة" to "مجمع الملك فهد لطباعة المصحف الشريف، المدينة المنورة. النص والخط دون تغيير.",
     "أماكن السطور والزخارف" to "quran-ws، عن مصحف المدينة النبوية.",
     "التفسير الميسر، والسراج في بيان غريب القرآن، والترجمات" to "موسوعة القرآن الكريم QuranEnc.com. تظهر نسخة كل نص تحته.",
-    "معاني الكلمات" to "الفريق العلمي بمركز تفسير للدراسات القرآنية، الإصدار الأول. عن طريق تطبيق «سورة».",
+    "معاني الكلمات، والرسم، ومقاصد السور" to "الفريق العلمي بمركز تفسير للدراسات القرآنية. «معاني الكلمات» هو الإصدار الأول، و«مقاصد السور» من «المختصر في التفسير». عن طريق تطبيق «سورة».",
     "تفسير الطبري، وتفسير البغوي" to "عن طريق تطبيق «سورة»، مركز تفسير للدراسات القرآنية.",
     "التلاوات آية بآية" to "everyayah.com",
     "«كل القراء»، ووقت كل آية" to "mp3quran.net",

@@ -1,19 +1,17 @@
 <?php
 declare(strict_types=1);
 
-// Brings the texts of the Quran page ahead of time, so that no phone waits for a source.
-//   usage: bring-quran-texts.php [--works=maani,eerab,...] [--limit=N requests] [--report]
-// One request at a time and at most 30 a minute, shared with what readers ask for, who go first (src/QuranTexts.php). After a refusal
-// it rests and asks the same again. It can be stopped at any time and goes on where it was. --report only counts.
+// Brings the two books of QuranEnc ahead of time, so that no phone waits for them.
+//   usage: bring-quran-texts.php [--works=moyassar,seraj] [--limit=N requests] [--report]
+// The books of «سورة» are never collected by requests: they come from whole files (bin/import-quran-books.php). QuranEnc gives a whole sura at
+// once, so a book is 114 requests. One at a time, shared with what readers ask for, who go first (src/QuranTexts.php). --report only counts.
 require __DIR__ . '/../src/bootstrap.php';
 
 use Wadhakkir\App;
 use Wadhakkir\Env;
 use Wadhakkir\QuranTexts;
-use Wadhakkir\QuranText;
 
-const ORDER = ['maani', 'eerab', 'tasreef', 'qeraat', 'mokhtasar', 'moyassar', 'saadi', 'katheer', 'baghawy', 'tabary', 'seraj',
-    'eerab-aya', 'eerab-full', 'tajweed', 'nozool', 'fawaed', 'names', 'fadael', 'nozool-sowar', 'makki', 'adad', 'adad-fn', 'amaaken'];
+const ORDER = ['moyassar', 'seraj'];
 
 $o = getopt('', ['works:', 'limit:', 'report']);
 $works = isset($o['works']) ? array_values(array_intersect(explode(',', $o['works']), ORDER)) : ORDER;
@@ -67,35 +65,10 @@ $bring = function (string $work, string $what, callable $ask) use ($texts, $limi
 };
 
 foreach ($works as $work) {
-    [$source, $kind] = QuranTexts::WORKS[$work];
-    if ($kind === 'page') {
-        foreach ($texts->missingRanges($work, null) as [$from, $to]) {
-            $bring($work, "page $from", function () use ($texts, $work, $from, $to) { return $texts->bringRange($work, null, $from, $to); });
-        }
-        continue;
-    }
-    if ($kind === 'sura') {
-        foreach ($texts->missing($work, null) as $s) {
-            $bring($work, (string) $s, function () use ($texts, $work, $s) { return $texts->bringOne($work, (string) $s); });
-        }
-        continue;
-    }
     for ($s = 1; $s <= 114; $s++) {
-        if ($kind === 'word') {
-            for ($a = 1; $a <= QuranText::count($s); $a++) {
-                if (!$texts->hasWords($work, $s, $a)) {
-                    $bring($work, "$s:$a", function () use ($texts, $work, $s, $a) { return $texts->ayahWords($work, $s, $a) !== null; });
-                }
-            }
-        } elseif ($source === 'enc') {
-            $missing = $texts->missing($work, $s);
-            if ($missing !== []) {
-                $bring($work, (string) $s, function () use ($texts, $work, $s, $missing) { return $texts->bringOne($work, "$s:{$missing[0]}"); });
-            }
-        } else {
-            foreach ($texts->missingRanges($work, $s) as [$from, $to]) {
-                $bring($work, "$s:$from", function () use ($texts, $work, $s, $from, $to) { return $texts->bringRange($work, $s, $from, $to); });
-            }
+        $missing = $texts->missing($work, $s);
+        if ($missing !== []) {
+            $bring($work, (string) $s, function () use ($texts, $work, $s, $missing) { return $texts->bringOne($work, "$s:{$missing[0]}"); });
         }
         fwrite(STDOUT, gmdate('H:i:s') . " $work: surah $s, $asked requests\n");
     }

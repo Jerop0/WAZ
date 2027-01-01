@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaTextAction
 import com.wadhakkir.core.designsystem.theme.WaTheme
+import com.wadhakkir.core.notifications.keepRunning
 
 /** The phone's clipboard and its own share list. Offline, and without any permission. */
 object TextSharing {
@@ -47,6 +48,11 @@ object TextSharing {
     fun chooser(text: String): Intent =
         Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), SHARE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** A text that is too long for the phone's share list, or a phone without one, does not close the app. */
+    fun share(context: Context, text: String) {
+        keepRunning("WaShare", "the share list") { context.startActivity(chooser(text)) }
+    }
 }
 
 /**
@@ -61,7 +67,7 @@ fun CopyShareRow(about: String, modifier: Modifier = Modifier, saved: Boolean = 
         FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             first()
             SmallAction(WaIcons.Copy, TextSharing.COPY, about, "copy_text") { TextSharing.copy(context, text()) }
-            SmallAction(WaIcons.Share, TextSharing.SHARE, about, "share_text") { context.startActivity(TextSharing.chooser(text())) }
+            SmallAction(WaIcons.Share, TextSharing.SHARE, about, "share_text") { TextSharing.share(context, text()) }
         }
         if (onSave != null) SaveMark(about, saved, onSave)
     }
@@ -75,7 +81,7 @@ fun CopyShareIcons(about: String, saved: Boolean = false, onSave: (() -> Unit)? 
         IconButton(onClick = { TextSharing.copy(context, text()) }, modifier = Modifier.size(48.dp).testTag("copy_text")) {
             Icon(WaIcons.Copy, contentDescription = "${TextSharing.COPY}: $about", tint = WaTheme.colors.accent, modifier = Modifier.size(22.dp))
         }
-        IconButton(onClick = { context.startActivity(TextSharing.chooser(text())) }, modifier = Modifier.size(48.dp).testTag("share_text")) {
+        IconButton(onClick = { TextSharing.share(context, text()) }, modifier = Modifier.size(48.dp).testTag("share_text")) {
             Icon(WaIcons.Share, contentDescription = "${TextSharing.SHARE}: $about", tint = WaTheme.colors.accent, modifier = Modifier.size(22.dp))
         }
         if (onSave != null) SaveMark(about, saved, onSave)

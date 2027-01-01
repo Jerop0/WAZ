@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -13,16 +12,14 @@ import com.wadhakkir.R
 import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.keepRunning
+import com.wadhakkir.core.notifications.workInBackground
 import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.notice.data.Notices
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 /** The one reminder of the day for the wird of the Quran: off until the user chooses a time, and silent when the part is done. */
 class KhatmaReminder(context: Context) {
@@ -88,21 +85,10 @@ class KhatmaReminder(context: Context) {
 /** The alarm, and arming it again after a restart, an update or a change of the clock. */
 class KhatmaReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val pending = goAsync()
         val reminder = KhatmaReminder(context)
-        scope.launch {
-            try {
-                if (intent?.action == KhatmaReminder.ACTION) reminder.deliver()
-                reminder.schedule()
-            } catch (e: java.io.IOException) {
-                Log.e("WaKhatma", "reminder failed", e)
-            } finally {
-                pending.finish()
-            }
+        workInBackground("WaKhatma", "the reminder of the wird") {
+            if (intent?.action == KhatmaReminder.ACTION) keepRunning("WaKhatma", "showing it") { reminder.deliver() }
+            reminder.schedule()
         }
-    }
-
-    private companion object {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

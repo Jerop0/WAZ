@@ -26,6 +26,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import com.wadhakkir.feature.quran.mushaf.MushafBook
 import java.io.File
+import com.wadhakkir.core.notifications.failed
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,7 +61,9 @@ data class VoiceState(
 @OptIn(UnstableApi::class)
 class QuranVoice private constructor(context: Context) {
     private val app = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e -> fell(e) },
+    )
     private val clock = Handler(Looper.getMainLooper())
     private val own = app.getSharedPreferences("quran_voice", Context.MODE_PRIVATE)
     val store = VoiceStore(app)
@@ -191,6 +195,12 @@ class QuranVoice private constructor(context: Context) {
 
     // ---- the player ----------------------------------------------------------------------------------------------
 
+    /** Nothing that fails here closes the app: the bar says «حاول مرة أخرى». */
+    private fun fell(e: Throwable) {
+        failed("WaVoice", "the recitation", e)
+        _state.update { it.copy(loading = false, failed = true, playing = false) }
+    }
+
     private fun launchStart(block: suspend (MushafBook) -> Unit) {
         starting?.cancel()
         starting = scope.launch { block(book ?: MushafBook.open(app).also { book = it }) }
@@ -248,7 +258,13 @@ class QuranVoice private constructor(context: Context) {
         p.playWhenReady = play
         ends()
         // The person is on the page, so the service may start; it then keeps the sound alive with the screen off.
-        if (play) app.startService(Intent(app, QuranVoiceService::class.java))
+        if (play) try {
+            app.startService(Intent(app, QuranVoiceService::class.java))
+        } catch (e: IllegalStateException) {
+            // The person left the app while the sound was on its way: Android allows no service then, and nothing starts behind their back.
+            failed("WaVoice", "the service of the recitation", e)
+            p.playWhenReady = false
+        }
     }
 
     private fun item(voice: Reciter, book: MushafBook, h: Heard, from: Long, to: Long?): MediaItem {

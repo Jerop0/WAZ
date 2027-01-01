@@ -16,6 +16,7 @@ import com.wadhakkir.core.notifications.DeliveryOutcome
 import com.wadhakkir.core.notifications.DeliveryPolicy
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
+import com.wadhakkir.core.notifications.keepRunning
 import com.wadhakkir.core.notifications.ReminderDeliveryLog
 import com.wadhakkir.core.notifications.ReminderFamily
 import com.wadhakkir.core.time.WaDates
@@ -189,16 +190,14 @@ class FastingReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                when (intent?.action) {
+                keepRunning("WaFasting", "fasting reminder") { when (intent?.action) {
                     FastingReminderScheduler.ACTION_ALARM -> deliver(app, container.fastingRepository, container.fastingScheduler, intent)
                     FastingReminderScheduler.ACTION_ANSWER -> {
                         val day = intent.getLongExtra(FastingReminderScheduler.EXTRA_DAY, 0L)
                         container.fastingRepository.prefs.answer(day, intent.getBooleanExtra(FastingReminderScheduler.EXTRA_INTEND, false), WaDates.todayEpochDay())
                         NotificationManagerCompat.from(app).cancel(intent.getIntExtra(FastingReminderScheduler.EXTRA_NOTIFICATION, 0))
                     }
-                }
-            } catch (e: java.io.IOException) {
-                Log.e("WaFasting", "fasting reminder failed", e)
+                } }
             } finally {
                 runCatching { container.fastingScheduler.scheduleNext() }.onFailure { Log.e("WaFasting", "rescheduling failed", it) }
                 pending.finish()

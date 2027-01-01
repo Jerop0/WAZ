@@ -1,5 +1,6 @@
 """Drives a release APK on an emulator the way a person does: taps on what is written on the screen, and a clock that is
 moved. Shared by the scripts beside it; all are called with <file.apk> <out folder> first."""
+import json
 import os
 import re
 import subprocess
@@ -59,6 +60,39 @@ def box_of(beginning, ending):
         time.sleep(2)
     (OUT / f"not-found-{int(time.time())}.xml").write_text(raw)
     return None
+
+
+def open_word(surah, ayah, steps=0):
+    """Touches the first word of an ayah in the Mushaf, then goes on with the arrow."""
+    text = json.loads((Path(__file__).resolve().parents[2] / "app/src/main/assets/quran/quran_hafs20.json").read_text())[str(surah)][ayah - 1]
+    page(f"quran_reader/{surah}?ayah={ayah}")
+    time.sleep(2)
+    at = box_of(" ".join(w for w in text.split(" ")[:3] if w != "۞")[:12], f"، الآية {ayah}")
+    if at is None:
+        problems.append(f"ayah {surah}:{ayah} is not on the page")
+        return
+    sh(f"input tap {at[2] - 45} {(at[1] + at[3]) // 2}")
+    time.sleep(2)
+    for _ in range(steps):
+        tap("الكلمة التالية", exact=True, wait=4)
+
+
+def add_widgets():
+    """The three widgets, each with one press in the app and one in the phone's own window, and the line of the lock screen."""
+    for _ in range(3):
+        page("widgets")
+        if not find("أضف", exact=True, wait=3):
+            break
+        tap("أضف", exact=True)
+        for words in ("Add to home screen", "Add automatically", "ADD AUTOMATICALLY", "Add"):
+            at = find(words, exact=True, wait=3)
+            if at:
+                sh(f"input tap {at[0]} {at[1]}")
+                break
+        time.sleep(4)
+    page("widgets")
+    tap("شاشة القفل", exact=True, wait=5)
+    time.sleep(2)
 
 
 def find(text, exact=False, wait=15):

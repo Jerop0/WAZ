@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.wadhakkir.core.data.prefs.startAgain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -29,7 +30,7 @@ data class ProtectedDaySettings(
     val reminderQuietEndMinute: Int = 7 * 60,
 )
 
-private val Context.protectedDayDataStore: DataStore<Preferences> by preferencesDataStore(name = "protected_day_prefs")
+private val Context.protectedDayDataStore: DataStore<Preferences> by preferencesDataStore(name = "protected_day_prefs", corruptionHandler = startAgain("protected_day_prefs"))
 
 class AppSelectionRepository(context: Context) {
 
