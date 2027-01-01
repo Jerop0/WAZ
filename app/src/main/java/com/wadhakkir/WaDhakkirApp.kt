@@ -58,6 +58,9 @@ class WaDhakkirApp : Application() {
         }
 
         ReminderNotifier(this).ensureChannels()
+        container.dayDisplay.listenForScreen()
+        // A mark made in the app shows in the widget at once.
+        container.prayerRepository.onMarked = { applicationScope.launch { container.dayDisplay.refresh() } }
         ReminderDependencies.init(
             container.reminderRepository,
             container.reminderAlarmScheduler,

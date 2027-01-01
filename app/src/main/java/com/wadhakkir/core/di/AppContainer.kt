@@ -210,7 +210,13 @@ class AppContainer(context: Context) {
         com.wadhakkir.feature.fasting.data.FastingReminderScheduler(context, fastingRepository, prayerLocationPrefs)
 
     /** The Hijri date and the Ramadan countdown, where the user chose to see them. */
-    val dayDisplay = com.wadhakkir.feature.hijri.data.DayDisplay(context, ramadanRepository) { appPrefs.settings.first().hijriAdjustment }
+    val dayDisplay = com.wadhakkir.feature.hijri.data.DayDisplay(
+        context, ramadanRepository,
+        com.wadhakkir.feature.hijri.data.PhoneSources(
+            { prayerLocationPrefs.location.first() }, { appPrefs.settings.first().use24hTime }, prayerRepository,
+            { azkarRepository.fullChapters().flatMap { it.items } },
+        ),
+    ) { appPrefs.settings.first().hijriAdjustment }
 
     val notificationCoordinator: NotificationCoordinator = NotificationCoordinator(
         context = context,

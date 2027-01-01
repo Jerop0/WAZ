@@ -237,7 +237,7 @@ fun AppRoot(
                             container.cityRepository, container.notificationCoordinator,
                         )
                     }
-                    SetupScreen(vm, onlyAlerts = entry.arguments?.getBoolean("only") == true, onDone = {
+                    SetupScreen(vm, onlyAlerts = entry.arguments?.getBoolean("only") == true, onAddWidget = if (container.dayDisplay.canAdd()) ({ container.dayDisplay.add(com.wadhakkir.feature.hijri.data.PhoneWidget.NEXT); Unit }) else null, onDone = {
                         navController.navigate(TopDestination.TODAY.route) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -280,6 +280,8 @@ fun AppRoot(
                             onCalendar = { open(Routes.HIJRI_CALENDAR) },
                             onPrayer = { open(Routes.PRAYER_TRACKER) },
                             onAlerts = { open(Routes.notifications(late = true)) },
+                            onWidgets = { open(Routes.WIDGETS) },
+                            onNoWidgets = { container.dayDisplay.offerDeclined = true },
                             onProvision = { open(Routes.ACCOUNTABILITY) },
                             onRamadan = { navController.openTab(TopDestination.RAMADAN) },
                             onIntention = { open(Routes.contentDetail(it)) },
@@ -291,6 +293,7 @@ fun AppRoot(
                         onOpenFasting = { open(Routes.FASTING) },
                         showHijri = day.firstPage && day.content != DayContent.RAMADAN,
                         countdown = countdown,
+                        offersWidgets = { !container.dayDisplay.offerDeclined && container.dayDisplay.placed().isEmpty() },
                     )
                 }
 
@@ -403,6 +406,7 @@ fun AppRoot(
                             onHadith = { open(Routes.HADITH_LIST) },
                             onFasting = { open(Routes.FASTING) },
                             onAccountability = { open(Routes.ACCOUNTABILITY) },
+                            onWidgets = { open(Routes.WIDGETS) },
                             onOwnAdhkar = { open(Routes.MY_WIRD) },
                             onQuranPlan = { open(Routes.DAILY_QURAN) },
                             onCalendar = { open(Routes.HIJRI_CALENDAR) },
@@ -413,6 +417,8 @@ fun AppRoot(
                         onBack = { navController.popBackStack() },
                     )
                 }
+
+                composable(Routes.WIDGETS) { com.wadhakkir.feature.widget.WidgetsScreen(container.dayDisplay, onBack = { navController.popBackStack() }) }
 
                 composable(Routes.GUIDE) {
                     val pictures = remember {
@@ -483,6 +489,7 @@ fun AppRoot(
                             onFasting = { open(Routes.FASTING) },
                             onGuide = { open(Routes.GUIDE) },
                             onSetup = { open(Routes.onboarding(onlyAlerts = false)) },
+                            onWidgets = { open(Routes.WIDGETS) },
                             onUpdates = if (com.wadhakkir.update.AppUpdates.HAS_PAGE) ({ open(Routes.UPDATES) }) else null,
                         ),
                         onBack = { navController.popBackStack() },

@@ -88,6 +88,9 @@ data class TodayActions(
     val onAlerts: () -> Unit = {},
     val onProvision: () -> Unit = {},
     val onRamadan: () -> Unit = {},
+    val onWidgets: () -> Unit = {},
+    /** «لا أريد»: the offer does not come again. */
+    val onNoWidgets: () -> Unit = {},
     val onIntention: (Long) -> Unit = {},
     val onWird: (WirdPart) -> Unit = {},
     /** The target of the Quran, and what was read today. */
@@ -100,16 +103,18 @@ data class TodayActions(
 )
 
 @Composable
-fun TodayScreen(viewModel: TodayViewModel, fastingViewModel: FastingCardViewModel, actions: TodayActions, onOpenFasting: () -> Unit, showHijri: Boolean, countdown: String?) {
+fun TodayScreen(viewModel: TodayViewModel, fastingViewModel: FastingCardViewModel, actions: TodayActions, onOpenFasting: () -> Unit, showHijri: Boolean, countdown: String?, offersWidgets: () -> Boolean = { false }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val fasting by fastingViewModel.card.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var access by remember { mutableStateOf(SetupStatusReader.read(context, emptyList())) }
+    var offer by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         access = SetupStatusReader.read(context, emptyList())
+        offer = offersWidgets()
         onPauseOrDispose { }
     }
-    TodayContent(state, actions.copy(onDismissHint = viewModel::dismissReliabilityHint, onSaveAyah = viewModel::saveAyah, onSaveHadith = viewModel::saveHadith), showHijri = showHijri, countdown = countdown, access = access, top = { com.wadhakkir.update.AppUpdates.Card() }) {
+    TodayContent(state, actions.copy(onDismissHint = viewModel::dismissReliabilityHint, onSaveAyah = viewModel::saveAyah, onSaveHadith = viewModel::saveHadith), showHijri = showHijri, countdown = countdown, access = access, top = { com.wadhakkir.update.AppUpdates.Card() }, widgets = { if (offer && state.locationConfigured) WidgetOffer(actions.onWidgets) { actions.onNoWidgets(); offer = false } }) {
         fasting?.let { card -> FastingPart(card, fastingViewModel, onOpenFasting) }
     }
 }
@@ -136,6 +141,8 @@ fun TodayContent(
     access: SetupStatus? = null,
     /** A short card above everything, such as a new version of the app. */
     top: @Composable () -> Unit = {},
+    /** The offer to put a widget on the phone's screen. */
+    widgets: @Composable () -> Unit = {},
     fasting: @Composable () -> Unit = {},
 ) {
     if (state.loading) {
@@ -159,6 +166,7 @@ fun TodayContent(
             AccessHint(state, access, actions)
             Provision(state, actions)
             countdown?.let { DoorCard(WaIcons.Moon, it, null, "today_ramadan", actions.onRamadan) }
+            widgets()
             WirdCard(state, actions)
             state.intention?.let { Intention(it, actions) }
             fasting()
@@ -246,6 +254,15 @@ private fun LineOfTheDay(state: TodayState, next: NextTime) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WidgetOffer(onOpen: () -> Unit, onNo: () -> Unit) = WaCard(Modifier.testTag("widget_offer"), padding = CardPaddingWithActions) {
+    Text("الصلاة القادمة وكم بقي عليها، على شاشة هاتفك دائمًا.", style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary)
+    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        WaTextAction("أضفها", onOpen)
+        WaTextAction("لا أريد", onNo)
     }
 }
 

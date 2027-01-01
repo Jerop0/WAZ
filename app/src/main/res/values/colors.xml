@@ -10,4 +10,8 @@
     <color name="splash_mark">#FFFFFF</color>
     <!-- Notification accent: the action colour. -->
     <color name="notification_accent">#0F6F64</color>
+    <color name="widget_accent">#0F6F64</color>
+    <color name="widget_soft">#E1ECE9</color>
+    <color name="widget_line">#D5DFDC</color>
+    <color name="widget_sun">#B97A0A</color>
 </resources>

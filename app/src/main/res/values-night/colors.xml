@@ -5,4 +5,8 @@
     <color name="day_widget_text">#E9F1F2</color>
     <color name="day_widget_text2">#A9BEC4</color>
     <color name="notification_accent">#7FD1C1</color>
+    <color name="widget_accent">#7FD1C1</color>
+    <color name="widget_soft">#1B3640</color>
+    <color name="widget_line">#2A424C</color>
+    <color name="widget_sun">#F0B54A</color>
 </resources>

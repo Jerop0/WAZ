@@ -3,6 +3,19 @@
     <string name="app_name" translatable="false">WaZaker</string>
     <string name="accessibility_service_description">خدمة اختيارية لميزة «يوم محمي»: تعرف اسم حزمة التطبيق المفتوح فقط لتطبيق القيود التي اخترتها. لا تقرأ محتوى الشاشة ولا ما تكتبه، ولا تحفظ هذه المعلومة ولا ترسلها خارج الجهاز. يمكنك إيقافها من هنا في أي وقت، ويبقى التطبيق يعمل بدونها.</string>
     <string name="privacy_policy_url" translatable="false">https://wazaker.amporia.net/privacy</string>
-    <string name="day_widget_name">التاريخ الهجري وعداد رمضان</string>
-    <string name="day_widget_about">التاريخ الهجري اليوم، وكم بقي على رمضان</string>
+    <string name="day_widget_name">الصلاة القادمة والتاريخ</string>
+    <string name="day_widget_about">الصلاة القادمة وكم بقي عليها، والتاريخ الهجري، وعداد رمضان</string>
+    <string name="widget_left">باقٍ</string>
+    <string name="widget_next_prayer">الصلاة القادمة</string>
+    <string name="widget_dhikr">الأذكار</string>
+    <string name="widget_dhikr_about">يتغيّر كل ٥ دقائق · اضغط للتالي</string>
+    <string name="widget_dhikr_sample">سبحان الله وبحمده</string>
+    <string name="widget_prayers">صلوات اليوم</string>
+    <string name="widget_prayers_about">علّم على ما صلّيت اليوم</string>
+    <string name="widget_sunrise">الشروق</string>
+    <string name="widget_fajr">الفجر</string>
+    <string name="widget_dhuhr">الظهر</string>
+    <string name="widget_asr">العصر</string>
+    <string name="widget_maghrib">المغرب</string>
+    <string name="widget_isha">العشاء</string>
 </resources>

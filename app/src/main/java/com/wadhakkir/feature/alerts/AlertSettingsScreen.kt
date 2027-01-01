@@ -398,6 +398,7 @@ private fun MinuteChips(title: String, options: List<Int>, selected: Int, onSele
 }
 
 /** What to do when a notification is late. Every step shows the phone's real state; opening a page is never a grant. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun Late(access: PhoneAccess, lit: Boolean = false) {
     val context = LocalContext.current

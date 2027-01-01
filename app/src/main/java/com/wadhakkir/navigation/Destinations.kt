@@ -73,6 +73,8 @@ object Routes {
     const val ACCOUNTABILITY = "accountability"
     /** «كيف أستخدم التطبيق؟» */
     const val GUIDE = "guide"
+    /** «على شاشة هاتفك»: the widgets and the line of the lock screen. */
+    const val WIDGETS = "widgets"
     /** «التحديث»: only in the copy that updates itself from our server. */
     const val UPDATES = "updates"
     const val PRAYER_LEARNING = "prayer_learning"

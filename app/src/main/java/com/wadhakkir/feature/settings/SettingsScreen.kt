@@ -85,7 +85,6 @@ class SettingsViewModel(private val prefs: AppPrefs, private val dayDisplay: Day
 
     val day: StateFlow<DaySettings> = dayDisplay.settings
     fun setDay(next: DaySettings) { viewModelScope.launch { dayDisplay.update(next) } }
-    fun addWidget(): Boolean = dayDisplay.addWidget()
 }
 
 private fun ThemeMode.labelAr() = when (this) {
@@ -100,6 +99,7 @@ data class SettingsActions(
     val onFasting: () -> Unit = {},
     val onGuide: () -> Unit = {},
     val onSetup: () -> Unit = {},
+    val onWidgets: () -> Unit = {},
     /** Null in the copy from Google Play, which Google updates. */
     val onUpdates: (() -> Unit)? = null,
 )
@@ -117,6 +117,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, actions: SettingsActions, onBac
             WaLinkRow("مدينتي", about = "منها تُحسب مواقيت الصلاة تلقائيًا", onClick = actions.onPlace)
             WaLinkRow("الأذان والإشعارات", about = "كم تنبيهًا، وصوته، وشكله", onClick = actions.onAlerts)
             WaLinkRow("الصيام", about = "أيامه المستحبة، والتذكير بها", onClick = actions.onFasting)
+            WaLinkRow("على شاشة هاتفك", about = "الصلاة القادمة والأذكار، وشاشة القفل", onClick = actions.onWidgets)
             WaLinkRow("كيف أستخدم التطبيق؟", onClick = actions.onGuide)
             actions.onUpdates?.let { WaLinkRow("التحديث", about = "تصلك النسخة الجديدة وحدها", onClick = it) }
             WaLinkRow("إعادة الإعداد", about = "الخطوات الأربع من البداية", onClick = actions.onSetup)
@@ -166,12 +167,8 @@ private fun Group(content: @Composable () -> Unit) {
 /** One setting for the Hijri date and the countdown: what to show, and where. */
 @Composable
 private fun DayChoices(day: DaySettings, viewModel: SettingsViewModel) {
-    var widgetHelp by remember { mutableStateOf(false) }
     DayContent.entries.forEach { c -> WaRadioRow(c.labelAr, day.content == c) { viewModel.setDay(day.copy(content = c)) } }
     WaSwitchRow("الصفحة الأولى في التطبيق", day.firstPage) { viewModel.setDay(day.copy(firstPage = it)) }
-    WaSwitchRow("شاشة القفل", day.lockScreen, about = "سطر صامت ثابت، بلا صوت ولا اهتزاز.") { viewModel.setDay(day.copy(lockScreen = it)) }
-    TextButton(onClick = { widgetHelp = !viewModel.addWidget() }) { Text("أضفه إلى شاشة الهاتف", style = MaterialTheme.typography.labelLarge) }
-    if (widgetHelp) WaHint("اضغط ضغطة طويلة على شاشة الهاتف، ثم اختر الأدوات (Widgets)، ثم «WaZaker».")
 }
 
 @Composable

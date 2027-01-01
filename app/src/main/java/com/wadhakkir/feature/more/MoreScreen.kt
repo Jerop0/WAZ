@@ -16,6 +16,7 @@ data class MoreActions(
     val onCalendar: () -> Unit = {},
     val onAlerts: () -> Unit = {},
     val onGuide: () -> Unit = {},
+    val onWidgets: () -> Unit = {},
     val onSettings: () -> Unit = {},
 )
 
@@ -27,6 +28,7 @@ fun MoreScreen(actions: MoreActions, onBack: () -> Unit) {
             WaRows {
                 WaLinkRow("الإعدادات", about = "مدينتك، والمظهر، والوقت", onClick = actions.onSettings)
                 WaLinkRow("الأذان والإشعارات", about = "الصوت، وكم تنبيهًا يصلك", onClick = actions.onAlerts)
+                WaLinkRow("على شاشة هاتفك", about = "الصلاة القادمة والأذكار، وشاشة القفل", onClick = actions.onWidgets)
                 WaLinkRow("كيف أستخدم التطبيق؟", onClick = actions.onGuide)
             }
             WaRows {

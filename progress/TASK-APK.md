@@ -72,6 +72,32 @@ the update test from 1.1.0, the step of the 80 hadiths on the server (waits for 
 | 7 | A short video for each feature | TODO, after the owner's yes to the pictures: the films show the final look |
 | 8 | Ready for the release | TODO |
 
+## After the test on real phones (`research/apk/FIXES.md`, 1 January 2027)
+
+States: WRITTEN = in the code with tests, not yet green or not yet looked at; DONE = green on GitHub and looked at. Nothing here was checked on a real phone.
+
+| No. | Job | State |
+|---|---|---|
+| 1 | The texts of the Quran | SERVER WRITTEN and tested (142 tests green, 20 readers at once); NOT LIVE; collecting into a copy since 1 January 12:56; APP WRITTEN |
+| 2 | اليوم: sunrise, the next time, رمضان, Arabic digits, the wheel | WRITTEN |
+| 3 | «زادي اليوم» | WRITTEN |
+| 4 | «اضبطها» opens the phone's own page | WRITTEN |
+| 5 | The fasting calendar | WRITTEN |
+| 6 | The evidence in «تعلّم الصلاة» | WRITTEN; 42 of 42 quotations agree with hdith.com, also 1395 and 780 |
+| 7 | The khatma has its own place | WRITTEN |
+| 8 | One line on the lock screen | WRITTEN, together with 14 |
+| 9 | The update test | PROVED: the run updated from 1.2.0 with the buttons of 1.0.2, so nothing had been saved. The test now checks that first, and runs from 1.0.2, 1.1.0 and 1.2.0; a signed run is still to come |
+| 10 | The small counter and the swipe | WRITTEN |
+| 11 | Low cards for titles | WRITTEN |
+| 12 | A new name in every notification | WRITTEN; a name after 96 notifications, any other sentence after a whole day (the owner, 1 January: names three days at least, the rest one day) |
+| 13 | The calm start | WRITTEN |
+| 14 | Three widgets, one press to add them | WRITTEN |
+
+- 1: why «المعنى بس شغال»: the live server was deployed on 29 December at 11:15, before the address for all the words of an ayah was written (15:49). It answered 404 to all 233
+  such questions of 29 to 31 December. The limit of the source cost three answers in the same days.
+- 1: `tafsir-tabary` and `tafsir-baghawy` answer, but the list of the source (`/projects`) does not name them, as with `meaning-word-oldv`.
+- 6: the pages that `prayer_evidence.json` names no longer exist on hdith.com; the texts were compared through its API, one request a second.
+
 ## Work log
 
 - 1: 8,542 words find their own entry in «السراج», not 8,600: every entry of the book but one («بصۜطة», 7:69) goes to its words. The count of 8,649 needs matches

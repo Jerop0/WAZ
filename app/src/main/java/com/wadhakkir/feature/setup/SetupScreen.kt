@@ -50,6 +50,7 @@ import com.wadhakkir.core.designsystem.component.WaIcons
 import com.wadhakkir.core.designsystem.component.WaLines
 import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
+import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaRows
 import com.wadhakkir.core.designsystem.component.WaSegments
 import com.wadhakkir.core.designsystem.component.WaBrandLockup
@@ -75,7 +76,7 @@ import java.time.ZoneId
 
 /** Four short steps: the city, how many alerts, their sound, and the one permission. [onlyAlerts] shows the two in the middle. */
 @Composable
-fun SetupScreen(viewModel: SetupViewModel, onlyAlerts: Boolean = false, onDone: () -> Unit) {
+fun SetupScreen(viewModel: SetupViewModel, onlyAlerts: Boolean = false, onAddWidget: (() -> Unit)? = null, onDone: () -> Unit) {
     val saved by viewModel.state.collectAsStateWithLifecycle()
     val steps = remember(onlyAlerts) { SetupStep.of(onlyAlerts) }
     var index by rememberSaveable { mutableStateOf(0) }
@@ -108,7 +109,7 @@ fun SetupScreen(viewModel: SetupViewModel, onlyAlerts: Boolean = false, onDone: 
                 SetupStep.CITY -> CityStep(state, viewModel)
                 SetupStep.ALERTS -> AlertsStep(state, viewModel, onlyAlerts)
                 SetupStep.SOUND -> SoundStep(state, viewModel)
-                SetupStep.DONE -> DoneStep(state)
+                SetupStep.DONE -> DoneStep(state, onAddWidget)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -202,7 +203,7 @@ private fun summary(state: AlertState): List<Pair<String, String>> = listOf(
 )
 
 @Composable
-private fun DoneStep(state: AlertState) {
+private fun DoneStep(state: AlertState, onAddWidget: (() -> Unit)?) {
     WaRows(Modifier.padding(top = 14.dp)) {
         summary(state).forEachIndexed { i, (name, value) ->
             val done = i > 0 || state.place.isConfigured
@@ -214,6 +215,12 @@ private fun DoneStep(state: AlertState) {
                 Text(name, style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
                 Text(value, style = MaterialTheme.typography.bodySmall, color = WaTheme.colors.textSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
+        }
+    }
+    onAddWidget?.let { add ->
+        WaCard(Modifier.padding(top = 12.dp)) {
+            Text("الصلاة القادمة على شاشة هاتفك", style = MaterialTheme.typography.titleMedium, color = WaTheme.colors.textPrimary)
+            WaSecondaryButton("أضفها الآن", add, Modifier.padding(top = 8.dp).testTag("setup_widget"))
         }
     }
     Column(Modifier.fillMaxWidth()) {

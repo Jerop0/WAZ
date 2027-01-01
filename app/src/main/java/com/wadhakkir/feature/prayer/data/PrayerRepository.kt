@@ -19,6 +19,8 @@ class PrayerRepository(
     private val dao: PrayerDao,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    /** Told after every mark of the user. */
+    @Volatile var onMarked: () -> Unit = {}
 
     /** Observe today's prayer row, emitting null if it has never been created. */
     fun observeToday(todayEpochDay: Long): Flow<PrayerTimeEntity?> = dao.observe(todayEpochDay)
@@ -35,6 +37,7 @@ class PrayerRepository(
     suspend fun setDone(epochDay: Long, name: PrayerName, done: Boolean) {
         val current = getOrCreateToday(epochDay)
         dao.upsert(current.withDone(name, done).copy(updatedAtMs = clock()))
+        onMarked()
     }
 
     /** Update the scheduled time for one prayer on a specific day. */
