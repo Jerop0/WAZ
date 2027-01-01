@@ -10,6 +10,7 @@ import com.wadhakkir.feature.quran.box.WordMeanings
 import com.wadhakkir.feature.quran.data.QuranFile
 import com.wadhakkir.feature.quran.mushaf.MushafLayout
 import com.wadhakkir.feature.quran.mushaf.NoteAnswer
+import com.wadhakkir.feature.quran.mushaf.PackAnswer
 import com.wadhakkir.feature.quran.mushaf.QuranNote
 import com.wadhakkir.feature.quran.mushaf.QuranNotes
 import com.wadhakkir.feature.quran.mushaf.QuranTextsClient
@@ -78,10 +79,10 @@ class WordMeaningTest {
     }
 
     @Test
-    fun theBookOfRareWordsStandsFirstAndTheOtherBelow() {
+    fun theBookOfAllWordsStandsFirstAndTheRareWordsBelow() {
         val words = words(2, 142)
         val answers = mapOf("seraj" to found("السُّفَهَاءُ: ضعاف العقول.", "السراج"), "maani" to found("جمع سفيه.", "معاني الكلمات"))
-        assertEquals(listOf("السراج", "معاني الكلمات"), (WordMeanings.of(answers, null, words, 2) as WordMeaning.Own).texts.map { it.book })
+        assertEquals(listOf("معاني الكلمات", "السراج"), (WordMeanings.of(answers, null, words, 2) as WordMeaning.Own).texts.map { it.book })
         assertEquals("the neighbour has only the other book", listOf("معاني الكلمات"), (WordMeanings.of(answers, null, words, 3) as WordMeaning.Own).texts.map { it.book })
         assertEquals("switched off", listOf("السراج"), (WordMeanings.of(answers, setOf("seraj"), words, 2) as WordMeaning.Own).texts.map { it.book })
     }
@@ -145,6 +146,45 @@ class WordMeaningTest {
         assertEquals("https://example.test/api/v1/quran-words/maani/2/142", asked.last())
         assertEquals(2, asked.size)
         assertEquals("السُّفَهَاءُ", QuranNotes.words(answer().second).getValue(2).word)
+    }
+
+    private fun packOf(vararg lines: String) = java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(lines.joinToString("\n").toByteArray()) } }.toByteArray()
+
+    @Test
+    fun aPackedSurahAnswersWithoutInternetAndSaysWhatItDoesNotKnow() = runBlocking {
+        var answer: (String?) -> PackAnswer = { throw IOException("down") }
+        var asked = 0
+        val folder = Files.createTempDirectory("packs").toFile()
+        val client = QuranTextsClient(folder, "https://example.test/api/v1", { _, tag -> asked++; answer(tag) }) { throw IOException("down") }
+        suspend fun word(n: Int) = client.note(QuranWork.MAANI, 2, 142, n, 22)
+        fun head(complete: Boolean, none: String = "") = """{"work":"maani","part":"2","book":"معاني الكلمات","publisher":"م","complete":$complete,"none":[$none]}"""
+        val second = """{"p":"2:142:2","w":"السُّفَهَاءُ","t":"ضعاف \"العقول\"\nوالرأي"}"""
+        assertFalse(client.bringPack(QuranWork.MAANI, 2))
+        assertEquals(NoteAnswer.Silent, word(2))
+        answer = { PackAnswer(200, packOf(head(true), second).copyOf(60), null) }
+        assertFalse("a file that was cut off is not kept", client.bringPack(QuranWork.MAANI, 2))
+        assertEquals(NoteAnswer.Silent, word(2))
+        answer = { PackAnswer(200, packOf(head(false, "\"2:142:3\""), second), "\"one\"") }
+        assertTrue(client.bringPack(QuranWork.MAANI, 2))
+        assertEquals("ضعاف \"العقول\"\nوالرأي", (word(2) as NoteAnswer.Found).note.text)
+        assertEquals("معاني الكلمات", (word(2) as NoteAnswer.Found).note.book)
+        assertEquals("known to have nothing", NoteAnswer.Nothing, word(3))
+        assertEquals("not brought yet is not «nothing here»", NoteAnswer.Silent, client.note(QuranWork.MAANI, 2, 143, 1, 22))
+        val before = asked
+        assertTrue(client.bringPack(QuranWork.MAANI, 2))
+        assertEquals("not asked again at once", before, asked)
+        File(folder, "packs/maani-2.gz").setLastModified(System.currentTimeMillis() - 7L * 3_600_000L)
+        answer = { tag -> assertEquals("\"one\"", tag); PackAnswer(200, packOf(head(true), second), null) }
+        assertTrue(client.bringPack(QuranWork.MAANI, 2))
+        assertEquals("the surah is complete now", NoteAnswer.Nothing, client.note(QuranWork.MAANI, 2, 143, 1, 22))
+        assertEquals(setOf(2), client.words(QuranWork.MAANI, 2, 142)!!.keys)
+    }
+
+    @Test
+    fun aPageAndASurahLieInTheFileOfTheWholeBook() {
+        assertEquals("p7" to "all", QuranWork.FAWAED.key(2, 38, 1, 7) to QuranWork.FAWAED.part(2))
+        assertEquals("2" to "all", QuranWork.NAMES.key(2, 38, 1, 7) to QuranWork.NAMES.part(2))
+        assertEquals("2:38" to "2", QuranWork.SAADI.key(2, 38, 1, 7) to QuranWork.SAADI.part(2))
     }
 
     @Test

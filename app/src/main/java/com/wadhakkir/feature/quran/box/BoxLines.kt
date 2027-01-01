@@ -20,11 +20,12 @@ object BoxLines {
 
     /** Whether a surah is of Makkah or Madinah stands in two books: one until al-Isra, the other from al-Kahf. */
     fun of(tab: BoxTab, surah: Int): List<BoxLine> = when (tab) {
-        BoxTab.SURAH -> listOf(QuranWork.NAMES, if (surah <= LAST_OF_FIRST_BOOK) QuranWork.MAKKI else QuranWork.MAKKI_LATER, QuranWork.COUNT).map { BoxLine.Text(it) }
+        BoxTab.SURAH -> listOf(QuranWork.NAMES, if (surah <= LAST_OF_FIRST_BOOK) QuranWork.MAKKI else QuranWork.MAKKI_LATER, QuranWork.COUNT, QuranWork.COUNT_LATER, QuranWork.VIRTUES).map { BoxLine.Text(it) }
         BoxTab.PAGE -> listOf(BoxLine.Text(QuranWork.FAWAED))
         BoxTab.AYAH -> listOf(
             BoxLine.Text(QuranWork.MOKHTASAR), BoxLine.Text(QuranWork.MOYASSAR), BoxLine.Text(QuranWork.SAADI), BoxLine.Text(QuranWork.KATHEER),
-            BoxLine.Text(QuranWork.NOZOOL, "النزول"), BoxLine.Text(QuranWork.TAJWEED), BoxLine.Text(QuranWork.EERAB_AYAH, "الإعراب"), BoxLine.Translation,
+            BoxLine.Text(QuranWork.BAGHAWY), BoxLine.Text(QuranWork.TABARY),
+            BoxLine.Text(QuranWork.NOZOOL, "النزول"), BoxLine.Text(QuranWork.TAJWEED), BoxLine.Text(QuranWork.EERAB_AYAH, "الإعراب"), BoxLine.Text(QuranWork.EERAB_FULL), BoxLine.Translation,
         )
         BoxTab.WORD -> listOf(QuranWork.MEANING, QuranWork.EERAB, QuranWork.TASREEF, QuranWork.QERAAT, QuranWork.PICTURE, QuranWork.PLACE).map { BoxLine.Text(it) } +
             BoxLine.Count + BoxLine.Translation

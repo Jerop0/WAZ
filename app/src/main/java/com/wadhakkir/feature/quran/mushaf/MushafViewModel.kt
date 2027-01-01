@@ -78,6 +78,8 @@ class MushafViewModel(
     val voice: QuranVoice = QuranVoice.of(application)
     private var loading: Job? = null
     private var ahead: Job? = null
+    private var packs: Job? = null
+    private var packsOf = 0
 
     private val inner = MutableStateFlow(
         MushafState(
@@ -118,9 +120,26 @@ class MushafViewModel(
             for ((surah, ayah) in words.map { it.surah to it.ayah }.distinct()) for (work in AHEAD) {
                 if (texts.note(work, surah, ayah, 1, page) == NoteAnswer.Silent) return@launch
             }
-            // On Wi-Fi also what the small box says about each word.
-            if (getApplication<Application>().getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) return@launch
-            for (work in WORDS_AHEAD) for ((surah, ayah) in words.map { it.surah to it.ayah }.distinct()) texts.words(work, surah, ayah) ?: return@launch
+        }
+        bringPacks(first.surah)
+    }
+
+    /** The open surah and the next one, a file for each book, so that a touch answers at once and without internet too. */
+    private fun bringPacks(surah: Int) {
+        if (surah == packsOf) return
+        packsOf = surah
+        packs?.cancel()
+        packs = viewModelScope.launch {
+            delay(STAYS)
+            val metered = getApplication<Application>().getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+            val works = if (metered) PACKS else PACKS + PACKS_ON_WIFI
+            for (s in listOf(surah, surah + 1).filter { it <= 114 }) for (work in works) {
+                if (!texts.bringPack(work, s)) {
+                    // Another page of this surah tries again.
+                    packsOf = 0
+                    return@launch
+                }
+            }
         }
     }
 
@@ -222,14 +241,23 @@ class MushafViewModel(
         loading = viewModelScope.launch {
             if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
             val waiting = ArrayDeque(BoxLines.asked(lines))
-            while (waiting.isNotEmpty()) {
+            val silent = LinkedHashSet<BoxLine>()
+            var rest = FIRST_REST
+            while (waiting.isNotEmpty() || silent.isNotEmpty()) {
+                if (waiting.isEmpty()) {
+                    // What did not come is asked again by itself while the box is open.
+                    delay(rest)
+                    rest = (rest * 2).coerceAtMost(LONGEST_REST)
+                    waiting += silent
+                    silent.clear()
+                }
                 val line = waiting.removeFirst()
                 val s = inner.value
                 if (s.choice != c) return@launch
-                if (line.id in s.answers || !BoxLines.isOn(line, s.works?.on)) continue
+                if (s.answers[line.id].let { it != null && it != NoteAnswer.Silent } || !BoxLines.isOn(line, s.works?.on)) continue
                 when (line) {
-                    is BoxLine.Text -> answer(c, line, note(book, c, line.work))
-                    BoxLine.Translation -> s.translation?.let { answer(c, line, texts.translation(it, c.surah, c.ayah)) }
+                    is BoxLine.Text -> answer(c, line, note(book, c, line.work), silent)
+                    BoxLine.Translation -> s.translation?.let { answer(c, line, texts.translation(it, c.surah, c.ayah), silent) }
                     BoxLine.Count -> WordPlaces.of(book, c)?.let { found -> inner.update { if (it.choice == c) it.copy(occurrences = found) else it } }
                 }
                 if (line == BoxLines.MEANING || line.id == QuranWork.MAANI.id) inner.value.let { now ->
@@ -253,7 +281,12 @@ class MushafViewModel(
         return got
     }
 
-    private fun answer(c: MushafChoice, line: BoxLine, answer: NoteAnswer) {
+    private fun answer(c: MushafChoice, line: BoxLine, answer: NoteAnswer, silent: MutableSet<BoxLine>) {
+        if (answer == NoteAnswer.Silent) {
+            silent += line
+            // With internet the text is still on its way; without it the box says what is needed.
+            if (getApplication<Application>().getSystemService(ConnectivityManager::class.java).activeNetwork != null) return
+        }
         inner.update { if (it.choice == c) it.copy(answers = it.answers + (line.id to answer)) else it }
     }
 
@@ -334,6 +367,13 @@ class MushafViewModel(
         const val TRANSLATION = "translation"
         const val STAYS = 1_500L
         val AHEAD = listOf(QuranWork.MEANING, QuranWork.MOKHTASAR)
-        val WORDS_AHEAD = listOf(QuranWork.MAANI, QuranWork.EERAB, QuranWork.TASREEF)
+        /** Small files. */
+        val PACKS = listOf(QuranWork.MAANI, QuranWork.MEANING, QuranWork.EERAB, QuranWork.TASREEF, QuranWork.QERAAT, QuranWork.MOKHTASAR, QuranWork.MOYASSAR, QuranWork.FAWAED, QuranWork.PLACE)
+        val PACKS_ON_WIFI = listOf(
+            QuranWork.SAADI, QuranWork.EERAB_AYAH, QuranWork.TAJWEED, QuranWork.NOZOOL, QuranWork.COUNT, QuranWork.NAMES, QuranWork.MAKKI, QuranWork.MAKKI_LATER, QuranWork.COUNT_LATER,
+            QuranWork.EERAB_FULL, QuranWork.KATHEER, QuranWork.BAGHAWY, QuranWork.TABARY,
+        )
+        const val FIRST_REST = 4_000L
+        const val LONGEST_REST = 60_000L
     }
 }

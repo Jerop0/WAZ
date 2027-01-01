@@ -34,7 +34,7 @@ $GLOBALS['passes'] = 0;
 
 function reset_db(PDO $pdo): void
 {
-    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases', 'quran_texts', 'quran_sources', 'text_approvals', 'text_versions', 'dashboard_state'] as $t) {
+    foreach (['posts', 'topics', 'content_changes', 'content_revisions', 'repost_events', 'scheduled_publications', 'audit_logs', 'editor_accounts', 'media_assets', 'rate_limits', 'hadith', 'deletion_records', 'upload_sessions', 'post_attachments', 'worship_library', 'editorial_items', 'editorial_versions', 'editorial_links', 'line_state', 'line_layout', 'app_releases', 'quran_texts', 'quran_sources', 'quran_pace', 'text_approvals', 'text_versions', 'dashboard_state'] as $t) {
         $pdo->exec("TRUNCATE TABLE $t");
     }
     $pdo->exec("UPDATE catalog_state SET revision = 0, updated_at = UTC_TIMESTAMP() WHERE id = 1");
@@ -735,6 +735,77 @@ test('quran words: a whole ayah in one request, one word as a single object, and
     $q->change('maani', ['is_on' => 0]);
     same(404, $get('maani/112/1')->status, 'switched off in the dashboard');
     same([4, 1, 21], [Wadhakkir\QuranText::wordCount(112, 1), Wadhakkir\QuranText::wordCount(36, 1), Wadhakkir\QuranText::wordCount(2, 142)], 'the words of an ayah');
+});
+
+test('quran texts: a refusal is a rest for everybody, and is never kept as «nothing here»', function () use ($app) {
+    $asked = 0;
+    $status = 500;
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$asked, &$status): array {
+        $asked++;
+        return [$status, '{"error":"Failed to fetch"}'];
+    });
+    $get = function (string $path) use ($q): Wadhakkir\Response { return $q->handle('/api/v1/' . $path, new Request('GET', '/x')); };
+    foreach ([500, 429] as $status) {
+        $app->pdo->exec('DELETE FROM quran_pace');
+        $asked = 0;
+        same([503, 503, 503], [$get('quran-words/maani/112/1')->status, $get('quran-words/eerab/112/1')->status, $get('quran-text/saadi/112/1')->status], "after $status");
+        same(1, $asked, 'the source is left alone while it rests');
+        check($q->restSeconds('surah') >= 65, 'more than a minute');
+        check(!$q->bringRange('saadi', 112, 1, 4), 'the collector too');
+    }
+    same(0, (int) $app->pdo->query('SELECT COUNT(*) FROM quran_texts')->fetchColumn(), 'nothing is kept');
+    $app->pdo->exec('DELETE FROM quran_pace');
+    $status = 200;
+    same(503, $get('quran-words/maani/112/1')->status, 'an error that comes with 200');
+    $gap = new Wadhakkir\QuranTexts($app->pdo, function (string $u): array { return [404, '{}']; }, 0.3);
+    $t = microtime(true);
+    $gap->bringOne('saadi', '112:1');
+    $gap->bringOne('saadi', '112:2');
+    check(microtime(true) - $t >= 0.29, 'two requests keep their distance');
+});
+
+test('quran pack: a surah in one file, only from what is kept, and it says whether it is complete', function () use ($app) {
+    $asked = [];
+    $q = new Wadhakkir\QuranTexts($app->pdo, function (string $url) use (&$asked): array {
+        $asked[] = substr($url, strpos($url, '/v1/') + 4);
+        $one = function (int $n): array { return ['aya_number' => $n, 'content' => "نص $n"]; };
+        return strpos($url, '/112/1/3') ? [200, json_encode([$one(1), $one(3)])] : [200, json_encode($one(4))];
+    });
+    $pack = function (string $path, string $etag = '') use ($q): Wadhakkir\Response {
+        $r = new Request('GET', '/x');
+        if ($etag !== '') {
+            $r->headers['if-none-match'] = $etag;
+        }
+        return $q->handle('/api/v1/quran-pack/' . $path, $r);
+    };
+    $read = function (Wadhakkir\Response $r): array {
+        $lines = array_map(function ($l) { return json_decode($l, true); }, array_filter(explode("\n", (string) gzdecode($r->body))));
+        return $lines[0] + ['texts' => array_slice($lines, 1)];
+    };
+    $d = $read($pack('saadi/112'));
+    same([false, [], []], [$d['complete'], $d['texts'], $d['none']], 'nothing is kept yet');
+    same([], $asked, 'a pack never asks the source');
+    same([1, 2, 3, 4], $q->missing('saadi', 112));
+    same([[1, 20], [21, 40], [41, 52]], $q->missingRanges('saadi', 14), 'twenty at a time');
+    check($q->bringRange('saadi', 112, 1, 3), 'a range');
+    $d = $read($pack('saadi/112'));
+    same([false, ['112:1', '112:3'], ['112:2']], [$d['complete'], array_column($d['texts'], 'p'), $d['none']]);
+    same([[4, 4]], $q->missingRanges('saadi', 112));
+    check($q->bringRange('saadi', 112, 4, 4), 'one ayah comes as a single object');
+    same([], $q->missing('saadi', 112));
+    $r = $pack('saadi/112');
+    $d = $read($r);
+    same([true, ['نص 1', 'نص 3', 'نص 4'], []], [$d['complete'], array_column($d['texts'], 't'), $d['none']]);
+    same(['aya/tafsir-saadi/112/1/3', 'aya/tafsir-saadi/112/4'], $asked);
+    same($r->body, $pack('saadi/112')->body, 'built once');
+    same(3, $q->counts()['saadi']);
+    same(false, isset($q->counts()['pack']), 'a pack is not a text');
+    foreach (['saadi/115', 'saadi/all', 'fawaed/2', 'pic/2', 'none/2'] as $bad) {
+        same(404, $pack($bad)->status, $bad);
+    }
+    same([77430, 6236, 604], [Wadhakkir\QuranTexts::placeCount('maani', null), Wadhakkir\QuranTexts::placeCount('saadi', null), Wadhakkir\QuranTexts::placeCount('fawaed', null)]);
+    $q->change('saadi', ['is_on' => 0]);
+    same(404, $pack('saadi/112')->status, 'switched off');
 });
 
 test('quran texts: a sura of QuranEnc is kept at once, with its version', function () use ($app) {

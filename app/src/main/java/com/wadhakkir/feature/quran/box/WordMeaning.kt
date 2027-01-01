@@ -62,7 +62,7 @@ sealed interface WordMeaning {
     /** Nothing kept and no answer: the internet is needed once. */
     data object Offline : WordMeaning
     data object Empty : WordMeaning
-    /** The meaning of this word, «السراج» first. [incomplete]: the other book did not answer. */
+    /** The meaning of this word, «معاني الكلمات» first and «السراج» below it. [incomplete]: the other book did not answer. */
     data class Own(val texts: List<BookText>, val incomplete: Boolean) : WordMeaning
     /** No book explains the word: the meaning of the whole ayah, and the words of it that have an entry. */
     data class OfAyah(val note: QuranNote, val others: List<MeaningEntry>) : WordMeaning
@@ -92,8 +92,8 @@ object WordMeanings {
         val book = answer(QuranWork.MEANING)
         val all = answer(QuranWork.MAANI)
         val entries = (book as? NoteAnswer.Found)?.let { entries(it.note.text, words) }.orEmpty()
-        val texts = about(entries, number).map { e -> BookText(e.text, (book as NoteAnswer.Found).note.book, e.phrase.takeIf { e.places.any { p -> number in p && p.first != p.last } }) } +
-            listOfNotNull((all as? NoteAnswer.Found)?.note?.takeIf { it.text.isNotBlank() }?.let { BookText(it.text, it.book) })
+        val texts = listOfNotNull((all as? NoteAnswer.Found)?.note?.takeIf { it.text.isNotBlank() }?.let { BookText(it.text, it.book) }) +
+            about(entries, number).map { e -> BookText(e.text, (book as NoteAnswer.Found).note.book, e.phrase.takeIf { e.places.any { p -> number in p && p.first != p.last } }) }
         if (texts.isNotEmpty()) return WordMeaning.Own(texts, incomplete = book == NoteAnswer.Silent || all == NoteAnswer.Silent)
         if (book == null || all == null) return WordMeaning.Loading
         if (book == NoteAnswer.Silent || all == NoteAnswer.Silent) return WordMeaning.Offline

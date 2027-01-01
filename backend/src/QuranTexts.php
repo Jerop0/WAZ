@@ -10,6 +10,7 @@ use PDO;
  *   GET /api/v1/quran-text/{work}/{surah}[/{ayah}[/{word}]]    one text
  *   GET /api/v1/quran-text/{work}/page/{n}                     one page of the Mushaf
  *   GET /api/v1/quran-words/{work}/{surah}/{ayah}              every word of one ayah in one of the books of words
+ *   GET /api/v1/quran-pack/{work}/{surah|all}                  everything kept of one book for a surah (gzip, a head and one line for each text)
  *   GET /api/v1/quran-works                                    the books and translations that are on
  *   GET /api/v1/quran-image/{surah}/{ayah}/{word}              the picture of a word
  *   GET /api/v1/quran-voices[/{id}]                            the recitations that are on, and the times of the words of one
@@ -29,9 +30,12 @@ final class QuranTexts
         'moyassar' => ['enc', 'aya', 'arabic_moyassar', 'التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف'],
         'saadi' => ['surah', 'aya', 'aya/tafsir-saadi', 'تفسير السعدي، دار ابن الجوزي'],
         'katheer' => ['surah', 'aya', 'aya/tafsir-katheer', 'تفسير ابن كثير، دار ابن الجوزي'],
+        'tabary' => ['surah', 'aya', 'aya/tafsir-tabary', 'تفسير الطبري'],
+        'baghawy' => ['surah', 'aya', 'aya/tafsir-baghawy', 'تفسير البغوي'],
         'nozool' => ['surah', 'aya', 'aya/ayat-nozool', 'صحيح أسباب النزول، إبراهيم محمد العلي'],
         'tajweed' => ['surah', 'aya', 'aya/tajweed-aya', 'أحكام التجويد في كلمات العزيز الحميد، أحمد الطويل'],
         'eerab-aya' => ['surah', 'aya', 'aya/eerab-word-aya', 'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية'],
+        'eerab-full' => ['surah', 'aya', 'aya/eerab-aya', 'النهج القويم في إعراب القرآن الكريم، روعة محمد ناجي، دار الكتب العلمية'],
         'seraj' => ['enc', 'aya', 'arabic_seraj', 'السراج في بيان غريب القرآن'],
         'maani' => ['surah', 'word', 'word/meaning-word-oldv', 'معاني الكلمات، الفريق العلمي بمركز تفسير، الإصدار الأول'],
         'eerab' => ['surah', 'word', 'word/eerab-word', 'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية'],
@@ -41,13 +45,22 @@ final class QuranTexts
         'amaaken' => ['surah', 'word', 'word/amaaken-words', 'الأماكن في القرآن الكريم'],
         'fawaed' => ['surah', 'page', 'page/fawaed-page', 'مختصر الفوائد'],
         'names' => ['surah', 'sura', 'sura/asmaa-sowar', 'أسماء سور القرآن وفضائلها'],
+        'fadael' => ['surah', 'sura', 'sura/fadael-sowar', 'الأحاديث الواردة في فضائل سور القرآن الكريم، دراسة ونقد، إبراهيم علي السيد علي عيسى، دار السلام'],
         'nozool-sowar' => ['surah', 'sura', 'sura/nozool-sowar', 'المكي والمدني في القرآن الكريم، عبد الرزاق حسين أحمد'],
         'makki' => ['surah', 'sura', 'sura/makiyu_madaniu_Falih', 'المكي والمدني من السور والآيات، محمد بن عبد العزيز الفالح'],
         'adad' => ['surah', 'sura', 'sura/adad_ayat-sowar', 'البيان في عد آي القرآن، أبو عمرو الداني'],
+        'adad-fn' => ['surah', 'sura', 'sura/adad_ayat-sowar_fn', 'حسن المدد في معرفة فن العدد، برهان الدين الجعبري'],
     ];
 
     /** The books of words whose source answers a whole ayah in one request: {ayah}/1/{number of words}. */
-    public const BY_AYAH = ['maani', 'eerab', 'tasreef', 'qeraat'];
+    public const BY_AYAH = ['maani', 'eerab', 'tasreef', 'qeraat', 'amaaken'];
+
+    /** The source allows 60 requests a minute and answers 500 above that: we ask at most 30, and rest after a refusal. */
+    private const GAP = 2.0;
+    private const REST = 70;
+    /** A reader waits this long for the turn, and is then told to come back: the workers of the server are few. */
+    private const TURN_SECONDS = 8;
+    public const RANGE = 20;
 
     public const AUDIO = 'https://everyayah.com/data';
     private const VOICES = __DIR__ . '/../data/quran_voices';
@@ -60,9 +73,14 @@ final class QuranTexts
     private $fetch;
     /** @var array<string,array<string,mixed>>|null */
     private $settings = null;
+    /** @var float seconds between two requests to one source */
+    private $gap;
+    /** @var bool the collector lets readers go first */
+    private $isCollector = false;
 
-    public function __construct(PDO $pdo, ?callable $fetch = null)
+    public function __construct(PDO $pdo, ?callable $fetch = null, ?float $gap = null)
     {
+        $this->gap = $gap ?? ($fetch === null ? self::GAP : 0.0);
         $this->pdo = $pdo;
         $this->fetch = $fetch ?? [self::class, 'overHttps'];
     }
@@ -72,7 +90,7 @@ final class QuranTexts
     {
         $body = @file_get_contents($url, false, stream_context_create(['http' => [
             'timeout' => 20, 'ignore_errors' => true, 'follow_location' => 0, 'header' => "Accept: application/json\r\nUser-Agent: wadhakkir-server\r\n",
-        ]]), 0, 4 * 1024 * 1024);
+        ]]), 0, 16 * 1024 * 1024);
         $status = isset($http_response_header[0]) && preg_match('#^HTTP/\S+ (\d{3})#', $http_response_header[0], $m) ? (int) $m[1] : 0;
         return [$body === false ? 0 : $status, (string) $body];
     }
@@ -207,6 +225,9 @@ final class QuranTexts
         if (preg_match('#^/api/v1/quran-words/([a-z]{3,20})/(\d{1,3})/(\d{1,3})$#', $path, $m)) {
             return $this->wordsAnswer($m[1], (int) $m[2], (int) $m[3], $req);
         }
+        if (preg_match('#^/api/v1/quran-pack/([a-z-]{3,20})/(all|\d{1,3})$#', $path, $m)) {
+            return $this->packAnswer($m[1], $m[2], $req);
+        }
         if ($path === '/api/v1/quran-works') {
             $works = [];
             foreach (self::WORKS as $name => $w) {
@@ -238,7 +259,7 @@ final class QuranTexts
         }
         $r = Response::json(200, [
             'work' => $m[1], 'place' => $place, 'text' => $m[1] === 'pic' ? '/api/v1/quran-image/' . str_replace(':', '/', $place) : $row['body'], 'word' => $row['word'], 'book' => $work[3],
-            'publisher' => $work[0] === 'enc' ? 'QuranEnc.com' : 'مركز تفسير للدراسات القرآنية (تطبيق سورة)',
+            'publisher' => self::publisher($work[0]),
             'version' => $row['version'], 'date' => substr((string) $row['fetched_at'], 0, 10),
         ])->withEtag('"' . md5($row['body'] . $row['version']) . '"', $req);
         $r->headers['Cache-Control'] = 'public, max-age=86400';
@@ -278,12 +299,9 @@ final class QuranTexts
         if (count($kept) === $count) {
             return $kept;
         }
-        $lock = $this->pdo->prepare('SELECT GET_LOCK(?, 25)');
-        $lock->execute(['wdk-quran-surah']);
-        if ((int) $lock->fetchColumn() !== 1) {
+        if (!$this->takeTurn('surah')) {
             return null;
         }
-        $lock->closeCursor();
         try {
             $kept = $this->storedWords($work, $surah, $ayah, $count);
             if (count($kept) === $count) {
@@ -308,7 +326,7 @@ final class QuranTexts
             ksort($kept);
             return $kept;
         } finally {
-            $this->pdo->prepare('DO RELEASE_LOCK(?)')->execute(['wdk-quran-surah']);
+            $this->endTurn('surah');
         }
     }
 
@@ -383,25 +401,228 @@ final class QuranTexts
             return $row;
         }
         // One request at a time to each source, whatever number of phones ask.
-        $lock = $this->pdo->prepare('SELECT GET_LOCK(?, 25)');
-        $lock->execute(['wdk-quran-' . $w[0]]);
-        if ((int) $lock->fetchColumn() !== 1) {
+        if (!$this->takeTurn($w[0])) {
             return null;
         }
-        $lock->closeCursor();
         try {
             return $this->stored($work, $place) ?? ($w[0] === 'enc' ? $this->fromEnc($work, $w, $place) : $this->fromSurah($work, $w, $place));
         } finally {
-            $this->pdo->prepare('DO RELEASE_LOCK(?)')->execute(['wdk-quran-' . $w[0]]);
+            $this->endTurn($w[0]);
         }
+    }
+
+    /** One request at a time to each source. A reader who waits is written down, so that the collector steps back. */
+    private function takeTurn(string $source): bool
+    {
+        if (!$this->isCollector) {
+            if ($this->restSeconds($source) > 0) {
+                return false;
+            }
+            $this->setPace($source, 'phone_at', microtime(true));
+        }
+        $lock = $this->pdo->prepare('SELECT GET_LOCK(?, ?)');
+        $lock->execute(['wdk-quran-' . $source, self::TURN_SECONDS]);
+        $mine = (int) $lock->fetchColumn() === 1;
+        $lock->closeCursor();
+        return $mine;
+    }
+
+    private function endTurn(string $source): void
+    {
+        $this->pdo->prepare('DO RELEASE_LOCK(?)')->execute(['wdk-quran-' . $source]);
+    }
+
+    /** @return array{next_at:float,rest_until:float,phone_at:float} */
+    private function pace(string $source): array
+    {
+        $st = $this->pdo->prepare('SELECT next_at, rest_until, phone_at FROM quran_pace WHERE source = ?');
+        $st->execute([$source]);
+        return array_map('floatval', $st->fetch(PDO::FETCH_ASSOC) ?: ['next_at' => 0, 'rest_until' => 0, 'phone_at' => 0]);
+    }
+
+    private function setPace(string $source, string $what, float $at): void
+    {
+        $this->pdo->prepare("INSERT INTO quran_pace (source, $what) VALUES (?, ?) ON DUPLICATE KEY UPDATE $what = VALUES($what)")->execute([$source, sprintf('%.3F', $at)]);
+    }
+
+    /** How long the source still rests after it refused. */
+    public function restSeconds(string $source): int
+    {
+        return (int) ceil(max(0.0, $this->pace($source)['rest_until'] - microtime(true)));
+    }
+
+    /** True when a reader asked the source a moment ago. */
+    public function readerWaits(string $source): bool
+    {
+        return $this->pace($source)['phone_at'] > microtime(true) - 3;
+    }
+
+    public function asCollector(): self
+    {
+        $this->isCollector = true;
+        return $this;
+    }
+
+    /** How many places a book has in a surah (or, with null, in the whole Quran). */
+    public static function placeCount(string $work, ?int $surah): int
+    {
+        $kind = self::WORKS[$work][1];
+        if ($kind === 'page' || $kind === 'sura') {
+            return $kind === 'page' ? 604 : 114;
+        }
+        $n = 0;
+        foreach ($surah === null ? range(1, 114) : [$surah] as $s) {
+            $ayat = QuranText::count($s);
+            $n += $kind === 'aya' ? $ayat : array_sum(array_map(function ($a) use ($s) { return QuranText::wordCount($s, $a); }, range(1, $ayat)));
+        }
+        return $n;
+    }
+
+    /** @return array<int,int> the ayat of a surah (or the pages, or the surahs when $surah is null) that are not kept yet */
+    public function missing(string $work, ?int $surah): array
+    {
+        $kind = self::WORKS[$work][1];
+        $before = $kind === 'aya' ? $surah . ':' : ($kind === 'page' ? 'p' : '');
+        $st = $this->pdo->prepare('SELECT place, found, fetched_at FROM quran_texts WHERE work = ? AND place LIKE ?');
+        $st->execute([$work, $before . '%']);
+        $have = [];
+        foreach ($st->fetchAll() as $row) {
+            if (!self::isOld($row)) {
+                $have[] = (int) substr($row['place'], strlen($before));
+            }
+        }
+        return array_values(array_diff(range(1, self::placeCount($work, $surah)), $have));
+    }
+
+    /** The missing places as ranges without gaps, each short enough for one request. @return array<int,array{0:int,1:int}> */
+    public function missingRanges(string $work, ?int $surah): array
+    {
+        $out = [];
+        foreach ($this->missing($work, $surah) as $n) {
+            $last = count($out) - 1;
+            if ($last >= 0 && $out[$last][1] === $n - 1 && $n - $out[$last][0] < self::RANGE) {
+                $out[$last][1] = $n;
+            } else {
+                $out[] = [$n, $n];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Brings ayat $from..$to of a surah, or pages $from..$to, in one request.
+     * @return bool false when the source did not answer: nothing is kept then
+     */
+    public function bringRange(string $work, ?int $surah, int $from, int $to): bool
+    {
+        $w = self::WORKS[$work];
+        $isPage = $w[1] === 'page';
+        if (!$this->takeTurn($w[0])) {
+            return false;
+        }
+        try {
+            [$status, $d] = $this->ask($w[0], $w[2] . ($isPage ? '' : "/$surah") . "/$from" . ($to > $from ? "/$to" : ''));
+            if ($status === 0) {
+                return false;
+            }
+            $number = $isPage ? 'page_number' : 'aya_number';
+            $came = [];
+            foreach ($status !== 200 ? [] : (isset($d[$number]) ? [$d] : $d) as $one) {
+                if (is_array($one) && isset($one[$number])) {
+                    $came[(int) $one[$number]] = $one['content'] ?? '';
+                }
+            }
+            if ($status === 200 && $came === []) {
+                return false;
+            }
+            for ($n = $from; $n <= $to; $n++) {
+                $body = self::bodyOf($came[$n] ?? '');
+                $this->keep($work, $isPage ? "p$n" : "$surah:$n", trim($body) !== '', $body, '', '');
+            }
+            return true;
+        } finally {
+            $this->endTurn($w[0]);
+        }
+    }
+
+    /** Brings one text. @return bool false when the source did not answer */
+    public function bringOne(string $work, string $place): bool
+    {
+        return $this->text($work, self::WORKS[$work], $place) !== null;
+    }
+
+    /** A page or a picture may come as a list. @param mixed $content */
+    private static function bodyOf($content): string
+    {
+        return is_array($content) ? implode("\n", array_filter($content, 'is_string')) : (string) $content;
+    }
+
+    /** Only what is kept: this answer never waits for a source. */
+    private function packAnswer(string $work, string $part, Request $req): Response
+    {
+        $kind = self::WORKS[$work][1] ?? '';
+        $whole = $kind === 'page' || $kind === 'sura';
+        $surah = (int) $part;
+        if ($kind === '' || $work === 'pic' || !$this->isOn($work) || $whole !== ($part === 'all') || (!$whole && ($surah < 1 || $surah > 114))) {
+            return Response::json(404, ['error' => 'not_found']);
+        }
+        $like = $whole ? '%' : "$surah:%";
+        $st = $this->pdo->prepare('SELECT COUNT(*) n, COALESCE(SUM(found), 0) f, MAX(fetched_at) t FROM quran_texts WHERE work = ? AND place LIKE ?');
+        $st->execute([$work, $like]);
+        $sign = $st->fetch(PDO::FETCH_ASSOC);
+        $version = substr(md5(implode('|', $sign) . '|2'), 0, 32);
+        $place = $work . ':' . $part;
+        $st = $this->pdo->prepare("SELECT body FROM quran_texts WHERE work = 'pack' AND place = ? AND version = ?");
+        $st->execute([$place, $version]);
+        $packed = $st->fetchColumn();
+        if ($packed === false) {
+            $st = $this->pdo->prepare('SELECT place, found, word, body, version FROM quran_texts WHERE work = ? AND place LIKE ?');
+            $st->execute([$work, $like]);
+            $isComplete = (int) $sign['n'] >= self::placeCount($work, $whole ? null : $surah);
+            $plain = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+            $texts = [];
+            $none = [];
+            foreach ($st->fetchAll() as $row) {
+                if ((int) $row['found'] === 1) {
+                    // The place stands first in its line: a phone finds it without reading the others.
+                    $texts[] = json_encode(array_filter(['p' => $row['place'], 'w' => $row['word'], 't' => $row['body'], 'v' => $row['version']], 'strlen'), $plain);
+                } elseif (!$isComplete) {
+                    $none[] = $row['place'];
+                }
+            }
+            $w = self::WORKS[$work];
+            // In a complete pack a place that is missing has nothing; otherwise «none» names those that are known to have nothing.
+            $packed = base64_encode((string) gzencode(json_encode([
+                'work' => $work, 'part' => $part, 'book' => $w[3], 'publisher' => self::publisher($w[0]), 'complete' => $isComplete, 'none' => $none,
+            ], $plain) . "\n" . implode("\n", $texts), 6));
+            $this->keep('pack', $place, true, $packed, '', $version);
+        }
+        $r = (new Response(200, ['Content-Type' => 'application/gzip'], (string) base64_decode((string) $packed)))->withEtag('"' . $version . '"', $req);
+        $r->headers['Cache-Control'] = 'public, max-age=3600';
+        return $r;
+    }
+
+    private static function publisher(string $source): string
+    {
+        return $source === 'enc' ? 'QuranEnc.com' : 'مركز تفسير للدراسات القرآنية (تطبيق سورة)';
     }
 
     /** @return array{0:int,1:mixed} */
     private function ask(string $source, string $path): array
     {
+        $pace = $this->pace($source);
+        if ($pace['rest_until'] > microtime(true)) {
+            return [0, null];
+        }
+        usleep((int) (max(0.0, min($this->gap, $pace['next_at'] - microtime(true))) * 1000000));
         [$status, $body] = ($this->fetch)($this->address($source) . '/' . $path);
+        $this->setPace($source, 'next_at', microtime(true) + $this->gap);
+        if ($status === 429 || $status >= 500) {
+            $this->setPace($source, 'rest_until', microtime(true) + self::REST);
+        }
         $data = json_decode($body, true);
-        $answered = $status === 404 || $status === 200 && is_array($data);
+        // An error that comes with 200 is not an empty book.
+        $answered = $status === 404 || $status === 200 && is_array($data) && !isset($data['error']);
         $this->change('source:' . $source, [$answered ? 'ok_at' : 'failed_at' => gmdate('Y-m-d H:i:s')]);
         return [$answered ? $status : 0, $data];
     }
@@ -418,8 +639,7 @@ final class QuranTexts
             // The pictures come as addresses, not as a text.
             $content = array_map(function ($p) { return (string) ($p['medium_url'] ?? $p['url'] ?? ''); }, is_array($d['media'] ?? null) ? $d['media'] : []);
         }
-        // A page or a picture may come as a list.
-        $body = is_array($content) ? implode("\n", array_filter($content, 'is_string')) : (string) $content;
+        $body = self::bodyOf($content);
         return $this->keep($work, $place, trim($body) !== '', $body, (string) ($d['word'] ?? ''), '');
     }
 
@@ -500,6 +720,6 @@ final class QuranTexts
     /** @return array<string,int> how many texts of each book are kept */
     public function counts(): array
     {
-        return array_map('intval', $this->pdo->query("SELECT work, COUNT(*) FROM quran_texts WHERE found = 1 AND work NOT IN ('list', 'picture') GROUP BY work")->fetchAll(PDO::FETCH_KEY_PAIR));
+        return array_map('intval', $this->pdo->query("SELECT work, COUNT(*) FROM quran_texts WHERE found = 1 AND work NOT IN ('list', 'picture', 'pack') GROUP BY work")->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 }

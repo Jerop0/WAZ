@@ -83,7 +83,7 @@ class QuranBoxTest {
     @Test
     fun aLineWithoutContentOrSwitchedOffIsNotShown() {
         val lines = BoxLines.of(BoxTab.AYAH, 24)
-        assertEquals(listOf("المختصر", "الميسر", "السعدي", "ابن كثير", "النزول", "التجويد", "الإعراب", "الترجمة"), lines.map { it.labelAr })
+        assertEquals(listOf("المختصر", "الميسر", "السعدي", "ابن كثير", "البغوي", "الطبري", "النزول", "التجويد", "الإعراب", "إعراب مفصل", "الترجمة"), lines.map { it.labelAr })
         assertFalse(BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Nothing), null).any { it.id == "nozool" })
         assertTrue("silence hides nothing", BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Silent), null).any { it.id == "nozool" })
         assertEquals(listOf("saadi", BoxLine.Translation.id), BoxLines.shown(lines, emptyMap(), setOf("saadi")).map { it.id })
