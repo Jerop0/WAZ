@@ -19,6 +19,7 @@ import com.wadhakkir.R
 import com.wadhakkir.WaDhakkirApp
 import com.wadhakkir.core.notifications.AlertChannel
 import com.wadhakkir.core.notifications.AlertChannels
+import com.wadhakkir.core.notifications.AlertHeight
 import com.wadhakkir.core.notifications.NotificationAccess
 import com.wadhakkir.core.notifications.NotificationGate
 import com.wadhakkir.core.notifications.keepRunning
@@ -118,7 +119,7 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         }
         val widget = turn(PhoneScreen.WIDGET, PhoneWidget.NEXT in sizes) { WidgetViews.hasRoom(it, sizes.getValue(PhoneWidget.NEXT), s, ruler) }
         val row = minOf(appContext.resources.configuration.screenWidthDp, WIDEST_LOCK) - BESIDE_LOCK_TEXT
-        val lock = turn(PhoneScreen.LOCK, state.value.lockScreen) { ruler.lay(it, LOCK_LETTERS, row.toFloat()).rows == 1 }
+        val lock = turn(PhoneScreen.LOCK, state.value.lockScreen) { ruler.lay(it, AlertHeight.lineSp, row.toFloat()).rows == 1 }
         val dhikr = turn(PhoneScreen.DHIKR, PhoneWidget.DHIKR in sizes) { WidgetViews.dhikrHasRoom(it, sizes.getValue(PhoneWidget.DHIKR), ruler) }
         if (turns != before) prefs.edit().putString(TURNS, turns.toJson()).apply()
         return s.copy(
@@ -240,8 +241,7 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         private const val ACTION_SOON = "com.wadhakkir.action.WIDGETS_SOON"
         private const val SOON_REQUEST = 0x04A2
         private const val TURNS = "phone_turns"
-        /** The letters of a line on the lock screen, and what stands beside it there: the icon, the arrow and the edges. In dp and sp. */
-        private const val LOCK_LETTERS = 14f
+        /** What stands beside a line on the lock screen: the icon, the arrow and the edges. In dp. */
         private const val BESIDE_LOCK_TEXT = 150
         private const val WIDEST_LOCK = 600
         private const val LONGEST_MS = 8_000L

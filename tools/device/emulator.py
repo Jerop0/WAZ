@@ -95,6 +95,14 @@ def add_widgets():
     time.sleep(2)
 
 
+def widgets_page():
+    """The home screen puts the widgets on its second page."""
+    sh("input keyevent 3")
+    time.sleep(2)
+    sh("input swipe 900 1100 100 1100 300")
+    time.sleep(3)
+
+
 def find(text, exact=False, wait=15):
     end = time.time() + wait
     while True:

@@ -102,7 +102,8 @@ class WidgetsTest {
             l.getLineEnd(l.lineCount - 1) != t.text.length -> "ends early"
             t.maxLines in 1 until l.lineCount -> "${l.lineCount} rows"
             l.height > t.height - t.paddingTop - t.paddingBottom -> "too high: ${l.height} in ${t.height}"
-            (0 until l.lineCount).any { l.getLineWidth(it) > t.width + 1 } -> "too wide"
+            (0 until l.lineCount).any { l.getLineMax(it) > t.width + 1 } -> "too wide"
+            (0 until l.lineCount - 1).any { !t.text[l.getLineEnd(it) - 1].isWhitespace() } -> "a broken word"
             at.top < 0 || at.bottom > root.height || at.left < 0 || at.right > root.width -> "outside: $at in ${root.width} x ${root.height}"
             else -> null
         }
@@ -147,7 +148,8 @@ class WidgetsTest {
                 }
             }
         }
-        assertTrue("${wrong.size}: ${wrong.take(12)}", wrong.isEmpty())
+        // One of each kind, so that the message names them all.
+        assertTrue("${wrong.size}: " + wrong.distinctBy { w -> w.substringBefore(' ') + w.substringAfterLast('»') }.take(14), wrong.isEmpty())
         assertTrue("$seen", seen.containsAll(listOf("ramadan+date+line", "date+line", "line", "")))
     }
 

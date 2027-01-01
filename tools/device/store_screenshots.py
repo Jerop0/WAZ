@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notice_screens import alarm  # noqa: E402
-from emulator import OUT, PKG, adb, add_widgets, clock, find, finish, first_opening, nodes, open_word, page, prepare, problems, sh, shot, swipe, tap, time_of_asr, wait_notification  # noqa: E402
+from emulator import OUT, PKG, adb, add_widgets, clock, find, finish, first_opening, nodes, open_word, page, prepare, problems, sh, shot, swipe, tap, time_of_asr, wait_notification, widgets_page  # noqa: E402
 
 prepare()
 first_opening()
@@ -36,8 +36,7 @@ shot("4-mushaf")
 page("adhkar/morning")
 shot("5-adhkar")
 add_widgets()
-sh("input keyevent 3")
-time.sleep(5)
+widgets_page()
 shot("6-widgets")
 page("settings")
 shot("8-settings")

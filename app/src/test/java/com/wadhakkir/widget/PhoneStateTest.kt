@@ -163,12 +163,13 @@ class PhoneStateTest {
     fun withLessRoomAWholePartStaysAwayFirstRamadanThenTheDate() {
         val texts = NextTexts("العصر ٢:٤٧ م", "باقٍ 00:00:00", "٢٣ رجب ١٤٤٨ هـ", "باقٍ على رمضان ٣٨ يومًا", "انوِ بأذكارك شكر الله أن أقامك بين يديه وأعانك على الفريضة.")
         val plans = (220 downTo 40 step 4).map { WidgetFit.plan(320f, it.toFloat(), texts, ruler) }
-        assertTrue("everything in a large one", plans.first().run { ramadan && date && line && scale >= 1f })
+        assertTrue("everything in a large one", plans.first().run { ramadan && date && line && head >= 1f })
         assertTrue("the sentence goes last", plans.all { (!it.ramadan || it.date) && (!it.date || it.line) })
         val order = plans.map { listOf(it.ramadan, it.date, it.line).count { on -> on } }
         assertEquals("parts only go away", order.sortedDescending(), order)
         assertEquals(setOf(0, 1, 2, 3), order.toSet())
-        assertTrue(WidgetFit.plan(600f, 400f, texts, ruler).scale > 1.5f)
+        assertTrue("the prayer is larger than what stands under it, and grows with the widget", WidgetFit.plan(600f, 400f, texts, ruler).run { head > 1.5f && head > scale && sentence > WidgetFit.LINE })
+        assertTrue("a word that had to be broken does not fit", !WidgetFit.hasRoom("س", 320f, 160f, texts) { text, sp, width -> ruler.lay(text, sp, width).copy(whole = text != "س") })
         assertTrue("a narrow one has the time under the name", WidgetFit.plan(110f, 60f, texts, ruler).run { stacked && left })
         assertTrue("and the smallest only the prayer", WidgetFit.plan(110f, 40f, texts, ruler).run { stacked && !left })
         assertTrue("no room for two rows", !WidgetFit.hasRoom("س".repeat(200), 320f, 160f, texts, ruler))

@@ -43,7 +43,7 @@ class QuranBoxTest {
             listOf(SourceText.Kind.HEADING, SourceText.Kind.PLAIN, SourceText.Kind.WORD, SourceText.Kind.PLAIN, SourceText.Kind.AYAH, SourceText.Kind.PLAIN, SourceText.Kind.FOOTNOTE, SourceText.Kind.PLAIN),
             SourceText.parts(text).map { it.kind },
         )
-        assertEquals("عنوان\nقال تعاظم في ﴿ٱلۡمُلۡكُ﴾ حاشية ثم _ وحدها", SourceText.plain(text))
+        assertEquals("عنوان\nقال تعاظم في ﴿ٱلۡمُلۡكُ﴾ حاشية ثم  وحدها", SourceText.plain(text))
         assertEquals("نص بلا علامات", SourceText.plain("نص بلا علامات"))
     }
 

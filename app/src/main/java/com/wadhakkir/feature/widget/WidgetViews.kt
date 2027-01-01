@@ -30,7 +30,9 @@ class PhoneRuler(context: Context) : Ruler {
         val laid = StaticLayout.Builder.obtain(text, 0, text.length, paint, most).setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
             // As a TextView does: Arabic letters come from a font that is taller than the first one.
             .apply { if (Build.VERSION.SDK_INT >= 28) setUseLineSpacingFromFallbacks(true) }.build()
-        return Laid(laid.lineCount, laid.height / metrics.density, (0 until laid.lineCount).maxOf { laid.getLineWidth(it) } / metrics.density)
+        // Too narrow for a word, a row ends inside it.
+        val whole = (0 until laid.lineCount - 1).all { text[laid.getLineEnd(it) - 1].isWhitespace() }
+        return Laid(laid.lineCount, laid.height / metrics.density, (0 until laid.lineCount).maxOf { laid.getLineMax(it) } / metrics.density, whole)
     }
 }
 
@@ -100,6 +102,7 @@ object WidgetViews {
             }
             show(R.id.next_line, plan.line)
             setTextViewText(R.id.next_line, texts.line)
+            letters(R.id.next_line, plan.sentence)
             if (plan.stacked) {
                 val px = context.resources.displayMetrics.density / 2
                 val (sides, ends) = if (plan.line) WidgetFit.SIDES to WidgetFit.ENDS else WidgetFit.SMALL_ENDS to WidgetFit.SMALL_ENDS
@@ -118,14 +121,17 @@ object WidgetViews {
     /** Room for a dhikr with letters that are easy to read. In the smallest sizes the line under it stays away. */
     fun dhikrHasRoom(text: String, sizes: List<WidgetSize>, ruler: Ruler): Boolean = sizes.all { dhikrFits(text, it, false, ruler) }
 
-    private fun dhikrFits(text: String, size: WidgetSize, about: Boolean, ruler: Ruler): Boolean {
+    private fun dhikrFits(text: String, size: WidgetSize, about: Boolean, ruler: Ruler, sp: Float = LEAST_DHIKR): Boolean {
         val under = if (about) ruler.lay(DHIKR_ABOUT, 11f, Float.MAX_VALUE) else Laid(0, 0f, 0f)
-        return under.width <= size.width - 28f && ruler.lay(text, LEAST_DHIKR, size.width - 28f).let { it.height <= size.height - 16f - under.height }
+        return under.width <= size.width - 28f && ruler.lay(text, sp, size.width - 30f).let { it.whole && it.height <= size.height - 16f - under.height }
     }
 
     private fun dhikr(context: Context, s: PhoneState, size: WidgetSize) = RemoteViews(context.packageName, R.layout.widget_dhikr).apply {
+        val ruler = PhoneRuler(context)
+        val about = dhikrFits(s.dhikr, size, true, ruler)
         setTextViewText(R.id.dhikr_text, s.dhikr)
-        show(R.id.dhikr_about, dhikrFits(s.dhikr, size, true, PhoneRuler(context)))
+        letters(R.id.dhikr_text, WidgetFit.letters(s.dhikr, WidgetFit.MOST, SMALLEST_DHIKR) { dhikrFits(s.dhikr, size, about, ruler, it) })
+        show(R.id.dhikr_about, about)
         setOnClickPendingIntent(R.id.widget_root, WidgetTouchReceiver.dhikr(context))
     }
 
@@ -157,5 +163,6 @@ object WidgetViews {
     private const val CHOOSE_CITY = "اختر مدينتك لترى مواقيت الصلاة"
     private const val DHIKR_ABOUT = "يتغيّر كل ٥ دقائق · اضغط للتالي"
     private const val LEAST_DHIKR = 13f
+    private const val SMALLEST_DHIKR = 10f
     private const val MOST_SIZES = 12
 }

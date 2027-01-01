@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notice_screens import notices  # noqa: E402
-from emulator import PKG, add_widgets, clock, find, finish, page, prepare, sh, shot, swipe, tap  # noqa: E402
+from emulator import PKG, add_widgets, clock, find, finish, page, prepare, sh, shot, swipe, tap, widgets_page  # noqa: E402
 
 # The pictures are taken in two parts side by side: PART=1 dark, large and small; PART=2 light, the widgets and the notifications.
 PART = os.environ.get("PART", "")
@@ -94,14 +94,12 @@ add_widgets()
 shot("widgets-added")
 for letters in ("1.0", "1.3"):
     for night in ("no", "yes"):
-        sh(f"settings put system font_scale {letters}; cmd uimode night {night}; input keyevent KEYCODE_HOME")
-        time.sleep(5)
+        sh(f"settings put system font_scale {letters}; cmd uimode night {night}")
+        time.sleep(3)
+        widgets_page()
         shot(f"home-{'dark' if night == 'yes' else 'light'}-{letters}")
 sh("settings put system font_scale 1.0")
 time.sleep(3)
-sh("input swipe 900 1100 100 1100 300")
-time.sleep(2)
-shot("home-second-page")
 sh("locksettings set-disabled false; input keyevent KEYCODE_SLEEP")
 time.sleep(3)
 sh("input keyevent KEYCODE_WAKEUP")

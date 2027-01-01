@@ -13,8 +13,11 @@ import android.util.TypedValue
  * says nothing when it cuts one, and the first thing lost is the last line: the ayah.
  */
 object AlertHeight {
-    /** The size of the body text of a notification, the same on every version the app supports. */
+    /** The size of the body text of a notification until Android 15. */
     private const val TEXT_SP = 14f
+    /** Android 16 writes it larger on some phones and as before on others, and has a little less room: a text must fit both ways. */
+    private const val LARGER_SP = 16f
+    private const val ROOM_16 = 188f
     /** The text of a notification is drawn with this space between its lines, on top of the height of each. */
     const val SPACING = 1.2f
     /** Room for the text beside the header, the title and the buttons, in dp: 202 and 161 in Android's layouts, a little kept back. */
@@ -30,20 +33,26 @@ object AlertHeight {
     /** Before Android 12 the text can be a little wider, and its lines are then parted in another way, which once took one line more. */
     private const val WIDER_DP = 5f
 
-    fun fits(context: Context, text: CharSequence, buttons: Boolean = true): Boolean =
-        maxOf(layout(context, text).height, layout(context, text, WIDER_DP).height, layout(context, text, strategy = Layout.BREAK_STRATEGY_SIMPLE).height) <=
-            (roomDp + if (buttons) 0f else BUTTONS_DP) * context.resources.displayMetrics.density
+    fun fits(context: Context, text: CharSequence, buttons: Boolean = true): Boolean {
+        fun fits(sp: Float, room: Float) = maxOf(
+            layout(context, text, sp = sp).height, layout(context, text, WIDER_DP, sp = sp).height, layout(context, text, strategy = Layout.BREAK_STRATEGY_SIMPLE, sp = sp).height,
+        ) <= (room + if (buttons) 0f else BUTTONS_DP) * context.resources.displayMetrics.density
+        return fits(TEXT_SP, roomDp) && (Build.VERSION.SDK_INT < 36 || fits(LARGER_SP, ROOM_16))
+    }
+
+    /** The letters of a line on this version of Android, for a line that must not be longer than one row. */
+    val lineSp: Float get() = if (Build.VERSION.SDK_INT >= 36) LARGER_SP else TEXT_SP
 
     /** How many lines a sentence takes on this phone. */
     fun linesOf(context: Context, text: CharSequence): Int = layout(context, text).lineCount
 
     /** The text as the notification lays it out. */
-    internal fun layout(context: Context, text: CharSequence, widerDp: Float = 0f, strategy: Int = Layout.BREAK_STRATEGY_HIGH_QUALITY): StaticLayout {
+    internal fun layout(context: Context, text: CharSequence, widerDp: Float = 0f, strategy: Int = Layout.BREAK_STRATEGY_HIGH_QUALITY, sp: Float = TEXT_SP): StaticLayout {
         val metrics = context.resources.displayMetrics
         val screen = context.resources.configuration.let { minOf(it.screenWidthDp, it.screenHeightDp) } * metrics.density
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.DEFAULT
-            textSize = textPx(context)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics)
         }
         val width = (screen - (besideDp - widerDp) * metrics.density).toInt().coerceAtLeast(1)
         return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)

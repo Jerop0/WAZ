@@ -11,5 +11,5 @@
     </LinearLayout>
     <TextView android:id="@+id/next_hijri" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:maxLines="1" android:textColor="@color/day_widget_text" android:textSize="14sp" />
     <TextView android:id="@+id/next_ramadan" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:maxLines="1" android:textColor="@color/day_widget_text2" android:textSize="14sp" />
-    <TextView android:id="@+id/next_line" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="5dp" android:layout_weight="1" android:autoSizeMaxTextSize="30sp" android:autoSizeMinTextSize="11sp" android:autoSizeStepGranularity="0.5sp" android:autoSizeTextType="uniform" android:gravity="center_vertical|start" android:maxLines="2" android:textColor="@color/widget_accent" />
+    <TextView android:id="@+id/next_line" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="5dp" android:layout_weight="1" android:textSize="17sp" android:gravity="center_vertical|start" android:maxLines="2" android:textColor="@color/widget_accent" />
 </LinearLayout>

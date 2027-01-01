@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emulator import OUT, PKG, adb, add_widgets, clock, first_opening, page, prepare, problems, sh, shot  # noqa: E402
+from emulator import OUT, PKG, adb, add_widgets, clock, first_opening, page, prepare, problems, sh, shot, widgets_page  # noqa: E402
 
 PART = os.environ.get("PART", "pages")
 MINUTES = int(os.environ.get("MINUTES", "30"))
@@ -33,7 +33,7 @@ def look(where):
             found.append((where, "crash", m.group(1)))
     found.extend((where, "ANR", m.group(0)) for m in re.finditer(rf"ANR in {re.escape(PKG)}.*(?:\n.*){{0,6}}", log))
     # What failed and was caught: no crash, but worth knowing.
-    for line in re.findall(r" E (Wa[A-Za-z]+ *: .*)", log):
+    for line in re.findall(r" E (Wa(?!keLock|llpaper)[A-Za-z]+ *: .*)", log):
         caught.add(re.sub(r"\d+", "#", line)[:200])
     (OUT / f"log-{len(list(OUT.glob('log-*')))}-{re.sub('[^a-z0-9]+', '-', where)}.txt").write_text(log)
     sh("logcat -b all -c")
@@ -75,8 +75,7 @@ elif PART == "widgets":
         name, action = (("DayChangeReceiver", "com.wadhakkir.action.WIDGETS_SOON"), ("DayChangeReceiver", "android.intent.action.DATE_CHANGED"), ("WidgetTouchReceiver", "dhikr"))[n % 3]
         sh(f"am broadcast -n {PKG}/com.wadhakkir.feature.hijri.data.{name} -a {action}")
         if n % 100 == 99:
-            sh("input keyevent 3")
-            time.sleep(2)
+            widgets_page()
             shot(f"widgets-{n + 1}")
     look("500 rounds of the widgets")
     day = sh("date +%Y-%m-%d").strip()
@@ -84,8 +83,7 @@ elif PART == "widgets":
     time.sleep(40)
     page("today")
     shot("after-midnight")
-    sh("input keyevent 3")
-    time.sleep(2)
+    widgets_page()
     shot("home-after-midnight")
     look("midnight")
     # The phone itself starts again, and tells every app so.
@@ -96,10 +94,12 @@ elif PART == "widgets":
             break
         time.sleep(3)
     time.sleep(40)
-    alarms = sum(1 for line in sh("dumpsys alarm").splitlines() if "walarm" in line and PKG in line)
+    # The name of an alarm has our own names of actions, which the build of a push does not change.
+    alarms = sum(1 for line in sh("dumpsys alarm").splitlines() if "walarm" in line and "wadhakkir" in line)
     print("alarms after the restart:", alarms)
     if not alarms:
         problems.append("no alarm was set again after the restart of the phone")
+    widgets_page()
     shot("home-after-restart")
     page("today")
     look("the restart of the phone")
