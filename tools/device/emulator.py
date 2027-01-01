@@ -97,8 +97,9 @@ def add_widgets():
 
 def widgets_page():
     """The home screen puts the widgets on its second page."""
-    sh("input keyevent 3")
-    time.sleep(2)
+    for _ in range(2):  # the first press may only leave the app, on the page where the home screen was
+        sh("input keyevent 3")
+        time.sleep(2)
     sh("input swipe 900 1100 100 1100 300")
     time.sleep(3)
 

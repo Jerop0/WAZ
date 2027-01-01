@@ -179,7 +179,8 @@ class NoticeWindowTest {
                 all++
                 val message = NoticeMessage("test-page", "حان وقت صلاة المغرب", result.notice.forms(form), "نص")
                 val stop = NotificationCompat.Action(0, "إيقاف الأذان", Notices.openApp(context, 90, "today"))
-                val n = Notices.builder(context, AlertChannel.AFTER.id, 90, message, must = if (must) listOf(stop) else emptyList()).build()
+                // On a thread of the background, where the app builds them too.
+                val n = runBlocking(kotlinx.coroutines.Dispatchers.IO) { Notices.builder(context, AlertChannel.AFTER.id, 90, message, must = if (must) listOf(stop) else emptyList()).build() }
                 val (shown, buttons) = Notices.visible(context, message, must)
                 if (shown == message.forms.first()) whole++
                 if (must) assertTrue("the button that stops the Adhan is always there", n.actions.any { it.title.toString() == "إيقاف الأذان" })

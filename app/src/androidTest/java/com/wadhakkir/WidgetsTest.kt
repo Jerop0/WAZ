@@ -78,10 +78,10 @@ class WidgetsTest {
         },
     )
 
-    /** The widget laid out as a launcher does it, at exactly this size. */
-    private fun laid(c: Context, widget: PhoneWidget, s: PhoneState, size: WidgetSize): View {
+    /** The widget laid out as a launcher does it, at exactly this size. [home]: the home screen, when its letters are others than they were for the app. */
+    private fun laid(c: Context, widget: PhoneWidget, s: PhoneState, size: WidgetSize, home: Context = c): View {
         val px = c.resources.displayMetrics.density
-        val root = WidgetViews.draw(c, widget, s, size).apply(c, FrameLayout(c))
+        val root = WidgetViews.draw(c, widget, s, size).apply(home, FrameLayout(home))
         root.measure(MeasureSpec.makeMeasureSpec((size.width * px).toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec((size.height * px).toInt(), MeasureSpec.EXACTLY))
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
         return root
@@ -154,6 +154,20 @@ class WidgetsTest {
         assertTrue("$seen", seen.containsAll(listOf("ramadan+date+line", "date+line", "line", "")))
     }
 
+    /** The home screen draws the old widget with the new letters before the app hears of them: a sentence lost its last words then. */
+    @Test
+    fun largerLettersOfThePhoneTakeNoWordAway() {
+        val wrong = ArrayList<String>()
+        val small = contextOf(1f, false)
+        val ruler = PhoneRuler(small)
+        for (letters in listOf(1.3f, 2f)) for (size in PICTURES) for (widget in PhoneWidget.entries) rule.runOnUiThread {
+            val s = night.copy(line = if (WidgetViews.hasRoom(longest, listOf(size), night, ruler)) longest else night.line, dhikr = if (WidgetViews.dhikrHasRoom(longest, listOf(size), ruler)) longest else night.dhikr)
+            val root = laid(small, widget, s, size, contextOf(letters, false))
+            texts(root).filter { it.text.isNotEmpty() }.forEach { t -> cut(root, t)?.let { wrong += "$widget $size $letters «${t.text}» $it" } }
+        }
+        assertTrue("${wrong.size}: ${wrong.take(8)}", wrong.isEmpty())
+    }
+
     @Test
     fun everyWidgetSaysWhatItShould() {
         drawn(PhoneWidget.NEXT, dawn, WidgetSize(348f, 216f)).let { t -> assertEquals(listOf("الشروق ٦:٥٢", "باقٍ", "٢٣ رجب ١٤٤٨ هـ", "باقٍ على رمضان ٣٨ يومًا", "الحمد لله رب العالمين"), t.filterNot { ':' in it && it.none { c -> c in 'ء'..'ي' } }) }
@@ -175,19 +189,19 @@ class WidgetsTest {
         assertEquals("the Hijri date and nothing else", s.hijri, said.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
     }
 
-    /** The longest sentences that the app may choose for the lock screen, in Android's own layout of a notification that is not expanded. */
+    /** Every sentence that the app may choose for the lock screen, in Android's own layout of a notification that is not expanded. */
     @Test
     fun theSentenceOfTheLockScreenIsNotCutInItsRow() {
         val width = context.resources.configuration.screenWidthDp
-        val chosen = PhoneLines.of(WorshipLibraryStore.current(context), emptyList(), 12 * 60).flatMap { it.forms }.filter { DayDisplay.hasLockRow(context, it) }.sortedByDescending { it.length }
+        val chosen = PhoneLines.of(WorshipLibraryStore.current(context), emptyList(), 12 * 60).flatMap { it.forms }.distinct().filter { DayDisplay.hasLockRow(context, it) }
         assertTrue("${chosen.size}", chosen.size > 30)
-        for (line in chosen.take(12)) rule.runOnUiThread {
+        for (line in chosen) rule.runOnUiThread {
             val root = Notification.Builder.recoverBuilder(context, DayDisplay.lockScreenLine(context, night.copy(lock = line, lockWhole = line))).createContentView().apply(context, FrameLayout(context))
             root.measure(MeasureSpec.makeMeasureSpec(((width - 32) * context.resources.displayMetrics.density).toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
             root.layout(0, 0, root.measuredWidth, root.measuredHeight)
             val shown = texts(root).first { it.text.toString() == line }
             val l = shown.layout
-            assertTrue("$line: ${l.lineCount} rows, ${l.getLineMax(0)} in ${shown.width}", (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 } && l.getLineEnd(l.lineCount - 1) == line.length && l.getLineMax(0) <= shown.width + 1)
+            assertTrue("$line: ${l.lineCount} rows, ${l.getLineMax(0)} in ${shown.width} of ${l.ellipsizedWidth}, ${l.getEllipsisCount(0)} letters away, ${l.getLineEnd(0)} of ${line.length}, ${shown.paint.letterSpacing} ${shown.typeface?.weight}", (0 until l.lineCount).none { l.getEllipsisCount(it) > 0 } && l.getLineEnd(l.lineCount - 1) == line.length && l.getLineMax(0) <= shown.width + 1)
         }
     }
 

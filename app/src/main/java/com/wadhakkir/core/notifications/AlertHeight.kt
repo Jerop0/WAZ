@@ -28,8 +28,10 @@ object AlertHeight {
     private const val TAG = "AlertHeight"
     /** The size of the body text of a notification, the same on every version the app supports. */
     private const val TEXT_SP = 14f
-    /** From this version on a notification has a font of its own, whose Arabic letters are wider than those of a text view, and less room. */
-    private const val OWN_FONT = 36
+    /** From Android 12 on a phone may give its notifications a font of their own, whose Arabic letters are wider than those of a text view. */
+    private const val OWN_FONT = 31
+    /** From Android 16 on they have it on every phone, and another room: there only Android's own layout says what fits. */
+    private const val OWN_ROOM = 36
     /** The text of a notification is drawn with this space between its lines, on top of the height of each. */
     const val SPACING = 1.2f
     /** Room for the text beside the header, the title and the buttons, in dp: 202 and 161 in Android's layouts, a little kept back. */
@@ -39,6 +41,8 @@ object AlertHeight {
     /** The greatest height of a notification in the shade, and what stands beside it there, in dp. */
     private const val HIGHEST_DP = 358
     private const val SHADE_DP = 32
+    /** A text that is laid out only to see the letters. */
+    private const val LETTERS = "وو"
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
@@ -49,7 +53,8 @@ object AlertHeight {
     private const val WIDER_DP = 5f
 
     fun fits(context: Context, text: CharSequence, buttons: Boolean = true): Boolean {
-        if (Build.VERSION.SDK_INT >= OWN_FONT) isWholeAsDrawn(context, text, buttons)?.let { return it }
+        val drawn = if (Build.VERSION.SDK_INT >= OWN_FONT) isWholeAsDrawn(context, text, buttons) else null
+        if (drawn != null && (!drawn || Build.VERSION.SDK_INT >= OWN_ROOM)) return drawn
         return maxOf(layout(context, text).height, layout(context, text, WIDER_DP).height, layout(context, text, strategy = Layout.BREAK_STRATEGY_SIMPLE).height) <=
             (roomDp + if (buttons) 0f else BUTTONS_DP) * context.resources.displayMetrics.density
     }
@@ -57,15 +62,17 @@ object AlertHeight {
     /** How many lines a sentence takes on this phone. */
     fun linesOf(context: Context, text: CharSequence): Int = layout(context, text).lineCount
 
-    /** Whether a text stands in one row of [widthDp] with the letters of a notification, as in one that is not expanded. */
-    fun isOneRow(context: Context, text: CharSequence, widthDp: Int): Boolean =
-        build(text, paint(context), (widthDp * context.resources.displayMetrics.density).toInt().coerceAtLeast(1), Layout.BREAK_STRATEGY_HIGH_QUALITY).lineCount == 1
+    /** Whether a text stands whole in the one row of a notification that is not expanded, and is no wider than [widthDp]. */
+    fun isOneRow(context: Context, text: CharSequence, widthDp: Int): Boolean {
+        val (paint, width) = row(context)
+        return Layout.getDesiredWidth(text, paint) <= minOf(widthDp * context.resources.displayMetrics.density, width) - 1
+    }
 
     /** The text as the notification lays it out. */
     internal fun layout(context: Context, text: CharSequence, widerDp: Float = 0f, strategy: Int = Layout.BREAK_STRATEGY_HIGH_QUALITY): StaticLayout {
         val metrics = context.resources.displayMetrics
         val screen = context.resources.configuration.let { minOf(it.screenWidthDp, it.screenHeightDp) } * metrics.density
-        return build(text, paint(context), (screen - (besideDp - widerDp) * metrics.density).toInt().coerceAtLeast(1), strategy)
+        return build(text, if (Build.VERSION.SDK_INT >= OWN_ROOM) row(context).paint else plain(context), (screen - (besideDp - widerDp) * metrics.density).toInt().coerceAtLeast(1), strategy)
     }
 
     private fun build(text: CharSequence, paint: TextPaint, width: Int, strategy: Int): StaticLayout =
@@ -75,20 +82,24 @@ object AlertHeight {
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
             .build()
 
-    /** The letters as they were found in a notification of this phone, and the settings of the phone that they belong to. */
-    @Volatile private var found: Pair<Configuration, TextPaint>? = null
+    /** The row of text in a notification that is not expanded: its letters, and its width in pixels. */
+    private data class Row(val paint: TextPaint, val width: Float)
 
-    private fun paint(context: Context): TextPaint {
-        val plain = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.DEFAULT
-            textSize = textPx(context)
-        }
-        if (Build.VERSION.SDK_INT < OWN_FONT) return plain
+    /** The row as it was found on this phone, and the settings of the phone that it belongs to. */
+    @Volatile private var found: Pair<Configuration, Row>? = null
+
+    private fun plain(context: Context) = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.DEFAULT
+        textSize = textPx(context)
+    }
+
+    private fun row(context: Context): Row {
         val now = Configuration(context.resources.configuration)
-        found?.takeIf { it.first == now }?.let { return TextPaint(it.second) }
-        val own = TextPaint(drawn(context, "و", buttons = false)?.paint ?: plain)
-        found = now to own
-        return TextPaint(own)
+        found?.takeIf { it.first == now }?.let { return it.second }
+        val view = drawn(context, LETTERS, buttons = false, expanded = false)
+        val row = Row(TextPaint(view?.paint ?: plain(context)), view?.let { (it.width - it.compoundPaddingLeft - it.compoundPaddingRight).toFloat() }?.takeIf { it > 0 } ?: Float.MAX_VALUE)
+        found = now to row
+        return row
     }
 
     /** Null when this phone does not lay a notification out for an app. */
@@ -98,16 +109,16 @@ object AlertHeight {
         return layout.getLineEnd(layout.lineCount - 1) == body.text.length && layout.height <= body.height && (0 until layout.lineCount).none { layout.getEllipsisCount(it) > 0 }
     }
 
-    /** The text in Android's own layout of an expanded notification, at the greatest height that the shade allows. Nothing is shown. */
-    private fun drawn(context: Context, text: CharSequence, buttons: Boolean): TextView? {
+    /** The text in Android's own layout of a notification, at the greatest height that the shade allows. Nothing is shown. */
+    private fun drawn(context: Context, text: CharSequence, buttons: Boolean, expanded: Boolean = true): TextView? {
         try {
-            val n = Notification.Builder(context, "measure").setSmallIcon(R.drawable.ic_notification).setContentTitle("و").setStyle(Notification.BigTextStyle().bigText(text))
+            val n = Notification.Builder(context, "measure").setSmallIcon(R.drawable.ic_notification).setContentTitle("و").setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
             if (buttons) {
                 val nothing = PendingIntent.getBroadcast(context, 0, Intent("com.wadhakkir.MEASURE").setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
                 n.addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification), "و", nothing).build())
             }
             val metrics = context.resources.displayMetrics
-            val view: View = n.createBigContentView()?.apply(context, FrameLayout(context)) ?: return null
+            val view: View = (if (expanded) n.createBigContentView() else n.createContentView())?.apply(context, FrameLayout(context)) ?: return null
             view.measure(
                 MeasureSpec.makeMeasureSpec(minOf(metrics.widthPixels, metrics.heightPixels) - (SHADE_DP * metrics.density).toInt(), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec((HIGHEST_DP * metrics.density).toInt(), MeasureSpec.AT_MOST),
@@ -121,7 +132,6 @@ object AlertHeight {
     }
 
     private fun bodyOf(view: View, text: String): TextView? = when (view) {
-        // The title has the same letter as the text that is only measured for its font; the text stands under it.
         is TextView -> view.takeIf { it.text.toString() == text }
         is ViewGroup -> (view.childCount - 1 downTo 0).firstNotNullOfOrNull { bodyOf(view.getChildAt(it), text) }
         else -> null

@@ -211,11 +211,13 @@ class DayDisplay(context: Context, private val ramadan: RamadanRepository, priva
         appContext, SOON_REQUEST, Intent(appContext, DayChangeReceiver::class.java).setAction(ACTION_SOON), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** While the app runs it hears that the screen goes on; nothing is kept alive for it. */
+    /** While the app runs it hears that the screen goes on, and that the letters or the colours of the phone are others; nothing is kept alive for it. */
     fun listenForScreen() {
         ContextCompat.registerReceiver(appContext, object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent?) = refresh(context, goAsync()) { if (placed().isNotEmpty() || state.value.lockScreen) refresh(EVERY_SCREEN) }
-        }, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+            override fun onReceive(context: Context, intent: Intent?) = refresh(context, goAsync()) {
+                if (placed().isNotEmpty() || state.value.lockScreen) refresh(if (intent?.action == Intent.ACTION_SCREEN_ON) EVERY_SCREEN else emptySet())
+            }
+        }, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_CONFIGURATION_CHANGED) }, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     /** Whether this phone lets an app ask for a widget at all. */

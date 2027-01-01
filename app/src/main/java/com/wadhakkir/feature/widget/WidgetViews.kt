@@ -77,7 +77,14 @@ object WidgetViews {
     }
 
     private fun RemoteViews.show(id: Int, on: Boolean) = setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
-    private fun RemoteViews.letters(id: Int, sp: Float) = setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
+    /**
+     * As large as they were measured, and not in sp: when the letters of the phone are made larger, the home screen draws the old widget again at
+     * once, and a word that has no room any more would be missing. The next round measures with the new letters.
+     */
+    private fun RemoteViews.letters(context: Context, id: Int, sp: Float) {
+        val metrics = context.resources.displayMetrics
+        setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics) / metrics.density)
+    }
 
     fun textsOf(s: PhoneState): NextTexts {
         val next = s.nextAr ?: return NextTexts(s.hijri, null, CHOOSE_CITY, s.ramadan, s.line)
@@ -90,23 +97,23 @@ object WidgetViews {
         val plan = WidgetFit.plan(size.width, size.height, texts, PhoneRuler(context))
         return RemoteViews(context.packageName, if (plan.stacked) R.layout.widget_next_small else R.layout.widget_next).apply {
             setTextViewText(R.id.next_name, texts.name)
-            letters(R.id.next_name, WidgetFit.NAME * plan.head)
+            letters(context, R.id.next_name, WidgetFit.NAME * plan.head)
             show(R.id.next_left, s.next != null && plan.left)
-            letters(R.id.next_count, WidgetFit.LEFT * plan.head)
+            letters(context, R.id.next_count, WidgetFit.LEFT * plan.head)
             if (s.next != null) {
                 setChronometerCountDown(R.id.next_count, true)
                 setChronometer(R.id.next_count, SystemClock.elapsedRealtime() + s.nextAtMs - System.currentTimeMillis(), null, true)
             }
             show(R.id.next_left_word, plan.word)
-            letters(R.id.next_left_word, WidgetFit.LEFT * plan.head)
+            letters(context, R.id.next_left_word, WidgetFit.LEFT * plan.head)
             for ((id, on, text) in listOf(Triple(R.id.next_hijri, plan.date, texts.date), Triple(R.id.next_ramadan, plan.ramadan, texts.ramadan.orEmpty()))) {
                 show(id, on)
                 setTextViewText(id, text)
-                letters(id, WidgetFit.DATE * plan.scale)
+                letters(context, id, WidgetFit.DATE * plan.scale)
             }
             show(R.id.next_line, plan.line)
             setTextViewText(R.id.next_line, texts.line)
-            letters(R.id.next_line, plan.sentence)
+            letters(context, R.id.next_line, plan.sentence)
             if (plan.stacked) {
                 val px = context.resources.displayMetrics.density / 2
                 val (sides, ends) = if (plan.line) WidgetFit.SIDES to WidgetFit.ENDS else WidgetFit.SMALL_ENDS to WidgetFit.SMALL_ENDS
@@ -126,7 +133,7 @@ object WidgetViews {
     fun dhikrHasRoom(text: String, sizes: List<WidgetSize>, ruler: Ruler): Boolean = sizes.all { dhikrFits(text, it, false, ruler) }
 
     private fun dhikrFits(text: String, size: WidgetSize, about: Boolean, ruler: Ruler, sp: Float = LEAST_DHIKR): Boolean {
-        val under = if (about) ruler.lay(DHIKR_ABOUT, 11f, Float.MAX_VALUE) else Laid(0, 0f, 0f)
+        val under = if (about) ruler.lay(DHIKR_ABOUT, ABOUT, Float.MAX_VALUE) else Laid(0, 0f, 0f)
         return under.width <= size.width - 28f && ruler.lay(text, sp, size.width - 30f).let { it.whole && it.height <= size.height - 16f - WidgetFit.ROUNDED - under.height }
     }
 
@@ -134,17 +141,19 @@ object WidgetViews {
         val ruler = PhoneRuler(context)
         val about = dhikrFits(s.dhikr, size, true, ruler)
         setTextViewText(R.id.dhikr_text, s.dhikr)
-        letters(R.id.dhikr_text, WidgetFit.letters(s.dhikr, WidgetFit.MOST, SMALLEST_DHIKR) { dhikrFits(s.dhikr, size, about, ruler, it) })
+        letters(context, R.id.dhikr_text, WidgetFit.letters(s.dhikr, WidgetFit.MOST, SMALLEST_DHIKR) { dhikrFits(s.dhikr, size, about, ruler, it) })
         show(R.id.dhikr_about, about)
+        letters(context, R.id.dhikr_about, ABOUT)
         setOnClickPendingIntent(R.id.widget_root, WidgetTouchReceiver.dhikr(context))
     }
 
     private val CELLS = listOf(R.id.mark_fajr, R.id.mark_dhuhr, R.id.mark_asr, R.id.mark_maghrib, R.id.mark_isha)
+    private val NAMES = listOf(R.id.name_fajr, R.id.name_sunrise, R.id.name_dhuhr, R.id.name_asr, R.id.name_maghrib, R.id.name_isha)
 
     /** Whether the five prayers and sunrise have room for their names. */
     private fun namesFit(size: WidgetSize, ruler: Ruler): Boolean {
-        val names = (PrayerName.entries.map { it.labelAr } + "الشروق").map { ruler.lay(it, 12f, Float.MAX_VALUE) }
-        return names.maxOf { it.width } <= (size.width - 24f) / 6 && ruler.lay("صلوات اليوم", 13f, Float.MAX_VALUE).height + names.maxOf { it.height } + 43f + 16f + WidgetFit.ROUNDED <= size.height
+        val names = (PrayerName.entries.map { it.labelAr } + "الشروق").map { ruler.lay(it, PRAYER, Float.MAX_VALUE) }
+        return names.maxOf { it.width } <= (size.width - 24f) / 6 && ruler.lay("صلوات اليوم", TITLE, Float.MAX_VALUE).height + names.maxOf { it.height } + 43f + 16f + WidgetFit.ROUNDED <= size.height
     }
 
     private fun prayers(context: Context, s: PhoneState, size: WidgetSize): RemoteViews {
@@ -159,13 +168,20 @@ object WidgetViews {
                 setContentDescription(CELLS[i], prayer.labelAr + if (done) "، صلّيتها" else if (can) "، لم تُعلَّم" else "، لم يدخل وقتها")
                 setOnClickPendingIntent(CELLS[i], WidgetTouchReceiver.mark(context, prayer, s.day))
             }
-            if (names) setTextViewText(R.id.prayers_count, s.countAr)
+            if (names) {
+                setTextViewText(R.id.prayers_count, s.countAr)
+                for (id in listOf(R.id.prayers_title, R.id.prayers_count)) letters(context, id, TITLE)
+                for (id in NAMES) letters(context, id, PRAYER)
+            }
             setOnClickPendingIntent(R.id.widget_root, Notices.openApp(context, 0x04A3, "accountability"))
         }
     }
 
     private const val CHOOSE_CITY = "اختر مدينتك لترى مواقيت الصلاة"
     private const val DHIKR_ABOUT = "يتغيّر كل ٥ دقائق · اضغط للتالي"
+    private const val ABOUT = 11f
+    private const val TITLE = 13f
+    private const val PRAYER = 12f
     private const val LEAST_DHIKR = 13f
     private const val SMALLEST_DHIKR = 10f
     private const val MOST_SIZES = 12
