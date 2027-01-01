@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.wadhakkir.R
+import kotlin.math.roundToInt
 
 /**
  * Whether a whole text is visible in an expanded notification, measured with this phone's own font and text size. Android
@@ -44,7 +45,7 @@ object AlertHeight {
     /** A text that is laid out only to see the letters. */
     private const val LETTERS = "وو"
     /** The part of a row that no phone cuts. */
-    private const val SURELY = 0.88f
+    private const val SURELY = 0.94f
 
     fun textPx(context: Context): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, context.resources.displayMetrics)
 
@@ -65,13 +66,14 @@ object AlertHeight {
     fun linesOf(context: Context, text: CharSequence): Int = layout(context, text).lineCount
 
     /**
-     * Whether a text stands whole in the one row of a notification that is not expanded, and is no wider than [widthDp]. One that comes close to
-     * the end is laid out as the phone does it: Android 12 cut one there that was shorter than its row when the app measured it.
+     * Whether a text stands whole in the one row of a notification that is not expanded, and is no wider than [widthDp]. Android rounds the size of
+     * the letters to whole pixels, and every letter with it: 38.5 became 39, and a sentence of 667 pixels 694. So it is measured with the
+     * rounded size too, and a part of the row stays free.
      */
     fun isOneRow(context: Context, text: CharSequence, widthDp: Int): Boolean {
         val (paint, width) = row(context)
-        val part = Layout.getDesiredWidth(text, paint) / minOf(widthDp * context.resources.displayMetrics.density, width)
-        return part <= SURELY || (part <= 1 && isWholeAsDrawn(context, text, buttons = false, expanded = false) == true)
+        val rounded = plain(context).apply { textSize = textSize.roundToInt().toFloat() }
+        return maxOf(Layout.getDesiredWidth(text, paint), Layout.getDesiredWidth(text, rounded)) <= minOf(widthDp * context.resources.displayMetrics.density, width) * SURELY
     }
 
     /** The text as the notification lays it out. */
@@ -109,8 +111,8 @@ object AlertHeight {
     }
 
     /** Null when this phone does not lay a notification out for an app. */
-    private fun isWholeAsDrawn(context: Context, text: CharSequence, buttons: Boolean, expanded: Boolean = true): Boolean? {
-        val body = drawn(context, text, buttons, expanded) ?: return null
+    private fun isWholeAsDrawn(context: Context, text: CharSequence, buttons: Boolean): Boolean? {
+        val body = drawn(context, text, buttons) ?: return null
         val layout = body.layout ?: return null
         return layout.getLineEnd(layout.lineCount - 1) == body.text.length && layout.height <= body.height && (0 until layout.lineCount).none { layout.getEllipsisCount(it) > 0 }
     }
