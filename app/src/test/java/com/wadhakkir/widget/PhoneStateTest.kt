@@ -82,10 +82,12 @@ class PhoneStateTest {
     @Test
     fun everyDhikrIsWholeAndHasNoSignOfTheBook() {
         assertEquals("$adhkar", PhoneLines.GENERAL.size, adhkar.size)
-        assertEquals("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", adhkar.first())
+        // The marks of one letter may stand in either order.
+        fun same(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFC)
+        assertEquals(same("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"), same(adhkar.first()))
         assertTrue(adhkar.none { t -> t.any { it in "()«»[]﴿﴾\n" } })
         // None that belongs to the morning, the evening or the bed.
-        assertTrue(adhkar.none { "أَصْبَح" in it || "أَمْسَ" in it || "أَمُوتُ" in it })
+        assertTrue(adhkar.none { listOf("أَصْبَح", "أَمْسَ", "أَمُوتُ").any { w -> same(w) in same(it) } })
     }
 
     @Test

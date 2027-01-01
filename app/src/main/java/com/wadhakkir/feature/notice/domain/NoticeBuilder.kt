@@ -211,12 +211,15 @@ object NoticeBuilder {
         private val taken = LinkedHashSet<String>()
         /** What only the window shows: it has its turns too, and does not count as seen in a notification. */
         private val beside = LinkedHashSet<String>()
+        /** Two items may say the same, such as a dhikr of the morning and of the evening: they rest together, under the id of the first. */
+        private val firstOf = HashMap<String, String>().apply { library.items.values.forEach { i -> i.line?.text?.let { putIfAbsent(it, i.id) } } }
+        private fun idOf(o: Option): String = firstOf[o.text] ?: o.id
         private val turns = before.order.withIndex().associate { (i, id) -> id to i }
 
-        fun take(option: Option) { taken += option.id }
+        fun take(option: Option) { taken += idOf(option) }
 
         /** -1: never used. */
-        private fun turnOf(o: Option) = turns[o.id] ?: -1
+        private fun turnOf(o: Option) = turns[idOf(o)] ?: -1
         private fun lines(o: Option) = linesOf(o.item?.line?.takeIf { it.type == LineType.NAME }?.let { it.text + "\n" + it.ayah } ?: o.text)
         /** The number of lines only decides between equal turns. */
         private val longestAgo = compareBy<Option>(::turnOf, ::lines, { stableHash(it.id + slot.key) })
@@ -233,16 +236,16 @@ object NoticeBuilder {
         /** [others]: what may stand in this place while all of its own texts rest. */
         fun pick(all: List<Option>, name: WorshipItem?, others: List<Option> = emptyList()): Option? {
             // A text stands once in a notification, unless its group has nothing else.
-            val free = all.filter { it.id !in taken }.ifEmpty { all }
-            fun List<Option>.rested(days: Long) = filter { o -> o.id !in taken && before.days[o.id]?.let { day - it >= days } ?: true }
+            val free = all.filter { idOf(it) !in taken }.ifEmpty { all }
+            fun List<Option>.rested(days: Long) = filter { o -> idOf(o) !in taken && before.days[idOf(o)]?.let { day - it >= days } ?: true }
             val wished = compareBy<Option>({ turnOf(it) >= 0 }, { !linked(it.item, name) }).then(longestAgo)
             return (free.rested(REST_DAYS).minWithOrNull(wished) ?: free.rested(LEAST_DAYS).minWithOrNull(longestAgo)
                 ?: others.rested(LEAST_DAYS).minWithOrNull(longestAgo) ?: free.minWithOrNull(longestAgo))?.also(::take)
         }
 
         fun pickBeside(all: List<Option>, name: WorshipItem?): Option? {
-            val free = all.filter { it.id !in taken && it.id !in beside }.ifEmpty { all }
-            return free.minWithOrNull(compareBy<Option>({ turnOf(it) >= 0 }, { !linked(it.item, name) }).then(longestAgo))?.also { beside += it.id }
+            val free = all.filter { idOf(it) !in taken && idOf(it) !in beside }.ifEmpty { all }
+            return free.minWithOrNull(compareBy<Option>({ turnOf(it) >= 0 }, { !linked(it.item, name) }).then(longestAgo))?.also { beside += idOf(it) }
         }
 
         fun after(): NoticeHistory =

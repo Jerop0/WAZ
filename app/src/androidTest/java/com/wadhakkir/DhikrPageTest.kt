@@ -53,6 +53,6 @@ class DhikrPageTest {
         rule.onNodeWithTag("dhikr_menu").performClick()
         rule.onNodeWithText("الذكر التالي").performClick()
         assertEquals(listOf("tap", "tap", "next", "previous", "next"), did)
-        assertEquals(1, rule.onAllNodesWithTag("dhikr_hint").fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodesWithTag("dhikr_hint", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 }

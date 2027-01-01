@@ -64,6 +64,9 @@ class ReopenAfterSetupTest {
         container.reminderRepository.updateSettings { it.copy(enabled = false) }
     }
 
+    /** What is left until the next time stands on اليوم only when the times are known. */
+    private fun waitForToday() = rule.waitUntil(25_000) { rule.onAllNodesWithTag("today_left", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+
     private fun waitForText(text: String) = rule.waitUntil(25_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
@@ -77,11 +80,11 @@ class ReopenAfterSetupTest {
                 }
                 rule.onNodeWithTag("setup_next").performClick()
             }
-            waitForText("الصلاة القادمة") // Today, with this city's prayer times
+            waitForToday() // with this city's prayer times
         }
         repeat(2) {
             ActivityScenario.launch(MainActivity::class.java).use {
-                waitForText("الصلاة القادمة")
+                waitForToday()
                 assertTrue(rule.onAllNodesWithTag("setup_next").fetchSemanticsNodes().isEmpty())
             }
         }
