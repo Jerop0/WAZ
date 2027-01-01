@@ -7,7 +7,7 @@ Source request: the owner's message of 1 January 2027. No compiling on the VPS (
 | No. | Part | State |
 |---|---|---|
 | 1 | The meaning of the word inside the app | IMPLEMENTED; the files were compared with 68,360 answers that the source had given word by word |
-| 1b | The long books on our server | IMPLEMENTED and tried on a copy; NOT DEPLOYED, waits for the owner's yes |
+| 1b | The long books | The phone asks surahapp.com itself (the owner, 1 January 2027, evening); our server is the second way. Filling it from the files is ready and tried on a copy; NOT DEPLOYED |
 | 2 | Widgets and lock screen | IMPLEMENTED |
 | 3 | Crashes, and the report of a problem | IMPLEMENTED; the search for crashes runs in the workflow «Look» |
 | 4 | «عبادتي» | IMPLEMENTED |
@@ -25,6 +25,10 @@ Source request: the owner's message of 1 January 2027. No compiling on the VPS (
 - «السراج» (QuranEnc) is no longer mixed into the meaning of a word. It stands on the tab «الآية» as «غريب القرآن».
 - Fonts of an app cannot be loaded by a launcher (the context of a widget is restricted), so the widgets use the phone's own font.
 - `meaning-word-oldv` is marked unpublished by its source, like `tawjih-qiraat`; the owner asked for the first and left out the second.
+
+- The owner's answer to the question about the live server was that the app asks surahapp.com directly and the server collects in its own time. This replaces the
+  older rule that no outside site learns what a person reads; the privacy page, the settings and the answers for Google Play name the site. The site allows 60
+  questions a minute, so the box asks only for the book that is open and for the rare ones.
 
 ## Old place -> new place
 

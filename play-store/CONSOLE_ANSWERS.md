@@ -25,6 +25,7 @@ Checked against the code and the manifest of version 1.2.3 (versionCode 12, the 
 - Approximate location: optional, used on the phone only and never sent, so it is not "collected".
 - **Search in hadiths:** when the user presses «ابحث» or «هل يصح؟», the words they typed go to hdith.com. Declare: App activity > In-app search history: *shared: yes*, *collected: no by us*, processed only to answer, optional, purpose: App functionality.
 - **Recitations:** the sound is streamed straight from everyayah.com, or from mp3quran.net for a reciter of the longer list, only when the user presses. These sites see an IP address and the file asked for, like any website. No data type of the form fits it; it is written in the privacy policy.
+- **Long books of tafsir:** when the user opens one, the phone asks surahapp.com (Tafsir Center) for that ayah. The site sees an IP address and the address asked for, like any website; no data type of the form fits it; it is written in the privacy policy.
 - Our own server log keeps the IP address, time and address requested for no more than 15 days, for security and operation only. Cloudflare carries our traffic.
 - «انسخ تقرير المشكلة»: the last error stays on the phone and is only copied by the user. Nothing is sent, so it is not "collected".
 

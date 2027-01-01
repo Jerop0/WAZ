@@ -335,7 +335,7 @@ fun FullBox(book: MushafBook, state: MushafState, viewModel: MushafViewModel, ac
                         }
                     }
                 }
-                if (BoxLines.waitsForInternet(all, state.answers, state.works?.on)) item(key = "waits") {
+                if (BoxLines.waitsForInternet(all, state.answers)) item(key = "waits") {
                     WaHint("بقية الكتب الطويلة تظهر هنا عند الاتصال بالإنترنت.", Modifier.padding(top = WaTheme.spacing.cards).testTag("waits_for_internet"))
                 }
             }

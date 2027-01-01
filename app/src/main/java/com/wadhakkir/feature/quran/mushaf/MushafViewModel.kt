@@ -210,8 +210,8 @@ class MushafViewModel(
         inner.update { s -> s.copy(tab = tab, choice = s.choice?.let { if (tab == BoxTab.WORD && it.word == null) it.copy(word = 1) else it }) }
         val s = inner.value
         val lines = BoxLines.of(tab, s.choice?.surah ?: return)
-        // The chosen line first, then the others: a line that has nothing here then goes away.
-        ask(lines.sortedByDescending { it.id == s.line[tab] })
+        // Without internet each book says at once whether the phone has kept it; otherwise one is asked for when it is opened.
+        ask(if (isOffline()) lines.sortedByDescending { it.id == s.line[tab] } else BoxLines.first(lines, s.line[tab]))
     }
 
     fun openLine(line: BoxLine) {
@@ -219,7 +219,7 @@ class MushafViewModel(
         inner.update { it.copy(line = it.line + (s.tab to line.id)) }
         if (line.id !in s.answers || s.answers[line.id] == NoteAnswer.Silent) {
             inner.update { it.copy(answers = it.answers.filterNot { (id, a) -> id == line.id && a == NoteAnswer.Silent }) }
-            ask(listOf(line) + BoxLines.of(s.tab, s.choice?.surah ?: return).filter { it != line })
+            ask(BoxLines.first(BoxLines.of(s.tab, s.choice?.surah ?: return), line.id))
         }
     }
 
@@ -243,22 +243,25 @@ class MushafViewModel(
             for (line in here) if (line is BoxLine.Text && line.id !in inner.value.answers) answer(c, line, note(book, c, line.work), silent)
             val waiting = ArrayDeque(later)
             if (waiting.isEmpty()) return@launch
-            if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
             var rest = FIRST_REST
             while (waiting.isNotEmpty() || silent.isNotEmpty()) {
                 if (waiting.isEmpty()) {
                     // What did not come is asked again by itself while the box is open.
                     delay(rest)
                     rest = (rest * 2).coerceAtMost(LONGEST_REST)
-                    if (inner.value.works == null) texts.works()?.let { w -> inner.update { it.copy(works = w) } }
                     waiting += silent
                     silent.clear()
                 }
                 val line = waiting.removeFirst()
                 val s = inner.value
                 if (s.choice != c) return@launch
-                if (s.works == null && line != BoxLine.Count) { silent += line; continue }
-                if (s.answers[line.id].let { it != null && it != NoteAnswer.Silent } || !BoxLines.isOn(line, s.works?.on)) continue
+                // Only what our server gives needs its list.
+                if (s.works == null && line != BoxLine.Count && (line !is BoxLine.Text || line.work.slug == null && !line.work.isBundled)) {
+                    val works = texts.works()
+                    if (works == null) { silent += line; continue }
+                    inner.update { it.copy(works = works) }
+                }
+                if (s.answers[line.id].let { it != null && it != NoteAnswer.Silent } || !BoxLines.isOn(line, inner.value.works?.on)) continue
                 when (line) {
                     is BoxLine.Text -> answer(c, line, note(book, c, line.work), silent)
                     BoxLine.Translation -> s.translation?.let { answer(c, line, texts.translation(it, c.surah, c.ayah), silent) }
@@ -281,11 +284,13 @@ class MushafViewModel(
         return texts.note(work, c.surah, c.ayah, word, book.pageOf(c.surah, c.ayah))
     }
 
+    private fun isOffline(): Boolean = getApplication<Application>().getSystemService(ConnectivityManager::class.java).activeNetwork == null
+
     private fun answer(c: MushafChoice, line: BoxLine, answer: NoteAnswer, silent: MutableSet<BoxLine>) {
         if (answer == NoteAnswer.Silent) {
             silent += line
             // With internet the text is still on its way; without it the box says what is needed.
-            if (getApplication<Application>().getSystemService(ConnectivityManager::class.java).activeNetwork != null) return
+            if (!isOffline()) return
         }
         inner.update { if (it.choice == c) it.copy(answers = it.answers + (line.id to answer)) else it }
     }

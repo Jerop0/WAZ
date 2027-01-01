@@ -4,7 +4,7 @@ All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
 ## 1.2.3 (versionCode 12)
 - The meaning, i'rab, morphology and readings of each of the 77,430 words lie in the app, with «المختصر» and the aims of the surahs: 2 MB, no server.
-  The long books come from our server, which is filled from whole files and no longer by requests.
+  The phone asks surahapp.com itself for a long book when it is opened, and our server only when that is silent.
 - The widgets measure their room first: whole parts only, never «…». No sentence comes back before the others of its group; the lock screen has the
   prayer, one whole sentence and the Hijri date.
 - No failure of a receiver, a widget, the Adhan or the recitation closes the app; a damaged settings file begins again. The last problem stays on the

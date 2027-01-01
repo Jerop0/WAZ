@@ -72,7 +72,9 @@ class QuranBoxTest {
         assertEquals("an empty place is known without internet too", NoteAnswer.Nothing, ask())
         // After a month the book is asked again.
         folder.walk().single { it.extension == "none" }.setLastModified(System.currentTimeMillis() - 31L * 86_400_000L)
-        answer = { 200 to """{"text":"نص كامل","word":"","book":"تفسير السعدي"}""" }
+        answer = { 200 to """{"something":"else"}""" }
+        assertEquals("an answer without the text is not an empty book", NoteAnswer.Silent, ask())
+        answer = { 200 to """{"content":"نص كامل","aya_number":3}""" }
         assertEquals("نص كامل", (ask() as NoteAnswer.Found).note.text)
         val before = asked
         answer = { throw IOException("down") }
@@ -81,13 +83,39 @@ class QuranBoxTest {
     }
 
     @Test
+    fun aLongBookComesFromItsSourceAndFromOurServerWhenThatIsSilent() = runBlocking {
+        val asked = ArrayList<String>()
+        var answers: Map<String, Pair<Int, String>> = emptyMap()
+        val client = QuranTextsClient(Files.createTempDirectory("direct").toFile(), "https://ours.test/api/v1") { at -> asked += at; answers.entries.firstOrNull { it.key in at }?.value ?: throw IOException("down") }
+        answers = mapOf("surahapp.com/api/v1/aya/tafsir-saadi/2/3" to (200 to """{"content":"من المصدر"}"""))
+        val note = (client.note(QuranWork.SAADI, 2, 3, 1, 2) as NoteAnswer.Found).note
+        assertEquals("من المصدر", note.text)
+        assertTrue(note.book, "تفسير السعدي" in note.book && "مركز تفسير" in note.book)
+        assertEquals("our server was not needed", 1, asked.size)
+        answers = mapOf("surahapp.com" to (500 to ""), "ours.test/api/v1/quran-text/katheer/2/3" to (200 to """{"text":"من خادمنا","book":"تفسير ابن كثير"}"""))
+        assertEquals("من خادمنا", (client.note(QuranWork.KATHEER, 2, 3, 1, 2) as NoteAnswer.Found).note.text)
+        answers = mapOf("page/fawaed-page/7" to (200 to """{"page_number":7,"content":["• الأولى","• الثانية"]}"""), "sura/makiyu_madaniu_Falih/20" to (200 to """{"content":"مكية"}"""))
+        assertEquals("• الأولى\n• الثانية", (client.note(QuranWork.FAWAED, 2, 38, 1, 7) as NoteAnswer.Found).note.text)
+        assertEquals("مكية", (client.note(QuranWork.MAKKI_LATER, 20, 1, 1, 312) as NoteAnswer.Found).note.text)
+        asked.clear()
+        answers = emptyMap()
+        assertEquals("kept on the phone", "من المصدر", (client.note(QuranWork.SAADI, 2, 3, 1, 2) as NoteAnswer.Found).note.text)
+        assertEquals(0, asked.size)
+        // The books of QuranEnc are asked from our server only.
+        assertEquals(NoteAnswer.Silent, client.note(QuranWork.MOYASSAR, 2, 3, 1, 2))
+        assertEquals(listOf("https://ours.test/api/v1/quran-text/moyassar/2/3"), asked)
+    }
+
+    @Test
     fun aLineWithoutContentOrSwitchedOffIsNotShown() {
         val lines = BoxLines.of(BoxTab.AYAH, 24)
         assertEquals(listOf("المختصر", "الميسر", "السعدي", "ابن كثير", "البغوي", "الطبري", "النزول", "غريب القرآن", "التجويد", "الإعراب", "إعراب مفصل", "الترجمة"), lines.map { it.labelAr })
-        val on = setOf("saadi", "nozool")
-        assertFalse(BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Nothing), on).any { it.id == "nozool" })
-        assertFalse("a rare book waits until it has a text", BoxLines.shown(lines, emptyMap(), on).any { it.id == "nozool" })
-        assertEquals(listOf("mokhtasar", "saadi", BoxLine.Translation.id), BoxLines.shown(lines, emptyMap(), on).map { it.id })
+        val long = listOf("saadi", "katheer", "baghawy", "tabary", "tajweed", "eerab-aya", "eerab-full")
+        assertFalse(BoxLines.shown(lines, mapOf("nozool" to NoteAnswer.Nothing), null).any { it.id == "nozool" })
+        assertFalse("a rare book waits until it has a text", BoxLines.shown(lines, emptyMap(), null).any { it.id == "nozool" })
+        assertEquals("what our server gives waits for its list", listOf("mokhtasar") + long, BoxLines.shown(lines, emptyMap(), null).map { it.id })
+        assertEquals(listOf("mokhtasar", "moyassar") + long + BoxLine.Translation.id, BoxLines.shown(lines, emptyMap(), setOf("moyassar")).map { it.id })
+        assertEquals("one long book is asked for at a time", listOf("katheer", "mokhtasar", "moyassar", "nozool", "seraj", BoxLine.Translation.id), BoxLines.first(lines, "katheer").map { it.id })
         assertTrue(BoxLines.of(BoxTab.SURAH, 17).any { it.id == QuranWork.MAKKI.id })
         assertTrue(BoxLines.of(BoxTab.SURAH, 18).any { it.id == QuranWork.MAKKI_LATER.id })
     }

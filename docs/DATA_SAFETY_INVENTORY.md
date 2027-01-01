@@ -15,6 +15,7 @@ is no analytics, crash-reporting, advertising, Firebase or account SDK.
 | media URLs from the content feed | `HttpMediaFetcher` | GET |
 | `https://wazaker.amporia.net/api/v1/quran-*`, `/app` | `QuranTextsClient`, `UpdateServer` | GET; the address names the surah or the ayah of a long book |
 | `https://hdith.com/api/v1` | `HdithApi`, only on a press | the words of the search |
+| `https://dev.surahapp.com/api/v1` | `QuranTextsClient`, when a long book is opened | GET; the address names the book, the surah and the ayah |
 | `everyayah.com`, `www.mp3quran.net` | `QuranVoice`, only on a press | GET of the recitation |
 | external links | `ACTION_VIEW`, on tap | opens another app |
 

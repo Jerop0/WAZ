@@ -211,12 +211,11 @@ class WordBooksTest {
         assertTrue(BoxLines.shown(word, mapOf("rasm" to found), null).any { it.id == "rasm" })
         assertFalse(BoxLines.shown(word, mapOf("rasm" to NoteAnswer.Nothing), null).any { it.id == "rasm" })
         val ayah = BoxLines.of(BoxTab.AYAH, 2)
-        assertEquals(listOf("mokhtasar"), BoxLines.shown(ayah, emptyMap(), null).map { it.id })
-        assertTrue(BoxLines.waitsForInternet(ayah, emptyMap(), null))
-        assertEquals(listOf("mokhtasar", "saadi", BoxLine.Translation.id), BoxLines.shown(ayah, emptyMap(), setOf("saadi", "nozool")).map { it.id })
-        assertEquals("a book that does not answer is not an empty tab", listOf("mokhtasar", BoxLine.Translation.id), BoxLines.shown(ayah, mapOf("saadi" to NoteAnswer.Silent), setOf("saadi")).map { it.id })
-        assertTrue(BoxLines.waitsForInternet(ayah, mapOf("saadi" to NoteAnswer.Silent), setOf("saadi")))
-        assertFalse(BoxLines.waitsForInternet(ayah, mapOf("saadi" to found), setOf("saadi")))
+        val silent: Map<String, NoteAnswer> = ayah.filter { it is BoxLine.Text && !it.work.isBundled }.associate { it.id to NoteAnswer.Silent }
+        assertEquals("a book that does not come is not an empty tab", listOf("mokhtasar"), BoxLines.shown(ayah, silent, null).map { it.id })
+        assertTrue("and the page says why", BoxLines.waitsForInternet(ayah, silent))
+        assertEquals("what the phone kept stays", listOf("mokhtasar", "saadi"), BoxLines.shown(ayah, silent + ("saadi" to found), null).map { it.id })
+        assertFalse(BoxLines.waitsForInternet(ayah, mapOf("saadi" to found)))
         assertNull("the box of a word never asks for a book to be chosen", BoxLines.PARTS.firstOrNull { it.place != QuranWork.Place.WORD })
     }
 

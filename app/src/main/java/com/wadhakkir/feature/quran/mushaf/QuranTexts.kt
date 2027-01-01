@@ -9,6 +9,7 @@ import java.net.URL
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** One text of the boxes, exactly as its source sent it, with the name of its book. */
@@ -23,11 +24,13 @@ sealed interface NoteAnswer {
 
 private const val TAFSIR = "مركز تفسير للدراسات القرآنية"
 
-/** The works of the boxes, under the names of the server (backend/src/QuranTexts.php). */
+/** The works of the boxes, under the names of our server (backend/src/QuranTexts.php). */
 enum class QuranWork(
     val id: String, val labelAr: String, val place: Place,
-    /** The name of a book that lies in the app ([BundledTexts]); null for one that comes from our server. */
+    /** The name of the book with its publisher. Null for the books of QuranEnc, which our server gives with their version. */
     val book: String? = null,
+    /** The address of a long book at «سورة» (surahapp.com), which the phone asks itself. A book without one lies in the app ([BundledTexts]) or comes from our server. */
+    val slug: String? = null,
     /** A book with something for few places only: its name is shown where it has a text, and nowhere else. */
     val isRare: Boolean = false,
 ) {
@@ -37,13 +40,34 @@ enum class QuranWork(
     PICTURE("pic", "صورة", Place.WORD, "الصور في القرآن الكريم · $TAFSIR", isRare = true),
     PLACE("amaaken", "مكانها على الخريطة", Place.WORD, "الأماكن في القرآن الكريم · $TAFSIR", isRare = true),
     MOKHTASAR("mokhtasar", "المختصر", Place.AYAH, "المختصر في تفسير القرآن الكريم · $TAFSIR"), MAQASED("maqased", "مقاصد السورة", Place.SURAH, "المختصر في تفسير القرآن الكريم · $TAFSIR"),
-    MOYASSAR("moyassar", "الميسر", Place.AYAH), SERAJ("seraj", "غريب القرآن", Place.AYAH, isRare = true), SAADI("saadi", "السعدي", Place.AYAH),
-    KATHEER("katheer", "ابن كثير", Place.AYAH), TABARY("tabary", "الطبري", Place.AYAH), BAGHAWY("baghawy", "البغوي", Place.AYAH), NOZOOL("nozool", "سبب النزول", Place.AYAH, isRare = true), TAJWEED("tajweed", "التجويد", Place.AYAH),
-    EERAB_AYAH("eerab-aya", "إعراب الآية", Place.AYAH), EERAB_FULL("eerab-full", "إعراب مفصل", Place.AYAH), FAWAED("fawaed", "فوائد الصفحة", Place.PAGE), NAMES("names", "أسماء السورة", Place.SURAH),
-    MAKKI("nozool-sowar", "مكية أو مدنية", Place.SURAH), MAKKI_LATER("makki", "مكية أو مدنية", Place.SURAH), COUNT("adad", "عدد آياتها", Place.SURAH),
-    COUNT_LATER("adad-fn", "عدّ الآيات عند القراء", Place.SURAH), VIRTUES("fadael", "ما ورد في فضلها", Place.SURAH);
+    MOYASSAR("moyassar", "الميسر", Place.AYAH), SERAJ("seraj", "غريب القرآن", Place.AYAH, isRare = true),
+    SAADI("saadi", "السعدي", Place.AYAH, "تفسير السعدي، دار ابن الجوزي · $TAFSIR", "tafsir-saadi"),
+    KATHEER("katheer", "ابن كثير", Place.AYAH, "تفسير ابن كثير، دار ابن الجوزي · $TAFSIR", "tafsir-katheer"),
+    TABARY("tabary", "الطبري", Place.AYAH, "تفسير الطبري، تحقيق عبد الله التركي · $TAFSIR", "tafsir-tabary"),
+    BAGHAWY("baghawy", "البغوي", Place.AYAH, "تفسير البغوي، دار طيبة · $TAFSIR", "tafsir-baghawy"),
+    NOZOOL("nozool", "سبب النزول", Place.AYAH, "صحيح أسباب النزول، إبراهيم محمد العلي · $TAFSIR", "ayat-nozool", isRare = true),
+    TAJWEED("tajweed", "التجويد", Place.AYAH, "أحكام التجويد في كلمات العزيز الحميد، أحمد الطويل · $TAFSIR", "tajweed-aya"),
+    EERAB_AYAH("eerab-aya", "إعراب الآية", Place.AYAH, "إعراب القرآن الكريم · $TAFSIR", "eerab-word-aya"),
+    EERAB_FULL("eerab-full", "إعراب مفصل", Place.AYAH, "النهج القويم في إعراب القرآن الكريم، روعة محمد ناجي، دار الكتب العلمية · $TAFSIR", "eerab-aya"),
+    FAWAED("fawaed", "فوائد الصفحة", Place.PAGE, "مختصر الفوائد · $TAFSIR", "fawaed-page"),
+    NAMES("names", "أسماء السورة", Place.SURAH, "أسماء سور القرآن وفضائلها · $TAFSIR", "asmaa-sowar"),
+    MAKKI("nozool-sowar", "مكية أو مدنية", Place.SURAH, "المكي والمدني في القرآن الكريم، عبد الرزاق حسين أحمد · $TAFSIR", "nozool-sowar"),
+    MAKKI_LATER("makki", "مكية أو مدنية", Place.SURAH, "المكي والمدني من السور والآيات، محمد بن عبد العزيز الفالح · $TAFSIR", "makiyu_madaniu_Falih"),
+    COUNT("adad", "عدد آياتها", Place.SURAH, "البيان في عد آي القرآن، أبو عمرو الداني · $TAFSIR", "adad_ayat-sowar"),
+    COUNT_LATER("adad-fn", "عدّ الآيات عند القراء", Place.SURAH, "حسن المدد في معرفة فن العدد، برهان الدين الجعبري · $TAFSIR", "adad_ayat-sowar_fn"),
+    VIRTUES("fadael", "ما ورد في فضلها", Place.SURAH, "الأحاديث الواردة في فضائل سور القرآن الكريم، إبراهيم علي السيد علي عيسى، دار السلام · $TAFSIR", "fadael-sowar");
 
-    val isBundled: Boolean get() = book != null
+    val isBundled: Boolean get() = book != null && slug == null
+
+    /** The address of a place at the source itself. */
+    fun direct(surah: Int, ayah: Int, page: Int): String? = slug?.let { s ->
+        when (place) {
+            Place.WORD -> null
+            Place.AYAH -> "aya/$s/$surah/$ayah"
+            Place.PAGE -> "page/$s/$page"
+            Place.SURAH -> "sura/$s/$surah"
+        }
+    }
 
     enum class Place { WORD, AYAH, PAGE, SURAH }
 
@@ -83,6 +107,16 @@ data class QuranWorks(val on: Set<String>, val translations: List<QuranTranslati
 object QuranNotes {
     fun parse(json: String): QuranNote = JSONObject(json).let { QuranNote(it.getString("text"), it.optString("word"), it.getString("book"), it.optString("publisher"), it.optString("version")) }
 
+    /** What «سورة» itself answers: the text, or null when the book has nothing here. A page comes as a list. */
+    fun ofSource(json: String, work: QuranWork): QuranNote? = JSONObject(json).let { o ->
+        // Without this field it is not an answer about the book, and the caller hears of it.
+        val content = o.get("content")
+        val text = if (content is JSONArray) List(content.length()) { content.optString(it) }.joinToString("\n") else (content as? String).orEmpty()
+        if (text.isBlank()) null else QuranNote(text, "", work.book.orEmpty(), "", "")
+    }
+
+    fun toJson(n: QuranNote): String = JSONObject().put("text", n.text).put("word", n.word).put("book", n.book).put("publisher", n.publisher).put("version", n.version).toString()
+
     /** An answer about one word must carry that word: with another one it is not shown, and the neighbour is never guessed. */
     fun isAbout(note: QuranNote, word: String): Boolean = note.word.isNotBlank() && WordKeys.same(note.word, word)
 }
@@ -120,15 +154,26 @@ class QuranPack private constructor(private val file: File, private val book: St
 }
 
 /**
- * Brings the texts from our own server, which asks each source once; no outside site learns what is read. What was opened is
- * kept on the phone. A source that does not answer is said, and never replaced by another text.
+ * Brings the long books from «سورة» (surahapp.com) itself, as the owner decided on 1 January 2027, and from our own server when it does not
+ * answer; the books and translations of QuranEnc come from our server. What was opened is kept on the phone. A source that does not
+ * answer is said, and never replaced by another text.
  */
 class QuranTextsClient(private val folder: File, private val base: String = ContentApiConfig.BASE_URL,
     private val fetchPack: (String, String?) -> PackAnswer = ::packOverHttps, private val fetch: (String) -> Pair<Int, String> = ::overHttps,
 ) {
     suspend fun note(work: QuranWork, surah: Int, ayah: Int, word: Int, page: Int): NoteAnswer {
         packed(work, surah, work.key(surah, ayah, word, page))?.let { return it }
-        return ask(work.id, work.path(surah, ayah, word, page))
+        return ask(work.id, work.path(surah, ayah, word, page), work.direct(surah, ayah, page)?.let { at -> { direct(work, at) } })
+    }
+
+    /** The source itself. Its 404 with an error of its own means that the book has nothing here. */
+    private fun direct(work: QuranWork, at: String): NoteAnswer {
+        val (status, body) = fetch("$SOURCE/$at")
+        return when {
+            status == 200 -> QuranNotes.ofSource(body, work)?.let { NoteAnswer.Found(it) } ?: NoteAnswer.Nothing
+            status == 404 && JSONObject(body).has("error") -> NoteAnswer.Nothing
+            else -> NoteAnswer.Silent
+        }
     }
 
     private fun packFile(work: QuranWork, surah: Int) = File(File(folder, "packs"), "${work.id}-${work.part(surah)}.gz")
@@ -220,28 +265,35 @@ class QuranTextsClient(private val folder: File, private val base: String = Cont
         runCatching { fileOf(work, path).takeIf { it.isFile }?.let { QuranNotes.parse(it.readText()) } }.getOrNull()
     }
 
-    private suspend fun ask(work: String, path: String): NoteAnswer = withContext(Dispatchers.IO) {
+    private suspend fun ask(work: String, path: String, source: (() -> NoteAnswer)? = null): NoteAnswer = withContext(Dispatchers.IO) {
         kept(work, path)?.let { return@withContext NoteAnswer.Found(it) }
         val kept = fileOf(work, path)
         // «Nothing here» is kept for a while too, so that a phone without internet does not take it for a failure.
         val none = File(kept.path + ".none")
         if (System.currentTimeMillis() - none.lastModified() in 0..NOTHING_KEPT_MS) return@withContext NoteAnswer.Nothing
-        try {
-            val (status, body) = fetch("$base/quran-text/$work/$path")
-            when (status) {
-                200 -> NoteAnswer.Found(QuranNotes.parse(body)).also { kept.parentFile?.mkdirs(); kept.writeText(body) }
-                // Only our server's own answer means that the book has nothing here; any other «not found» is a failure to load.
-                404 -> if (NOTHING in body) NoteAnswer.Nothing.also { none.parentFile?.mkdirs(); none.writeText("") } else NoteAnswer.Silent
-                else -> NoteAnswer.Silent
-            }
-        } catch (_: IOException) {
-            NoteAnswer.Silent
-        } catch (_: org.json.JSONException) {
-            NoteAnswer.Silent
+        fun attempt(ask: () -> NoteAnswer): NoteAnswer = try { ask() } catch (_: IOException) { NoteAnswer.Silent } catch (_: org.json.JSONException) { NoteAnswer.Silent }
+        val answer = source?.let { attempt(it) }?.takeIf { it != NoteAnswer.Silent } ?: attempt { ours(work, path) }
+        when (answer) {
+            is NoteAnswer.Found -> { kept.parentFile?.mkdirs(); kept.writeText(QuranNotes.toJson(answer.note)) }
+            NoteAnswer.Nothing -> { none.parentFile?.mkdirs(); none.writeText("") }
+            NoteAnswer.Silent -> Unit
+        }
+        answer
+    }
+
+    private fun ours(work: String, path: String): NoteAnswer {
+        val (status, body) = fetch("$base/quran-text/$work/$path")
+        return when {
+            status == 200 -> NoteAnswer.Found(QuranNotes.parse(body))
+            // Only our server's own answer means that the book has nothing here; any other «not found» is a failure to load.
+            status == 404 && NOTHING in body -> NoteAnswer.Nothing
+            else -> NoteAnswer.Silent
         }
     }
 
     companion object {
+        /** The public address of «سورة». It allows 60 questions a minute, so the box asks only for what is open. */
+        private const val SOURCE = "https://dev.surahapp.com/api/v1"
         private const val NOTHING = "nothing_here"
         private const val NOTHING_KEPT_MS = 30L * 86_400_000L
         private const val PACK_KEPT_MS = 30L * 86_400_000L

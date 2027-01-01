@@ -32,23 +32,28 @@ object BoxLines {
     }
 
     /**
-     * Only what has something to show: a book in the app, or one of the server that is on and answers. A rare book stands here once its
-     * text is there. [answers] holds what is known already; [on] is null while the server was never reached.
+     * Only what has something to show: a book in the app, a long one of «سورة» or of our server that answers. A rare book stands here once
+     * its text is there. [answers] holds what is known already; [on] is null while our server was never reached.
      */
     fun shown(lines: List<BoxLine>, answers: Map<String, NoteAnswer>, on: Set<String>?): List<BoxLine> = lines.filter { line ->
         isOn(line, on) && (line !is BoxLine.Text || answers[line.id].let { it is NoteAnswer.Found || it == null && !line.work.isRare })
     }
 
-    /** A book of the app is always on. Without the list of the server nothing is offered that only the server has. */
+    /** What our server gives is offered only when it says so; a book of the app or of «سورة» does not need it. */
     fun isOn(line: BoxLine, on: Set<String>?): Boolean = when (line) {
         BoxLine.Count -> true
         BoxLine.Translation -> on != null
-        is BoxLine.Text -> line.work.isBundled || on != null && line.work.id in on
+        is BoxLine.Text -> line.work.isBundled || line.work.slug != null || on != null && line.work.id in on
     }
 
     /** Books of this tab are missing because there is no internet. */
-    fun waitsForInternet(lines: List<BoxLine>, answers: Map<String, NoteAnswer>, on: Set<String>?): Boolean =
-        lines.any { it is BoxLine.Text && !it.work.isBundled && (on == null || it.work.id in on && answers[it.id] == NoteAnswer.Silent) }
+    fun waitsForInternet(lines: List<BoxLine>, answers: Map<String, NoteAnswer>): Boolean = lines.any { it is BoxLine.Text && answers[it.id] == NoteAnswer.Silent }
+
+    /** What is asked when a tab opens: the chosen line, and the rare books, whose names wait for their text. The others wait for a touch. */
+    fun first(lines: List<BoxLine>, chosen: String?): List<BoxLine> {
+        val open = lines.firstOrNull { it.id == chosen } ?: lines.firstOrNull() ?: return emptyList()
+        return listOf(open) + lines.filter { it != open && (it !is BoxLine.Text || it.work.isBundled || it.work.isRare || it.work.slug == null) }
+    }
 
     /** The four parts of the small box, always in this order. They lie in the app. */
     val PARTS: List<QuranWork> = listOf(QuranWork.MEANING, QuranWork.EERAB, QuranWork.TASREEF, QuranWork.QERAAT)

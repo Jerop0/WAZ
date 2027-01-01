@@ -73,9 +73,11 @@ object WidgetViews {
     private fun RemoteViews.show(id: Int, on: Boolean) = setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
     private fun RemoteViews.letters(id: Int, sp: Float) = setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
 
-    fun textsOf(s: PhoneState): NextTexts =
+    fun textsOf(s: PhoneState): NextTexts {
+        val next = s.nextAr ?: return NextTexts(s.hijri, null, CHOOSE_CITY, s.ramadan, s.line)
         // The widest the counter can be, so that it has room for the whole time.
-        if (s.nextAr != null) NextTexts(s.nextAr, "باقٍ 00:00:00", s.hijri, s.ramadan, s.line) else NextTexts(s.hijri, null, CHOOSE_CITY, s.ramadan, s.line)
+        return NextTexts(next, "باقٍ 00:00:00", s.hijri, s.ramadan, s.line)
+    }
 
     private fun next(context: Context, s: PhoneState, size: WidgetSize): RemoteViews {
         val texts = textsOf(s)
