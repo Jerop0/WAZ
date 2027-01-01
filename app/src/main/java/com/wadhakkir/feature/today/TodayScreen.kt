@@ -4,6 +4,16 @@ package com.wadhakkir.feature.today
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import com.wadhakkir.feature.today.domain.NextTime
+import com.wadhakkir.core.notifications.NotificationAccess
+import com.wadhakkir.core.designsystem.theme.ChipShape
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -63,7 +72,6 @@ import com.wadhakkir.feature.fasting.ui.FastingCardViewModel
 import com.wadhakkir.feature.fasting.ui.FastingTodayCard
 import com.wadhakkir.feature.hadith.data.HadithEntity
 import com.wadhakkir.feature.hadith.domain.HadithLibrary
-import com.wadhakkir.feature.prayer.domain.PrayerName
 import com.wadhakkir.feature.share.domain.ShareText
 import com.wadhakkir.feature.share.ui.CopyShareRow
 import com.wadhakkir.feature.share.ui.SmallAction
@@ -76,7 +84,10 @@ data class TodayActions(
     val onMore: () -> Unit = {},
     val onCalendar: () -> Unit = {},
     val onPrayer: () -> Unit = {},
+    /** Where a hint about the phone leads when the phone has no page of its own for it. */
     val onAlerts: () -> Unit = {},
+    val onProvision: () -> Unit = {},
+    val onRamadan: () -> Unit = {},
     val onIntention: (Long) -> Unit = {},
     val onWird: (WirdPart) -> Unit = {},
     /** The target of the Quran, and what was read today. */
@@ -114,7 +125,7 @@ private fun FastingPart(card: FastingCard, viewModel: FastingCardViewModel, onOp
     )
 }
 
-/** «اليوم»: the next prayer, the wird, the intention, the fasting of the day, the ayah and the hadith of the day, a card for each. */
+/** «اليوم»: the next prayer, «زادي اليوم», the days to Ramadan, the wird, the intention, the fasting of the day, the ayah and the hadith of the day, a card for each. */
 @Composable
 fun TodayContent(
     state: TodayState,
@@ -137,7 +148,7 @@ fun TodayContent(
                 if (showHijri) state.hijriShortAr else state.dateAr, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary,
                 modifier = Modifier.clickable(onClickLabel = "التقويم الهجري", role = Role.Button, onClick = actions.onCalendar).padding(horizontal = 4.dp, vertical = 12.dp).testTag("today_date"),
             )
-            WaTopAction(WaIcons.Menu, "المزيد والإعدادات", Modifier.testTag("open_more"), onClick = actions.onMore)
+            WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("today_list").padding(horizontal = WaTheme.spacing.screenGutter).padding(bottom = 20.dp),
@@ -146,19 +157,21 @@ fun TodayContent(
             top()
             NextPrayer(state, actions)
             AccessHint(state, access, actions)
+            Provision(state, actions)
+            countdown?.let { DoorCard(WaIcons.Moon, it, null, "today_ramadan", actions.onRamadan) }
             WirdCard(state, actions)
             state.intention?.let { Intention(it, actions) }
             fasting()
             state.ayah?.let { AyahOfTheDay(it, state.ayahSaved, actions) }
             state.hadith?.let { HadithOfTheDay(it, state.hadithSaved, actions) }
-            WaHint(listOfNotNull(state.dateAr.takeIf { showHijri }, countdown).joinToString(" · "), Modifier.fillMaxWidth().padding(top = 4.dp).testTag("today_line"))
+            if (showHijri) WaHint(state.dateAr, Modifier.fillMaxWidth().padding(top = 4.dp).testTag("today_line"))
         }
     }
 }
 
 @Composable
 private fun NextPrayer(state: TodayState, actions: TodayActions) {
-    val next = state.upcoming
+    val next = state.next
     if (!state.locationConfigured || next == null) {
         WaCard(Modifier.testTag("today_prayer")) {
             Text(
@@ -171,63 +184,90 @@ private fun NextPrayer(state: TodayState, actions: TodayActions) {
         return
     }
     WaCard(Modifier.clip(CardShape).clickable(onClickLabel = "المواقيت", onClick = actions.onPrayer).testTag("today_prayer")) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("الصلاة القادمة", style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textSecondary)
-            Text(DurationWords.after(next.minutesLeft), style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.label, modifier = Modifier.testTag("today_left"))
-        }
+        Text(next.headAr, style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.textSecondary)
         // Side by side; with a very large text the time goes under the name.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (next.tomorrow) "فجر الغد" else next.prayer.labelAr, style = MaterialTheme.typography.displaySmall, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
-            Text(TaskSchedule.formatClock(next.minuteOfDay, state.use24h), style = MaterialTheme.typography.displaySmall, color = WaTheme.colors.textPrimary)
+            Text(next.nameAr, style = MaterialTheme.typography.displayMedium, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() }.testTag("today_next"))
+            Text(TaskSchedule.formatClock(next.minuteOfDay, state.use24h), style = MaterialTheme.typography.displayMedium, color = WaTheme.colors.textPrimary)
         }
-        LineOfTheDay(state, if (next.tomorrow) null else next.prayer)
+        Text(
+            "باقٍ " + DurationWords.of(next.minutesLeft), style = MaterialTheme.typography.titleSmall, color = WaTheme.colors.onAccent,
+            modifier = Modifier.padding(top = 6.dp).clip(ChipShape).background(WaTheme.colors.accent).padding(horizontal = 14.dp, vertical = 5.dp).testTag("today_left"),
+        )
+        LineOfTheDay(state, next)
+        if (next.isSunrise) {
+            HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 10.dp), color = WaTheme.colors.border)
+            Text(
+                "الصلاة القادمة: ${next.prayer.prayer.labelAr}، ${TaskSchedule.formatClock(next.prayer.minuteOfDay, state.use24h)}",
+                style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary, modifier = Modifier.testTag("today_next_prayer"),
+            )
+        }
     }
 }
 
-/** The five prayers from right to left, and the sun where the time stands now. */
+/** The five prayers and sunrise from right to left. The sun stands on the next of them, on a soft ground. */
 @Composable
-private fun LineOfTheDay(state: TodayState, next: PrayerName?) {
-    val sun = DayPath.sun(state.times, state.nowMinute) ?: return
+private fun LineOfTheDay(state: TodayState, next: NextTime) {
+    val all = state.times.keys.sorted()
+    val at = all.indexOf(next.time)
+    val words = DayPath.words(state.times, next)
     val line = WaTheme.colors.border
     val passed = WaTheme.colors.accent
     val empty = WaTheme.colors.textSecondary
     val inside = WaTheme.colors.card
-    val sunColor = WaTheme.colors.sun
-    val words = DayPath.words(state.times, state.nowMinute)
-    Column(Modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(22.dp).semantics { contentDescription = words }) {
-            // The day runs from right to left whatever the direction of the drawing.
-            fun x(part: Float) = size.width * (1f - part)
-            val y = size.height / 2
-            val stroke = 2.dp.toPx()
-            val edge = 0.02f
-            drawLine(line, Offset(x(edge), y), Offset(x(1f - edge), y), stroke, StrokeCap.Round)
-            drawLine(passed, Offset(x(edge), y), Offset(x(sun.coerceIn(edge, 1f - edge)), y), stroke, StrokeCap.Round)
-            PrayerName.entries.forEachIndexed { i, _ ->
-                val at = Offset(x(DayPath.node(i)), y)
-                if (DayPath.node(i) <= sun) {
-                    drawCircle(passed, 5.dp.toPx(), at)
-                } else {
-                    drawCircle(inside, 5.dp.toPx(), at)
-                    drawCircle(empty, 4.5.dp.toPx(), at, style = Stroke(1.6.dp.toPx()))
-                }
-            }
-            drawCircle(sunColor, 8.dp.toPx(), Offset(x(sun.coerceIn(edge, 1f - edge)), y))
-        }
-        // Five names beside each other have no room to double in size; the next prayer above them does.
-        LimitedTextSize(1.2f) {
-            Row(Modifier.fillMaxWidth().padding(top = 3.dp)) {
-                PrayerName.entries.forEach { prayer ->
-                    val now = prayer == next
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}.testTag("today_${prayer.name}"), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(prayer.labelAr, style = MaterialTheme.typography.labelSmall, color = if (now) WaTheme.colors.accent else WaTheme.colors.textPrimary, maxLines = 1, softWrap = false)
-                        Text(
-                            state.times[prayer]?.let { TaskSchedule.formatClock(it, state.use24h) }.orEmpty(), maxLines = 1, softWrap = false,
-                            style = MaterialTheme.typography.labelSmall, color = if (now) WaTheme.colors.accent else WaTheme.colors.textSecondary,
-                        )
+    val sun = WaTheme.colors.sun
+    // Six names beside each other have no room to double in size; the next one above them does.
+    LimitedTextSize(1.15f) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = words }) {
+            all.forEachIndexed { i, time ->
+                val isNext = i == at
+                Column(
+                    Modifier.weight(1f).clip(ChipShape).then(if (isNext) Modifier.background(WaTheme.colors.soft) else Modifier).padding(vertical = 6.dp)
+                        .semantics(mergeDescendants = true) { selected = isNext }.testTag("today_${time.name}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Canvas(Modifier.fillMaxWidth().height(24.dp)) {
+                        val y = size.height / 2
+                        val stroke = 2.dp.toPx()
+                        // The day runs from right to left whatever the direction of the drawing.
+                        if (i > 0) drawLine(if (i <= at) passed else line, Offset(size.width, y), center, stroke)
+                        if (i < all.lastIndex) drawLine(if (i < at) passed else line, center, Offset(0f, y), stroke)
+                        when {
+                            isNext -> { drawCircle(sun, 10.dp.toPx(), center); drawCircle(inside, 4.5.dp.toPx(), center) }
+                            i < at -> drawCircle(passed, 5.dp.toPx(), center)
+                            else -> { drawCircle(inside, 5.5.dp.toPx(), center); drawCircle(empty, 5.dp.toPx(), center, style = Stroke(1.6.dp.toPx())) }
+                        }
                     }
+                    Text(time.labelAr, style = MaterialTheme.typography.labelSmall, color = if (isNext) WaTheme.colors.accent else WaTheme.colors.textPrimary, maxLines = 1, softWrap = false)
+                    Text(
+                        state.times[time]?.let { TaskSchedule.formatClock(it, state.use24h) }.orEmpty(), maxLines = 1, softWrap = false,
+                        style = MaterialTheme.typography.labelSmall, color = if (isNext) WaTheme.colors.accent else WaTheme.colors.textSecondary,
+                    )
                 }
             }
+        }
+    }
+}
+
+/** «زادي اليوم»: the user's own marks. */
+@Composable
+private fun Provision(state: TodayState, actions: TodayActions) = DoorCard(
+    WaIcons.Plant, "زادي اليوم", "صلاتك وأذكارك ووردك" + if (state.marked > 0) " · " + WaDates.progress(state.marked, state.markable) else "", "today_provision", actions.onProvision,
+)
+
+/** A card that opens a page: a mark, a name and one line. */
+@Composable
+private fun DoorCard(icon: ImageVector, title: String, about: String?, tag: String, onClick: () -> Unit) {
+    WaCard(Modifier.clip(CardShape).clickable(role = Role.Button, onClick = onClick).testTag(tag)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(48.dp).clip(ChipShape).background(WaTheme.colors.soft), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = WaTheme.colors.accent, modifier = Modifier.size(26.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
+                if (about != null) Text(about, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+            }
+            Icon(WaIcons.Forward, contentDescription = null, tint = WaTheme.colors.textSecondary, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -236,6 +276,7 @@ private fun LineOfTheDay(state: TodayState, next: PrayerName?) {
 @Composable
 private fun AccessHint(state: TodayState, access: SetupStatus?, actions: TodayActions) {
     if (access == null || !state.locationConfigured) return
+    val context = LocalContext.current
     val text = when {
         !access.notificationsAllowed -> "الإشعارات غير مسموحة، فلن يصلك تذكير الصلاة."
         !access.exactAlarmAllowed && !state.reliabilityHintDismissed -> "ليصلك التنبيه في دقيقته، اسمح بالمنبّهات الدقيقة."
@@ -244,7 +285,8 @@ private fun AccessHint(state: TodayState, access: SetupStatus?, actions: TodayAc
     WaCard(Modifier.testTag("access_hint"), padding = CardPaddingWithActions) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            WaTextAction("اضبطها", actions.onAlerts)
+            // Straight to the page of the phone that solves it.
+            WaTextAction("اضبطها", { if (!(if (access.notificationsAllowed) NotificationAccess.openExactAlarmPage(context) else NotificationAccess.openAppNotificationSettings(context))) actions.onAlerts() })
             if (access.notificationsAllowed) WaTextAction("لاحقًا", actions.onDismissHint)
         }
     }

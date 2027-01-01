@@ -9,7 +9,9 @@ import com.wadhakkir.feature.fasting.domain.FastingCalendar
 import com.wadhakkir.feature.fasting.domain.FastingDay
 import com.wadhakkir.feature.fasting.domain.FastingMessages
 import com.wadhakkir.feature.fasting.domain.FastingOccasion
+import com.wadhakkir.feature.fasting.domain.FastingMark
 import com.wadhakkir.feature.fasting.domain.FastingPlan
+import com.wadhakkir.feature.fasting.domain.whyAr
 import com.wadhakkir.feature.fasting.domain.FastingSettings
 import com.wadhakkir.feature.fasting.domain.HijriDay
 import com.wadhakkir.feature.fasting.domain.NoFastReason
@@ -72,6 +74,27 @@ class FastingTest {
             assertTrue(lesson.citationAr, lesson.quran || lesson.citationAr.startsWith("صحيح البخاري") || lesson.citationAr.startsWith("صحيح مسلم"))
         }
         assertTrue(guide.noteAr.contains("أهل العلم"))
+    }
+
+    @Test
+    fun everyDayOfTheCalendarHasOneMarkAndAReason() {
+        fun mark(date: LocalDate, month: Int, d: Int) = day(date, month, d).let { FastingMark.of(it) to it.whyAr() }
+        assertEquals(FastingMark.WEEKLY to "يوم اثنين، يُستحب صيامه.", mark(monday, 7, 19))
+        assertEquals(FastingMark.WHITE to "يوم اثنين، ومن الأيام البيض، يُستحب صيامه.", mark(monday, 7, 14))
+        assertEquals(FastingMark.SEASON, mark(monday, 12, 9).first)
+        assertEquals(FastingMark.FORBIDDEN, mark(monday, 12, 11).first)
+        assertEquals(FastingMark.RAMADAN, mark(monday, 9, 14).first)
+        assertEquals(FastingMark.NONE, mark(monday.plusDays(1), 7, 20).first)
+    }
+
+    @Test
+    fun oneDayCanBeRemindedWhileTheReminderOfAllIsOff() {
+        val sunday = monday.minusDays(1)
+        val off = FastingSettings(enabled = false)
+        val next = FastingPlan.next(at(sunday, 12, 0), zone, off, FastingAnswers(reminded = setOf(monday.toEpochDay())), cal(emptyMap()), noTimes)!!
+        assertEquals(FastingAlertKind.EVE to monday, next.kind to next.date)
+        assertNull("an answer ends it", FastingPlan.next(at(sunday, 12, 0), zone, off, FastingAnswers(intended = setOf(monday.toEpochDay()), reminded = setOf(monday.toEpochDay())), cal(emptyMap()), noTimes))
+        assertNull("a day that is not fasted is never asked about", FastingPlan.next(at(sunday, 12, 0), zone, off, FastingAnswers(reminded = setOf(monday.toEpochDay())), cal(mapOf(monday to day(monday, 12, 10))), noTimes))
     }
 
     @Test

@@ -225,7 +225,7 @@ fun RamadanHubScreen(viewModel: RamadanHubViewModel, actions: RamadanActions) {
 fun RamadanHubContent(state: RamadanHubState, actions: RamadanActions = RamadanActions()) {
     val phase = state.phase
     val title = if (phase is RamadanPhase.Active) "اليوم ${WaDates.formatNumber(phase.day.toLong())} من رمضان" else RamadanCalendar.title(phase)
-    WaScreen(title = title, actions = { WaTopAction(WaIcons.Menu, "المزيد والإعدادات", Modifier.testTag("open_more"), onClick = actions.onMore) }) { padding ->
+    WaScreen(title = title, actions = { WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore) }) { padding ->
         if (state.loading) return@WaScreen
         WaCards(padding, Modifier.testTag("ramadan")) {
             when (phase) {

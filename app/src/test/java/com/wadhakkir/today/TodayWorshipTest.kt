@@ -6,6 +6,7 @@ import com.wadhakkir.feature.quran.data.DailyQuranDao
 import com.wadhakkir.feature.quran.data.DailyQuranEntity
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import com.wadhakkir.feature.today.domain.DayPath
+import com.wadhakkir.feature.today.domain.DayTime
 import com.wadhakkir.feature.today.domain.TodayWorship
 import com.wadhakkir.feature.today.domain.WirdPart
 import java.time.LocalDateTime
@@ -61,13 +62,19 @@ class TodayWorshipTest {
     }
 
     @Test
-    fun theSunStandsBetweenTheTwoPrayersOfTheHour() {
-        assertNull(DayPath.sun(emptyMap(), 500))
-        assertEquals(DayPath.node(0), DayPath.sun(times, 310)!!, 0.001f)
-        assertEquals((DayPath.node(2) + DayPath.node(3)) / 2, DayPath.sun(times, (880 + 1017) / 2)!!, 0.01f)
-        val day = (0 until 24 * 60).map { DayPath.sun(times, it)!! }
-        assertEquals("it never goes back", day.sorted(), day)
-        assertTrue(day.first() >= 0f && day.last() <= 1f)
+    fun sunriseComesBetweenFajrAndDhuhrAndIsNotThePrayer() {
+        val six = DayTime.of(times, 412)
+        assertEquals(listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"), six.keys.sorted().map { it.labelAr })
+        fun next(h: Int, m: Int, today: Map<DayTime, Int> = six) = TodayWorship.next(today, DayTime.of(times, null), at(h, m), cairo)!!
+        val dawn = next(6, 13)
+        assertEquals(listOf("القادم بعد الفجر", "الشروق", 39, PrayerName.DHUHR), listOf(dawn.headAr, dawn.nameAr, dawn.minutesLeft, dawn.prayer.prayer))
+        assertEquals("مضى الفجر. القادم الشروق", DayPath.words(six, dawn))
+        assertEquals("before Fajr the prayer itself", DayTime.FAJR to "الصلاة القادمة", next(4, 0).let { it.time to it.headAr })
+        assertEquals("at its own minute it has passed", DayTime.DHUHR to "القادم بعد الشروق", next(6, 52).let { it.time to it.headAr })
+        assertEquals(DayTime.ASR, next(12, 0).time)
+        assertEquals("فجر الغد" to "القادم بعد العشاء", next(23, 0).let { it.nameAr to it.headAr })
+        assertEquals("without a sunrise nothing is invented", DayTime.DHUHR, next(6, 13, DayTime.of(times, null)).time)
+        assertEquals(emptyMap<DayTime, Int>(), DayTime.of(emptyMap(), 412))
     }
 
     @Test

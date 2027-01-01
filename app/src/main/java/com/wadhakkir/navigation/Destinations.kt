@@ -51,8 +51,9 @@ object Routes {
     const val QURAN_HIDDEN = "quran_hidden/{page}"
     fun quranHidden(page: Int) = "quran_hidden/$page"
     const val QURAN_BOOKMARKS = "quran_bookmarks"
-    const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}"
-    fun quranReader(surah: Int, ayah: Int? = null) = "quran_reader/$surah?ayah=${ayah ?: -1}"
+    const val QURAN_READER = "quran_reader/{surah}?ayah={ayah}&khatma={khatma}"
+    /** With [khatma] the pages that are read move the khatma. */
+    fun quranReader(surah: Int, ayah: Int? = null, khatma: Boolean = false) = "quran_reader/$surah?ayah=${ayah ?: -1}" + if (khatma) "&khatma=true" else ""
     /** Links saved by the retired page reader ("mushaf?page=N"): open the text at that page's first ayah. */
     const val MUSHAF = "mushaf?page={page}&surah={surah}&ayah={ayah}"
 
@@ -61,7 +62,9 @@ object Routes {
     const val WORSHIP = "worship"
     const val WORSHIP_GROUP = "worship/group/{index}"
     const val AVAILABILITY = "availability"
-    const val NOTIFICATIONS = "notifications"
+    const val NOTIFICATIONS = "notifications?late={late}"
+    /** With [late] the page opens at the steps for an alert that came late. */
+    fun notifications(late: Boolean = false) = if (late) "notifications?late=true" else "notifications"
     const val PRAYER_TRACKER = "prayer_tracker"
     const val FASTING = "fasting"
     const val FASTING_LESSONS = "fasting/{part}"

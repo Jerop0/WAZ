@@ -169,7 +169,7 @@ fun ContentSectionScreen(title: String, viewModel: ContentSectionViewModel, onOp
                 tint = if (state.favoritesOnly) WaTheme.colors.accent else WaTheme.colors.textSecondary,
             ) { viewModel.showFavorites(!state.favoritesOnly) }
             WaTopAction(WaIcons.Search, "البحث ونوع المنشور", Modifier.testTag("posts_search")) { searching = !searching }
-            if (onOpenMore != null) WaTopAction(WaIcons.Menu, "المزيد والإعدادات", Modifier.testTag("open_more"), onClick = onOpenMore)
+            if (onOpenMore != null) WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = onOpenMore)
         },
     ) { padding ->
         val gutter = Modifier.padding(horizontal = WaTheme.spacing.screenGutter)

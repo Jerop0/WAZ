@@ -38,6 +38,8 @@ import com.wadhakkir.feature.today.IntentionPrompt
 import com.wadhakkir.feature.today.TodayActions
 import com.wadhakkir.feature.today.TodayContent
 import com.wadhakkir.feature.today.TodayState
+import com.wadhakkir.feature.today.domain.DayTime
+import com.wadhakkir.feature.today.domain.NextTime
 import com.wadhakkir.feature.today.domain.UpcomingPrayer
 import com.wadhakkir.feature.today.domain.Wird
 import com.wadhakkir.feature.today.domain.WirdPart
@@ -75,8 +77,8 @@ class TodayWorshipCardsTest {
 
     private val times = mapOf(PrayerName.FAJR to 310, PrayerName.DHUHR to 715, PrayerName.ASR to 880, PrayerName.MAGHRIB to 1017, PrayerName.ISHA to 1100)
     private val configured = TodayState(
-        loading = false, dateAr = "الخميس ٢٤ ديسمبر", hijriAr = "١٥ رجب ١٤٤٨", locationConfigured = true, times = times, nowMinute = 755,
-        upcoming = UpcomingPrayer(PrayerName.ASR, 880, 125, tomorrow = false),
+        loading = false, dateAr = "الخميس ٢٤ ديسمبر", hijriAr = "١٥ رجب ١٤٤٨", locationConfigured = true, times = DayTime.of(times, 412),
+        next = NextTime(DayTime.ASR, 880, 125, tomorrow = false, UpcomingPrayer(PrayerName.ASR, 880, 125, tomorrow = false)), marked = 3,
         intention = IntentionPrompt("انوِ خيرًا", null),
         ayah = DayAyah(Ayah(112, "الإخلاص", 1), listOf(1 to "قُلۡ هُوَ ٱللَّهُ أَحَدٌ")),
         hadith = HadithEntity(id = 8001, collectionAr = "صحيح البخاري", numberAr = "1", textAr = "نص الحديث", narratorAr = "عمر بن الخطاب"),
@@ -84,7 +86,7 @@ class TodayWorshipCardsTest {
 
     @Test
     fun withoutACityThereIsOneActionAndNoInventedTime() {
-        show(configured.copy(locationConfigured = false, times = emptyMap(), upcoming = null))
+        show(configured.copy(locationConfigured = false, times = emptyMap(), next = null))
         assertEquals(0, rule.onAllNodesWithTag("today_left").fetchSemanticsNodes().size)
         rule.onNodeWithTag("choose_city").performClick()
         assertEquals(listOf("prayer"), opened)
@@ -93,13 +95,31 @@ class TodayWorshipCardsTest {
     @Test
     fun theNextPrayerAndTheTimeLeftAreWrittenInWords() {
         show(configured)
-        rule.onNodeWithTag("today_left", useUnmergedTree = true).assertTextEquals("بعد ساعتين و٥ دقائق")
+        rule.onNodeWithTag("today_left", useUnmergedTree = true).assertTextEquals("باقٍ ساعتان و٥ دقائق")
+        assertEquals("the prayer after it is said only at sunrise", 0, rule.onAllNodesWithTag("today_next_prayer", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun theFivePrayersRunRightToLeftAndFitANarrowPhone() {
+    fun afterFajrTheNextIsSunriseAndThePrayerStandsUnderIt() {
+        show(configured.copy(next = NextTime(DayTime.SUNRISE, 412, 39, tomorrow = false, UpcomingPrayer(PrayerName.DHUHR, 715, 342, tomorrow = false))))
+        rule.onNodeWithTag("today_next", useUnmergedTree = true).assertTextEquals("الشروق")
+        rule.onNodeWithTag("today_left", useUnmergedTree = true).assertTextEquals("باقٍ ٣٩ دقيقة")
+        rule.onNodeWithTag("today_next_prayer", useUnmergedTree = true).assertTextEquals("الصلاة القادمة: الظهر، ١١:٥٥")
+    }
+
+    @Test
+    fun theMarksOfTheDayAndRamadanOpenTheirPages() {
+        page { TodayContent(configured, TodayActions(onProvision = { opened += "zad" }, onRamadan = { opened += "ramadan" }), countdown = "باقٍ على رمضان ٣٨ يومًا") }
+        rule.onNodeWithText("صلاتك وأذكارك ووردك · ٣ من ١٠", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("today_provision").performScrollTo().performClick()
+        rule.onNodeWithTag("today_ramadan").performScrollTo().performClick()
+        assertEquals(listOf("zad", "ramadan"), opened)
+    }
+
+    @Test
+    fun theSixTimesRunRightToLeftAndFitANarrowPhone() {
         show(configured)
-        val bounds = PrayerName.entries.map { rule.onNodeWithTag("today_${it.name}", useUnmergedTree = true).getUnclippedBoundsInRoot() }
+        val bounds = DayTime.entries.map { rule.onNodeWithTag("today_${it.name}", useUnmergedTree = true).getUnclippedBoundsInRoot() }
         bounds.zipWithNext().forEach { (first, second) -> assertTrue("$first before $second", first.left >= second.right - 1.dp) }
         assertTrue(bounds.all { it.left >= 0.dp && it.right <= 321.dp })
     }

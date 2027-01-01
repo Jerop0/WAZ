@@ -44,7 +44,7 @@ private data class Asked(val what: Asking, val place: MarkPlace)
 
 /** The Mushaf with the user's marks, the plan of the wird and the sharing around it. */
 @Composable
-fun MushafRoute(viewModel: MushafViewModel, marks: QuranMarksRepository, khatma: KhatmaRepository, doors: MushafDoors, hideAtStart: Boolean = false) {
+fun MushafRoute(viewModel: MushafViewModel, marks: QuranMarksRepository, khatma: KhatmaRepository, doors: MushafDoors, hideAtStart: Boolean = false, inKhatma: Boolean = false) {
     val scope = rememberCoroutineScope()
     val saved by remember(marks) { marks.observeAll() }.collectAsStateWithLifecycle(emptyList())
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -73,7 +73,7 @@ fun MushafRoute(viewModel: MushafViewModel, marks: QuranMarksRepository, khatma:
             onNote = { asked = Asked(Asking.NOTE, placeOf(it)) },
             onShareAyah = { asked = Asked(Asking.SHARE, MarkPlace.ayah(it.surah, it.ayah)) },
             onRead = { page ->
-                scope.launch { keepRunning("WaQuran", "read") { khatma.read(page, WaDates.todayEpochDay()).let { if (it.partJustDone) partDone = it.khatmaJustDone } } }
+                scope.launch { keepRunning("WaQuran", "read") { khatma.read(page, WaDates.todayEpochDay(), inKhatma).let { if (it.partJustDone) partDone = it.khatmaJustDone } } }
             },
             painted = painted,
             bookmarkedAyat = remember(bookmarks) { bookmarks.filter { it.scope == MarkScope.AYAH }.map { "${it.surah}:${it.ayah}" }.toSet() },

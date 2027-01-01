@@ -55,6 +55,7 @@ import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.today.localDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -63,13 +64,19 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class KhatmaScreenState(val plan: KhatmaState = KhatmaState(), val deeds: QuranDeeds = QuranDeeds(), val pagesToday: Int = 0, val lastPage: Int = 1, val use24h: Boolean = false)
+data class KhatmaScreenState(val plan: KhatmaState = KhatmaState(), val deeds: QuranDeeds = QuranDeeds(), val pagesToday: Int = 0, val lastPage: Int = 1, val use24h: Boolean = false,
+    /** Where the khatma goes on, and what was read last anywhere; empty before the first reading. */
+    val nextSurah: String = "", val lastSurah: String = "",
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class KhatmaViewModel(private val khatma: KhatmaRepository, daily: DailyQuranRepository, prefs: AppPrefs, index: () -> MadinahPageIndex) : ViewModel() {
+class KhatmaViewModel(private val khatma: KhatmaRepository, daily: DailyQuranRepository, prefs: AppPrefs, names: Flow<Map<Int, String>>, index: () -> MadinahPageIndex) : ViewModel() {
     private val day = localDay()
-    val state: StateFlow<KhatmaScreenState> = combine(khatma.state, khatma.deeds, day.flatMapLatest(daily::observeToday), prefs.settings) { plan, deeds, row, s ->
-        KhatmaScreenState(plan, deeds, row?.pagesRead ?: 0, index().pageForAyah(s.lastQuranSurah.coerceAtLeast(1), s.lastQuranAyah.coerceAtLeast(1)) ?: 1, s.use24hTime)
+    val state: StateFlow<KhatmaScreenState> = combine(khatma.state, khatma.deeds, day.flatMapLatest(daily::observeToday), prefs.settings, names) { plan, deeds, row, s, surahs ->
+        KhatmaScreenState(
+            plan, deeds, row?.pagesRead ?: 0, index().pageForAyah(s.lastQuranSurah.coerceAtLeast(1), s.lastQuranAyah.coerceAtLeast(1)) ?: 1, s.use24hTime,
+            nextSurah = surahs[index().firstAyahOf(plan.nextPage).first].orEmpty(), lastSurah = if (s.lastQuranSurah > 0) surahs[s.lastQuranSurah].orEmpty() else "",
+        )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KhatmaScreenState())
 
     init { viewModelScope.launch { day.collect { khatma.startDay(it) } } }
@@ -83,7 +90,7 @@ private fun n(i: Int) = WaDates.formatNumber(i.toLong())
 
 /** «الختمة»: the part of today, the plan, the one reminder, and what was read. [onDaily] is the page of the user's own daily target. */
 @Composable
-fun KhatmaScreen(viewModel: KhatmaViewModel, onBack: () -> Unit, onRead: (page: Int) -> Unit, onDaily: () -> Unit) {
+fun KhatmaScreen(viewModel: KhatmaViewModel, onBack: () -> Unit, /** [inKhatma]: what is read there moves the khatma. */ onRead: (page: Int, inKhatma: Boolean) -> Unit, onDaily: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     KhatmaContent(state, onBack, onRead, onDaily, viewModel::choose, viewModel::goOn, viewModel::remind)
 }
@@ -92,7 +99,7 @@ fun KhatmaScreen(viewModel: KhatmaViewModel, onBack: () -> Unit, onRead: (page: 
 fun KhatmaContent(
     state: KhatmaScreenState,
     onBack: () -> Unit = {},
-    onRead: (Int) -> Unit = {},
+    onRead: (Int, Boolean) -> Unit = { _, _ -> },
     onDaily: () -> Unit = {},
     onChoose: (KhatmaKind, Int, Int, Int) -> Unit = { _, _, _, _ -> },
     onGoOn: () -> Unit = {},
@@ -106,12 +113,16 @@ fun KhatmaContent(
     WaScreen(title = "الختمة", onBack = onBack) { padding ->
         WaCards(padding, Modifier.testTag("khatma")) {
             val done = (plan.reached - plan.partFrom + 1).coerceIn(0, plan.partPages)
-            WaCard(label = "ورد اليوم", aside = if (!plan.planned) null else if (done == 0) NOT_BEGUN else "${n(done)} من ${pagesCount(plan.partPages)}") {
-                if (!plan.planned) {
-                    Text(if (state.pagesToday == 0) NOT_BEGUN else "قرأت اليوم ${pagesCount(state.pagesToday)}", style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp))
-                    WaHint("تقرأ قراءة حرة. اختر خطة إن أردت أن تختم في أيام معلومة.")
-                    WaPrimaryButton("اقرأ", { onRead(state.lastPage) }, Modifier.padding(top = 10.dp))
-                } else {
+            if (!plan.planned) {
+                val begun = plan.reached in 1 until KhatmaPlan.PAGES
+                WaCard(label = KhatmaPlan.nameAr(plan.finished), aside = "صفحة ${n(plan.nextPage)} من ${n(KhatmaPlan.PAGES)}") {
+                    WaProgressLine(if (begun) plan.reached.toFloat() / KhatmaPlan.PAGES else 0f, Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp))
+                    PlaceRow("سورة ${state.nextSurah}", if (begun) "الصفحة ${n(plan.nextPage)}" else "من أول المصحف") {
+                        WaPrimaryButton(if (begun) "تابع الختمة" else "ابدأ الختمة", { onRead(plan.nextPage, true) }, Modifier.testTag("khatma_read"))
+                    }
+                }
+                WaHint("الختمة تمشي معك وحدها. لو قرأت سورة أخرى في أي وقت، يبقى مكانك هنا كما هو.")
+            } else WaCard(label = "ورد اليوم", aside = if (done == 0) NOT_BEGUN else "${n(done)} من ${pagesCount(plan.partPages)}") {
                     WaProgressLine((plan.reached - plan.partFrom + 1).toFloat() / plan.partPages.coerceAtLeast(1), Modifier.fillMaxWidth().padding(top = 10.dp))
                     Text(
                         if (plan.partDone) "أتممت ورد اليوم" else "من الصفحة ${n(plan.partFrom)} إلى الصفحة ${n(plan.partTo)}",
@@ -121,9 +132,11 @@ fun KhatmaContent(
                     if (sittings.size > 1) sittings.forEachIndexed { i, r ->
                         WaHint("الجلسة ${n(i + 1)}: " + (if (r.first == r.last) "الصفحة ${n(r.first)}" else "الصفحات ${n(r.first)}–${n(r.last)}") + if (plan.reached >= r.last) " · تمت" else "")
                     }
-                    if (plan.partDone) WaSecondaryButton("أكمل", { onGoOn(); onRead(plan.nextPage) }, Modifier.padding(top = 10.dp).testTag("khatma_go_on"))
-                    else WaPrimaryButton("اقرأ", { onRead(plan.nextPage) }, Modifier.padding(top = 10.dp).testTag("khatma_read"))
-                }
+                    if (plan.partDone) WaSecondaryButton("أكمل", { onGoOn(); onRead(plan.nextPage, true) }, Modifier.padding(top = 10.dp).testTag("khatma_go_on"))
+                    else WaPrimaryButton("اقرأ", { onRead(plan.nextPage, true) }, Modifier.padding(top = 10.dp).testTag("khatma_read"))
+            }
+            if (state.lastSurah.isNotEmpty()) WaCard(label = "آخر ما قرأت", aside = if (state.lastPage == plan.reached || state.lastPage == plan.nextPage) null else "ليس من الختمة") {
+                PlaceRow("سورة ${state.lastSurah}", "الصفحة ${n(state.lastPage)}") { WaSecondaryButton("تابع", { onRead(state.lastPage, false) }, Modifier.testTag("khatma_last")) }
             }
             WaRows {
                 WaValueRow("الخطة", if (plan.kind == KhatmaKind.DAYS) "في ${WaDates.daysPhrase(plan.days.toLong())}" else plan.kind.labelAr, Modifier.testTag("khatma_plan")) { choosing = true }
@@ -139,6 +152,17 @@ fun KhatmaContent(
                 Deed("صفحات تحفظها", state.deeds.memorised)
             }
         }
+    }
+}
+
+@Composable
+private fun PlaceRow(title: String, about: String, button: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary)
+            Text(about, style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
+        }
+        button()
     }
 }
 

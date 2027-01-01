@@ -19,10 +19,10 @@ data class MoreActions(
     val onSettings: () -> Unit = {},
 )
 
-/** «المزيد»: everything that is not in the bar, one row each. The settings come first: ☰ is the short way to them. */
+/** «الإعدادات والمزيد»: the settings first, then everything that is not in the bar. The wheel on «اليوم» opens it. */
 @Composable
 fun MoreScreen(actions: MoreActions, onBack: () -> Unit) {
-    WaScreen(title = "المزيد", onBack = onBack) { padding ->
+    WaScreen(title = "الإعدادات والمزيد", onBack = onBack) { padding ->
         WaCards(padding) {
             WaRows {
                 WaLinkRow("الإعدادات", about = "مدينتك، والمظهر، والوقت", onClick = actions.onSettings)
@@ -33,7 +33,7 @@ fun MoreScreen(actions: MoreActions, onBack: () -> Unit) {
                 WaLinkRow("القرآن الكريم", about = "المصحف كاملًا", onClick = actions.onQuran)
                 WaLinkRow("الأحاديث", about = "٨٠ حديثًا، والبحث في كتب السنة", onClick = actions.onHadith)
                 WaLinkRow("الصيام", about = "أسراره وقواعده وأيامه", onClick = actions.onFasting)
-                WaLinkRow("حاسب نفسك", about = "علامات يومك، لك وحدك", onClick = actions.onAccountability)
+                WaLinkRow("زادي اليوم", about = "علامات يومك، لك وحدك", onClick = actions.onAccountability)
                 WaLinkRow("ورد القرآن", about = "هدفك اليومي وما قرأت", onClick = actions.onQuranPlan)
                 WaLinkRow("أذكاري الخاصة", about = "أذكار تضيفها أنت وتعدّها", onClick = actions.onOwnAdhkar)
                 WaLinkRow("التقويم الهجري", onClick = actions.onCalendar)

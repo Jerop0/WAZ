@@ -1,11 +1,10 @@
 package com.wadhakkir.feature.tasks.domain
 
+import com.wadhakkir.core.time.WaDates
 import com.wadhakkir.feature.tasks.data.Recurrence
 import com.wadhakkir.feature.tasks.data.TaskEntity
-import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.util.Locale
 
 /** Problems that block saving a task. Each maps to one clear Arabic message in the UI. */
 enum class TaskProblem {
@@ -139,9 +138,9 @@ object TaskSchedule {
 
     // --- Arabic formatting ---
 
-    private val arabic = Locale("ar")
-    private fun n(v: Int): String = NumberFormat.getIntegerInstance(arabic).format(v.toLong())
-    private fun pad2(v: Int): String = NumberFormat.getIntegerInstance(arabic).apply { minimumIntegerDigits = 2 }.format(v.toLong())
+    // Some phones write Arabic numbers with 0-9, which then stood beside ours: «2:46» and «٣٩».
+    private fun n(v: Int): String = WaDates.formatNumber(v.toLong())
+    private fun pad2(v: Int): String = WaDates.digits(v.toString().padStart(2, '0'))
 
     /** "08:30" (24h) or "8:30 م" (12h with ص/م). */
     fun formatTime(minute: Int, use24h: Boolean): String {

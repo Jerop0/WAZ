@@ -34,6 +34,7 @@ class FastingPrefs(context: Context) {
         val BEFORE_FAJR = booleanPreferencesKey("before_fajr")
         val INTENDED = stringSetPreferencesKey("intended")
         val DECLINED = stringSetPreferencesKey("declined")
+        val REMINDED = stringSetPreferencesKey("reminded")
         val ASK_DAY = longPreferencesKey("ask_day")
         val ASK_AT = longPreferencesKey("ask_at")
     }
@@ -47,7 +48,7 @@ class FastingPrefs(context: Context) {
     }
 
     val answers: Flow<FastingAnswers> = store.data.map { p ->
-        FastingAnswers(days(p[K.INTENDED]), days(p[K.DECLINED]), p[K.ASK_DAY], p[K.ASK_AT])
+        FastingAnswers(days(p[K.INTENDED]), days(p[K.DECLINED]), p[K.ASK_DAY], p[K.ASK_AT], days(p[K.REMINDED]))
     }
 
     suspend fun setEnabled(on: Boolean) {
@@ -55,6 +56,19 @@ class FastingPrefs(context: Context) {
             p[K.ENABLED] = on
             if (!on) { p.remove(K.ASK_DAY); p.remove(K.ASK_AT) }
         }
+    }
+
+    /** «ذكّرني مساء قبلها» for one day. Days that have passed are dropped. */
+    suspend fun remindEve(day: Long, on: Boolean, today: Long) {
+        store.edit { p ->
+            val kept = days(p[K.REMINDED]).filter { it >= today }.toSet()
+            p[K.REMINDED] = (if (on) kept + day else kept - day).map { it.toString() }.toSet()
+        }
+    }
+
+    /** Takes back an answer: the day is open again. */
+    suspend fun forget(day: Long) {
+        store.edit { p -> listOf(K.INTENDED, K.DECLINED).forEach { k -> p[k]?.let { p[k] = it - day.toString() } } }
     }
 
     suspend fun remind(day: Long, atMs: Long) {
@@ -77,6 +91,7 @@ class FastingPrefs(context: Context) {
             fun keep(set: Set<String>?) = set.orEmpty().filter { (it.toLongOrNull() ?: 0L) >= today - 7 }.toSet()
             val day = epochDay.toString()
             if (p[K.ASK_DAY] == epochDay) { p.remove(K.ASK_DAY); p.remove(K.ASK_AT) }
+            p[K.REMINDED]?.let { p[K.REMINDED] = it - day }
             val intended = keep(p[K.INTENDED]) - day
             val declined = keep(p[K.DECLINED]) - day
             p[K.INTENDED] = if (intend) intended + day else intended
@@ -175,6 +190,14 @@ class FastingRepository(
             FastingCalendar.day(date, HijriDay(h.year, h.month, h.day), seasons)
         }
     }
+
+    /** A Hijri month after the user's correction, each day with what the calendar says of it. */
+    suspend fun month(year: Int, month: Int): Pair<com.wadhakkir.core.time.HijriMonth, List<FastingDay>> {
+        val of = calendar()
+        return HijriDates.month(year, month, hijriAdjustment()).let { m -> m to m.days.map { of(it.gregorian) } }
+    }
+
+    suspend fun hijriToday(): com.wadhakkir.core.time.HijriDate = HijriDates.from(LocalDate.now(), hijriAdjustment())
 
     suspend fun settings(): FastingSettings = prefs.settings.first()
     suspend fun answers(): FastingAnswers = prefs.answers.first()

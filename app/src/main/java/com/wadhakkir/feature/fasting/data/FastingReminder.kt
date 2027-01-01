@@ -217,11 +217,11 @@ class FastingReminderReceiver : BroadcastReceiver() {
         val day = repository.dayOf(date)
         val log = ReminderDeliveryLog.get(app)
         // Re-checked at delivery: the settings, the answer or the region's Ramadan dates may have changed.
-        val stillWanted = settings.enabled && when (kind) {
-            FastingAlertKind.EVE -> FastingCalendar.wanted(day, settings.groups).isNotEmpty() &&
+        val stillWanted = when (kind) {
+            FastingAlertKind.EVE -> FastingPlan.isAsked(day, settings, answers) &&
                 date.toEpochDay() !in answers.intended && date.toEpochDay() !in answers.declined
-            FastingAlertKind.BEFORE_FAJR -> settings.beforeFajr && date.toEpochDay() in answers.intended && day.noFast == null
-            else -> date.toEpochDay() in answers.intended && day.noFast == null
+            FastingAlertKind.BEFORE_FAJR -> settings.enabled && settings.beforeFajr && date.toEpochDay() in answers.intended && day.noFast == null
+            else -> settings.enabled && date.toEpochDay() in answers.intended && day.noFast == null
         }
         if (!stillWanted) return
         if (kind == FastingAlertKind.EVE && answers.askDay == date.toEpochDay() && answers.askAt != alert.atMs) return
@@ -232,7 +232,7 @@ class FastingReminderReceiver : BroadcastReceiver() {
             else -> {
                 FastingNotifier.ensureChannel(app)
                 val (title, text) = when (kind) {
-                    FastingAlertKind.EVE -> "صيام الغد" to FastingMessages.eve(FastingCalendar.wanted(day, settings.groups), day.inShaban)
+                    FastingAlertKind.EVE -> "صيام الغد" to FastingMessages.eve(FastingCalendar.wanted(day, settings.groups).ifEmpty { day.occasions }, day.inShaban)
                     FastingAlertKind.BEFORE_FAJR -> "السحور" to "اقترب الفجر. تسحّر ولو بشربة ماء، وجدّد نيتك."
                     FastingAlertKind.MIDDAY -> "يومك صائم" to FastingMessages.tip(date.toEpochDay())
                     FastingAlertKind.BEFORE_MAGHRIB -> "اقترب المغرب" to "اقترب الإفطار. اغتنم الدقائق الأخيرة في الدعاء، وتقبّل الله صيامك."

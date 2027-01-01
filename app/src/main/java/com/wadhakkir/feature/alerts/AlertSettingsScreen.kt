@@ -7,7 +7,10 @@ import android.os.Build
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,12 +23,16 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,6 +61,7 @@ import com.wadhakkir.core.designsystem.component.WaSegments
 import com.wadhakkir.core.designsystem.component.WaSwitchRow
 import com.wadhakkir.core.designsystem.component.WaTextAction
 import com.wadhakkir.core.designsystem.component.WaValueRow
+import com.wadhakkir.core.designsystem.theme.ChipShape
 import com.wadhakkir.core.designsystem.theme.WaTheme
 import com.wadhakkir.core.notifications.AlertChannels
 import com.wadhakkir.core.notifications.BackgroundRestrictions
@@ -82,6 +90,7 @@ import com.wadhakkir.feature.worship.domain.Moment
 import com.wadhakkir.feature.worship.domain.WorshipTimes
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -198,7 +207,7 @@ class AlertSettingsViewModel(
 
 /** «الأذان والإشعارات»: everything about the alerts, on this page only. */
 @Composable
-fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, onBack: () -> Unit, onOpenFasting: () -> Unit) {
+fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, showLate: Boolean = false, onBack: () -> Unit, onOpenFasting: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val access by viewModel.access.collectAsStateWithLifecycle()
     val videos by viewModel.videos.collectAsStateWithLifecycle()
@@ -235,7 +244,7 @@ fun AlertSettingsScreen(viewModel: AlertSettingsViewModel, onBack: () -> Unit, o
                     WaSwitchRow("عبر Wi-Fi فقط", v.wifiOnly, enabled = v.automatic) { viewModel.setWifiOnly(it) }
                 }
             }
-            Late(access)
+            Late(access, showLate)
             WaRows { WaSwitchRow("كل الإشعارات", s.app.notificationsEnabled, Modifier.testTag("master"), about = "أوقفه ليتوقف كل ما يرسله التطبيق. تبقى اختياراتك محفوظة.") { viewModel.setMaster(it) } }
         }
     }
@@ -390,13 +399,26 @@ private fun MinuteChips(title: String, options: List<Int>, selected: Int, onSele
 
 /** What to do when a notification is late. Every step shows the phone's real state; opening a page is never a grant. */
 @Composable
-internal fun Late(access: PhoneAccess) {
+internal fun Late(access: PhoneAccess, lit: Boolean = false) {
     val context = LocalContext.current
+    // A hint led here: the row comes into view and is lit for two seconds.
+    val view = remember { BringIntoViewRequester() }
+    var light by rememberSaveable { mutableStateOf(lit) }
+    LaunchedEffect(Unit) {
+        if (!light) return@LaunchedEffect
+        withFrameNanos { }
+        view.bringIntoView()
+        delay(2_000)
+        light = false
+    }
     val allowed = "مسموح"
     WaCard(label = "ماذا تفعل إن تأخر إشعار؟") {
     WaHint("بعض الهواتف تؤخّر الإشعارات لتوفير البطارية. راجع هذه الخطوات بالترتيب.", Modifier.padding(vertical = 4.dp))
     WaLines {
-        WaValueRow("المنبّهات الدقيقة", if (access.status.exactAlarmAllowed) allowed else "اسمح بها") { NotificationAccess.openExactAlarmSettings(context) }
+        WaValueRow(
+            "المنبّهات الدقيقة", if (access.status.exactAlarmAllowed) allowed else "اسمح بها",
+            Modifier.bringIntoViewRequester(view).then(if (light) Modifier.clip(ChipShape).background(WaTheme.colors.soft) else Modifier).testTag("row_exact"),
+        ) { NotificationAccess.openExactAlarmSettings(context) }
         WaValueRow("البطارية: غير مقيّد", if (access.status.batteryUnrestricted) allowed else "افتح الإعداد") { BackgroundRestrictions.openBatteryOptimizationSettings(context) }
         if (access.status.backgroundRestricted) {
             WaValueRow("العمل في الخلفية ممنوع", "افتح الإعداد") { BackgroundRestrictions.openAppDetailsSettings(context) }

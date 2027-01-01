@@ -31,6 +31,24 @@ class KhatmaPlanTest {
         }
     }
 
+    /** Ayman pressed «اقرأ» without a plan and began at الرعد. */
+    @Test
+    fun theKhatmaWithoutAPlanHasItsOwnPlace() {
+        var s = KhatmaState()
+        assertEquals("it begins at الفاتحة", 1, s.nextPage)
+        s = KhatmaPlan.read(s, 250, 100, index).state
+        s = KhatmaPlan.read(s, 1, 100, index).state
+        assertEquals("free reading moves nothing, not even at the next page", 1, s.nextPage)
+        s = KhatmaPlan.read(s, 1, 100, index, inKhatma = true).state
+        s = KhatmaPlan.read(s, 250, 101, index, inKhatma = true).state
+        assertEquals("a jump inside it moves nothing", 2, s.nextPage)
+        for (page in 2..604) s = KhatmaPlan.read(s, page, 102, index, inKhatma = true).state
+        assertEquals(1 to 1, s.finished to s.nextPage)
+        assertEquals("ختمتك الثانية", KhatmaPlan.nameAr(s.finished))
+        s = KhatmaPlan.read(s, 1, 103, index, inKhatma = true).state
+        assertEquals("the next one begins", 2, s.nextPage)
+    }
+
     @Test
     fun everyPlanEndsOnItsDayAndReadsEveryPage() {
         assertEquals(30, days(KhatmaKind.THIRTY))

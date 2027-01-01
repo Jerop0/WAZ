@@ -81,19 +81,27 @@ object KhatmaPlan {
 
     class Read(val state: KhatmaState, /** False when this page was counted today already. */ val counted: Boolean, val partJustDone: Boolean, val khatmaJustDone: Boolean)
 
-    /** The user stayed on [page]. It moves the plan only when it is its next page: a look at another sura counts, and changes no plan. */
-    fun read(before: KhatmaState, page: Int, day: Long, index: MadinahPageIndex): Read {
-        val s = onDay(before, day, index)
+    /**
+     * The user stayed on [page]. It moves the khatma only when it is its next page: a look at another sura counts, and moves nothing. Without a
+     * plan it must also have been opened from the khatma ([inKhatma]), so that free reading never walks it.
+     */
+    fun read(before: KhatmaState, page: Int, day: Long, index: MadinahPageIndex, inKhatma: Boolean = false): Read {
+        val s = onDay(before, day, index).let { if (!it.planned && inKhatma && it.reached >= PAGES) it.copy(reached = 0) else it }
         val today = if (s.readDay == day) s.readPages else emptySet()
         val counted = page !in today
-        val moved = s.planned && s.reached < PAGES && page == s.reached + 1
+        val moved = (s.planned || inKhatma) && s.reached < PAGES && page == s.reached + 1
         val next = s.copy(
             readDay = day, readPages = today + page,
             reached = if (moved) page else s.reached,
             finished = s.finished + if (moved && page == PAGES) 1 else 0,
         )
-        return Read(next, counted, partJustDone = moved && page == s.partTo, khatmaJustDone = moved && page == PAGES)
+        return Read(next, counted, partJustDone = moved && (if (s.planned) page == s.partTo else page == PAGES), khatmaJustDone = moved && page == PAGES)
     }
+
+    private val TURNS = listOf("الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة")
+
+    /** «ختمتك الأولى», after [finished] others. */
+    fun nameAr(finished: Int): String = TURNS.getOrNull(finished)?.let { "ختمتك $it" } ?: "ختمة جديدة"
 
     /** The part of the day in [KhatmaState.sittings] pieces, as equal as whole pages allow. */
     fun sittings(s: KhatmaState): List<IntRange> {

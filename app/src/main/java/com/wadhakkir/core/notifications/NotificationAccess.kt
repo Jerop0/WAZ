@@ -60,11 +60,17 @@ object NotificationAccess {
     /** Opens this app's exact-alarm special-access page, not an unrelated global settings list. */
     fun openExactAlarmSettings(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        return openExactAlarmPage(context) || BackgroundRestrictions.openAppDetailsSettings(context)
+    }
+
+    /** The phone's own page for exact alarms; false when this phone has none. */
+    fun openExactAlarmPage(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         val intent = Intent(
             Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
             Uri.fromParts("package", context.packageName, null),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return start(context, intent) || BackgroundRestrictions.openAppDetailsSettings(context)
+        return start(context, intent)
     }
 
     private fun start(context: Context, intent: Intent): Boolean = SettingsLauncher.start(context, intent)

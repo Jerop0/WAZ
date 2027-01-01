@@ -72,7 +72,7 @@ data class QuranDeeds(val pages: Int = 0, val khatmas: Int = 0, val memorised: I
 
 /**
  * The plan and the daily wird are one thing: a plan writes the target of the day into [DailyQuranRepository], and every page
- * read counts there, so «ورد اليوم» and «حاسب نفسك» see it. Free reading leaves the user's own target as it is.
+ * read counts there, so «ورد اليوم» and «زادي اليوم» see it. Free reading leaves the user's own target as it is.
  */
 class KhatmaRepository(
     private val prefs: KhatmaPrefs,
@@ -107,8 +107,8 @@ class KhatmaRepository(
     }
 
     /** The user stayed on [page] for [KhatmaRepository.SECONDS]. */
-    suspend fun read(page: Int, day: Long): KhatmaPlan.Read = lock.withLock {
-        val r = KhatmaPlan.read(prefs.state.first(), page, day, index())
+    suspend fun read(page: Int, day: Long, inKhatma: Boolean = false): KhatmaPlan.Read = lock.withLock {
+        val r = KhatmaPlan.read(prefs.state.first(), page, day, index(), inKhatma)
         val fresh = prefs.state.first().partDay != r.state.partDay
         prefs.update { r.state }
         if (fresh) target(r.state, day)

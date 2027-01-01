@@ -38,7 +38,7 @@ fun WorshipHubScreen(actions: WorshipActions) {
     val hadiths by WorshipCatalog.state.collectAsStateWithLifecycle()
     WaScreen(
         title = "عبادتي",
-        actions = { WaTopAction(WaIcons.Menu, "المزيد والإعدادات", Modifier.testTag("open_more"), onClick = actions.onMore) },
+        actions = { WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WaTheme.spacing.screenGutter).padding(top = 4.dp, bottom = 24.dp),

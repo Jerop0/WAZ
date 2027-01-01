@@ -61,11 +61,11 @@ class AccountabilityViewModel(private val marks: AccountabilityRepository, priva
 private const val PURPOSE = "غايتنا كلنا الاستعداد للآخرة والسعي لدخول الجنة."
 private const val EDITORIAL = "تذكير تحريري، ليس قرآنًا ولا حديثًا."
 
-/** «حاسب نفسك»: private, kept on the phone, and without any score. */
+/** «زادي اليوم»: private, kept on the phone, and without any score. */
 @Composable
 fun AccountabilityScreen(viewModel: AccountabilityViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    WaScreen(title = "حاسب نفسك", onBack = onBack) { padding ->
+    WaScreen(title = "زادي اليوم", onBack = onBack) { padding ->
         val s = state ?: return@WaScreen
         WaCards(padding) {
             WaHint("علامات لك وحدك، تبقى على هاتفك وتبدأ من جديد كل يوم.")

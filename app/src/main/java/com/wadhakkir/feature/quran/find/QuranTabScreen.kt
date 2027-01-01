@@ -160,7 +160,7 @@ fun QuranTabContent(state: QuranTabState, index: MadinahPageIndex?, actions: Qur
         actions = {
             WaTopAction(WaIcons.Search, "ابحث في القرآن", Modifier.testTag("quran_search"), onClick = actions.onSearch)
             WaTopAction(WaIcons.TextSize, "حجم الخط", Modifier.testTag("quran_text_size")) { sizing = true }
-            WaTopAction(WaIcons.Menu, "المزيد والإعدادات", Modifier.testTag("open_more"), onClick = actions.onMore)
+            WaTopAction(WaIcons.Gear, "الإعدادات والمزيد", Modifier.testTag("open_more"), onClick = actions.onMore)
         },
     ) { padding ->
         if (!state.ready) {

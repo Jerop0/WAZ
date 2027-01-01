@@ -9,6 +9,32 @@ import java.time.ZoneId
 /** The next prayer time from the user's own configured times. [minutesLeft] is rounded up. */
 data class UpcomingPrayer(val prayer: PrayerName, val minuteOfDay: Int, val minutesLeft: Int, val tomorrow: Boolean)
 
+/** The times of a day as the first page shows them. Sunrise is a time and not a prayer. */
+enum class DayTime(val labelAr: String, val prayer: PrayerName?) {
+    FAJR(PrayerName.FAJR.labelAr, PrayerName.FAJR), SUNRISE("الشروق", null), DHUHR(PrayerName.DHUHR.labelAr, PrayerName.DHUHR), ASR(PrayerName.ASR.labelAr, PrayerName.ASR),
+    MAGHRIB(PrayerName.MAGHRIB.labelAr, PrayerName.MAGHRIB), ISHA(PrayerName.ISHA.labelAr, PrayerName.ISHA);
+
+    companion object {
+        /** The five prayers of a place and its sunrise, which has no time near the poles. */
+        fun of(prayers: Map<PrayerName, Int>, sunrise: Int?): Map<DayTime, Int> =
+            entries.mapNotNull { t -> (if (t.prayer == null) sunrise.takeIf { prayers.isNotEmpty() } else prayers[t.prayer])?.let { t to it } }.toMap()
+    }
+}
+
+/** The next time of the day, sunrise included, and the [prayer] after it, which is the same one unless sunrise comes first. */
+data class NextTime(val time: DayTime, val minuteOfDay: Int, val minutesLeft: Int, val tomorrow: Boolean, val prayer: UpcomingPrayer) {
+    val isSunrise: Boolean get() = time == DayTime.SUNRISE
+
+    /** «القادم بعد الفجر». */
+    val headAr: String get() = when {
+        isSunrise -> "القادم بعد الفجر"
+        time == DayTime.FAJR && !tomorrow -> "الصلاة القادمة"
+        time == DayTime.FAJR -> "القادم بعد العشاء"
+        else -> "القادم بعد " + DayTime.entries[time.ordinal - 1].labelAr
+    }
+    val nameAr: String get() = if (tomorrow) "فجر الغد" else time.labelAr
+}
+
 /** Today's counters of one adhkar section, exactly as the user tapped them. */
 data class SectionProgress(val sectionId: String, val titleAr: String, val done: Int, val total: Int)
 
@@ -30,6 +56,19 @@ object TodayWorship {
             UpcomingPrayer(prayer, minute, ((at - nowMs + 59_999L) / 60_000L).toInt(), offset > 0L)
         }
         return (onDay(today, 0L) + onDay(tomorrow, 1L)).filter { it.minutesLeft > 0 }.minByOrNull { it.minutesLeft }
+    }
+
+    /** As [upcoming], with sunrise between الفجر and الظهر. */
+    fun next(today: Map<DayTime, Int>, tomorrow: Map<DayTime, Int>, nowMs: Long, zone: ZoneId): NextTime? {
+        fun prayers(t: Map<DayTime, Int>) = t.mapNotNull { (k, v) -> k.prayer?.let { it to v } }.toMap()
+        val prayer = upcoming(prayers(today), prayers(tomorrow), nowMs, zone) ?: return null
+        val sunrise = today[DayTime.SUNRISE]
+        if (sunrise != null && prayer.prayer == PrayerName.DHUHR && !prayer.tomorrow) {
+            val at = LocalDate.ofEpochDay(WaDates.epochDayOf(nowMs, zone)).atTime(sunrise / 60, sunrise % 60).atZone(zone).toInstant().toEpochMilli()
+            val left = ((at - nowMs + 59_999L) / 60_000L).toInt()
+            if (left > 0) return NextTime(DayTime.SUNRISE, sunrise, left, tomorrow = false, prayer)
+        }
+        return NextTime(DayTime.entries.first { it.prayer == prayer.prayer }, prayer.minuteOfDay, prayer.minutesLeft, prayer.tomorrow, prayer)
     }
 
     /** The daily adhkar section that fits the hour. Uses the user's prayer times when they are known. */
@@ -72,30 +111,8 @@ enum class WirdPart(val sectionId: String?) { MORNING("morning"), QURAN(null), E
 
 data class Wird(val done: Set<WirdPart> = emptySet(), val next: WirdPart? = WirdPart.MORNING)
 
-/** The line of the day: five prayers at equal distances, and the sun between them where the time stands now. Pure. */
+/** What a screen reader says for the line of the day. Pure. */
 object DayPath {
-    /** Where prayer [i] stands, 0 at the start of the day and 1 at its end: the middle of its column. */
-    fun node(i: Int): Float = (2 * i + 1) / 10f
-
-    /** Null until the five times are known. */
-    fun sun(times: Map<PrayerName, Int>, nowMinute: Int): Float? {
-        val t = PrayerName.entries.map { times[it] ?: return null }
-        val passed = t.count { it <= nowMinute }
-        fun part(from: Int, to: Int) = if (to <= from) 0f else ((nowMinute - from).toFloat() / (to - from)).coerceIn(0f, 1f)
-        return when (passed) {
-            0 -> node(0) * part(0, t.first())
-            t.size -> node(t.lastIndex) + (1f - node(t.lastIndex)) * part(t.last(), 24 * 60)
-            else -> node(passed - 1) + (node(passed) - node(passed - 1)) * part(t[passed - 1], t[passed])
-        }
-    }
-
-    /** What a screen reader says for the picture. */
-    fun words(times: Map<PrayerName, Int>, nowMinute: Int): String {
-        val passed = PrayerName.entries.filter { (times[it] ?: Int.MAX_VALUE) <= nowMinute }
-        return "خط اليوم: " + when {
-            passed.isEmpty() -> "الوقت قبل الفجر"
-            passed.size == PrayerName.entries.size -> "الوقت بعد العشاء"
-            else -> "الشمس بين ${passed.last().labelAr} و${PrayerName.entries[passed.size].labelAr}"
-        }
-    }
+    fun words(times: Map<DayTime, Int>, next: NextTime): String = if (next.tomorrow) "مضت صلوات اليوم. القادم فجر الغد" else
+        times.keys.filter { it < next.time }.lastOrNull().let { passed -> (if (passed == null) "" else "مضى ${passed.labelAr}. ") + "القادم ${next.time.labelAr}" }
 }

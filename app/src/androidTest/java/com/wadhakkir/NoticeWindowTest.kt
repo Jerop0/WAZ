@@ -217,7 +217,7 @@ class NoticeWindowTest {
         val coloured = com.wadhakkir.core.notifications.AlertHeight.layout(context, Notices.expanded(notice.long, 42f, android.graphics.Color.GREEN))
         assertEquals(plain.text.toString(), coloured.text.toString())
         assertEquals(lines(plain), lines(coloured))
-        for (i in 0 until plain.lineCount) assertEquals("line $i", plain.getLineWidth(i), coloured.getLineWidth(i), 1.5f)
+        for (i in 0 until plain.lineCount) assertEquals("line $i", plain.getLineWidth(i), coloured.getLineWidth(i), 3f) // the ends of a colour are rounded to whole pixels
     }
 
     /** The height of each line, to see at once which one differs. */

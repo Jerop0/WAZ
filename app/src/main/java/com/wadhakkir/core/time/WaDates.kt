@@ -137,6 +137,9 @@ object WaDates {
         DayOfWeek.FRIDAY -> "الجمعة"
     }
 
+    /** «ديسمبر ٢٠٢٦». */
+    fun formatMonthYear(date: LocalDate): String = date.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, arabic) + " " + formatYear(date.year)
+
     /** اليوم / غدًا / أمس / بعد … / منذ … for a calendar day relative to [today]. */
     fun relativeEpochDayLabel(day: Long, today: Long): String {
         val d = day - today

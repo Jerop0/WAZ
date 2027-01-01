@@ -41,6 +41,36 @@ data class FastingDay(
     val suggested: Boolean get() = noFast == null && occasions.isNotEmpty()
 }
 
+/** How a day looks in the calendar. A day has one mark: what forbids it first, then the rarest reason to fast. */
+enum class FastingMark(val labelAr: String) {
+    FORBIDDEN("أيام لا تُصام"), RAMADAN("رمضان"), WHITE("الأيام البيض"), SEASON("المواسم السنوية"), WEEKLY("الاثنين والخميس"), SHAWWAL("ست من شوال"), NONE("");
+
+    companion object {
+        private val SEASONS = setOf(FastingOccasion.DHUL_HIJJAH, FastingOccasion.ARAFAH, FastingOccasion.TASUA, FastingOccasion.ASHURA)
+
+        fun of(day: FastingDay): FastingMark = when {
+            day.noFast == NoFastReason.RAMADAN -> RAMADAN
+            day.noFast != null -> FORBIDDEN
+            day.occasions.any { it in SEASONS } -> SEASON
+            FastingOccasion.WHITE_DAY in day.occasions -> WHITE
+            FastingOccasion.MONDAY in day.occasions || FastingOccasion.THURSDAY in day.occasions -> WEEKLY
+            FastingOccasion.SHAWWAL in day.occasions -> SHAWWAL
+            else -> NONE
+        }
+    }
+}
+
+/** Why a day is marked, in one line. */
+fun FastingDay.whyAr(): String = when {
+    noFast == NoFastReason.RAMADAN -> "من رمضان."
+    noFast != null -> noFast.labelAr + "."
+    occasions.isEmpty() -> "ليس من الأيام المستحبة المذكورة في هذه الصفحة."
+    else -> occasions.joinToString("، و") {
+        when (it) { FastingOccasion.MONDAY -> "يوم اثنين"; FastingOccasion.THURSDAY -> "يوم خميس"; FastingOccasion.WHITE_DAY -> "من الأيام البيض"; FastingOccasion.SHAWWAL -> "من شوال، لمن يصوم ستًّا منه"
+            FastingOccasion.DHUL_HIJJAH -> "من العشر الأوائل من ذي الحجة"; FastingOccasion.ARAFAH -> "يوم عرفة"; FastingOccasion.TASUA -> "تاسوعاء"; FastingOccasion.ASHURA -> "عاشوراء" }
+    } + "، يُستحب صيامه."
+}
+
 /**
  * Which days are recommended for voluntary fasting, and which must never be suggested.
  * Ramadan and the day before it follow the region's announced or expected dates; without them, the

@@ -67,33 +67,31 @@ fun FastingTodayCard(
     }
 }
 
-/** «الصيام»: its meanings and rules first, then the reminder of the days, the days themselves and their sources. */
+/** «أيام الصيام»: the month with its days, the one switch for all of them, then the meanings, the rules and the sources. */
 @Composable
 fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onOpenRamadan: () -> Unit, onOpenLessons: (FastingPart) -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+    val month by viewModel.month.collectAsStateWithLifecycle()
     val sources = viewModel.sources
     fun of(topic: String) = sources.filter { it.topic == topic }
 
-    WaScreen(title = "الصيام", onBack = onBack) { padding ->
+    WaScreen(title = "أيام الصيام", onBack = onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
-            item(key = "lessons") {
-                WaRows {
-                    FastingPart.entries.forEach { part ->
-                        WaLinkRow(part.titleAr, about = part.aboutAr, value = WaDates.formatNumber(part.of(viewModel.guide).size.toLong())) { onOpenLessons(part) }
-                    }
+            month?.let { m ->
+                item(key = "month") { FastingMonthCard(m, viewModel::step, viewModel::choose) }
+                item(key = "chosen") {
+                    FastingDayCard(m, m.chosen?.let { d -> (d.noFast?.sourceId ?: d.occasions.maxByOrNull { it.ordinal }?.sourceId)?.let { id -> sources.firstOrNull { it.id == id } } }, viewModel::intend, viewModel::remindEve)
                 }
             }
             item(key = "settings") {
                 Column(verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards)) {
-                    SectionHeader("إعدادات تذكير الصيام")
                     WaRows {
                         WaSwitchRow(
-                            "ذكّرني بأيام الصيام المستحبة", settings.enabled, Modifier.testTag("fasting_enabled"),
+                            "ذكّرني بها كلها", settings.enabled, Modifier.testTag("fasting_enabled"),
                             about = "نسألك مساءً: «تحب تصوم بكرة؟». إن أجبت بنعم، نذكّرك بعد الظهر وقبل المغرب. وإن أجبت بلا، نتركك.",
                         ) { viewModel.setEnabled(it) }
                     }
@@ -104,18 +102,14 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
                             WaSwitchRow("أيقظني للسحور", settings.beforeFajr, about = "تنبيه قبل الفجر بـ٤٥ دقيقة، في اليوم الذي نويت صيامه فقط.") { viewModel.setBeforeFajr(it) }
                         }
                     }
+                    WaHint("بحسب التقويم الهجري وتعديلك له، ومواعيد رمضان المعتمدة لمنطقتك.")
                 }
             }
-            item(key = "upcoming") {
-                WaCard(label = "الأيام القادمة") {
-                    if (upcoming.isEmpty()) WaHint("لا توجد مناسبة صيام في الأيام الثلاثين القادمة ضمن اختياراتك.", Modifier.padding(top = 4.dp))
-                    upcoming.take(8).forEach { u ->
-                        Text(
-                            "${WaDates.formatDayFull(u.date.toEpochDay())}: ${u.labels.joinToString("، ")}",
-                            style = MaterialTheme.typography.bodyLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 4.dp),
-                        )
+            item(key = "lessons") {
+                WaRows {
+                    FastingPart.entries.forEach { part ->
+                        WaLinkRow(part.titleAr, about = part.aboutAr, value = WaDates.formatNumber(part.of(viewModel.guide).size.toLong())) { onOpenLessons(part) }
                     }
-                    WaHint("بحسب التقويم الهجري وتعديلك له، ومواعيد رمضان المعتمدة لمنطقتك.", Modifier.padding(top = 6.dp))
                 }
             }
             item(key = "virtues") { SourcesCard("فضل الصيام", of("VIRTUE")) }

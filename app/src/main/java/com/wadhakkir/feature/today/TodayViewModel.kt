@@ -26,13 +26,15 @@ import com.wadhakkir.feature.prayer.data.PrayerLocation
 import com.wadhakkir.feature.prayer.data.PrayerRepository
 import com.wadhakkir.feature.prayer.data.PrayerTimeEntity
 import com.wadhakkir.feature.prayer.domain.PrayerName
+import com.wadhakkir.feature.prayer.domain.PrayerTimes
 import com.wadhakkir.feature.quran.data.DailyQuranEntity
 import com.wadhakkir.feature.quran.data.DailyQuranRepository
 import com.wadhakkir.feature.quran.data.QuranTextRepository
 import com.wadhakkir.feature.quran.domain.MadinahPageIndex
 import com.wadhakkir.feature.reminder.domain.ReminderSchedule
 import com.wadhakkir.feature.today.domain.TodayWorship
-import com.wadhakkir.feature.today.domain.UpcomingPrayer
+import com.wadhakkir.feature.today.domain.DayTime
+import com.wadhakkir.feature.today.domain.NextTime
 import com.wadhakkir.feature.today.domain.Wird
 import com.wadhakkir.feature.today.domain.WirdPart
 import java.time.Instant
@@ -102,9 +104,12 @@ data class TodayState(
     /** A city or an approximate position was chosen. Never guessed. */
     val locationConfigured: Boolean = false,
     val use24h: Boolean = false,
-    val times: Map<PrayerName, Int> = emptyMap(),
-    val nowMinute: Int = 0,
-    val upcoming: UpcomingPrayer? = null,
+    /** The five prayers and sunrise. */
+    val times: Map<DayTime, Int> = emptyMap(),
+    val next: NextTime? = null,
+    /** «زادي اليوم»: what was marked today, of all that can be. */
+    val marked: Int = 0,
+    val markable: Int = PrayerName.entries.size + AccountabilityItem.entries.size,
     val intention: IntentionPrompt? = null,
     val wird: Wird = Wird(),
     /** The part of the wird that fits the hour: what it is, how much of it is left, and whether it was begun. */
@@ -161,6 +166,9 @@ class TodayViewModel(
         return zone.rules.getOffset(noon).totalSeconds / 3600.0
     }
 
+    private fun sunrise(l: PrayerLocation, epochDay: Long): Int? =
+        if (l.lat == null || l.lon == null) null else PrayerTimes.sunrise(LocalDate.ofEpochDay(epochDay), l.lat, l.lon, offsetHours(epochDay))
+
     private val sections: Map<String, AzkarSection> by lazy { azkar.sections().associateBy { it.id } }
 
     private val tapped: Flow<Map<String, Map<Int, Int>>> =
@@ -198,9 +206,9 @@ class TodayViewModel(
             hijriAr = "${WaDates.formatNumber(hijri.day.toLong())} ${hijri.monthNameAr} ${WaDates.formatYear(hijri.year)}",
             locationConfigured = p.location.isConfigured,
             use24h = s.use24hTime,
-            times = times,
-            nowMinute = minute,
-            upcoming = TodayWorship.upcoming(times, tomorrow, now, zone),
+            times = DayTime.of(times, sunrise(p.location, epochDay)),
+            next = TodayWorship.next(DayTime.of(times, sunrise(p.location, epochDay)), DayTime.of(tomorrow, null), now, zone),
+            marked = PrayerName.entries.count { p.today?.isDone(it) == true } + AccountabilityItem.entries.count { w.marks?.isDone(it) == true },
             intention = texts.intention,
             hijriShortAr = "${WaDates.formatNumber(hijri.day.toLong())} ${hijri.monthNameAr}",
             wird = wird,
@@ -225,7 +233,7 @@ class TodayViewModel(
         )
     }
 
-    /** Done by the counters, by the user's own Quran target, or by a mark in «حاسب نفسك». Nothing is ever assumed. */
+    /** Done by the counters, by the user's own Quran target, or by a mark in «زادي اليوم». Nothing is ever assumed. */
     private fun done(w: WirdStores): Set<WirdPart> = WirdPart.entries.filter { part ->
         val mark = when (part) {
             WirdPart.MORNING -> AccountabilityItem.MORNING_ADHKAR

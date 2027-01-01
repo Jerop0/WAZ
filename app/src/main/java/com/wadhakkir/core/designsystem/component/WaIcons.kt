@@ -50,6 +50,10 @@ object WaIcons {
     val BookmarkFilled by filled("bookmark_filled", BOOKMARK)
     val Book by line("book", "M12 6c-2-1.5-5-2-8-1.5V18c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6zM12 6v13.5")
     val Moon by line("moon", MOON)
+    /** The settings: a wheel with eight teeth. */
+    val Gear by line("gear", "M12 8.8a3.2 3.2 0 1 0 0 6.400a3.2 3.2 0 0 0 0-6.400zM10.300 3.500h3.400l.5 2.300 1.500.7 2.100-1.200 2.300 2.300-1.200 2.100.6 1.400 2.400.6v3.200l-2.400.6-.6 1.400 1.200 2.100-2.300 2.300-2.100-1.200-1.500.7-.5 2.300h-3.400l-.5-2.300-1.500-.7-2.100 1.200-2.300-2.300 1.200-2.100-.6-1.400-2.400-.6v-3.200l2.400-.6.6-1.400-1.200-2.100 2.300-2.300 2.100 1.200 1.500-.7z")
+    /** A young plant. */
+    val Plant by line("plant", "M12 20v-9M12 13c0-3-2.500-5-6.500-5 0 3.500 2.500 5 6.500 5zM12 11c0-3.500 2.500-6 6.500-6 0 4-2.500 6-6.500 6z")
     val Menu by line("menu", "M4 7h16M4 12h16M4 17h10")
     /** Towards the right, which is back in a right-to-left app. */
     val Back by line("back", "M9 5l7 7-7 7")
