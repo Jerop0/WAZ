@@ -6,18 +6,20 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,16 +39,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -67,7 +73,6 @@ import com.wadhakkir.core.designsystem.component.WaProgressLine
 import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.component.WaRing
 import com.wadhakkir.core.designsystem.component.WaRows
-import com.wadhakkir.core.designsystem.component.WaSecondaryButton
 import com.wadhakkir.core.designsystem.component.WaTextAction
 import com.wadhakkir.core.designsystem.component.WaTopAction
 import com.wadhakkir.core.designsystem.theme.WaDhikrStyle
@@ -285,9 +290,13 @@ fun AzkarReadScreen(viewModel: AzkarReadViewModel, onBack: () -> Unit, onReadSur
             WaPrimaryButton("رجوع", onClick = onBack)
         }
     } else if (s != null) {
-        AzkarReadContent(s, actions)
+        val visits = remember { context.getSharedPreferences("adhkar_page", Context.MODE_PRIVATE).let { p -> p.getInt("visits", 0).also { if (it < HINTS) p.edit().putInt("visits", it + 1).apply() } } }
+        AzkarReadContent(s, actions, hint = visits < HINTS)
     }
 }
+
+/** After so many visits everyone knows where to press. */
+private const val HINTS = 3
 
 /** One short vibration at the end of a dhikr. It follows the phone: nothing is felt where the user switched touch vibration off. */
 private fun pulse(context: Context) {
@@ -300,9 +309,9 @@ private fun pulse(context: Context) {
     vibrator?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
 }
 
-/** One dhikr on the page. A tap anywhere counts; the buttons keep their own taps. */
+/** One dhikr on the page. A tap anywhere counts, a swipe goes to the next or the one before; the buttons keep their own taps. */
 @Composable
-fun AzkarReadContent(s: AzkarReadState, actions: AzkarReadActions = AzkarReadActions()) {
+fun AzkarReadContent(s: AzkarReadState, actions: AzkarReadActions = AzkarReadActions(), /** Said on the first three visits only. */ hint: Boolean = false) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TopLine(s, actions)
         WaProgressLine(s.done.toFloat() / s.dhikr.size, Modifier.fillMaxWidth().padding(horizontal = WaTheme.spacing.screenGutter, vertical = 6.dp))
@@ -312,39 +321,38 @@ fun AzkarReadContent(s: AzkarReadState, actions: AzkarReadActions = AzkarReadAct
         }
         val current = s.dhikr[s.index]
         val touch = remember { MutableInteractionSource() }
+        val now by rememberUpdatedState(actions)
+        var meaning by remember(s.index) { mutableStateOf(false) }
         Column(
             Modifier.weight(1f).fillMaxWidth()
+                .pointerInput(Unit) {
+                    val enough = 56.dp.toPx()
+                    var moved = 0f
+                    detectHorizontalDragGestures(onDragStart = { moved = 0f }, onDragEnd = {
+                        // The pages lie from right to left: pulling to the right brings the next one.
+                        if (moved > enough) now.onNext() else if (moved < -enough) now.onPrevious()
+                    }) { _, by -> moved += by }
+                }
                 .clickable(touch, indication = null, onClick = actions.onTap)
                 .testTag("dhikr_page"),
         ) {
             key(s.index) {
-                val scroll = rememberScrollState()
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = WaTheme.spacing.screenGutter, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
-                ) {
-                    WaCard(padding = PaddingValues(horizontal = 18.dp, vertical = 22.dp)) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val scroll = rememberScrollState()
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight).padding(horizontal = WaTheme.spacing.screenGutter, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards, Alignment.CenterVertically),
+                    ) {
                         DhikrText(current, AdhkarProgressPrefs.TEXT_STEPS[s.textStep])
-                        current.item.countNote?.let { WaHint(it, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)) }
+                        current.item.countNote?.let { WaHint(it, Modifier.align(Alignment.CenterHorizontally)) }
+                        About(current, meaning)
                     }
-                    About(current)
                 }
             }
-            Counter(s, actions)
+            if (hint) WaHint("اضغط في أي مكان لتعدّ · اسحب للذكر التالي", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).testTag("dhikr_hint"))
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = WaTheme.spacing.screenGutter).padding(top = 8.dp, bottom = 18.dp).height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val context = LocalContext.current
-            val one = Modifier.weight(1f).fillMaxHeight()
-            WaSecondaryButton("السابق", onClick = actions.onPrevious, modifier = one.testTag("previous_dhikr"), enabled = s.index > 0)
-            WaSecondaryButton(
-                TextSharing.SHARE, modifier = one.testTag("share_text"),
-                onClick = { context.startActivity(TextSharing.chooser(ShareText.dhikr(current.item, s.title, current.benefit, current.ayat))) },
-            )
-            WaPrimaryButton("التالي", onClick = actions.onNext, modifier = one.testTag("next_dhikr"))
-        }
+        HorizontalDivider(Modifier.padding(horizontal = WaTheme.spacing.screenGutter), color = WaTheme.colors.border)
+        Counter(s, actions, meaning.takeIf { current.item.ref != null && current.meaning != null }) { meaning = !meaning }
     }
 }
 
@@ -362,7 +370,9 @@ private fun TopLine(s: AzkarReadState, actions: AzkarReadActions) {
             style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary, textAlign = TextAlign.Center, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("dhikr_place"),
         )
-        WaTopAction(WaIcons.TextSize, "حجم الخط", onClick = actions.onSize)
+        WaTopAction(WaIcons.Share, TextSharing.SHARE, Modifier.testTag("share_text")) {
+            s.dhikr[s.index].let { d -> context.startActivity(TextSharing.chooser(ShareText.dhikr(d.item, s.title, d.benefit, d.ayat))) }
+        }
         Box {
             WaTopAction(WaIcons.More, "خيارات", Modifier.testTag("dhikr_menu")) { menu = true }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = WaTheme.colors.card) {
@@ -370,6 +380,9 @@ private fun TopLine(s: AzkarReadState, actions: AzkarReadActions) {
                 fun option(text: String, action: () -> Unit) = DropdownMenuItem(
                     text = { Text(text, style = MaterialTheme.typography.bodyLarge) }, onClick = { menu = false; action() },
                 )
+                if (!s.finished) option("الذكر التالي", actions.onNext)
+                if (s.index > 0) option("الذكر السابق", actions.onPrevious)
+                option("حجم الخط", actions.onSize)
                 item.ref?.let { ref -> option(if (ref in s.favorites) "إزالة من المفضلة" else "إضافة إلى المفضلة") { actions.onFavorite(ref) } }
                 option("نسخ") { TextSharing.copy(context, ShareText.dhikr(item, s.title, s.dhikr[s.index].benefit, s.dhikr[s.index].ayat)) }
                 if (s.guide != null) option("متى يُقال، ومعناه") { guide = true }
@@ -429,7 +442,7 @@ private fun DhikrText(d: ReadyDhikr, scale: Float) {
 
 /** The virtue with its source when it is known; the place in the book always; the simple meaning on request. */
 @Composable
-private fun About(d: ReadyDhikr) {
+private fun About(d: ReadyDhikr, openMeaning: Boolean) {
     d.benefit?.let { b ->
         WaCard(label = "فضله") {
             WaReadingText(b.benefitAr, Modifier.fillMaxWidth().padding(top = 3.dp), style = WaNaskhSmallStyle)
@@ -440,45 +453,46 @@ private fun About(d: ReadyDhikr) {
         }
     }
     val ref = d.item.ref ?: return
-    d.meaning?.let { meaning ->
-        var open by remember { mutableStateOf(false) }
-        WaCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            WaTextAction(if (open) "إخفاء المعنى" else AzkarProvenance.MEANING_LABEL, { open = !open }, Modifier.fillMaxWidth().testTag("dhikr_meaning"))
-            if (open) {
-                Text(meaning, style = WaReadingStyle, color = WaTheme.colors.textPrimary)
-                WaHint(AzkarProvenance.MEANING_NOTE, Modifier.padding(top = 4.dp, bottom = 10.dp))
-            }
+    d.meaning?.takeIf { openMeaning }?.let { meaning ->
+        WaCard(label = AzkarProvenance.MEANING_LABEL) {
+            Text(meaning, style = WaReadingStyle, color = WaTheme.colors.textPrimary, modifier = Modifier.padding(top = 3.dp))
+            WaHint(AzkarProvenance.MEANING_NOTE, Modifier.padding(top = 4.dp))
         }
     }
     // A dhikr whose grade was not checked says so.
     val status = if (d.benefit == null) " — " + WaDates.textDigits(AzkarProvenance.pendingLabel(d.item.text, d.ayat.map { it.replace("-", "–") })) else ""
-    WaHint("حصن المسلم، الذكر رقم " + WaDates.formatNumber(ref.toLong()) + status, Modifier.padding(horizontal = 4.dp))
+    WaHint("حصن المسلم، الذكر رقم " + WaDates.formatNumber(ref.toLong()) + status, Modifier.fillMaxWidth().padding(horizontal = 4.dp), textAlign = TextAlign.Center)
 }
 
-/** The ring is the picture of the count and the button for a screen reader; the whole page around it takes the tap as well. */
+/** The bar below: the last tap taken back, the small counter, and the meaning. [meaning] is null when there is none. */
 @Composable
-private fun Counter(s: AzkarReadState, actions: AzkarReadActions) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = WaTheme.spacing.screenGutter, vertical = 6.dp), contentAlignment = Alignment.Center) {
+private fun Counter(s: AzkarReadState, actions: AzkarReadActions, meaning: Boolean?, onMeaning: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).navigationBarsPadding().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         val left = "${WaDates.formatNumber(s.count.toLong())} من ${WaDates.formatNumber(s.target.toLong())}"
-        WaRing(
-            s.count.toFloat() / s.target, size = 163.dp, line = 7.dp, filled = true,
-            modifier = Modifier.testTag("dhikr_ring").semantics(mergeDescendants = true) {
+        Row(
+            Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = actions.onTap).heightIn(min = 48.dp).testTag("dhikr_ring").semantics(mergeDescendants = true) {
                 contentDescription = "عُدّ مرة. $left"
                 role = Role.Button
                 liveRegion = LiveRegionMode.Polite
-                onClick { actions.onTap(); true }
+                customActions = listOfNotNull(
+                    CustomAccessibilityAction("الذكر التالي") { actions.onNext(); true },
+                    if (s.index > 0) CustomAccessibilityAction("الذكر السابق") { actions.onPrevious(); true } else null,
+                )
             },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            LimitedTextSize(1.3f) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(WaDates.formatNumber(s.count.toLong()), style = MaterialTheme.typography.displayLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.testTag("dhikr_count"))
+            WaRing(s.count.toFloat() / s.target, size = 34.dp, line = 4.dp)
+            LimitedTextSize(1.4f) {
+                Text(WaDates.formatNumber(s.count.toLong()), style = MaterialTheme.typography.headlineSmall, color = WaTheme.colors.textPrimary, modifier = Modifier.testTag("dhikr_count"))
                 Text("من " + WaDates.formatNumber(s.target.toLong()), style = MaterialTheme.typography.bodyMedium, color = WaTheme.colors.textSecondary)
-            } }
+            }
         }
         if (s.lastTap != null) {
             IconButton(onClick = actions.onUndo, modifier = Modifier.align(Alignment.CenterStart).testTag("undo_tap")) {
                 Icon(WaIcons.Undo, contentDescription = "تراجع عن آخر ضغطة", tint = WaTheme.colors.textSecondary)
             }
         }
+        if (meaning != null) WaTextAction(if (meaning) "إخفاء" else "المعنى", onMeaning, Modifier.align(Alignment.CenterEnd).testTag("dhikr_meaning"))
     }
 }
 

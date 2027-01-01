@@ -321,6 +321,6 @@ fun WaProgressLine(fraction: Float, modifier: Modifier = Modifier, height: Dp = 
 
 /** A small grey line of explanation. */
 @Composable
-fun WaHint(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = modifier)
+fun WaHint(text: String, modifier: Modifier = Modifier, textAlign: androidx.compose.ui.text.style.TextAlign? = null) {
+    Text(text, style = MaterialTheme.typography.labelSmall, color = WaTheme.colors.textSecondary, modifier = modifier, textAlign = textAlign)
 }

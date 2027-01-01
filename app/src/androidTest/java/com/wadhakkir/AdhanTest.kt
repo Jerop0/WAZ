@@ -153,8 +153,14 @@ class AdhanTest {
         onMain { keys.listen() }
         val audio = context.getSystemService(android.media.AudioManager::class.java)
         val before = audio.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION)
-        instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_VOLUME_DOWN").close()
-        val heard = stopped.await(15, TimeUnit.SECONDS)
+        // The phone needs a moment to know the new session, and the command is read to its end: a closed pipe may end it too early.
+        var heard = false
+        for (i in 1..5) {
+            Thread.sleep(1_000)
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_VOLUME_DOWN")).use { it.readBytes() }
+            heard = stopped.await(3, TimeUnit.SECONDS)
+            if (heard) break
+        }
         onMain { keys.stop() }
         assertTrue("the key reaches the app", heard)
         assertEquals("and changes no volume", before, audio.getStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION))

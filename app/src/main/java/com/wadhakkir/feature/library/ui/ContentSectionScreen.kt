@@ -55,6 +55,7 @@ import com.wadhakkir.feature.content.data.PostFeed
 import com.wadhakkir.feature.content.data.TopicCount
 import com.wadhakkir.feature.content.data.UnifiedFeed
 import com.wadhakkir.feature.share.domain.ShareText
+import com.wadhakkir.feature.share.ui.CopyShareIcons
 import com.wadhakkir.feature.share.ui.CopyShareRow
 import com.wadhakkir.feature.worship.data.WorshipCatalog
 import com.wadhakkir.feature.worship.data.WorshipLibraryStore
@@ -255,6 +256,20 @@ fun ContentItemCard(
     onPlay: (() -> Unit)? = null,
 ) {
     val kind = if (hasVideo) typeLabel(ContentType.VIDEO) else itemKindLabel(item)
+    val share = { ShareText.post(item, WorshipLibraryStore.library.value) }
+    // Nothing but a title: the two signs stand beside it, and the card is much lower.
+    if (media == null && inlineVideo == null && (!showFullText || item.bodyAr.isNullOrBlank() || item.bodyAr == item.titleAr)) {
+        WaCard(modifier.clip(CardShape).clickable(onClickLabel = "فتح المنشور", onClick = onClick).testTag("post_title_card"), padding = PaddingValues(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (topic == null) kind else "$topic · $kind", style = MaterialTheme.typography.labelMedium, color = WaTheme.colors.label)
+                    Text(item.titleAr, style = MaterialTheme.typography.titleLarge, color = WaTheme.colors.textPrimary, modifier = Modifier.semantics { heading() })
+                }
+                CopyShareIcons(item.titleAr, saved = favorite, onSave = onToggleFavorite, text = share)
+            }
+        }
+        return
+    }
     WaCard(
         modifier.clip(CardShape).clickable(onClickLabel = "فتح المنشور", onClick = onClick), label = topic ?: kind, aside = kind.takeIf { topic != null },
         padding = CardPaddingWithActions,
@@ -281,7 +296,7 @@ fun ContentItemCard(
         val attached = media?.attachmentCount?.takeIf { it > 1 }?.let { WaDates.formatNumber(it.toLong()) + " مرفقات" }
         val meta = listOfNotNull(audio, attached, item.authorAr, item.sourceAr, item.referenceAr.takeUnless { showFullText && saysReference(item.bodyAr, it) }).filter { it.isNotBlank() }.distinct()
         if (meta.isNotEmpty()) WaHint(WaDates.textDigits(meta.joinToString(" · ")), Modifier.padding(top = 4.dp))
-        CopyShareRow(item.titleAr, Modifier.padding(top = 4.dp), saved = favorite, onSave = onToggleFavorite) { ShareText.post(item, WorshipLibraryStore.library.value) }
+        CopyShareRow(item.titleAr, Modifier.padding(top = 4.dp), saved = favorite, onSave = onToggleFavorite, text = share)
     }
 }
 

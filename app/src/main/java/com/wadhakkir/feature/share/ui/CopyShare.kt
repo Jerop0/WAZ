@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -61,6 +62,21 @@ fun CopyShareRow(about: String, modifier: Modifier = Modifier, saved: Boolean = 
             first()
             SmallAction(WaIcons.Copy, TextSharing.COPY, about, "copy_text") { TextSharing.copy(context, text()) }
             SmallAction(WaIcons.Share, TextSharing.SHARE, about, "share_text") { context.startActivity(TextSharing.chooser(text())) }
+        }
+        if (onSave != null) SaveMark(about, saved, onSave)
+    }
+}
+
+/** «نسخ» and «مشاركة» as two signs without words, beside the title of a card that shows only a title. 48 dp each. */
+@Composable
+fun CopyShareIcons(about: String, saved: Boolean = false, onSave: (() -> Unit)? = null, text: () -> String) {
+    val context = LocalContext.current
+    Row {
+        IconButton(onClick = { TextSharing.copy(context, text()) }, modifier = Modifier.size(48.dp).testTag("copy_text")) {
+            Icon(WaIcons.Copy, contentDescription = "${TextSharing.COPY}: $about", tint = WaTheme.colors.accent, modifier = Modifier.size(22.dp))
+        }
+        IconButton(onClick = { context.startActivity(TextSharing.chooser(text())) }, modifier = Modifier.size(48.dp).testTag("share_text")) {
+            Icon(WaIcons.Share, contentDescription = "${TextSharing.SHARE}: $about", tint = WaTheme.colors.accent, modifier = Modifier.size(22.dp))
         }
         if (onSave != null) SaveMark(about, saved, onSave)
     }

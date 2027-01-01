@@ -209,6 +209,8 @@ object NoticeBuilder {
     /** The choices of one notification: what was taken, and the history after it. */
     private class Turn(private val library: WorshipLibrary, private val slot: NoticeSlot, private val day: Long, private val before: NoticeHistory, private val linesOf: (String) -> Int) {
         private val taken = LinkedHashSet<String>()
+        /** What only the window shows: it has its turns too, and does not count as seen in a notification. */
+        private val beside = LinkedHashSet<String>()
         private val turns = before.order.withIndex().associate { (i, id) -> id to i }
 
         fun take(option: Option) { taken += option.id }
@@ -238,8 +240,13 @@ object NoticeBuilder {
                 ?: others.rested(LEAST_DAYS).minWithOrNull(longestAgo) ?: free.minWithOrNull(longestAgo))?.also(::take)
         }
 
+        fun pickBeside(all: List<Option>, name: WorshipItem?): Option? {
+            val free = all.filter { it.id !in taken && it.id !in beside }.ifEmpty { all }
+            return free.minWithOrNull(compareBy<Option>({ turnOf(it) >= 0 }, { !linked(it.item, name) }).then(longestAgo))?.also { beside += it.id }
+        }
+
         fun after(): NoticeHistory =
-            NoticeHistory(before.order.filter { it !in taken } + taken, before.days.filterValues { day - it in 0..30 } + taken.associateWith { day }, taken.toSet())
+            NoticeHistory((beside - taken).let { b -> before.order.filter { it !in taken && it !in b } + b + taken }, before.days.filterValues { day - it in 0..30 } + taken.associateWith { day }, taken.toSet())
     }
 
     private fun names(library: WorshipLibrary, slot: NoticeSlot): List<Option> =
@@ -305,13 +312,13 @@ object NoticeBuilder {
         val out = ArrayList<NoticeSection>()
         fun add(label: String, o: Option) { out += NoticeSection(label, o.text, o.item?.id, o.item?.line?.no ?: 0, o.hadith?.let(::postOf)) }
         val benefit = if (slot.moment == Moment.BEFORE || slot.moment == Moment.AT) Part.BENEFIT else Part.DHIKR
-        if (benefit !in picked && picked.keys.none { it == Part.SLEEP || it == Part.WAKING }) groups.getValue(benefit).takeIf { it.isNotEmpty() }?.let { turn.pick(it, name) }?.let { add(if (it.item?.line?.type == LineType.DHIKR) Part.DHIKR.labelAr else Part.BENEFIT.labelAr, it) }
+        if (benefit !in picked && picked.keys.none { it == Part.SLEEP || it == Part.WAKING }) groups.getValue(benefit).takeIf { it.isNotEmpty() }?.let { turn.pickBeside(it, name) }?.let { add(if (it.item?.line?.type == LineType.DHIKR) Part.DHIKR.labelAr else Part.BENEFIT.labelAr, it) }
         val beside = picked.values.mapNotNull { it.item } + name
         fun fitting(type: LineType) = library.items.values.filter { i -> i.line?.let { it.type == type && it.fits(slot.moment, slot.prayer) } == true }.map { Option(it.id, it) }
-        fitting(LineType.QUOTE).filter { isLinked(it.item!!.line!!.quote ?: return@filter false, beside) }.takeIf { it.isNotEmpty() }?.let { turn.pick(it, name) }?.let { add(LineType.QUOTE.labelAr, it) }
-        fitting(LineType.MOMENT).filter { o -> picked.values.none { it.id == o.id } }.takeIf { it.isNotEmpty() }?.let { turn.pick(it, name) }?.let { add(it.item!!.line!!.label.labelAr, it) }
+        fitting(LineType.QUOTE).filter { isLinked(it.item!!.line!!.quote ?: return@filter false, beside) }.takeIf { it.isNotEmpty() }?.let { turn.pickBeside(it, name) }?.let { add(LineType.QUOTE.labelAr, it) }
+        fitting(LineType.MOMENT).filter { o -> picked.values.none { it.id == o.id } }.takeIf { it.isNotEmpty() }?.let { turn.pickBeside(it, name) }?.let { add(it.item!!.line!!.label.labelAr, it) }
         if (kind == NoticeKind.NIGHT || kind == NoticeKind.QIYAM) {
-            hadiths.filter { !it.isShort }.map { Option(it.id, null, it) }.takeIf { it.isNotEmpty() }?.let { turn.pick(it, null) }?.let { add(Part.DEATH.labelAr, it) }
+            hadiths.filter { !it.isShort }.map { Option(it.id, null, it) }.takeIf { it.isNotEmpty() }?.let { turn.pickBeside(it, null) }?.let { add(Part.DEATH.labelAr, it) }
         }
         return out
     }
