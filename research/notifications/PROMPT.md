@@ -37,7 +37,7 @@ The rules at the top of `research/dashboard/PROMPT.md` hold here too: no change 
 - All five always. If the group is small, a sentence comes back earlier; the place is never left empty.
 - **Links first, with a rest of 7 days** (decided on 29 December; it replaces the old rule of turns for these sentences). The names keep their equal turns. For the other sentences take a text that is linked to the name and was not used at this same notification in the last 7 days; among several the one used longest ago. If there is none, the one of the group used longest
   ago. I tried it for 365 days at Maghrib: all five linked on about 35 days, four on about 68, and nothing came back before 7 days. A group with fewer than 7 texts simply goes round.
-- The name before a prayer is the name at that prayer.
+- **Changed on 1 January:** every notification has another name, from one list for the whole app, and the start is the short form: jobs 12 and 13 of `research/apk/FIXES.md`. They win over this file.
 - On Friday and Saturday sentence 1 at sunrise comes from `daily_intentions`, as work intentions rest on these days today.
 - What no longer stands in the notification (الفائدة, a scholar's words, the line of the hour) stays in the window «عرض المنشور», with the titles, the sources and the posts. The window loses nothing.
 - The other notifications (the question on the eve of a fast, midday, before iftar, الختمة) keep their own words and buttons and take the look of task 3.

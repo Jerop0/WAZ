@@ -1,6 +1,6 @@
 # After the test on real phones (31 December)
 
-From the owner and Ayman. All of this goes into 1.2.1. Pictures: `screens/6` to `11`. Do job 1 first. Add these rows to `progress/TASK-APK.md`.
+From the owner and Ayman. All of this goes into 1.2.1. Pictures: `screens/6` to `15`. Jobs 10 to 14 were added on 1 January. Do job 1 first. Add these rows to `progress/TASK-APK.md`.
 
 ## 1. The texts of the Quran: why «المعنى بس شغال والباقي وقع»
 
@@ -71,3 +71,52 @@ A dhikr, a name of Allah or a short intention, only from our texts that fit whol
 ## 9. The last signed build failed its test
 
 Release run 52531310529 (c8afd01) stopped at «Open the signed APK, and update to it»: city, bookmark, wird and «٢٤ ساعة» were not there after the update from 1.0.2. The first messages come from the pages of 1.0.2, so probably the test did not fill them in. **Prove it.** Nothing goes to a phone until this is green.
+
+# Added on 1 January
+
+## 10. Reading a dhikr (picture 12)
+
+- The large circle goes. A small counter stands in the bar below, where «مشاركة» was. Sharing becomes an icon at the top.
+- **A tap anywhere on the page counts**, except on buttons. A swipe goes to the next dhikr or the one before; the count of each stays. «السابق» and «التالي» are replaced by the swipe, and stay as actions for TalkBack and in «⋮».
+- The hint «اضغط في أي مكان…» goes after the first three times. «لم يتم التحقق من الدرجة» stays where it is true.
+
+## 11. Lists of posts (picture 13)
+
+«نسخ» and «مشاركة» become two icons without words at the left, in the same row as the title, so a card is much lower. 48 dp each, with names for TalkBack. The same wherever a card shows only a title.
+
+## 12. A new name and advice in every notification
+
+The owner sees the same name again and again. Two causes in the code: the name before a prayer is kept for that prayer (`prayer_name` in `Notices`), and each prayer has its own list (`groupKey` by slot).
+
+- **One list for the whole app:** a name does not come back in any notification before all names that are on were used. The notification before a prayer and the one at its time have different names.
+- The same for the intentions, the meanings and the other sentences: one history for all notifications. Never the same sentence twice in one day, and never in two notifications in a row, as long as the group has others.
+- This replaces «the name before a prayer is the name at that prayer» in `research/notifications/PROMPT.md`. Links stay a wish: first new, then linked, then the one used longest ago.
+- Test a year: show the smallest distance between two uses of the same name and of the same sentence.
+
+## 13. What a new user gets
+
+- **The short form**, not the long one.
+- **«معتاد»:** two quiet notifications for each prayer, **5 minutes before** and at its time. No sound, as decided before.
+- **الشروق** and **القيام** on.
+- Food, work and الرزق **once a day**, in the one at sunrise (food at Maghrib on a day of fasting). Nothing more about them on that day.
+- Whoever has chosen something himself keeps it. Who never touched a setting gets the new start, and «ما الجديد» says so.
+
+## 14. Widgets (pictures 14 and 15)
+
+Three, each also in a small size, light and dark:
+
+1. **الصلاة القادمة والتاريخ:** the next prayer, its time, what is left, the Hijri date, and a line that changes. It takes the place of today's date widget; those already on a screen go on working.
+2. **الأذكار:** another dhikr every 5 minutes; a touch brings the next. Only whole texts that fit.
+3. **صلوات اليوم:** a touch marks a prayer or takes the mark away. The same marks as in «زادي اليوم». A prayer whose time has not come cannot be marked.
+
+**What is left** runs by itself with a counting `Chronometer`, without waking the phone each second. **Every 5 minutes:** Android's own update comes at most every 30 minutes, so use an inexact alarm that does not wake a sleeping phone, and refresh when the screen goes on if the app hears it. No exact alarms, and none at all when no widget is there. Measure the battery for a day.
+
+**One press to add them.** The users do not know how to add a widget.
+
+- «أضف» calls `requestPinAppWidget`; the phone asks once, he agrees, and it is there. Android does not let an app add one without this question, so do not promise it.
+- Offer it at the end of the first opening, in «الإعدادات والمزيد», and as a card on اليوم until he adds one or presses «لا أريد». Not a window at every start.
+- Some phones refuse the request, or need a permission (Xiaomi). Then show three pictures of how to do it on that phone. Say «أُضيف» only when the widget is really there.
+
+**When the phone is locked.** An app cannot put a widget on the lock screen by itself. Use the quiet notification of job 8 there: the next prayer with what is left, the Hijri date, and the changing line. One switch, «شاشة القفل», and one press in the page of picture 15. Where a phone has widgets on the lock screen, allow ours there too, and show how.
+
+**Test:** Android 10 to the newest, a Samsung and a Xiaomi if you can get one, a restarted phone, a changed city, midnight, a day of summer time, large letters.
