@@ -37,7 +37,6 @@ import com.wadhakkir.feature.notice.domain.Sentence
 import com.wadhakkir.feature.notice.ui.NoticeActivity
 import com.wadhakkir.feature.tasks.domain.TaskSchedule
 import com.wadhakkir.feature.worship.data.WorshipLibraryStore
-import com.wadhakkir.feature.worship.domain.Moment
 import com.wadhakkir.feature.worship.domain.WorshipLibrary
 import com.wadhakkir.feature.fasting.domain.eating
 import java.time.LocalDate
@@ -95,11 +94,7 @@ object Notices {
     suspend fun compose(
         context: Context, slot: NoticeSlot, title: String, buttons: List<PageButton> = emptyList(), post: PagePost? = null, route: String? = null,
     ): NoticeMessage? = send(context, slot, title, buttons, route) { library, day, history ->
-        val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
-        val session = "$day:${slot.prayer}:"
-        val prefer = prefs.getString("prayer_name", null)?.takeIf { slot.moment == Moment.AT && it.startsWith(session) }?.removePrefix(session)
-        NoticeBuilder.compose(library, slot, day, history, DeathHadiths.of(context), eatingToday(context, day), prefer, { AlertHeight.linesOf(context, it) }, post)
-            ?.also { if (slot.moment == Moment.BEFORE) prefs.edit().putString("prayer_name", it.nameId?.let { id -> session + id }).apply() }
+        NoticeBuilder.compose(library, slot, day, history, DeathHadiths.of(context), eatingToday(context, day), linesOf = { AlertHeight.linesOf(context, it) }, post = post)
     }
 
     /** A reminder with its own words, see [NoticeBuilder.remind]. */
@@ -115,7 +110,7 @@ object Notices {
     ): NoticeMessage? = lock.withLock {
         try {
             val library = WorshipLibraryStore.current(context)
-            val form = container(context)?.appPrefs?.settings?.first()?.noticeForm ?: NoticeForm.FULL
+            val form = container(context)?.appPrefs?.settings?.first()?.noticeForm ?: NoticeForm.SHORT
             val result = choose(library, WaDates.todayEpochDay(), NoticeStore.history(context)) ?: return@withLock null
             val ticked = result.notice.window.mapNotNull { it.itemId }.flatMap { library.items[it]?.line?.posts.orEmpty() }.distinct()
             val key = slot.key.replace(':', '-') + "-" + System.currentTimeMillis()

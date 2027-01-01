@@ -6,11 +6,6 @@ on:
     tags:
       - "v*.*.*"
   workflow_dispatch:
-    inputs:
-      previous_run:
-        description: The Android Release run of the version people have now (the update from it is tested)
-        required: true
-        default: "52168643517"
 
 permissions:
   contents: read
@@ -112,7 +107,7 @@ jobs:
 
   # The release build is shrunk by R8, so it can fail where the debug build of Android CI does not. No secrets here.
   open:
-    name: Open the signed APK, and update to it
+    name: Open the signed APK
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -143,25 +138,59 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/device/open_release.sh dist/*.apk
 
-      # The first start is compared with the version people have now, on the same emulator image.
-      - name: Download the version people have now
-        if: github.event_name == 'workflow_dispatch'
+      - name: Upload the screenshots and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-open-report
+          path: open-report
+          if-no-files-found: ignore
+
+  # An update from every version that is on a phone keeps its data. Each one is the signed APK of its own release run.
+  update:
+    name: Update from ${{ matrix.version }}
+    needs: release
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 1.0.2, run: "52168643517" }
+          - { version: 1.1.0, run: "52398281113" }
+          - { version: 1.2.0, run: "52477502747" }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: wadhakkir-release
+          path: dist
+
+      - name: Download the version people have
         uses: actions/download-artifact@v4
         with:
           name: wadhakkir-release
           path: previous
-          run-id: ${{ inputs.previous_run }}
+          run-id: ${{ matrix.run }}
           github-token: ${{ github.token }}
 
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Update from it, with its data, and measure both
-        if: github.event_name == 'workflow_dispatch'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          force-avd-creation: true
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 tools/device/upgrade.py previous/*.apk open-report dist/*.apk
@@ -170,6 +199,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-open-report
+          name: update-report-${{ matrix.version }}
           path: open-report
           if-no-files-found: ignore

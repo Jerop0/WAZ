@@ -51,9 +51,100 @@ def alarms():
     return len(set(re.findall(rf"\*walarm\*:[^\s}}]*wadhakkir[^\s}}]*|{re.escape(PKG)}/[^\s}}]*Receiver", sh("dumpsys alarm"))))
 
 
-prepare(demo=False)
+def version():
+    return tuple(int(n) for n in re.findall(r"versionName=(\d+)\.(\d+)\.(\d+)", sh(f"dumpsys package {PKG}"))[0])
 
-# 1.0.2: its own first opening is skipped, and the city chosen on its prayer page.
+
+def numbers():
+    return [int(t.translate(digits)) for t, _, _ in nodes() if re.fullmatch(r"\d{1,3}", t.translate(digits))]
+
+
+def kept():
+    """What the three pages show of the data that was filled in."""
+    page("prayer_tracker")
+    times = [t.translate(digits) for t, _, _ in nodes() if re.fullmatch(r"\d{1,2}:\d\d", t.translate(digits))]
+    found = {"the city": written("القاهرة") and bool(times), "the setting «٢٤ ساعة»": any(re.match(r"1[3-9]:|2\d:", t) for t in times)}
+    page("quran_bookmarks")
+    found["the bookmark"] = written("الإخلاص")
+    page("daily_quran")
+    found["the wird"] = max(numbers(), default=0)
+    return found
+
+
+def add_wird():
+    page("daily_quran")
+    at = find("إضافة", exact=True)
+    for _ in range(3):
+        if at:
+            sh(f"input tap {at[0]} {at[1]}")
+            time.sleep(1)
+
+
+def write_city():
+    sh("settings put secure stylus_handwriting_enabled 0")
+    tap("ابحث عن مدينتك")
+    time.sleep(2)
+    sh("input text cairo")
+    time.sleep(2)
+    if "mInputShown=true" in sh("dumpsys input_method"):
+        sh("input keyevent 4")
+        time.sleep(2)
+
+
+def open_word():
+    page("quran_reader/112")
+    for words in ("ٱللَّهُ", "أَحَدٌ"):
+        at = find(words, wait=5)
+        if at:
+            sh(f"input tap {at[0]} {at[1]}")
+            time.sleep(2)
+            return
+
+
+def fill_1_0():
+    """The pages of 1.0.2."""
+    page("prayer_tracker")
+    tap("يدوي", exact=True)
+    write_city()
+    tap("القاهرة، مصر", exact=True)
+    open_word()
+    tap("حفظ الآية", exact=True)
+    add_wird()
+    page("settings")
+    for _ in range(6):
+        if find("٢٤ ساعة (", wait=2):
+            break
+        swipe(700)
+    tap("٢٤ ساعة (")
+
+
+def fill_1_1():
+    """The pages since 1.1.0."""
+    page("prayer_tracker")
+    write_city()
+    tap("القاهرة", exact=True)
+    open_word()
+    # The box has this button, and since 1.2.0 the bar of the page below it too: the upper one belongs to the ayah.
+    at = min(((y, x) for t, x, y in nodes() if t in ("فاصل", "حفظ الآية")), default=None)
+    if at:
+        sh(f"input tap {at[1]} {at[0]}")
+        time.sleep(1.5)
+    add_wird()
+    page("settings")
+    for _ in range(6):
+        if find("الوقت", exact=True, wait=2):
+            break
+        swipe(700)
+    tap("الوقت", exact=True)
+    tap("٢٤ ساعة", exact=True)
+
+
+prepare(demo=False)
+OLD = version()
+name = ".".join(map(str, OLD))
+print("updating from", name)
+
+# Its own first opening is skipped, and the city chosen on its prayer page.
 sh(START)
 time.sleep(6)
 for words in ("تخطَّ الإعداد الآن", "تخطي"):
@@ -62,42 +153,16 @@ for words in ("تخطَّ الإعداد الآن", "تخطي"):
         sh(f"input tap {at[0]} {at[1]}")
         time.sleep(3)
         break
-page("prayer_tracker")
-tap("يدوي", exact=True)
-sh("settings put secure stylus_handwriting_enabled 0")
-tap("ابحث عن مدينتك")
-time.sleep(2)
-sh("input text cairo")
-time.sleep(2)
-if "mInputShown=true" in sh("dumpsys input_method"):
-    sh("input keyevent 4")
-    time.sleep(2)
-tap("القاهرة، مصر", exact=True)
-shot("up-1-city")
-page("quran_reader/112")
-for words in ("ٱللَّهُ", "أَحَدٌ"):
-    at = find(words, wait=5)
-    if at:
-        sh(f"input tap {at[0]} {at[1]}")
-        time.sleep(2)
-        break
-tap("حفظ الآية", exact=True)
-shot("up-2-bookmark")
-page("daily_quran")
-at = find("إضافة", exact=True)
-for _ in range(3):
-    if at:
-        sh(f"input tap {at[0]} {at[1]}")
-        time.sleep(1)
-shot("up-3-wird")
-page("settings")
-for _ in range(6):
-    if find("٢٤ ساعة (", wait=2):
-        break
-    swipe(700)
-tap("٢٤ ساعة (")
-shot("up-4-setting")
-measure("1.0.2", APK)
+(fill_1_0 if OLD < (1, 1, 0) else fill_1_1)()
+before = kept()
+print("before the update:", before)
+shot("up-1-before")
+# Without its data the old version proves nothing about the update: the test ends here and says so.
+missing = [what for what, there in before.items() if not there or what == "the wird" and there < 3]
+if missing:
+    problems.append(f"the test did not fill in {', '.join(missing)} in {name}; this says nothing about the update")
+    finish()
+measure(name, APK)
 
 adb("install", "-r", NEW, check=True)
 time.sleep(15)
@@ -110,28 +175,21 @@ time.sleep(8)
 shot("up-5-first-opening")
 if written("أين تصلي؟"):
     problems.append("the whole first opening came after an update")
-if not written("كم تنبيهًا تريد؟"):
-    problems.append("the two steps about the alerts did not come after the update")
-for words in ("التالي", "تم"):
-    tap(words, exact=True)
-time.sleep(3)
+if OLD < (1, 1, 0):
+    if not written("كم تنبيهًا تريد؟"):
+        problems.append("the two steps about the alerts did not come after the update")
+    for words in ("التالي", "تم"):
+        tap(words, exact=True)
+    time.sleep(3)
 shot("up-6-today")
 if written("أين تصلي؟"):
     problems.append("the city was lost")
-page("prayer_tracker")
-if not written("القاهرة"):
-    problems.append("the city was lost on the prayer page")
-if not any(re.fullmatch(r"1[2-9]:\d\d|2\d:\d\d", t.translate(digits)) for t, _, _ in nodes()):
-    problems.append("the setting «٢٤ ساعة» was lost")
-shot("up-7-prayer")
-page("quran_bookmarks")
-if not written("الإخلاص"):
-    problems.append("the bookmark was lost")
-shot("up-8-bookmark")
-page("daily_quran")
-if not any(t.translate(digits) == "3" for t, _, _ in nodes()):
-    problems.append("the wird was lost")
-shot("up-9-wird")
+after = kept()
+print("after the update:", after)
+shot("up-7-after")
+problems += [f"{what} was lost" for what in before if what != "the wird" and not after[what]]
+if after["the wird"] != before["the wird"]:
+    problems.append(f"the wird was {before['the wird']} and is {after['the wird']}")
 measure("the new version", NEW)
 (OUT / "start-times.txt").write_text("\n".join(report))
 # A log needs a sign-in, an annotation does not.

@@ -32,7 +32,7 @@ enum class NoticeForm(val labelAr: String) { FULL("الطويل"), SHORT("الق
 /** One whole sentence of the notification. [mark] is the piece of it in colour; empty when nothing is coloured. An ayah belongs to the name before it. */
 data class Sentence(val part: Part, val text: String, val mark: String = "")
 
-/** What a sentence is about, and the group whose texts take turns there. [key] is saved in the history. */
+/** What a sentence is about, and the group whose texts take turns there. */
 enum class Part(val key: String, val labelAr: String) {
     PRAYER("niyyah", "النية"), PREPARE("prepare", "قبل الصلاة"), NAME("name", "الاسم والآية"), AYAH("ayah", "الآية"), OWN("own", "في يومك"),
     MEANING("meaning", "معنى تستحضره"), AFTER("niyyah", "النية"), DHIKR("dhikr", "الذكر"), WORK("niyyah", "نية العمل"), DAILY("daily", "نية اليوم"), EATING("eating", "نية الأكل"),
@@ -45,14 +45,14 @@ enum class Part(val key: String, val labelAr: String) {
 enum class EatingDay { ORDINARY, FASTING, MAYBE }
 
 /** The kinds of notifications and the order of their sentences. */
-enum class NoticeKind(val long: List<Part>, val short: List<Part>, /** The first sentence leads, and the name follows it. */ val led: Boolean = false) {
+enum class NoticeKind(val long: List<Part>, val short: List<Part>) {
     BEFORE(listOf(Part.PRAYER, Part.PREPARE, Part.NAME, Part.AYAH, Part.OWN), listOf(Part.PRAYER, Part.BENEFIT, Part.NAME, Part.AYAH)),
     AT(listOf(Part.PRAYER, Part.NAME, Part.AYAH, Part.OWN, Part.MEANING), listOf(Part.PRAYER, Part.BENEFIT, Part.NAME, Part.AYAH)),
     AFTER(listOf(Part.AFTER, Part.DHIKR, Part.NAME, Part.AYAH, Part.OWN), listOf(Part.AFTER, Part.DHIKR, Part.NAME, Part.AYAH)),
-    SUNRISE(listOf(Part.WORK, Part.EATING, Part.NAME, Part.AYAH, Part.OWN), listOf(Part.WORK, Part.EATING, Part.NAME, Part.AYAH), led = true),
+    SUNRISE(listOf(Part.WORK, Part.EATING, Part.NAME, Part.AYAH, Part.OWN), listOf(Part.WORK, Part.EATING, Part.NAME, Part.AYAH)),
     IFTAR(listOf(Part.PRAYER, Part.EATING, Part.NAME, Part.AYAH, Part.OWN), listOf(Part.PRAYER, Part.EATING, Part.NAME, Part.AYAH)),
-    NIGHT(listOf(Part.QIYAM, Part.DEATH, Part.SLEEP, Part.NAME, Part.AYAH), listOf(Part.QIYAM, Part.DEATH, Part.NAME, Part.AYAH), led = true),
-    QIYAM(listOf(Part.QIYAM, Part.DEATH, Part.WAKING, Part.NAME, Part.AYAH), listOf(Part.QIYAM, Part.DEATH, Part.NAME, Part.AYAH), led = true);
+    NIGHT(listOf(Part.QIYAM, Part.DEATH, Part.SLEEP, Part.NAME, Part.AYAH), listOf(Part.QIYAM, Part.DEATH, Part.NAME, Part.AYAH)),
+    QIYAM(listOf(Part.QIYAM, Part.DEATH, Part.WAKING, Part.NAME, Part.AYAH), listOf(Part.QIYAM, Part.DEATH, Part.NAME, Part.AYAH));
 
     companion object {
         fun of(slot: NoticeSlot, eating: EatingDay): NoticeKind = when (slot.moment) {
@@ -80,15 +80,20 @@ data class DeathHadith(val book: String, val number: Int, val text: String) {
 }
 
 /**
- * Which texts each slot has already used, the latest one last, and [days], the day of the last use as «id@slot|part». What was used at a
- * notification rests there for [NoticeBuilder.REST_DAYS] days before a link may bring it back.
+ * What all notifications together have used: [order], the latest one last, [days], the day of the last use, and [last], the texts of
+ * the notification before this one.
  */
-data class NoticeHistory(val used: Map<String, List<String>> = emptyMap(), val days: Map<String, Long> = emptyMap(), val today: Pair<Long, Set<String>> = 0L to emptySet()) {
-    fun usedIn(group: String): List<String> = used[group].orEmpty()
-    fun shownOn(day: Long): Set<String> = if (today.first == day) today.second else emptySet()
+data class NoticeHistory(val order: List<String> = emptyList(), val days: Map<String, Long> = emptyMap(), val last: Set<String> = emptySet()) {
 
     companion object {
         val EMPTY = NoticeHistory()
+
+        /** Until 1.2.0 each notification had its own list, [used], with its days as «id@list». One list is made of them, by the day of the last use. */
+        fun ofLists(used: Map<String, List<String>>, daysIn: Map<String, Long>): NoticeHistory {
+            val days = HashMap<String, Long>()
+            for ((key, day) in daysIn) key.substringBefore('@').let { days[it] = maxOf(day, days[it] ?: day) }
+            return NoticeHistory(used.values.flatten().distinct().sortedBy { days[it] ?: Long.MIN_VALUE }, days)
+        }
     }
 }
 
@@ -109,18 +114,23 @@ data class Notice(val long: List<Sentence>, val short: List<Sentence>, val windo
 /**
  * Builds a notification from single lines. Pure and the same for the same inputs.
  *
- * The name of Allah comes first by its turn, so that all names come equally often, and the other sentences are taken from those
- * linked to it; at sunrise and at night the first sentence comes by its turn and the name follows it. A linked text that was used at this same
- * notification in the last [REST_DAYS] days rests. When nothing linked is left, the text of the group that was used longest ago comes, so
- * no place is ever empty.
+ * All notifications share one history. A name comes back only after every other name was used, which is days later. Any other sentence rests for a
+ * whole day at least ([LEAST_DAYS]); when all texts of a place rest, another text of the same moment stands there. Among those that may
+ * come: first a new one, then one linked to the name, then the one used longest ago.
+ *
+ * Food, work and provision are spoken of once a day, at sunrise (food at Maghrib on a day of fasting). The names that speak of them wait for the sunrise.
  */
 object NoticeBuilder {
+    /** A link may bring a text back after this many days. */
     const val REST_DAYS = 7L
+    /** And nothing may before the day after tomorrow: the owner, 1 January 2027. Only the one text about eating comes each morning. */
+    const val LEAST_DAYS = 2L
     /** The one text about eating, until the dashboard has more. */
     private val EATING = setOf("int_daily_eating")
     /** For waking at night: the third sentence at «وقت القيام». */
     private val WAKING = setOf("np_008_knots", "np_009_wake_dhikr")
     private val DEATH = setOf("pm_015_malik")
+    private val LIVING = Regex("رزق|كسب|طعام|عملك|الأكل")
     /** In Egypt the working week is Sunday to Thursday. */
     private val DAYS_OFF = setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY)
 
@@ -139,7 +149,7 @@ object NoticeBuilder {
     fun compose(
         library: WorshipLibrary, slot: NoticeSlot, epochDay: Long, history: NoticeHistory, hadiths: List<DeathHadith> = emptyList(),
         eating: EatingDay = EatingDay.ORDINARY,
-        /** The name of the reminder before the prayer goes with the person into that prayer. */
+        /** For the sample on the settings page. */
         preferName: String? = null,
         linesOf: (String) -> Int = ::roughLines,
         /** A post that the dashboard chose for this time: it stands first in the window. */
@@ -150,12 +160,10 @@ object NoticeBuilder {
         val groups = groups(library, slot, kind, epochDay, eating, hadiths)
         val names = groups.getValue(Part.NAME)
         val parts = (kind.long + kind.short).distinct() - setOf(Part.NAME, Part.AYAH, Part.OWN)
-        val lead = if (kind.led) turn.pick(parts.first(), groups.getValue(parts.first()), null) ?: return null else null
-        val linked = lead?.item?.let { first -> names.filter { linked(it.item, first) } }.orEmpty()
-        val name = names.firstOrNull { it.id == preferName }?.also { turn.take(Part.NAME, it) }
-            ?: turn.pick(Part.NAME, linked.ifEmpty { names }, null) ?: return null
+        val name = names.firstOrNull { it.id == preferName }?.also(turn::take) ?: turn.pickName(names) ?: return null
         val picked = LinkedHashMap<Part, Option>()
-        for (part in parts) picked[part] = lead.takeIf { part == parts.first() } ?: turn.pick(part, groups.getValue(part), name.item) ?: return null
+        val others = others(library, slot, kind)
+        for (part in parts) picked[part] = turn.pick(groups.getValue(part), name.item, if (part == Part.EATING) emptyList() else others) ?: return null
         val item = name.item!!
         val line = item.line!!
         val own = own(line, slot.moment)
@@ -182,7 +190,7 @@ object NoticeBuilder {
         linesOf: (String) -> Int = ::roughLines,
     ): Result? {
         val turn = Turn(library, slot, epochDay, history, linesOf)
-        val item = turn.pick(Part.NAME, names(library, slot), null)?.item ?: return null
+        val item = turn.pickName(names(library, slot))?.item ?: return null
         val line = item.line!!
         val name = listOf(Sentence(Part.NAME, line.text, library.mark(item, LineMark.TEXT)), Sentence(Part.AYAH, line.ayah, library.mark(item, LineMark.AYAH)))
         val first = Sentence(Part.PRAYER, intention, LineMarks.rule(intention))
@@ -195,38 +203,43 @@ object NoticeBuilder {
 
     fun linked(a: WorshipItem?, b: WorshipItem?): Boolean = a != null && b != null && (a.id in b.related || b.id in a.related)
 
-    fun groupKey(slot: NoticeSlot, part: Part): String = "${slot.key}|${part.key}"
+    /** Whether a text speaks of food, work or provision. A name does when one of its lines does. */
+    fun isOfLiving(item: WorshipItem?): Boolean = item?.line?.let { l -> listOfNotNull(l.text, l.prayerAdvice?.text, l.lifeAdvice?.text).any { LIVING.containsMatchIn(it) } } == true
 
     /** The choices of one notification: what was taken, and the history after it. */
     private class Turn(private val library: WorshipLibrary, private val slot: NoticeSlot, private val day: Long, private val before: NoticeHistory, private val linesOf: (String) -> Int) {
-        private val taken = ArrayList<Pair<Part, String>>()
-        private val seen = before.shownOn(day)
+        private val taken = LinkedHashSet<String>()
+        private val turns = before.order.withIndex().associate { (i, id) -> id to i }
 
-        fun take(part: Part, option: Option) { taken += part to option.id }
+        fun take(option: Option) { taken += option.id }
 
-        fun pick(part: Part, all: List<Option>, name: WorshipItem?): Option? {
+        /** -1: never used. */
+        private fun turnOf(o: Option) = turns[o.id] ?: -1
+        private fun lines(o: Option) = linesOf(o.item?.line?.takeIf { it.type == LineType.NAME }?.let { it.text + "\n" + it.ayah } ?: o.text)
+        /** The number of lines only decides between equal turns. */
+        private val longestAgo = compareBy<Option>(::turnOf, ::lines, { stableHash(it.id + slot.key) })
+
+        fun pickName(all: List<Option>): Option? {
+            val (living, others) = all.partition { isOfLiving(it.item) }
+            val next = others.minWithOrNull(longestAgo)
+            if (slot.moment != Moment.MORNING) return (next ?: living.minWithOrNull(longestAgo))?.also(::take)
+            // One of those that wait for the sunrise, when its turn has come.
+            val due = living.filter { next == null || turnOf(it) <= turnOf(next) }
+            return (due.minWithOrNull(longestAgo) ?: next)?.also(::take)
+        }
+
+        /** [others]: what may stand in this place while all of its own texts rest. */
+        fun pick(all: List<Option>, name: WorshipItem?, others: List<Option> = emptyList()): Option? {
             // A text stands once in a notification, unless its group has nothing else.
-            val free = all.filter { o -> taken.none { it.second == o.id } }.ifEmpty { all }
-            if (free.isEmpty()) return null
-            val group = groupKey(slot, part)
-            val used = before.usedIn(group)
-            fun rested(o: Option) = before.days["${o.id}@$group"]?.let { day - it >= REST_DAYS } ?: true
-            val near = if (name == null) emptyList() else free.filter { linked(it.item, name) && rested(it) }
-            // -1: never used. The number of lines only decides between equal turns.
-            val order = compareBy<Option>({ used.indexOf(it.id) }, { it.id in seen }, { linesOf(it.item?.line?.takeIf { l -> l.type == LineType.NAME }?.let { l -> l.text + "\n" + l.ayah } ?: it.text) }, { stableHash(it.id + slot.key) })
-            return near.ifEmpty { free }.minWith(order).also { take(part, it) }
+            val free = all.filter { it.id !in taken }.ifEmpty { all }
+            fun List<Option>.rested(days: Long) = filter { o -> o.id !in taken && before.days[o.id]?.let { day - it >= days } ?: true }
+            val wished = compareBy<Option>({ turnOf(it) >= 0 }, { !linked(it.item, name) }).then(longestAgo)
+            return (free.rested(REST_DAYS).minWithOrNull(wished) ?: free.rested(LEAST_DAYS).minWithOrNull(longestAgo)
+                ?: others.rested(LEAST_DAYS).minWithOrNull(longestAgo) ?: free.minWithOrNull(longestAgo))?.also(::take)
         }
 
-        fun after(): NoticeHistory {
-            val used = before.used.toMutableMap()
-            val days = before.days.filterValues { day - it in 0..30 }.toMutableMap()
-            for ((part, id) in taken) {
-                val group = groupKey(slot, part)
-                used[group] = used[group].orEmpty() - id + id
-                days["$id@$group"] = day
-            }
-            return NoticeHistory(used, days, day to seen + taken.map { it.second })
-        }
+        fun after(): NoticeHistory =
+            NoticeHistory(before.order.filter { it !in taken } + taken, before.days.filterValues { day - it in 0..30 } + taken.associateWith { day }, taken.toSet())
     }
 
     private fun names(library: WorshipLibrary, slot: NoticeSlot): List<Option> =
@@ -261,10 +274,16 @@ object NoticeBuilder {
                 Part.NAME -> names(library, slot)
                 Part.DEATH -> of(part).map { Option(it.id, it) } + hadiths.filter { it.isShort }.map { Option(it.id, null, it) }
                 // What the dashboard switched off leaves no empty place.
-                else -> of(part).ifEmpty { if (part in INTENTIONS) intentions.filter { it.id !in EATING } else texts }.map { Option(it.id, it) }
+                else -> of(part).ifEmpty { if (part in INTENTIONS) intentions.filter { it.id !in EATING } else texts }
+                    .let { all -> if (kind == NoticeKind.SUNRISE || part == Part.EATING) all else all.filterNot(::isOfLiving).ifEmpty { all } }.map { Option(it.id, it) }
             }
         }
     }
+
+    /** Every sentence of this moment that is not a name; the words of a scholar belong to the window, and the one text about eating to its own place. */
+    private fun others(library: WorshipLibrary, slot: NoticeSlot, kind: NoticeKind): List<Option> = library.items.values.filter { i ->
+        i.line?.let { it.type != LineType.NAME && it.type != LineType.QUOTE && it.fits(slot.moment, slot.prayer) } == true && i.id !in EATING && (kind == NoticeKind.SUNRISE || !isOfLiving(i))
+    }.map { Option(it.id, it) }
 
     private val INTENTIONS = setOf(Part.PRAYER, Part.AFTER, Part.WORK, Part.DAILY, Part.EATING)
 
@@ -286,13 +305,13 @@ object NoticeBuilder {
         val out = ArrayList<NoticeSection>()
         fun add(label: String, o: Option) { out += NoticeSection(label, o.text, o.item?.id, o.item?.line?.no ?: 0, o.hadith?.let(::postOf)) }
         val benefit = if (slot.moment == Moment.BEFORE || slot.moment == Moment.AT) Part.BENEFIT else Part.DHIKR
-        if (benefit !in picked && picked.keys.none { it == Part.SLEEP || it == Part.WAKING }) groups.getValue(benefit).takeIf { it.isNotEmpty() }?.let { turn.pick(benefit, it, name) }?.let { add(if (it.item?.line?.type == LineType.DHIKR) Part.DHIKR.labelAr else Part.BENEFIT.labelAr, it) }
+        if (benefit !in picked && picked.keys.none { it == Part.SLEEP || it == Part.WAKING }) groups.getValue(benefit).takeIf { it.isNotEmpty() }?.let { turn.pick(it, name) }?.let { add(if (it.item?.line?.type == LineType.DHIKR) Part.DHIKR.labelAr else Part.BENEFIT.labelAr, it) }
         val beside = picked.values.mapNotNull { it.item } + name
         fun fitting(type: LineType) = library.items.values.filter { i -> i.line?.let { it.type == type && it.fits(slot.moment, slot.prayer) } == true }.map { Option(it.id, it) }
-        fitting(LineType.QUOTE).filter { isLinked(it.item!!.line!!.quote ?: return@filter false, beside) }.takeIf { it.isNotEmpty() }?.let { turn.pick(Part.TEXT, it, name) }?.let { add(LineType.QUOTE.labelAr, it) }
-        fitting(LineType.MOMENT).filter { o -> picked.values.none { it.id == o.id } }.takeIf { it.isNotEmpty() }?.let { turn.pick(Part.OWN, it, name) }?.let { add(it.item!!.line!!.label.labelAr, it) }
+        fitting(LineType.QUOTE).filter { isLinked(it.item!!.line!!.quote ?: return@filter false, beside) }.takeIf { it.isNotEmpty() }?.let { turn.pick(it, name) }?.let { add(LineType.QUOTE.labelAr, it) }
+        fitting(LineType.MOMENT).filter { o -> picked.values.none { it.id == o.id } }.takeIf { it.isNotEmpty() }?.let { turn.pick(it, name) }?.let { add(it.item!!.line!!.label.labelAr, it) }
         if (kind == NoticeKind.NIGHT || kind == NoticeKind.QIYAM) {
-            hadiths.filter { !it.isShort }.map { Option(it.id, null, it) }.takeIf { it.isNotEmpty() }?.let { turn.pick(Part.DEATH, it, null) }?.let { add(Part.DEATH.labelAr, it) }
+            hadiths.filter { !it.isShort }.map { Option(it.id, null, it) }.takeIf { it.isNotEmpty() }?.let { turn.pick(it, null) }?.let { add(Part.DEATH.labelAr, it) }
         }
         return out
     }

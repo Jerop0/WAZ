@@ -34,7 +34,7 @@ data class PrayerLocation(
     val asrHanafi: Boolean = false,
     /** Off only when an older version saved it so; since 1.1.0 [beforeOff] and [afterOff] say everything. */
     val remindersEnabled: Boolean = true,
-    val advanceMinutes: Int = 10,
+    val advanceMinutes: Int = DEFAULT_ADVANCE,
     /** The prayers with minutes of their own before them; the others have [advanceMinutes]. */
     val advanceOwn: Map<PrayerName, Int> = emptyMap(),
     val fromDevice: Boolean = false,
@@ -72,6 +72,9 @@ data class PrayerLocation(
         get() = runCatching { CalculationMethod.valueOf(method) }.getOrDefault(CalculationMethod.EGYPT)
 }
 
+/** Five minutes since 1.2.1, for whoever never chose. */
+private const val DEFAULT_ADVANCE = 5
+
 private val Context.prayerLocationStore: DataStore<Preferences> by preferencesDataStore(name = "prayer_location_prefs")
 
 class PrayerLocationPrefs(context: Context) {
@@ -108,7 +111,7 @@ class PrayerLocationPrefs(context: Context) {
             asrHanafi = Cities.usesHanafiAsr(p[Keys.COUNTRY]),
             remindersEnabled = p[Keys.REMINDERS] ?: true,
             // The 0..45 slider became 5/10/15/20/30 options: a saved value maps to the nearest one.
-            advanceMinutes = com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(p[Keys.ADVANCE] ?: 10),
+            advanceMinutes = com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(p[Keys.ADVANCE] ?: DEFAULT_ADVANCE),
             advanceOwn = PrayerName.entries.mapNotNull { n -> p[Keys.own(n)]?.let { n to com.wadhakkir.feature.worship.domain.WorshipTimes.nearestPreparation(it) } }.toMap(),
             fromDevice = p[Keys.FROM_DEVICE] ?: false,
             beforeOff = names(p[Keys.BEFORE_OFF]),

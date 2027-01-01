@@ -262,7 +262,7 @@ class NoticeWindowTest {
     @Test
     fun theShortFormSendsThreeWholeSentencesAndItsWindowIsFull(): Unit = runBlocking {
         val prefs = (context as WaDhakkirApp).container.appPrefs
-        assertEquals("who never chose keeps the long form", NoticeForm.FULL, prefs.settings.first().noticeForm)
+        assertEquals("who never chose has the short form", NoticeForm.SHORT, com.wadhakkir.core.data.prefs.AppSettings().noticeForm)
         try {
             prefs.setNoticeForm(NoticeForm.SHORT)
             assertEquals("a new reader of the same store, as after a restart", NoticeForm.SHORT, com.wadhakkir.core.data.prefs.AppPrefs(context).settings.first().noticeForm)

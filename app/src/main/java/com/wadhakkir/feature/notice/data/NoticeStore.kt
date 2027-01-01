@@ -72,19 +72,16 @@ object NoticeStore {
     }
 
     fun encode(h: NoticeHistory): String = JSONObject()
-        .put("used", JSONObject().apply { h.used.forEach { (group, ids) -> put(group, JSONArray(ids)) } })
+        .put("order", JSONArray(h.order))
         .put("days", JSONObject().apply { h.days.forEach { (id, day) -> put(id, day) } })
-        .put("today", h.today.first).put("seen", JSONArray(h.today.second.toList()))
+        .put("last", JSONArray(h.last.toList()))
         .toString()
 
     fun decode(raw: String): NoticeHistory {
         val o = JSONObject(raw)
-        val used = o.getJSONObject("used")
-        val days = o.getJSONObject("days")
-        return NoticeHistory(
-            used = used.keys().asSequence().associateWith { used.getJSONArray(it).strings() },
-            days = days.keys().asSequence().associateWith { days.getLong(it) },
-            today = o.getLong("today") to o.optJSONArray("seen").strings().toSet(),
-        )
+        val days = o.getJSONObject("days").let { d -> d.keys().asSequence().associateWith { d.getLong(it) } }
+        // The file of 1.2.0 and before.
+        o.optJSONObject("used")?.let { used -> return NoticeHistory.ofLists(used.keys().asSequence().associateWith { used.getJSONArray(it).strings() }, days) }
+        return NoticeHistory(o.getJSONArray("order").strings(), days, o.optJSONArray("last").strings().toSet())
     }
 }

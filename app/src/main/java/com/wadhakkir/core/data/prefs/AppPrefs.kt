@@ -48,14 +48,14 @@ data class AppSettings(
     val notificationPermissionAsked: Boolean = false,
     /** The user dismissed the background-reminder hint; the settings screen still shows the real state. */
     val backgroundHintDismissed: Boolean = false,
-    /** «القصير» or «الطويل». Whoever never chose, also after an update, keeps «الطويل». */
-    val noticeForm: NoticeForm = NoticeForm.FULL,
+    /** «القصير» or «الطويل». Whoever never chose has «القصير», since 1.2.1 also after an update. */
+    val noticeForm: NoticeForm = NoticeForm.SHORT,
     /** «إشعار الشروق» and «إشعار الليل». Null: never switched, so they follow the mode (PrayerLocation.dailyByMode). */
     val morningPost: Boolean? = null,
     val eveningPost: Boolean? = null,
     /** At sunrise, or at 7; before sleep at 9, or at the start of the last third of the night. */
     val morningAtSunrise: Boolean = true,
-    val eveningAtQiyam: Boolean = false,
+    val eveningAtQiyam: Boolean = true,
     /** Quiet sounds only, and none at the start. */
     val morningSound: AlertSound = AlertSound.NONE,
     val eveningSound: AlertSound = AlertSound.NONE,
@@ -110,11 +110,11 @@ class AppPrefs(context: Context) {
             notificationWelcomeSeen = p[Keys.NOTIF_WELCOME_SEEN] ?: false,
             notificationPermissionAsked = p[Keys.NOTIF_PERMISSION_ASKED] ?: false,
             backgroundHintDismissed = p[Keys.BACKGROUND_HINT_DISMISSED] ?: false,
-            noticeForm = NoticeForm.entries.firstOrNull { it.name == p[Keys.NOTICE_FORM] } ?: NoticeForm.FULL,
+            noticeForm = NoticeForm.entries.firstOrNull { it.name == p[Keys.NOTICE_FORM] } ?: NoticeForm.SHORT,
             morningPost = p[Keys.MORNING_POST],
             eveningPost = p[Keys.EVENING_POST],
             morningAtSunrise = p[Keys.MORNING_SUN] ?: true,
-            eveningAtQiyam = p[Keys.EVENING_QIYAM] ?: false,
+            eveningAtQiyam = p[Keys.EVENING_QIYAM] ?: true,
             morningSound = AlertSound.QUIET.firstOrNull { it.name == p[Keys.MORNING_SOUND] } ?: AlertSound.NONE,
             eveningSound = AlertSound.QUIET.firstOrNull { it.name == p[Keys.EVENING_SOUND] } ?: AlertSound.NONE,
             alertStepsPending = p[Keys.ALERT_STEPS] ?: false,

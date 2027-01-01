@@ -27,24 +27,28 @@ object AlertHeight {
     /** What the row of buttons takes from the text, in dp; a little less than in Android's layouts. */
     private const val BUTTONS_DP = 38f
 
+    /** Before Android 12 the text can be a little wider, and its lines are then parted in another way, which once took one line more. */
+    private const val WIDER_DP = 5f
+
     fun fits(context: Context, text: CharSequence, buttons: Boolean = true): Boolean =
-        layout(context, text).height <= (roomDp + if (buttons) 0f else BUTTONS_DP) * context.resources.displayMetrics.density
+        maxOf(layout(context, text).height, layout(context, text, WIDER_DP).height, layout(context, text, strategy = Layout.BREAK_STRATEGY_SIMPLE).height) <=
+            (roomDp + if (buttons) 0f else BUTTONS_DP) * context.resources.displayMetrics.density
 
     /** How many lines a sentence takes on this phone. */
     fun linesOf(context: Context, text: CharSequence): Int = layout(context, text).lineCount
 
     /** The text as the notification lays it out. */
-    internal fun layout(context: Context, text: CharSequence): StaticLayout {
+    internal fun layout(context: Context, text: CharSequence, widerDp: Float = 0f, strategy: Int = Layout.BREAK_STRATEGY_HIGH_QUALITY): StaticLayout {
         val metrics = context.resources.displayMetrics
         val screen = context.resources.configuration.let { minOf(it.screenWidthDp, it.screenHeightDp) } * metrics.density
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.DEFAULT
             textSize = textPx(context)
         }
-        val width = (screen - besideDp * metrics.density).toInt().coerceAtLeast(1)
+        val width = (screen - (besideDp - widerDp) * metrics.density).toInt().coerceAtLeast(1)
         return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
             .setLineSpacing(0f, SPACING)
-            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY) // as a text view does
+            .setBreakStrategy(strategy) // high quality, as a text view does
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
             .build()
     }

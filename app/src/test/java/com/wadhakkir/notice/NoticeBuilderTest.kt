@@ -40,7 +40,7 @@ class NoticeBuilderTest {
     private val prayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
     private val prayerAr = mapOf("fajr" to "الفجر", "dhuhr" to "الظهر", "asr" to "العصر", "maghrib" to "المغرب", "isha" to "العشاء")
 
-    private data class Sent(val slot: NoticeSlot, val day: Long, val notice: Notice, val nameId: String, val before: NoticeHistory, val eating: EatingDay)
+    private data class Sent(val slot: NoticeSlot, val day: Long, val notice: Notice, val nameId: String, val eating: EatingDay)
 
     /** One day of the app, in order. */
     private fun slots(qiyam: Boolean) = listOf(NoticeSlot(Moment.BEFORE, "fajr"), NoticeSlot(Moment.AT, "fajr"), NoticeSlot(Moment.AFTER, "fajr"), NoticeSlot(Moment.MORNING)) +
@@ -48,13 +48,11 @@ class NoticeBuilderTest {
 
     private fun send(days: Int, lib: WorshipLibrary = library, slots: List<NoticeSlot> = slots(false), eating: (Long) -> EatingDay = { EatingDay.ORDINARY }): List<Sent> {
         var history = NoticeHistory.EMPTY
-        var name: String? = null
         return (FIRST_DAY until FIRST_DAY + days).flatMap { d ->
             slots.map { slot ->
-                val r = NoticeBuilder.compose(lib, slot, d, history, hadiths, eating(d), name.takeIf { slot.moment == Moment.AT })!!
-                val sent = Sent(slot, d, r.notice, r.nameId!!, history, eating(d))
+                val r = NoticeBuilder.compose(lib, slot, d, history, hadiths, eating(d))!!
+                val sent = Sent(slot, d, r.notice, r.nameId!!, eating(d))
                 history = r.history
-                name = r.nameId.takeIf { slot.moment == Moment.BEFORE }
                 sent
             }
         }
@@ -105,46 +103,60 @@ class NoticeBuilderTest {
         assertTrue(send(40, library.copy(items = library.items + (closed.id to closed))).none { it.nameId == closed.id })
     }
 
-    @Test
-    fun theNamesComeEquallyOften() {
-        for ((slot, days) in year.filter { !NoticeKind.of(it.slot, it.eating).led && it.slot.moment != Moment.AT }.groupBy { it.slot }) {
-            val times = days.groupingBy { it.nameId }.eachCount()
-            assertEquals("${slot.key}: every name", 96, times.size)
-            assertTrue("${slot.key}: ${times.values.min()} to ${times.values.max()}", times.values.max() - times.values.min() <= 1)
-        }
-    }
+    /** The start of a new user: before and at each prayer, sunrise and القيام. */
+    private val usual get() = slots(true).filter { it.moment != Moment.AFTER }
 
     @Test
-    fun theOtherSentencesAreLinkedToTheNameAndRestForSevenDays() {
-        var linked = 0
-        var could = 0
-        for ((slot, days) in year.groupBy { it.slot }) {
-            val parts = NoticeKind.of(slot, EatingDay.ORDINARY).long - setOf(Part.NAME, Part.AYAH, Part.OWN)
-            for (part in parts) {
-                val used = days.map { s -> s to s.notice.long.single { it.part == part }.text }
-                val group = used.map { it.second }.toSet().size
-                val name = { s: Sent -> library.items.getValue(s.nameId) }
-                val item = { text: String -> library.items.values.firstOrNull { it.line?.text == text } }
-                used.forEachIndexed { i, (s, text) ->
-                    could++
-                    val close = NoticeBuilder.linked(item(text), name(s))
-                    if (close) linked++
-                    // A group with more than seven texts brings none back within the week.
-                    val week = used.subList((i - NoticeBuilder.REST_DAYS.toInt() + 1).coerceAtLeast(0), i).map { it.second }
-                    if (group > 14) assertFalse("${slot.key} ${s.day}: $text came back within a week", text in week)
-                    // When it is not linked, nothing linked was free.
-                    if (!close && text in week) assertTrue("${slot.key}: only a small group comes back early", group <= 14)
-                }
+    fun aNameComesBackOnlyAfterAllTheOthers() {
+        for ((what, sent) in mapOf("معتاد" to send(365, slots = usual), "every notification" to year)) {
+            val last = HashMap<String, Int>()
+            val apart = HashMap<Boolean, Int>()
+            sent.forEachIndexed { i, s ->
+                last.put(s.nameId, i)?.let { before -> apart.merge(NoticeBuilder.isOfLiving(library.items.getValue(s.nameId)), i - before, ::minOf) }
             }
+            println("$what: the same name after ${apart[false]} notifications at the earliest, one about provision after ${apart[true]}")
+            assertEquals("$what: every name", 96, last.size)
+            // While a name about provision waits for the sunrise, the others move up by as many places as such names wait.
+            val waiting = library.items.values.count { it.isName && it.line?.on == true && NoticeBuilder.isOfLiving(it) }
+            assertTrue("$what: $apart", apart.getValue(false) >= 96 - waiting && apart.getValue(true) >= 96 - waiting)
+            if (what == "معتاد") assertEquals(96, apart.getValue(false))
         }
-        println("linked sentences in a year: $linked of $could")
-        // Counted beforehand over the same year: about one in six; the rest of seven days keeps it from being more.
-        assertTrue("$linked of $could", linked > could / 8)
     }
 
     @Test
-    fun theNameBeforeThePrayerIsTheNameOfThatPrayer() {
-        year.zipWithNext().filter { (a, b) -> a.slot.moment == Moment.BEFORE && b.slot.moment == Moment.AT }.forEach { (a, b) -> assertEquals(a.nameId, b.nameId) }
+    fun aNameRestsForThreeDaysAndAnyOtherSentenceForAWholeDay() {
+        val names = setOf(Part.NAME, Part.AYAH, Part.OWN)
+        for ((what, sent) in mapOf("معتاد" to send(365, slots = usual), "every notification" to year)) {
+            val last = HashMap<String, Long>()
+            val closest = HashMap<String, Long>()
+            for (s in sent) for ((part, text) in (s.notice.long + s.notice.short).distinct().map { it.part to it.text }) {
+                val kind = if (part in names) "name" else if (text == eatingText) "eating" else "other"
+                // Two names may share an ayah; the name itself is what rests.
+                if (part == Part.AYAH || part == Part.OWN) continue
+                last.put(text, s.day)?.let { closest.merge(kind, s.day - it, ::minOf) }
+            }
+            println("$what: the same again after this many days at the earliest: $closest")
+            assertTrue("$what $closest", closest.getValue("name") >= 3 && closest.getValue("other") >= NoticeBuilder.LEAST_DAYS && closest.getValue("eating") >= 1)
+        }
+    }
+
+    @Test
+    fun foodWorkAndProvisionAreSpokenOfOnceADay() {
+        for (s in year.filter { it.slot.moment != Moment.MORNING }) for (x in s.notice.long + s.notice.short) {
+            assertFalse("${s.slot.key}: ${x.text}", x.part != Part.DEATH && Regex("رزق|كسب|طعام|عملك").containsMatchIn(x.text))
+        }
+        assertTrue("at sunrise these names have their turn", year.filter { it.slot.moment == Moment.MORNING }.map { it.nameId }.toSet().contains("name_razzaq"))
+    }
+
+    @Test
+    fun aNewSentenceComesFirstAndThenOneThatIsLinkedToTheName() {
+        val slot = NoticeSlot(Moment.BEFORE, "asr")
+        val r = NoticeBuilder.compose(library, slot, FIRST_DAY, NoticeHistory.EMPTY, preferName = "name_khabir")!!
+        val first = library.items.values.first { it.line?.text == r.notice.long[0].text }
+        val close = library.items.values.any { it.category == "prayer_intentions" && it.line!!.fits(Moment.BEFORE, "asr") && NoticeBuilder.linked(it, library.items["name_khabir"]) }
+        assertEquals("linked when there is one", close, NoticeBuilder.linked(first, library.items["name_khabir"]))
+        val again = NoticeBuilder.compose(library, slot, FIRST_DAY, r.history, preferName = "name_khabir")!!
+        assertTrue("a new one before the same again", again.notice.long[0].text != r.notice.long[0].text)
     }
 
     @Test
@@ -213,7 +225,7 @@ class NoticeBuilderTest {
             // The long hadiths are read in the window, whole and with their source.
             assertTrue(nights.all { s -> s.notice.window.any { w -> w.post?.id?.startsWith("hadith:") == true && hadiths.any { h -> !h.isShort && h.quoted == w.text } } })
         }
-        assertEquals("«لَا يَمُوتَنَّ أَحَدُكُمْ إِلَّا وَهُوَ يُحْسِنُ بِاللهِ الظَّنَّ» [صحيح مسلم: ٢٨٧٧]", short.first { it.number == 2877 }.quoted)
+        assertEquals("«لَا يَمُوتَنَّ أَحَدُكُمْ إِلَّا وَهُوَ يُحْسِنُ بِاللهِ الظَّنَّ» [صحيح مسلم: ٢٨٧٧]", short.first { it.number == 2877 }.quoted)
     }
 
     // ---- the window, the forms and the reminders ------------------------------------------------------------------
@@ -271,7 +283,8 @@ class NoticeBuilderTest {
         val slot = NoticeSlot(Moment.BEFORE, "asr")
         val first = NoticeBuilder.compose(library, slot, FIRST_DAY, NoticeHistory.EMPTY)!!
         // 1.2.0 saved the names of a slot under the same key, without a day.
-        val old = NoticeHistory(mapOf("before:asr|name" to listOf(first.nameId!!)))
+        val old = NoticeHistory.ofLists(mapOf("before:asr|name" to listOf(first.nameId!!), "at:fajr|name" to listOf("name_khabir", "name_malik")), mapOf("name_malik@at:fajr|name" to 3L, "name_khabir@at:fajr|name" to 5L))
+        assertEquals("by the day of the last use", listOf(first.nameId, "name_malik", "name_khabir"), old.order)
         assertFalse(NoticeBuilder.compose(library, slot, FIRST_DAY + 1, old)!!.nameId == first.nameId)
     }
 
