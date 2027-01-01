@@ -128,6 +128,7 @@ if tap("المزيد", exact=True, wait=6):
 
 # The texts that our server gives, so that the pictures do not wait for it; then no internet, as on a phone that kept them.
 TEXTS = Path(__file__).resolve().parent / "quran_texts"
+QURAN = json.loads((Path(__file__).resolve().parents[2] / "app/src/main/assets/quran/quran_hafs20.json").read_text())
 HOME = f"/data/data/{PKG}/files/quran_texts"
 
 
@@ -150,7 +151,7 @@ def open_word(surah, ayah, steps=0):
     """Touches the first word of an ayah, then goes on with the arrow."""
     page(f"quran_reader/{surah}?ayah={ayah}")
     time.sleep(2)
-    at = box_of(f"، الآية {ayah}")
+    at = box_of(" ".join(w for w in QURAN[str(surah)][ayah - 1].split(" ")[:3] if w != "۞")[:12], f"، الآية {ayah}")
     if at is None:
         problems.append(f"ayah {surah}:{ayah} is not on the page")
         return

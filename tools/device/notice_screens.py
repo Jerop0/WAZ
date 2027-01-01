@@ -67,7 +67,7 @@ def notices():
     comes(BEFORE, "صلاة العصر", "before")
     comes(AT, "حان وقت صلاة العصر", "at")
     comes(BEFORE, "بعد صلاة العصر", "after")
-    comes(DAILY, "قبل أن تنام", "night")
+    comes(DAILY, "وقت القيام", "night")
     sh("cmd uimode night yes")
     comes(DAILY, "وقت الشروق", "sunrise-dark")
     comes(AT, "حان وقت صلاة", "at-dark")

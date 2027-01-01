@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +26,7 @@ import com.wadhakkir.core.designsystem.component.SectionHeader
 import com.wadhakkir.core.designsystem.component.WaCard
 import com.wadhakkir.core.designsystem.component.WaHint
 import com.wadhakkir.core.designsystem.component.WaLinkRow
+import com.wadhakkir.core.designsystem.component.WaLoading
 import com.wadhakkir.core.designsystem.component.WaPrimaryButton
 import com.wadhakkir.core.designsystem.component.WaReadingText
 import com.wadhakkir.core.designsystem.component.WaRows
@@ -81,8 +84,9 @@ fun FastingGuideScreen(viewModel: FastingGuideViewModel, onBack: () -> Unit, onO
             contentPadding = PaddingValues(start = WaTheme.spacing.screenGutter, end = WaTheme.spacing.screenGutter, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(WaTheme.spacing.cards),
         ) {
+            // Its place is kept from the first moment: a list that grows above what is seen stays where it was, and the page opened below the month.
+            item(key = "month") { month?.let { FastingMonthCard(it, viewModel::step, viewModel::choose) } ?: WaLoading(Modifier.fillMaxWidth().height(420.dp)) }
             month?.let { m ->
-                item(key = "month") { FastingMonthCard(m, viewModel::step, viewModel::choose) }
                 item(key = "chosen") {
                     FastingDayCard(m, m.chosen?.let { d -> (d.noFast?.sourceId ?: d.occasions.maxByOrNull { it.ordinal }?.sourceId)?.let { id -> sources.firstOrNull { it.id == id } } }, viewModel::intend, viewModel::remindEve)
                 }

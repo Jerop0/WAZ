@@ -44,13 +44,20 @@ def nodes():
     return []
 
 
-def box_of(ending):
-    """The place (left, top, right, bottom) of what a screen reader reads out with these last words."""
-    raw = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
-    m = re.search(r"<hierarchy.*</hierarchy>", raw, re.S)
-    for n in ET.fromstring(m.group(0)).iter("node") if m else []:
-        if n.get("content-desc", "").endswith(ending):
-            return tuple(map(int, re.findall(r"-?\d+", n.get("bounds"))))
+def box_of(beginning, ending):
+    """The place (left, top, right, bottom) of what a screen reader reads out with these first and last words. The pages beside the open one
+    are there too, outside the screen."""
+    raw = ""
+    for _ in range(4):
+        raw = adb("exec-out", "uiautomator dump /dev/tty").decode(errors="replace")
+        m = re.search(r"<hierarchy.*</hierarchy>", raw, re.S)
+        for n in ET.fromstring(m.group(0)).iter("node") if m else []:
+            said = n.get("content-desc", "")
+            box = tuple(map(int, re.findall(r"-?\d+", n.get("bounds"))))
+            if said.startswith(beginning) and said.endswith(ending) and box[2] - box[0] > 20 and box[3] > box[1]:
+                return box
+        time.sleep(2)
+    (OUT / f"not-found-{int(time.time())}.xml").write_text(raw)
     return None
 
 
