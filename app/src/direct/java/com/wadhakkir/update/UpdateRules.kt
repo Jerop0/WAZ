@@ -72,8 +72,8 @@ object UpdateRules {
 
     fun nearPrayer(nowMs: Long, prayers: List<Long>): Boolean = prayers.any { kotlin.math.abs(it - nowMs) < PRAYER_MINUTES * 60_000L }
 
-    /** The server is asked at most once an hour when the app is opened. A clock that went back does not stop it. */
-    fun mayLook(nowMs: Long, lastMs: Long): Boolean = nowMs < lastMs || nowMs - lastMs >= 60 * 60_000L
+    /** The server is asked at most every ten minutes when the app is opened: who closes it and opens it again expects to see a new version. A clock that went back does not stop it. */
+    fun mayLook(nowMs: Long, lastMs: Long): Boolean = nowMs < lastMs || nowMs - lastMs >= 10 * 60_000L
 
     /** Minutes before a prayer in which nothing stands between a person and the app. */
     const val BEFORE_PRAYER_MINUTES = 10L

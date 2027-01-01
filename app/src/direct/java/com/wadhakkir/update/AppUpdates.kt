@@ -94,11 +94,11 @@ object AppUpdates {
     private val asked = MutableStateFlow(false)
 
     /** Asks the server for the newest version, beside everything else that happens at the start. */
-    private fun look(app: Application) {
+    private fun look(app: Application, atOnce: Boolean = false) {
         background.launch {
             val store = UpdateStore.of(app)
             val now = System.currentTimeMillis()
-            if (!UpdateRules.mayLook(now, store.lookedMs)) return@launch
+            if (!atOnce && !UpdateRules.mayLook(now, store.lookedMs)) return@launch
             try {
                 val info = UpdateServer(BuildConfig.UPDATE_BASE, testBase).latest(store.state.value.beta)
                 store.lookedMs = now
@@ -189,13 +189,18 @@ object AppUpdates {
             UpdateSchedule.daily(context, store.state.value)
         }
         UpdatePage(
-            state, allowed, BuildConfig.VERSION_NAME, onBack,
+            state, allowed, BuildConfig.VERSION_NAME, onBack, newer = state.newer()?.versionName, actions =
             UpdateActions(
                 onAllow = { Installer.openPermission(context) },
                 onLook = { UpdateSchedule.now(context) },
                 onAutomatic = { on -> change { it.copy(automatic = on) } },
                 onWifi = { on -> change { it.copy(wifiOnly = on) } },
-                onBeta = { on -> change { it.copy(beta = on) } },
+                onBeta = { on ->
+                    change { it.copy(beta = on) }
+                    // The other channel has another newest version: ask now, and not at the next opening. What waits is asked about again before it is installed.
+                    look(context.applicationContext as Application, atOnce = true)
+                },
+                onNow = { asked.value = true },
             ),
         )
     }
@@ -204,6 +209,8 @@ object AppUpdates {
 data class UpdateActions(
     val onAllow: () -> Unit = {},
     val onLook: () -> Unit = {},
+    /** «حدّث الآن»: the sheet with what is new, which brings and installs it. */
+    val onNow: () -> Unit = {},
     val onAutomatic: (Boolean) -> Unit = {},
     val onWifi: (Boolean) -> Unit = {},
     val onBeta: (Boolean) -> Unit = {},
@@ -221,7 +228,7 @@ private fun UpdateState.words(): String? = when (stage) {
 
 /** «التحديث» in the settings. */
 @Composable
-fun UpdatePage(state: UpdateState, allowed: Boolean, versionName: String, onBack: () -> Unit = {}, actions: UpdateActions = UpdateActions()) {
+fun UpdatePage(state: UpdateState, allowed: Boolean, versionName: String, onBack: () -> Unit = {}, actions: UpdateActions = UpdateActions(), /** The newer version for this phone, or null. */ newer: String? = null) {
     WaScreen(title = "التحديث", onBack = onBack) { padding ->
         WaCards(padding, Modifier.testTag("updates")) {
             WaCard(label = "النسخة الحالية") {
@@ -242,6 +249,7 @@ fun UpdatePage(state: UpdateState, allowed: Boolean, versionName: String, onBack
                 WaPrimaryButton("افتح صفحة السماح", onClick = actions.onAllow, modifier = Modifier.fillMaxWidth().testTag("allow_install"))
             }
             val busy = state.stage == UpdateStage.LOOKING || state.stage == UpdateStage.DOWNLOADING
+            newer?.let { WaPrimaryButton("حدّث الآن إلى $it", onClick = actions.onNow, modifier = Modifier.fillMaxWidth().testTag("update_now")) }
             WaSecondaryButton("ابحث عن تحديث", onClick = actions.onLook, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("look_for_update"))
             WaRows {
                 WaSwitchRow("تحديث تلقائي", state.automatic, about = "يبحث مرة كل يوم، ويثبّت ليلًا.", onChange = actions.onAutomatic)

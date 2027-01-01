@@ -6,7 +6,6 @@ import android.text.TextPaint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import com.wadhakkir.R
@@ -264,15 +266,22 @@ private fun DrawScope.drawWords(plan: MushafPlan, type: MushafType, colors: Qura
 @Composable
 private fun Spoken(plan: MushafPlan, spot: Int, onAyah: (MushafWord) -> Unit) {
     val density = LocalDensity.current
-    plan.words.groupBy { it.word.surah to it.word.ayah }.forEach { (place, words) ->
-        val first = words.first()
-        val row = plan.rows[first.row]
-        val text = words.joinToString(" ") { it.word.text } + "، الآية " + place.second
-        Box(
-            // Places on the page count from the left, whatever the direction of the app.
-            Modifier.absoluteOffset { IntOffset(spot + words.minOf { it.left }.roundToInt().coerceAtLeast(0), spot + row.top.roundToInt()) }
-                .size(with(density) { (first.right - words.filter { it.row == first.row }.minOf { it.left }).toDp() }, with(density) { (row.bottom - row.top).toDp() })
-                .semantics { contentDescription = text; onClick { onAyah(first.word); true } },
-        )
+    // Places on the page count from the left. In a page from right to left each box would begin at the right edge and be moved from there,
+    // so that one ayah lay over another of its row, and the covered one was never read out.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(Modifier.fillMaxSize()) {
+            plan.words.groupBy { it.word.surah to it.word.ayah }.forEach { (place, words) ->
+                val first = words.first()
+                val row = plan.rows[first.row]
+                // The part of the ayah in its first row.
+                val left = words.filter { it.row == first.row }.minOf { it.left }
+                val text = words.joinToString(" ") { it.word.text } + "، الآية " + place.second
+                Box(
+                    Modifier.offset { IntOffset(spot + left.roundToInt().coerceAtLeast(0), spot + row.top.roundToInt()) }
+                        .size(with(density) { (first.right - left).toDp() }, with(density) { (row.bottom - row.top).toDp() })
+                        .semantics { contentDescription = text; onClick { onAyah(first.word); true } },
+                )
+            }
+        }
     }
 }

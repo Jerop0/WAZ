@@ -135,8 +135,8 @@ class UpdateRulesTest {
     fun theServerIsAskedOnceAnHour() {
         val now = ms("2026-12-29T10:00")
         assertTrue(UpdateRules.mayLook(now, 0))
-        assertFalse(UpdateRules.mayLook(now, now - 59 * 60_000L))
-        assertTrue(UpdateRules.mayLook(now, now - 60 * 60_000L))
+        assertFalse(UpdateRules.mayLook(now, now - 9 * 60_000L))
+        assertTrue(UpdateRules.mayLook(now, now - 10 * 60_000L))
         assertTrue("a clock that went back", UpdateRules.mayLook(now, now + 60_000L))
     }
 

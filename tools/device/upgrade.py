@@ -66,6 +66,9 @@ def kept():
     found = {"the city": written("القاهرة") and bool(times), "the setting «٢٤ ساعة»": any(re.match(r"1[3-9]:|2\d:", t) for t in times)}
     page("quran_bookmarks")
     found["the bookmark"] = written("الإخلاص")
+    if not found["the bookmark"] and version() >= (1, 2, 0):
+        page("quran_marks")
+        found["the bookmark"] = written("الإخلاص")
     page("daily_quran")
     found["the wird"] = max(numbers(), default=0)
     return found
@@ -125,10 +128,17 @@ def fill_1_1():
     tap("القاهرة", exact=True)
     open_word()
     # The box has this button, and since 1.2.0 the bar of the page below it too: the upper one belongs to the ayah.
-    at = min(((y, x) for t, x, y in nodes() if t in ("فاصل", "حفظ الآية")), default=None)
+    # In 1.1.0 the card under the page has the sign «حفظ: الآية …».
+    at = min(((y, x) for t, x, y in nodes() if t == "فاصل" or t.startswith("حفظ: الآية")), default=None)
     if at:
         sh(f"input tap {at[1]} {at[0]}")
         time.sleep(1.5)
+        # Since 1.2.0 a window asks for a name first.
+        done = find("حفظ", exact=True, wait=3) if OLD >= (1, 2, 0) else None
+        if done:
+            sh(f"input tap {done[0]} {done[1]}")
+            time.sleep(1.5)
+    shot("up-0-bookmark")
     add_wird()
     page("settings")
     for _ in range(6):

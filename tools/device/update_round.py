@@ -163,6 +163,15 @@ else:
     opened()
     if find("حدّث الآن", exact=True, wait=6):
         problems.append("the sheet came again on the same day")
+    page("updates")
+    if not find("حدّث الآن إلى 9.0.0", exact=True, wait=8):
+        problems.append("the page does not offer the version that was put off")
+    shot("9-page")
+    tap("حدّث الآن إلى 9.0.0", exact=True)
+    if not find("حدّث الآن", exact=True, wait=6):
+        problems.append("the button of the page does not open the sheet")
+    tap("لاحقًا", exact=True)
+    page("today")
     sh("cmd uimode night yes")
     time.sleep(3)
     shot("9-card-dark")
