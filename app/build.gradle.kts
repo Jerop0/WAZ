@@ -21,8 +21,8 @@ android {
         // Single source of truth. Bump versionCode monotonically (never reset); use a
         // semantic versionName. See downloads/versions/README.md for the release procedure.
         // Only the round on the test device asks for another number (tools/device/update_round.py).
-        versionCode = providers.gradleProperty("wazTestVersionCode").orNull?.toInt() ?: 10
-        versionName = "1.2.1"
+        versionCode = providers.gradleProperty("wazTestVersionCode").orNull?.toInt() ?: 11
+        versionName = "1.2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }

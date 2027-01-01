@@ -157,12 +157,24 @@ print("updating from", name)
 # Its own first opening is skipped, and the city chosen on its prayer page.
 sh(START)
 time.sleep(6)
-for words in ("تخطَّ الإعداد الآن", "تخطي"):
-    at = find(words, exact=True, wait=6)
-    if at:
-        sh(f"input tap {at[0]} {at[1]}")
-        time.sleep(3)
+# 1.0.2 has one button for all of it; since 1.1.0 «تخطي» passes one of the four steps, and a setup that was left half-way comes again.
+at = find("تخطَّ الإعداد الآن", exact=True, wait=6)
+if at:
+    sh(f"input tap {at[0]} {at[1]}")
+    time.sleep(3)
+for _ in range(6):
+    at = find("تخطي", exact=True, wait=3)
+    if not at:
         break
+    sh(f"input tap {at[0]} {at[1]}")
+    time.sleep(2)
+# As a person who comes back: what was not finished in the old version would be asked there too, and says nothing about the update.
+sh(f"am force-stop {PKG}")
+sh(START)
+time.sleep(5)
+if written("أين تصلي؟") and find("تخطي", exact=True, wait=2):
+    problems.append(f"the test did not finish the first opening of {name}; this says nothing about the update")
+    finish()
 (fill_1_0 if OLD < (1, 1, 0) else fill_1_1)()
 before = kept()
 print("before the update:", before)

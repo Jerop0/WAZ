@@ -1,4 +1,6 @@
-# TASK APK: version 1.2.1 (versionCode 10)
+# TASK APK: version 1.2.2 (versionCode 11)
+
+The owner has a 1.2.1 (code 10) on a phone since 1 January 2027, and a phone takes only a higher number: everything of 1.2.1 goes out as 1.2.2.
 
 Source request: `research/apk/PROMPT.md` (not committed), 29 December 2026. The dashboard stays as it is.
 «Device» means the emulator of GitHub Actions. No real phone is attached to the VPS.
