@@ -2,10 +2,15 @@
 
 All notable changes to وَذَكِّر (WADHAKKIR). Dates are ISO (YYYY-MM-DD).
 
+## 1.2.4 (versionCode 13)
+- «العدّاد» instead of the game of the adhkar: one page, a press anywhere on the card counts one, with rounds of 33, 100 or 500 or none. Each dhikr keeps its
+  own number until the user puts it back to zero; the own adhkar are counted for today too. No number of anyone was touched.
+
 ## 1.2.3 (versionCode 12)
 - The meaning, i'rab, morphology and readings of each of the 77,430 words lie in the app, with «المختصر» and the aims of the surahs: 2 MB, no server.
   The phone asks surahapp.com itself for a long book when it is opened, and our server only when that is silent.
-- The widgets measure their room first: whole parts only, never «…». No sentence comes back before the others of its group; the lock screen has the
+- The widgets measure their room first: whole parts only, never «…», also when the letters of the phone are made larger.
+  Android 16 writes a notification in a wider font: a text is sent only when it is whole in Android's own layout. No sentence comes back before the others of its group; the lock screen has the
   prayer, one whole sentence and the Hijri date.
 - No failure of a receiver, a widget, the Adhan or the recitation closes the app; a damaged settings file begins again. The last problem stays on the
   phone, for «انسخ تقرير المشكلة».

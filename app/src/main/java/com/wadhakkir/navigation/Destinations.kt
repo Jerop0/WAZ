@@ -82,10 +82,7 @@ object Routes {
     const val HIJRI_CALENDAR = "hijri_calendar"
     const val DAILY_QURAN = "daily_quran"
     const val MY_WIRD = "my_wird"
-    const val DHIKR_TAP = "dhikr_tap"
-    const val DHIKR_TAP_GAME = "dhikr_tap/game?dhikrId={dhikrId}&mode={mode}&target={target}"
-    fun dhikrTapGame(dhikrId: Long, modeKey: String, target: Int? = null) =
-        "dhikr_tap/game?dhikrId=$dhikrId&mode=$modeKey&target=${target ?: -1}"
+    const val TASBIH = "tasbih"
     const val LEARNING_SESSION = "learning_session?goalId={goalId}"
     fun learningSession(goalId: Long? = null) = "learning_session?goalId=${goalId ?: -1L}"
 

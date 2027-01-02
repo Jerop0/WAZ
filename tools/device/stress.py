@@ -16,7 +16,7 @@ PART = os.environ.get("PART", "pages")
 MINUTES = int(os.environ.get("MINUTES", "30"))
 ROUTES = (
     "today quran worship_hub posts ramadan settings prayer_tracker notifications notifications?late=true adhkar adhkar/morning adhkar/evening adhkar/sleep adhkar/hisn_25 "
-    "hadith_list hadith_search hadith_types fasting fasting/secrets fasting/rules ramadan_posts accountability guide updates widgets my_wird dhikr_tap hijri_calendar daily_quran "
+    "hadith_list hadith_search hadith_types fasting fasting/secrets fasting/rules ramadan_posts accountability guide updates widgets my_wird tasbih hijri_calendar daily_quran "
     "prayer_learning prayer_learning/prayer_pillars quran_surahs quran_search quran_marks quran_bookmarks quran_khatma quran_memorise quran_pause quran_references "
     "quran_voices/1 quran_hidden/2 quran_reader/1 quran_reader/2?ayah=142 quran_reader/114 mushaf?page=604 worship/names worship/intentions worship/group/0 worship/item/name_rahman "
     "purpose mytime availability reflections archived_goals archived_tasks learning_session goal_edit task_edit onboarding?only=true"

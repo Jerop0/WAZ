@@ -34,9 +34,9 @@
 
 لو وافقت على اختيار Google العادي، Google هيعمل مفتاح جديد من عنده. ساعتها اللي عنده التطبيق من عندنا **مش هيقدر** يحدّث من Google Play غير لما يمسحه، وبياناته تضيع. عشان كده:
 
-1. من القائمة افتح صفحة **Play app signing** (جوّه **Protected with Play** أو **Setup → App signing**، الاسم بيختلف).
-2. اضغط **Change app signing key**، أو **Use a different key**.
-3. اختار **Export and upload a key from Java keystore**.
+1. افتح صفحة **Play app signing**: **Protected with Play ← Play Store protection ← Manage Play app signing** (الأسماء بتتغيّر، والبحث في Play Console بيوصلك).
+2. اضغط **Change key**. في صفحة أول إصدار اسمه **Change app signing key**.
+3. اختار إنك تقدّم نسخة من مفتاحك إنت: **Provide a copy of your app signing key**، أو **Java keystore**. ماتختارش مفتاح يعمله Google.
 4. Google هيديك أداة اسمها **PEPK** وأمر جاهز. شغّله **على جهازك إنت** على ملف المفتاح بتاعك. الأداة هتسألك على كلمة السر على الشاشة، وهتطلّع ملف مشفّر لـ Google بس.
 5. ارفع الملف المشفّر ده في نفس الصفحة.
 6. **اتأكد:** بصمة SHA-256 تحت **App signing key certificate** لازم تبقى هي اللي فوق بالظبط. لو مختلفة، **ماترفعش** وكلّمني.

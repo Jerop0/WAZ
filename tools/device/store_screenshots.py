@@ -11,10 +11,12 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from notice_screens import alarm  # noqa: E402
+from notice_screens import AT, BEFORE, alarm, clear_all  # noqa: E402
 from emulator import OUT, PKG, adb, add_widgets, clock, find, finish, first_opening, nodes, open_word, page, prepare, problems, sh, shot, swipe, tap, time_of_asr, wait_notification, widgets_page  # noqa: E402
 
 prepare()
+# An ordinary afternoon, whenever the pictures are taken: two prayers are over and can be marked.
+sh("date 010513302027.00; am broadcast -a android.intent.action.TIME_SET")
 first_opening()
 
 page("prayer_tracker")
@@ -47,13 +49,15 @@ for name, route in (("check-names", "worship/names"), ("check-hadith", "hadith_l
 # The app's own notifications around Asr.
 if asr:
     sh("input keyevent 3")
-    clock(at - 10 * 60 - 25)
+    clear_all()
+    clock((alarm(BEFORE) or at - 5 * 60) - 15)
     if wait_notification("صلاة العصر", 90):
         print("the reminder before Asr came")
         sh("cmd statusbar expand-notifications")
         time.sleep(3)
         shot("check-reminder-before")
-        tap("Expand", exact=True, wait=5)
+        if not find("عرض المنشور", exact=True, wait=2):
+            tap("Expand", exact=True, wait=5)
         shot("check-reminder-open")
         if tap("عرض المنشور", wait=5):
             time.sleep(3)
@@ -70,6 +74,7 @@ if asr:
         swipe(700)
     tap("القصير", exact=True)
     sh("input keyevent 3")
+    clear_all()
     clock(at - 25)
     if wait_notification("حان وقت صلاة العصر", 90):
         print("the alert at Asr came")
@@ -105,7 +110,13 @@ def film_of_the_adhan():
     time.sleep(2)
     sh("input keyevent 3")
     time.sleep(2)
-    due = alarm("action.ADHAN")
+    # The reminder before it is let past first, so that the Adhan stands alone.
+    first, due = alarm(BEFORE), alarm(AT)
+    if first and first < due:
+        clock(first - 5)
+        wait_notification("صلاة", 60)
+        time.sleep(3)
+        clear_all()
     if not due:
         problems.append("no alarm of an Adhan for the film")
     clock(due - 12)

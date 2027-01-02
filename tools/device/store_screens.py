@@ -37,7 +37,7 @@ PAGES = [
     ("hadith-search", "hadith_search"), ("hadith-types", "hadith_types"), ("fasting", "fasting"), ("fasting-secrets", "fasting/secrets"),
     ("accountability", "accountability"), ("guide", "guide"), ("updates", "updates"), ("quran-list", "quran_surahs"), ("quran", "quran_reader/18"),
     ("names", "worship/names"), ("name", "worship/item/name_rahman"), ("quran-search", "quran_search"), ("quran-bookmarks", "quran_bookmarks"), ("calendar", "hijri_calendar"),
-    ("evidence", "prayer_learning/prayer_pillars"), ("own-adhkar", "my_wird"), ("widgets", "widgets"), ("khatma", "quran_khatma"), ("intentions", "worship/group/1"),
+    ("evidence", "prayer_learning/prayer_pillars"), ("own-adhkar", "my_wird"), ("tasbih", "tasbih"), ("widgets", "widgets"), ("khatma", "quran_khatma"), ("intentions", "worship/group/1"),
 ]
 for theme, night in ((("dark", "yes"),) if PART in ("", "1") else ()) + ((("light", "no"),) if PART in ("", "2") else ()):
     sh(f"cmd uimode night {night}")
@@ -50,7 +50,7 @@ for theme, night in ((("dark", "yes"),) if PART in ("", "1") else ()) + ((("ligh
             shot(f"{theme}-{name}-2")
 if PART in ("", "1"):
     # Large text, and the phone turned: nothing may be cut.
-    CHECKED = ("today", "quran", "worship_hub", "posts", "ramadan", "adhkar", "adhkar/morning", "hadith_list", "notifications", "worship/item/name_rahman", "prayer_tracker", "fasting", "prayer_learning/prayer_pillars", "widgets")
+    CHECKED = ("tasbih", "today", "quran", "worship_hub", "posts", "ramadan", "adhkar", "adhkar/morning", "hadith_list", "notifications", "worship/item/name_rahman", "prayer_tracker", "fasting", "prayer_learning/prayer_pillars", "widgets")
     sh("settings put system font_scale 2.0")
     time.sleep(3)
     for name in CHECKED:
@@ -65,7 +65,7 @@ if PART in ("", "1"):
     sh("wm size 1080x2337; wm density 443")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
     time.sleep(3)
-    for name in ("today", "adhkar/morning"):
+    for name in ("today", "adhkar/morning", "tasbih"):
         page(name)
         shot("turned-" + name.replace("/", "-"))
 if PART in ("1", "2"):

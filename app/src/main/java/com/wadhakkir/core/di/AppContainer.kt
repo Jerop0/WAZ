@@ -144,6 +144,9 @@ class AppContainer(context: Context) {
 
     val dhikrRepository: DhikrRepository = DhikrRepository(database.dhikrDao())
 
+    /** The numbers of the counter. */
+    val tasbih = com.wadhakkir.feature.adhkar.data.TasbihStore(context)
+
     val learningResourceRepository: LearningResourceRepository = LearningResourceRepository(database.learningResourceDao())
 
     val reminderSentenceDao: com.wadhakkir.feature.reminder.data.ReminderSentenceDao = database.reminderSentenceDao()

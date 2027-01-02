@@ -24,16 +24,21 @@ def to_day(text):
     time.sleep(8)
 
 
+def clear_all():
+    """Two notifications of an app lie in one group, and then none of them has its buttons."""
+    sh("cmd statusbar expand-notifications")
+    if not tap("Clear all", exact=True, wait=3):
+        problems.pop()
+        sh("cmd statusbar collapse")
+
+
 def comes(kind, words, name):
     """Goes to just before the alarm, waits for its notification, opens the shade and takes a picture of it."""
     at = alarm(kind)
     if not at:
         problems.append(f"{name}: the app set no alarm")
         return
-    sh("cmd statusbar expand-notifications")
-    if not tap("Clear all", exact=True, wait=3):
-        problems.pop()
-        sh("cmd statusbar collapse")
+    clear_all()
     clock(at - 12)
     if not wait_notification(words, 100):
         problems.append(f"{name}: «{words}» did not come")

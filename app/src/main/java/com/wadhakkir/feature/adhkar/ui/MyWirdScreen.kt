@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -96,7 +97,7 @@ class MyWirdViewModel(
 fun MyWirdScreen(
     viewModel: MyWirdViewModel,
     onBack: () -> Unit,
-    onOpenDhikrTap: () -> Unit = {},
+    onOpenTasbih: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
@@ -121,8 +122,8 @@ fun MyWirdScreen(
                     }
                 }
             }
-            item(key = "game") {
-                WaRows { WaLinkRow("لعبة الذكر", about = "اختر ذكرًا، وضع هدفك إن أردت", onClick = onOpenDhikrTap) }
+            item(key = "tasbih") {
+                WaRows { WaLinkRow("العدّاد", Modifier.testTag("open_tasbih"), about = "سبّح وعُدّ بضغطة، والعدد محفوظ", onClick = onOpenTasbih) }
             }
 
             if (state.adhkar.isEmpty()) {
