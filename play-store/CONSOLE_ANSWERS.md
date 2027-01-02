@@ -1,6 +1,6 @@
 # Play Console answers
 
-Checked against the code and the manifest of version 1.2.3 (versionCode 12, the `play` bundle) on 2027-01-01. The owner confirms each one before sending.
+Checked against the code and the manifest of version 1.2.4 (versionCode 13, the `play` bundle) on 2027-01-02. The owner confirms each one before sending.
 
 | Page | Answer |
 |---|---|
@@ -37,6 +37,6 @@ One type, **mediaPlayback**, for two services. Google asks for a description and
 >
 > **Quran recitation** (`QuranVoiceService`): plays the recitation that the user started in the app and keeps it playing with the screen off, with the usual media controls on the lock screen. It ends when the user stops it.
 
-Video: `4-adhan-video/adhan.mp4`, recorded from the signed 1.2.3 on an emulator: the choice of «الأذان كاملًا», the prayer time, the notification, and «إيقاف الأذان».
+Video: `4-adhan-video/adhan.mp4`, recorded from the signed 1.2.4 on an emulator: the choice of «الأذان كاملًا», the prayer time, the notification, and «إيقاف الأذان».
 
 Risk: Google may say that the Adhan was not started by the user. If it is refused, set the whole Adhan aside for the first release and use «الله أكبر الله أكبر».

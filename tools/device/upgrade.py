@@ -150,6 +150,8 @@ def fill_1_1():
 
 
 prepare(demo=False)
+# Without internet: our server offers the newest version to an older one, and that window would lie over the pages.
+sh("svc wifi disable; svc data disable")
 OLD = version()
 name = ".".join(map(str, OLD))
 print("updating from", name)

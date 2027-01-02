@@ -57,14 +57,14 @@ Graphics
 - Feature graphic: `graphics/feature-graphic-1024x500.png`
 - Phone screenshots: at least 4, from the signed APK: the workflow «Store screenshots» takes them, or a real phone. Do not use drawings.
 
-Release notes 1.2.3 (500 max)
+Release notes 1.2.4 (500 max)
 
 ar:
 اضغط على أي كلمة في القرآن فيظهر معناها وإعرابها وتصريفها وقراءاتها فورًا، وبلا إنترنت.
 «عبادتي» من جديد: ما يناسب هذه الساعة، وصلوات اليوم بلمسة، وكل عبادة في مكان واحد.
-ويدجت أوضح لا يُقطع فيها سطر، وإعدادات أسهل مع بحث، وإصلاح أعطال.
+ويدجت أوضح لا يُقطع فيها سطر، وعدّاد للتسبيح يحفظ رقمك، وإعدادات أسهل مع بحث.
 
 en:
 Touch any word of the Quran to read its meaning, i'rab, morphology and readings at once, offline.
 A new worship page: what fits this hour, today's prayers with a touch, and everything in one place.
-Clearer widgets that never cut a line, simpler settings with a search, and fixes.
+Clearer widgets that never cut a line, a tasbih counter that keeps your number, and simpler settings with a search.
