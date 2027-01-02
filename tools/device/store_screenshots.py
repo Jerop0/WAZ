@@ -24,7 +24,8 @@ shot("check-prayer-times")
 asr, at = time_of_asr()
 print("Asr:", asr)
 
-# The eight pictures of the store: 1 to 6 here, 7 from the notification below, and 8.
+# The eight pictures of the store: 7 is from the notification below. 6 comes last of all: the counter of a widget and of the lock screen moves
+# every second, and while anything moves the phone does not say what is written on its screen.
 page("today")
 shot("1-today")
 page("worship_hub")
@@ -37,9 +38,6 @@ page("quran_reader/18")
 shot("4-mushaf")
 page("adhkar/morning")
 shot("5-adhkar")
-add_widgets()
-widgets_page()
-shot("6-widgets")
 page("settings")
 shot("8-settings")
 for name, route in (("check-names", "worship/names"), ("check-hadith", "hadith_list"), ("check-fasting", "fasting"), ("check-ramadan", "ramadan")):
@@ -100,7 +98,7 @@ def film_of_the_adhan():
     """What Google asks to see for the foreground service: the choice, the prayer time, the notification, and its button that stops the sound."""
     page("notifications")
     tap("الصوت عند دخول الوقت", exact=True)
-    film = subprocess.Popen(["adb", "shell", "screenrecord --bit-rate 4000000 --time-limit 120 /sdcard/adhan.mp4"])
+    film = subprocess.Popen(["adb", "shell", "screenrecord --bit-rate 4000000 --time-limit 170 /sdcard/adhan.mp4"])
     time.sleep(2)
     for _ in range(4):
         if find("الأذان كاملًا", exact=True, wait=2):
@@ -140,5 +138,10 @@ def film_of_the_adhan():
 
 
 film_of_the_adhan()
+sh("date 010513302027.00; am broadcast -a android.intent.action.TIME_SET")
+time.sleep(4)
+add_widgets()
+widgets_page()
+shot("6-widgets")
 
 finish()
